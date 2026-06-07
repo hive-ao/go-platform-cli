@@ -1,7 +1,9 @@
-build
+config.yml
+config-*.yml
+
 dist
-sysman
-sysman.exe
+gg
+gg.exe
 
 # Misc
 .DS_Store
