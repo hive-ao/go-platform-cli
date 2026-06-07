@@ -52,13 +52,13 @@ func main() {
 }
 
 func printUsage() {
-	fmt.Println("사용법: gg [-c config] <git-command> [args...]")
-	fmt.Println("       gg [-c config] clone")
+	fmt.Println("사용법: mgit [-c config] <git-command> [args...]")
+	fmt.Println("       mgit [-c config] clone")
 	fmt.Println()
 	fmt.Println("예시:")
-	fmt.Println("  gg pull")
-	fmt.Println("  gg status")
-	fmt.Println("  gg log --oneline -5")
-	fmt.Println("  gg clone")
-	fmt.Println("  gg remote set-url --push origin no_push")
+	fmt.Println("  mgit pull")
+	fmt.Println("  mgit status")
+	fmt.Println("  mgit log --oneline -5")
+	fmt.Println("  mgit clone")
+	fmt.Println("  mgit remote set-url --push origin no_push")
 }

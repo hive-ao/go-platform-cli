@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 
-APP_NAME="gg"
+APP_NAME="mgit"
 BUILD_DIR="./dist"
 
 mkdir -p "$BUILD_DIR"

@@ -1,0 +1,6 @@
+base_url: "https://gitlab.frefins.link/frefins/"
+workspace: "/Volumes/Develop/workspace/frefins/frefins-frontend"       # 프로젝트 디렉토리 기준 경로
+disable_push: true   # clone 시 push 자동 차단 (기본값: true)
+projects:
+  - react-app_rental
+  - react-app

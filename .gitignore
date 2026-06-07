@@ -2,8 +2,8 @@ config.yml
 config-*.yml
 
 dist
-gg
-gg.exe
+mgit
+mgit.exe
 
 # Misc
 .DS_Store

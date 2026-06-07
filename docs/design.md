@@ -1,4 +1,4 @@
-# Design — gg (Git Group)
+# Design — mgit (Multi Git)
 
 ## 운영 환경 및 제약
 

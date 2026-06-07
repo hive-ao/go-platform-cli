@@ -18,7 +18,7 @@ type Config struct {
 	Projects    []string `yaml:"projects"`
 }
 
-const configFilename = "gg.yaml"
+const configFilename = "mgit.yaml"
 
 // Find returns the path to the config file.
 // Search order: ./gg.yaml → ~/.config/gg/config.yaml
@@ -32,12 +32,12 @@ func Find() (string, error) {
 		return "", fmt.Errorf("cannot determine home directory: %w", err)
 	}
 
-	global := filepath.Join(home, ".config", "gg", "config.yaml")
+	global := filepath.Join(home, ".config", "mgit", "config.yaml")
 	if _, err := os.Stat(global); err == nil {
 		return global, nil
 	}
 
-	return "", fmt.Errorf("config file not found: tried %s and %s", configFilename, global)
+	return "", fmt.Errorf("config file not found: tried %s and ~/.config/mgit/config.yaml", configFilename)
 }
 
 // Load reads and parses the YAML config file at path.
