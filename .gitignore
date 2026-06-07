@@ -1,5 +1,8 @@
 config.yml
+config.yaml
 config-*.yml
+config-*.yaml
+mgit.yaml
 
 dist
 mgit
