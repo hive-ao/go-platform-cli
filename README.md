@@ -40,6 +40,20 @@ projects:
 
 설정 파일 탐색 순서: `-c <path>` 플래그 → `./mgit.yaml` → `~/.config/mgit/config.yaml`
 
+## push 차단 / 해제
+
+`disable_push: true`로 clone하면 `git remote set-url --push origin no_push`가 적용되어 push가 차단된다.
+
+차단을 해제하려면 `pushurl` 설정을 제거한다. 제거하면 fetch URL(`origin`)을 push에도 그대로 사용하므로, 프로젝트마다 URL이 달라도 동일 명령으로 일괄 적용 가능:
+
+```bash
+mgit config --unset remote.origin.pushurl
+```
+
+이미 차단되지 않은 프로젝트는 `error: no such key` 메시지가 출력되지만 무시해도 된다.
+
+> **특정 브랜치만 차단하고 싶다면** (예: `main`, `develop`): git 로컬 설정으로는 강제할 수 없다. GitLab Protected Branches(서버 설정)를 사용한다.
+
 ## 사용법
 
 ```bash
