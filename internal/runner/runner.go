@@ -13,28 +13,30 @@ import (
 
 // Runner executes git commands across all configured projects.
 type Runner struct {
-	cfg *config.Config
+	groups []config.Group
 }
 
-// New creates a Runner from cfg.
-func New(cfg *config.Config) *Runner {
-	return &Runner{cfg: cfg}
+// New creates a Runner from groups.
+func New(groups []config.Group) *Runner {
+	return &Runner{groups: groups}
 }
 
 // RunAll executes git <args> in each project directory sequentially.
 // Returns true if all projects succeeded.
 func (r *Runner) RunAll(args []string) bool {
 	ok := true
-	for _, project := range r.cfg.Projects {
-		dir := filepath.Join(r.cfg.Workspace, project)
-		if !isGitRepo(dir) {
-			fmt.Fprintf(os.Stderr, "\n>>> %s (not a git repo, skip)\n", project)
-			ok = false
-			continue
-		}
-		fmt.Printf("\n>>> %s\n", project)
-		if !runGit(dir, args) {
-			ok = false
+	for _, g := range r.groups {
+		for _, project := range g.Projects {
+			dir := filepath.Join(g.Workspace, project)
+			if !isGitRepo(dir) {
+				fmt.Fprintf(os.Stderr, "\n>>> %s (not a git repo, skip)\n", project)
+				ok = false
+				continue
+			}
+			fmt.Printf("\n>>> %s\n", project)
+			if !runGit(dir, args) {
+				ok = false
+			}
 		}
 	}
 	return ok
@@ -44,21 +46,23 @@ func (r *Runner) RunAll(args []string) bool {
 // If disable_push is true, push is blocked after each clone.
 func (r *Runner) Clone() bool {
 	ok := true
-	for _, project := range r.cfg.Projects {
-		dir := filepath.Join(r.cfg.Workspace, project)
-		if isGitRepo(dir) {
-			fmt.Printf(">>> %s (already exists, skip)\n", project)
-			continue
-		}
-		fmt.Printf("\n>>> %s\n", project)
-		url := r.cfg.BaseURL + project + ".git"
-		if !runGit(r.cfg.Workspace, []string{"clone", url, project}) {
-			ok = false
-			continue
-		}
-		if r.cfg.DisablePush {
-			runGit(dir, []string{"remote", "set-url", "--push", "origin", "no_push"})
-			fmt.Println("    push disabled")
+	for _, g := range r.groups {
+		for _, project := range g.Projects {
+			dir := filepath.Join(g.Workspace, project)
+			if isGitRepo(dir) {
+				fmt.Printf(">>> %s (already exists, skip)\n", project)
+				continue
+			}
+			fmt.Printf("\n>>> %s\n", project)
+			url := g.BaseURL + project + ".git"
+			if !runGit(g.Workspace, []string{"clone", url, project}) {
+				ok = false
+				continue
+			}
+			if g.DisablePush {
+				runGit(dir, []string{"remote", "set-url", "--push", "origin", "no_push"})
+				fmt.Println("    push disabled")
+			}
 		}
 	}
 	return ok

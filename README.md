@@ -29,10 +29,35 @@ chmod +x /usr/local/bin/mgit
 
 `mgit.yaml` (프로젝트 로컬) 또는 `~/.config/mgit/config.yaml` (전역)
 
+서로 다른 `base_url`/`workspace`를 가진 프로젝트 묶음을 `groups` 배열로 관리한다:
+
+```yaml
+groups:
+  - name: fe
+    base_url: "https://gitlab.example.com/frontend/"
+    workspace: "/path/to/frontend"
+    disable_push: true   # clone 시 push 자동 차단 (기본값: true)
+    projects:
+      - project-a
+      - project-b
+
+  - name: be
+    base_url: "https://gitlab.example.com/backend/"
+    workspace: "/path/to/backend"
+    projects:
+      - service-a
+```
+
+`name`은 `-g <name>` 옵션으로 특정 그룹만 실행할 때 사용한다.
+
+### 단일 그룹 형식 (간단한 경우)
+
+`groups` 없이 최상위에 바로 작성하면 이름 없는 단일 그룹으로 동작한다:
+
 ```yaml
 base_url: "https://gitlab.example.com/mygroup/"
 workspace: "."       # 프로젝트 디렉토리 기준 경로
-disable_push: true   # clone 시 push 자동 차단 (기본값: true)
+disable_push: true   # 기본값: true
 projects:
   - project-a
   - project-b
@@ -73,6 +98,10 @@ mgit clone                      # base_url 기반으로 전체 프로젝트 clon
 # 설정 파일 명시
 mgit -c /path/to/mgit.yaml pull
 mgit -c ./config-fe.yaml clone
+
+# 특정 그룹만 실행 (groups[].name 기준)
+mgit -g fe pull
+mgit -g be clone
 ```
 
 ## 출력 예시

@@ -14,6 +14,7 @@ import (
 
 func main() {
 	configPath := flag.String("c", "", "config file path")
+	groupName := flag.String("g", "", "group name (run only this group)")
 	flag.Parse()
 
 	args := flag.Args()
@@ -31,12 +32,19 @@ func main() {
 		}
 	}
 
-	cfg, err := config.Load(cfgPath)
+	groups, err := config.Load(cfgPath)
 	if err != nil {
 		log.Fatal(err)
 	}
 
-	r := runner.New(cfg)
+	if *groupName != "" {
+		groups, err = config.Filter(groups, *groupName)
+		if err != nil {
+			log.Fatal(err)
+		}
+	}
+
+	r := runner.New(groups)
 
 	var ok bool
 	switch args[0] {
@@ -52,8 +60,8 @@ func main() {
 }
 
 func printUsage() {
-	fmt.Println("사용법: mgit [-c config] <git-command> [args...]")
-	fmt.Println("       mgit [-c config] clone")
+	fmt.Println("사용법: mgit [-c config] [-g group] <git-command> [args...]")
+	fmt.Println("       mgit [-c config] [-g group] clone")
 	fmt.Println()
 	fmt.Println("예시:")
 	fmt.Println("  mgit pull")
@@ -61,4 +69,5 @@ func printUsage() {
 	fmt.Println("  mgit log --oneline -5")
 	fmt.Println("  mgit clone")
 	fmt.Println("  mgit remote set-url --push origin no_push")
+	fmt.Println("  mgit -g fe pull")
 }
