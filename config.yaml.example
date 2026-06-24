@@ -1,0 +1,3 @@
+dooray:
+  host: https://xxx.dooray.com
+  token: "tenantId:apiToken"
