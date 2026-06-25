@@ -106,16 +106,24 @@ func runPut(args []string, d *dooray.Client) {
 		log.Fatalf("error: %v", err)
 	}
 
-	post, err := d.FetchPostByNumber(projectID, *id)
-	if err != nil {
+	var postID, taskNumber string
+	if len(*id) >= 15 {
+		postID = *id
+		taskNumber = *project + "/" + *id
+	} else {
+		post, err := d.FetchPostByNumber(projectID, *id)
+		if err != nil {
+			log.Fatalf("error: %v", err)
+		}
+		postID = post.ID
+		taskNumber = post.TaskNumber
+	}
+
+	if err := d.UpdatePost(projectID, postID, subject, body); err != nil {
 		log.Fatalf("error: %v", err)
 	}
 
-	if err := d.UpdatePost(projectID, post.ID, subject, body); err != nil {
-		log.Fatalf("error: %v", err)
-	}
-
-	fmt.Println(post.TaskNumber)
+	fmt.Println(taskNumber)
 }
 
 func printUsage() {

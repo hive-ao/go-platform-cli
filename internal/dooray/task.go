@@ -20,7 +20,7 @@ type Post struct {
 func (c *Client) FetchProjectIDByCode(code string) (string, error) {
 	const size = 100
 	for page := 0; ; page++ {
-		u := fmt.Sprintf("%s/project/v1/member/projects?size=%d&page=%d", c.host, size, page)
+		u := fmt.Sprintf("%s/project/v1/projects?member=me&size=%d&page=%d", c.host, size, page)
 		body, err := c.get(u)
 		if err != nil {
 			return "", fmt.Errorf("fetch projects: %w", err)

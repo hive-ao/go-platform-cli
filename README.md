@@ -20,7 +20,7 @@ cp config.yaml.example config.yaml
 
 | 키 | 설명 | 필수 |
 |---|---|---|
-| `dooray.host` | Dooray API 베이스 URL | ✓ |
+| `dooray.host` | Dooray API 베이스 URL (https://api.dooray.com) | ✓ |
 | `dooray.token` | API 토큰 (`tenantId:apiToken` 형식) | ✓ |
 
 설정 파일 탐색 순서: `-c 플래그` → `./config.yaml` → `~/.config/dooray-cli/config.yaml`
