@@ -6,31 +6,18 @@ BUILD_DIR="./dist"
 
 mkdir -p "$BUILD_DIR"
 
-OS="$(uname -s)"
+GOOS=darwin GOARCH=arm64 go build -ldflags="-s -w" -o "$BUILD_DIR/${APP_NAME}-darwin-arm64" ./cmd/
+GOOS=darwin GOARCH=amd64 go build -ldflags="-s -w" -o "$BUILD_DIR/${APP_NAME}-darwin-amd64" ./cmd/
+
+echo "Build complete:"
+ls -lh "$BUILD_DIR"/
+
 ARCH="$(uname -m)"
+if [ "$ARCH" = "arm64" ]; then
+  cp "$BUILD_DIR/${APP_NAME}-darwin-arm64" "./${APP_NAME}"
+else
+  cp "$BUILD_DIR/${APP_NAME}-darwin-amd64" "./${APP_NAME}"
+fi
 
-case "$OS" in
-  Darwin)
-    GOOS=darwin
-    case "$ARCH" in
-      arm64) GOARCH=arm64 ;;
-      *)     GOARCH=amd64 ;;
-    esac
-    ;;
-  Linux)
-    GOOS=linux
-    GOARCH=amd64
-    ;;
-  *)
-    echo "Unsupported OS: $OS"
-    exit 1
-    ;;
-esac
-
-OUT="$BUILD_DIR/${APP_NAME}-${GOOS}-${GOARCH}"
-
-GOOS=$GOOS GOARCH=$GOARCH go build -ldflags="-s -w" -o "$OUT" ./cmd/
-cp "$OUT" "./${APP_NAME}"
-
-echo "Build complete: $OUT"
-echo "Copied to: ./${APP_NAME}"
+echo ""
+echo "Copied to: ./${APP_NAME} (${ARCH})"
