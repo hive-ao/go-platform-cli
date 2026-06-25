@@ -14,10 +14,10 @@ ls -lh "$BUILD_DIR"/
 
 ARCH="$(uname -m)"
 if [ "$ARCH" = "arm64" ]; then
-  cp "$BUILD_DIR/${APP_NAME}-darwin-arm64" "./${APP_NAME}"
+  cp "$BUILD_DIR/${APP_NAME}-darwin-arm64" "/usr/local/bin/${APP_NAME}"
 else
-  cp "$BUILD_DIR/${APP_NAME}-darwin-amd64" "./${APP_NAME}"
+  cp "$BUILD_DIR/${APP_NAME}-darwin-amd64" "/usr/local/bin/${APP_NAME}"
 fi
 
 echo ""
-echo "Copied to: ./${APP_NAME} (${ARCH})"
+echo "Installed: /usr/local/bin/${APP_NAME} (${ARCH})"

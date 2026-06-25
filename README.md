@@ -8,7 +8,7 @@
 ./build.sh
 ```
 
-`dist/` 에 바이너리 생성 후 프로젝트 루트에 `dooray-cli` 로 복사.
+`dist/` 에 arm64/amd64 바이너리 생성 후 현재 arch에 맞는 바이너리를 `/usr/local/bin/dooray-cli` 로 설치.
 
 ## 설정
 

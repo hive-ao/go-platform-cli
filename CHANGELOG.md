@@ -2,7 +2,7 @@
 
 ## 2026-06-25
 
-- `build.sh`: darwin arm64/amd64 동시 빌드, 현재 arch에 맞는 바이너리를 루트에 자동 복사
+- `build.sh`: darwin arm64/amd64 동시 빌드, 현재 arch에 맞는 바이너리를 `/usr/local/bin/`에 설치
 
 ## 2026-06-24
 
