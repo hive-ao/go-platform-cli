@@ -26,18 +26,57 @@ func (c *Client) FetchWikiIDByProjectCode(code string) (string, error) {
 	return p.WikiID, nil
 }
 
+// fetchWikiHomePageID returns the home page ID of the given wiki.
+// Dooray requires parentPageId even for root-level pages; the home page ID is used in that case.
+func (c *Client) fetchWikiHomePageID(wikiID string) (string, error) {
+	const size = 100
+	for page := 0; ; page++ {
+		u := fmt.Sprintf("%s/wiki/v1/wikis?page=%d&size=%d", c.host, page, size)
+		data, err := c.get(u)
+		if err != nil {
+			return "", fmt.Errorf("fetch wikis: %w", err)
+		}
+		var resp struct {
+			TotalCount int `json:"totalCount"`
+			Result     []struct {
+				ID   string `json:"id"`
+				Home struct {
+					PageID string `json:"pageId"`
+				} `json:"home"`
+			} `json:"result"`
+		}
+		if err := json.Unmarshal(data, &resp); err != nil {
+			return "", fmt.Errorf("parse wikis: %w", err)
+		}
+		for _, w := range resp.Result {
+			if w.ID == wikiID {
+				return w.Home.PageID, nil
+			}
+		}
+		if len(resp.Result) == 0 || (page+1)*size >= resp.TotalCount {
+			break
+		}
+	}
+	return "", fmt.Errorf("wiki %q not found in accessible wikis", wikiID)
+}
+
 // CreateWikiPage creates a new wiki page and returns its page ID.
-// parentPageID may be empty to create a root-level page.
+// If parentPageID is empty, the wiki's home page is used as parent (required by Dooray API).
 func (c *Client) CreateWikiPage(wikiID, parentPageID, subject, body string) (string, error) {
+	if parentPageID == "" {
+		homePageID, err := c.fetchWikiHomePageID(wikiID)
+		if err != nil {
+			return "", fmt.Errorf("fetch wiki home page: %w", err)
+		}
+		parentPageID = homePageID
+	}
 	payload := map[string]any{
-		"subject": subject,
+		"subject":      subject,
+		"parentPageId": parentPageID,
 		"body": map[string]string{
 			"mimeType": "text/x-markdown",
 			"content":  body,
 		},
-	}
-	if parentPageID != "" {
-		payload["parentPageId"] = parentPageID
 	}
 	data, err := c.postJSON(c.host+"/wiki/v1/wikis/"+wikiID+"/pages", payload)
 	if err != nil {

@@ -7,6 +7,8 @@
 - 업무·위키 등록/수정 후 URL 링크 출력 (`config.yaml`에 `dooray.web` 설정 시)
 - 레지스트리(`~/.config/dooray-cli/registry.json`): 등록 정보 저장, `put`/`wiki-put` 시 `--id` 자동 조회
 - `-r` 플래그 및 `config.yaml dooray.registry` 로 레지스트리 위치 지정 가능
+- 설정 파일 탐색에서 `./config.yaml` 제거 — `-c 플래그` → `~/.config/dooray-cli/config.yaml` 순으로 단순화
+- 위키 페이지 생성 시 `parentPageId` 누락으로 인한 400 오류 수정 — `--parent` 생략 시 위키 홈 페이지 ID 자동 조회
 
 ## 2026-06-25
 
