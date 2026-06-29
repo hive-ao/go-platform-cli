@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-06-29
+
+- `wiki-post` 커맨드: MD 파일로 두레이 위키 페이지 등록
+- `wiki-put` 커맨드: MD 파일로 두레이 위키 페이지 수정
+- 업무·위키 등록/수정 후 URL 링크 출력 (`config.yaml`에 `dooray.web` 설정 시)
+- 레지스트리(`~/.config/dooray-cli/registry.json`): 등록 정보 저장, `put`/`wiki-put` 시 `--id` 자동 조회
+- `-r` 플래그 및 `config.yaml dooray.registry` 로 레지스트리 위치 지정 가능
+
 ## 2026-06-25
 
 - `build.sh`: darwin arm64/amd64 동시 빌드, 현재 arch에 맞는 바이너리를 `/usr/local/bin/`에 설치 (sudo)

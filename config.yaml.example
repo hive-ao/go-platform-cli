@@ -1,3 +1,5 @@
 dooray:
-  host: https://xxx.dooray.com
+  host: https://api.dooray.com
   token: "tenantId:apiToken"
+  web: https://xxx.dooray.com          # 웹 UI 베이스 URL (설정 시 등록/수정 후 링크 출력)
+  # registry: /path/to/registry.json  # 기본값: ~/.config/dooray-cli/registry.json

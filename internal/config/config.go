@@ -17,8 +17,10 @@ type Config struct {
 
 // DoorayConfig holds Dooray API connection settings.
 type DoorayConfig struct {
-	Host  string `yaml:"host"`
-	Token string `yaml:"token"`
+	Host     string `yaml:"host"`
+	Token    string `yaml:"token"`
+	Web      string `yaml:"web"`
+	Registry string `yaml:"registry"`
 }
 
 // Load reads config.yaml from the given path.

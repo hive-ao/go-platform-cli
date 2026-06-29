@@ -16,38 +16,57 @@ type Post struct {
 	TaskNumber string // e.g. "DEV/42"
 }
 
-// FetchProjectIDByCode searches all accessible projects and returns the ID for the given code.
-func (c *Client) FetchProjectIDByCode(code string) (string, error) {
+// projectInfo holds project identifiers resolved by code.
+type projectInfo struct {
+	ID     string
+	WikiID string
+	Code   string
+}
+
+// findProject searches all accessible projects and returns the identifiers for the given code.
+func (c *Client) findProject(code string) (*projectInfo, error) {
 	const size = 100
 	for page := 0; ; page++ {
 		u := fmt.Sprintf("%s/project/v1/projects?member=me&size=%d&page=%d", c.host, size, page)
 		body, err := c.get(u)
 		if err != nil {
-			return "", fmt.Errorf("fetch projects: %w", err)
+			return nil, fmt.Errorf("fetch projects: %w", err)
 		}
 		var resp struct {
 			TotalCount int `json:"totalCount"`
 			Result     []struct {
 				ID   string `json:"id"`
 				Code string `json:"code"`
+				Wiki struct {
+					ID string `json:"id"`
+				} `json:"wiki"`
 			} `json:"result"`
 		}
 		if err := json.Unmarshal(body, &resp); err != nil {
-			return "", fmt.Errorf("parse projects: %w", err)
+			return nil, fmt.Errorf("parse projects: %w", err)
 		}
 		for _, r := range resp.Result {
 			if r.Code == code {
-				return r.ID, nil
+				return &projectInfo{ID: r.ID, WikiID: r.Wiki.ID, Code: r.Code}, nil
 			}
 		}
 		if len(resp.Result) == 0 || (page+1)*size >= resp.TotalCount {
 			break
 		}
 	}
-	return "", fmt.Errorf("project %q not found", code)
+	return nil, fmt.Errorf("project %q not found", code)
 }
 
-// CreatePost creates a new Dooray task and returns its task number (e.g. "DEV/42").
+// FetchProjectIDByCode searches all accessible projects and returns the ID for the given code.
+func (c *Client) FetchProjectIDByCode(code string) (string, error) {
+	p, err := c.findProject(code)
+	if err != nil {
+		return "", err
+	}
+	return p.ID, nil
+}
+
+// CreatePost creates a new Dooray task and returns its post ID.
 func (c *Client) CreatePost(projectID, subject, body string) (string, error) {
 	payload := map[string]any{
 		"subject": subject,
@@ -63,15 +82,11 @@ func (c *Client) CreatePost(projectID, subject, body string) (string, error) {
 	}
 	var resp struct {
 		Result struct {
-			ID         string `json:"id"`
-			TaskNumber string `json:"taskNumber"`
+			ID string `json:"id"`
 		} `json:"result"`
 	}
 	if err := json.Unmarshal(data, &resp); err != nil {
 		return "", fmt.Errorf("parse create post response: %w", err)
-	}
-	if resp.Result.TaskNumber != "" {
-		return resp.Result.TaskNumber, nil
 	}
 	return resp.Result.ID, nil
 }
