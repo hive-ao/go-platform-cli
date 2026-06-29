@@ -50,9 +50,6 @@ func Load(path string) (*Config, error) {
 }
 
 func findConfigPath() string {
-	if _, err := os.Stat("config.yaml"); err == nil {
-		return "config.yaml"
-	}
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return ""

@@ -25,7 +25,7 @@ cp config.yaml.example config.yaml
 | `dooray.web` | 웹 UI 베이스 URL (예: `https://xxx.dooray.com`) — 설정 시 등록·수정 후 링크 출력 | |
 | `dooray.registry` | 레지스트리 파일 경로 — 기본값: `~/.config/dooray-cli/registry.json` | |
 
-설정 파일 탐색 순서: `-c 플래그` → `./config.yaml` → `~/.config/dooray-cli/config.yaml`
+설정 파일 탐색 순서: `-c 플래그` → `~/.config/dooray-cli/config.yaml`
 
 ## 사용법
 

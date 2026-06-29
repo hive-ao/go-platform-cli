@@ -121,7 +121,7 @@ md 파일
 
 파일명: `config.yaml` / 예제: `config.yaml.example`
 
-탐색 순서: `--config 플래그` → `./config.yaml` → `~/.config/dooray-cli/config.yaml`
+탐색 순서: `-c 플래그` → `~/.config/dooray-cli/config.yaml`
 
 ```yaml
 dooray:
