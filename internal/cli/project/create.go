@@ -6,6 +6,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"go-gitlab-cli/internal/api"
+	"go-gitlab-cli/internal/cli/cliutil"
 	"go-gitlab-cli/internal/config"
 	"go-gitlab-cli/internal/output"
 )
@@ -24,19 +25,19 @@ func newCreateCmd() *cobra.Command {
 			flags := cmd.Flags()
 			in := api.CreateProjectInput{
 				Name:                 args[0],
-				Group:                overrideString(flags, "group", cfg.Project.DefaultGroup),
-				Visibility:           overrideString(flags, "visibility", cfg.Project.Visibility),
-				DefaultBranch:        overrideString(flags, "default-branch", cfg.Project.DefaultBranch),
-				InitializeWithReadme: overrideBool(flags, "readme", cfg.Project.InitializeWithReadme),
+				Group:                cliutil.OverrideString(flags, "group", cfg.Project.DefaultGroup),
+				Visibility:           cliutil.OverrideString(flags, "visibility", cfg.Project.Visibility),
+				DefaultBranch:        cliutil.OverrideString(flags, "default-branch", cfg.Project.DefaultBranch),
+				InitializeWithReadme: cliutil.OverrideBool(flags, "readme", cfg.Project.InitializeWithReadme),
 				Settings: api.ProjectSettingsInput{
-					Wiki:                                   overrideBool(flags, "wiki", cfg.Project.Settings.Wiki),
-					Issues:                                 overrideBool(flags, "issues", cfg.Project.Settings.Issues),
-					MergeRequests:                          overrideBool(flags, "merge-requests", cfg.Project.Settings.MergeRequests),
-					RemoveSourceBranchAfterMerge:           overrideBool(flags, "remove-source-branch-after-merge", cfg.Project.Settings.RemoveSourceBranchAfterMerge),
-					MergeMethod:                            overrideString(flags, "merge-method", cfg.Project.Settings.MergeMethod),
-					ApprovalsBeforeMerge:                   overrideInt(flags, "approvals-before-merge", cfg.Project.Settings.ApprovalsBeforeMerge),
-					OnlyAllowMergeIfPipelineSucceeds:       overrideBool(flags, "pipeline-required", cfg.Project.Settings.OnlyAllowMergeIfPipelineSucceeds),
-					OnlyAllowMergeIfAllDiscussionsResolved: overrideBool(flags, "discussions-resolved-required", cfg.Project.Settings.OnlyAllowMergeIfAllDiscussionsResolved),
+					Wiki:                                   cliutil.OverrideBool(flags, "wiki", cfg.Project.Settings.Wiki),
+					Issues:                                 cliutil.OverrideBool(flags, "issues", cfg.Project.Settings.Issues),
+					MergeRequests:                          cliutil.OverrideBool(flags, "merge-requests", cfg.Project.Settings.MergeRequests),
+					RemoveSourceBranchAfterMerge:           cliutil.OverrideBool(flags, "remove-source-branch-after-merge", cfg.Project.Settings.RemoveSourceBranchAfterMerge),
+					MergeMethod:                            cliutil.OverrideString(flags, "merge-method", cfg.Project.Settings.MergeMethod),
+					ApprovalsBeforeMerge:                   cliutil.OverrideInt(flags, "approvals-before-merge", cfg.Project.Settings.ApprovalsBeforeMerge),
+					OnlyAllowMergeIfPipelineSucceeds:       cliutil.OverrideBool(flags, "pipeline-required", cfg.Project.Settings.OnlyAllowMergeIfPipelineSucceeds),
+					OnlyAllowMergeIfAllDiscussionsResolved: cliutil.OverrideBool(flags, "discussions-resolved-required", cfg.Project.Settings.OnlyAllowMergeIfAllDiscussionsResolved),
 				},
 			}
 

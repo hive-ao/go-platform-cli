@@ -6,7 +6,6 @@ import (
 	"fmt"
 
 	"github.com/spf13/cobra"
-	"github.com/spf13/pflag"
 	"github.com/xanzy/go-gitlab"
 )
 
@@ -35,59 +34,6 @@ func registerCommonFlags(cmd *cobra.Command) {
 	cmd.Flags().Int("approvals-before-merge", 0, "MR 병합 전 최소 승인 수")
 	cmd.Flags().Bool("pipeline-required", false, "파이프라인 성공 시에만 병합 허용")
 	cmd.Flags().Bool("discussions-resolved-required", false, "모든 토론 해결 시에만 병합 허용")
-}
-
-// overrideString returns the flag value when explicitly set, otherwise base.
-func overrideString(flags *pflag.FlagSet, name, base string) string {
-	if flags.Changed(name) {
-		v, _ := flags.GetString(name)
-		return v
-	}
-	return base
-}
-
-// overrideBool returns the flag value when explicitly set, otherwise base.
-func overrideBool(flags *pflag.FlagSet, name string, base bool) bool {
-	if flags.Changed(name) {
-		v, _ := flags.GetBool(name)
-		return v
-	}
-	return base
-}
-
-// overrideInt returns the flag value when explicitly set, otherwise base.
-func overrideInt(flags *pflag.FlagSet, name string, base int) int {
-	if flags.Changed(name) {
-		v, _ := flags.GetInt(name)
-		return v
-	}
-	return base
-}
-
-// optionalString returns a pointer to the flag value only when explicitly
-// set, so unset flags leave the existing GitLab value untouched on update.
-func optionalString(flags *pflag.FlagSet, name string) *string {
-	if !flags.Changed(name) {
-		return nil
-	}
-	v, _ := flags.GetString(name)
-	return &v
-}
-
-func optionalBool(flags *pflag.FlagSet, name string) *bool {
-	if !flags.Changed(name) {
-		return nil
-	}
-	v, _ := flags.GetBool(name)
-	return &v
-}
-
-func optionalInt(flags *pflag.FlagSet, name string) *int {
-	if !flags.Changed(name) {
-		return nil
-	}
-	v, _ := flags.GetInt(name)
-	return &v
 }
 
 // projectResult is the human/JSON/YAML view of a created or updated project.

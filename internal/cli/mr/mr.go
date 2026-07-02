@@ -1,0 +1,100 @@
+// @author Seok Kyun. Choi.
+// @since 2026-07-02
+package mr
+
+import (
+	"fmt"
+	"strconv"
+
+	"github.com/spf13/cobra"
+	"github.com/xanzy/go-gitlab"
+)
+
+// NewCommand returns the `mr` command with its list/view/create/update/
+// close/delete subcommands.
+func NewCommand() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "mr",
+		Short: "GitLab Merge Request를 조회·생성·수정한다",
+	}
+
+	cmd.AddCommand(newListCmd(), newViewCmd(), newCreateCmd(), newUpdateCmd(), newCloseCmd(), newDeleteCmd())
+
+	return cmd
+}
+
+func parseIID(s string) (int, error) {
+	iid, err := strconv.Atoi(s)
+	if err != nil {
+		return 0, fmt.Errorf("MR IID는 숫자여야 합니다: %s", s)
+	}
+	return iid, nil
+}
+
+// mrResult is the human/JSON/YAML view of a single merge request.
+type mrResult struct {
+	IID          int    `json:"iid" yaml:"iid"`
+	Title        string `json:"title" yaml:"title"`
+	State        string `json:"state" yaml:"state"`
+	Author       string `json:"author" yaml:"author"`
+	SourceBranch string `json:"source_branch" yaml:"source_branch"`
+	TargetBranch string `json:"target_branch" yaml:"target_branch"`
+	UpdatedAt    string `json:"updated_at" yaml:"updated_at"`
+	URL          string `json:"url" yaml:"url"`
+}
+
+// String renders mrResult for human-mode output (used via fmt's %v).
+func (r mrResult) String() string {
+	return fmt.Sprintf(
+		"IID:    !%d\nTitle:  %s\nState:  %s\nAuthor: %s\nBranch: %s -> %s\nURL:    %s",
+		r.IID, r.Title, r.State, r.Author, r.SourceBranch, r.TargetBranch, r.URL,
+	)
+}
+
+func newMRResult(m *gitlab.MergeRequest, dateFormat string) mrResult {
+	author := ""
+	if m.Author != nil {
+		author = m.Author.Username
+	}
+	updatedAt := ""
+	if m.UpdatedAt != nil {
+		updatedAt = m.UpdatedAt.Format(dateFormat)
+	}
+
+	return mrResult{
+		IID:          m.IID,
+		Title:        m.Title,
+		State:        m.State,
+		Author:       author,
+		SourceBranch: m.SourceBranch,
+		TargetBranch: m.TargetBranch,
+		UpdatedAt:    updatedAt,
+		URL:          m.WebURL,
+	}
+}
+
+// mrListResult is the human/JSON/YAML view of a merge request list; it
+// implements output.Tabler for human-mode table rendering.
+type mrListResult []mrResult
+
+func newMRListResult(mrs []*gitlab.MergeRequest, dateFormat string) mrListResult {
+	results := make(mrListResult, len(mrs))
+	for i, m := range mrs {
+		results[i] = newMRResult(m, dateFormat)
+	}
+	return results
+}
+
+// Header implements output.Tabler.
+func (l mrListResult) Header() []string {
+	return []string{"IID", "TITLE", "STATE", "AUTHOR", "UPDATED"}
+}
+
+// Rows implements output.Tabler.
+func (l mrListResult) Rows() [][]string {
+	rows := make([][]string, len(l))
+	for i, r := range l {
+		rows[i] = []string{fmt.Sprintf("!%d", r.IID), r.Title, r.State, r.Author, r.UpdatedAt}
+	}
+	return rows
+}

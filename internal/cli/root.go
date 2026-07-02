@@ -5,6 +5,7 @@ package cli
 import (
 	"github.com/spf13/cobra"
 
+	"go-gitlab-cli/internal/cli/mr"
 	"go-gitlab-cli/internal/cli/project"
 )
 
@@ -43,6 +44,7 @@ n8n, Claude Code 같은 자동화 도구에서 호출하기 적합하다.`,
 	cmd.PersistentFlags().Bool("debug", false, "HTTP 요청/응답 디버그 출력")
 
 	cmd.AddCommand(project.NewCommand())
+	cmd.AddCommand(mr.NewCommand())
 
 	return cmd
 }

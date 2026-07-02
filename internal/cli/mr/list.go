@@ -1,0 +1,78 @@
+// @author Seok Kyun. Choi.
+// @since 2026-07-02
+package mr
+
+import (
+	"github.com/spf13/cobra"
+
+	"go-gitlab-cli/internal/api"
+	"go-gitlab-cli/internal/cli/cliutil"
+	"go-gitlab-cli/internal/config"
+	"go-gitlab-cli/internal/output"
+)
+
+func newListCmd() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "list",
+		Short: "MR 목록을 조회한다",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			cfg, err := config.Load(cmd.Flags())
+			if err != nil {
+				return err
+			}
+			project, err := cliutil.ProjectPath(cmd.Flags())
+			if err != nil {
+				return err
+			}
+
+			flags := cmd.Flags()
+			state, _ := flags.GetString("state")
+			assignee, _ := flags.GetString("assignee")
+			labels, _ := flags.GetStringSlice("label")
+			targetBranch, _ := flags.GetString("target-branch")
+			sourceBranch, _ := flags.GetString("source-branch")
+			author, _ := flags.GetString("author")
+			page, _ := flags.GetInt("page")
+			perPage, _ := flags.GetInt("per-page")
+			orderBy, _ := flags.GetString("order-by")
+			sort, _ := flags.GetString("sort")
+
+			client, err := api.NewClient(cfg.Default.Host, cfg.Default.Token, cfg.Default.Timeout)
+			if err != nil {
+				return err
+			}
+
+			mrs, err := api.ListMergeRequests(client, api.ListMergeRequestsInput{
+				ProjectPath:  project,
+				State:        state,
+				Assignee:     assignee,
+				Labels:       labels,
+				SourceBranch: sourceBranch,
+				TargetBranch: targetBranch,
+				Author:       author,
+				Page:         page,
+				PerPage:      perPage,
+				OrderBy:      orderBy,
+				Sort:         sort,
+			})
+			if err != nil {
+				return err
+			}
+
+			return output.Write(cmd.OutOrStdout(), output.Format(cfg.Output.Format), newMRListResult(mrs, cfg.Output.DateFormat))
+		},
+	}
+
+	cmd.Flags().StringP("state", "s", "opened", "MR 상태 (opened|closed|merged|all)")
+	cmd.Flags().StringP("assignee", "a", "", "담당자 username")
+	cmd.Flags().StringSliceP("label", "l", nil, "라벨 필터 (쉼표 구분, 복수 가능)")
+	cmd.Flags().String("target-branch", "", "대상 브랜치 필터")
+	cmd.Flags().String("source-branch", "", "소스 브랜치 필터")
+	cmd.Flags().String("author", "", "작성자 username")
+	cmd.Flags().IntP("page", "p", 1, "페이지 번호")
+	cmd.Flags().IntP("per-page", "P", 20, "페이지당 항목 수 (최대 100)")
+	cmd.Flags().String("order-by", "created_at", "정렬 기준 (created_at|updated_at)")
+	cmd.Flags().String("sort", "desc", "정렬 방향 (asc|desc)")
+
+	return cmd
+}

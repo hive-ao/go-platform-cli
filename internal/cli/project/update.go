@@ -6,6 +6,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"go-gitlab-cli/internal/api"
+	"go-gitlab-cli/internal/cli/cliutil"
 	"go-gitlab-cli/internal/config"
 	"go-gitlab-cli/internal/output"
 )
@@ -23,16 +24,16 @@ func newUpdateCmd() *cobra.Command {
 
 			flags := cmd.Flags()
 			in := api.UpdateProjectInput{
-				Visibility:                             optionalString(flags, "visibility"),
-				DefaultBranch:                          optionalString(flags, "default-branch"),
-				Wiki:                                   optionalBool(flags, "wiki"),
-				Issues:                                 optionalBool(flags, "issues"),
-				MergeRequests:                          optionalBool(flags, "merge-requests"),
-				RemoveSourceBranchAfterMerge:           optionalBool(flags, "remove-source-branch-after-merge"),
-				MergeMethod:                            optionalString(flags, "merge-method"),
-				ApprovalsBeforeMerge:                   optionalInt(flags, "approvals-before-merge"),
-				OnlyAllowMergeIfPipelineSucceeds:       optionalBool(flags, "pipeline-required"),
-				OnlyAllowMergeIfAllDiscussionsResolved: optionalBool(flags, "discussions-resolved-required"),
+				Visibility:                             cliutil.OptionalString(flags, "visibility"),
+				DefaultBranch:                          cliutil.OptionalString(flags, "default-branch"),
+				Wiki:                                   cliutil.OptionalBool(flags, "wiki"),
+				Issues:                                 cliutil.OptionalBool(flags, "issues"),
+				MergeRequests:                          cliutil.OptionalBool(flags, "merge-requests"),
+				RemoveSourceBranchAfterMerge:           cliutil.OptionalBool(flags, "remove-source-branch-after-merge"),
+				MergeMethod:                            cliutil.OptionalString(flags, "merge-method"),
+				ApprovalsBeforeMerge:                   cliutil.OptionalInt(flags, "approvals-before-merge"),
+				OnlyAllowMergeIfPipelineSucceeds:       cliutil.OptionalBool(flags, "pipeline-required"),
+				OnlyAllowMergeIfAllDiscussionsResolved: cliutil.OptionalBool(flags, "discussions-resolved-required"),
 			}
 
 			client, err := api.NewClient(cfg.Default.Host, cfg.Default.Token, cfg.Default.Timeout)
