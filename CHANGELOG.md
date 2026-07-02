@@ -4,3 +4,4 @@
 
 - 프로젝트 초기 세팅: `go.mod`, `cmd/main.go` + `internal/cli/root.go`(글로벌 플래그, `--help`), `build.sh`, `.gitlab-ci.yml`(build 스테이지만), `config.yaml.example`
 - 설정/API/출력 기반: `internal/config`(우선순위 병합 로드), `internal/api`(GitLab 클라이언트 생성), `internal/output`(human/json/yaml 포매터) 구현 및 테스트 추가
+- `project create`/`project update` 커맨드 구현. 루트 커맨드 에러 출력 중복 버그 수정

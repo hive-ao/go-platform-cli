@@ -30,11 +30,11 @@
 |---|---|---|
 | `cmd/main` | 진입점. `internal/cli.Execute()` 호출만 담당 | 완료 |
 | `internal/cli/root` | 루트 커맨드, 글로벌 플래그 파싱 | 부분 완료 (플래그·`--help`만, `config.Load()` 연결은 서브커맨드 붙는 Phase 3+에서) |
-| `internal/cli/project` | GitLab 프로젝트 생성/수정 커맨드 | 미완성 (설계만) |
+| `internal/cli/project` | GitLab 프로젝트 생성/수정 커맨드 | 완료 |
 | `internal/cli/mr` | MR 조회/생성/수정/종료/삭제 커맨드 | 미완성 (설계만) |
 | `internal/cli/comment` | MR 댓글 조회/생성/수정/삭제 커맨드 | 미완성 (설계만) |
 | `internal/config` | config.yaml 로드 + 우선순위 병합(Flag > Env > config.yaml) | 완료 |
-| `internal/api` | GitLab HTTP 클라이언트 생성 | 부분 완료 (클라이언트 생성만, 리소스별 API 래퍼는 Phase 3+) |
+| `internal/api` | GitLab HTTP 클라이언트 생성 + Project API 래퍼 | 부분 완료 (project만, mr/comment 래퍼는 Phase 4+) |
 | `internal/output` | human/json/yaml 출력 포매터 | 완료 (포맷터만, 도메인별 `Tabler` 구현체는 Phase 3+) |
 
 ## 디렉토리 구조
@@ -275,6 +275,11 @@ agent:
 
 - **환경변수는 viper의 자동 변환 대신 명시적 매핑을 사용**: viper의 `AutomaticEnv`는 키의 `.`을 `_`로 바꿔 `GITLAB_CLI_DEFAULT_HOST`처럼 매핑하지만, design.md가 정의한 실제 환경변수명은 `GITLAB_CLI_HOST`(플랫)이다. 이 불일치 때문에 `internal/config/resolve.go`의 `bindEnv()`에서 `viper.BindEnv(key, envName)`으로 키마다 직접 매핑한다.
 - **`--json`/`--yaml`은 `viper.BindPFlag`로 연결하지 않음**: `output.format` 하나의 설정 키에 대응하는 플래그가 없고 불리언 플래그 2개이므로, `Load()`가 config를 구성한 뒤 `applyOutputFlags()`에서 수동으로 덮어쓴다.
+- **`project create`와 `project update`의 플래그 병합 방식이 다름**: `create`는 config의 `project` 기본값을 베이스로 플래그가 있으면 덮어쓰는 `overrideXxx()` 헬퍼를 쓴다(항상 구체적인 값 전송). `update`는 명시적으로 지정한 플래그만 GitLab에 전송해야 기존 값을 보존할 수 있으므로 `pflag.Changed()`로 판별해 `*string`/`*bool`/`*int` 포인터를 만드는 `optionalXxx()` 헬퍼를 쓴다. 두 커맨드는 `registerCommonFlags()`로 플래그 정의만 공유한다.
+- **그룹은 GitLab 그룹 경로 → namespace ID로 변환 후 사용**: `CreateProjectOptions.NamespaceID`는 정수 ID만 받으므로, `internal/api/project.go`의 `resolveGroupID()`가 `Groups.GetGroup(groupPath, nil)`로 그룹을 조회해 ID를 얻는다.
+- **wiki/issues/merge_requests는 GitLab의 `*AccessControlValue` 필드를 사용**: go-gitlab v0.108.0에서 `WikiEnabled`/`IssuesEnabled`/`MergeRequestsEnabled`(bool)는 deprecated이고 `WikiAccessLevel`/`IssuesAccessLevel`/`MergeRequestsAccessLevel`(`AccessControlValue`)이 대체한다. config의 bool 값은 `EnabledAccessControl`/`DisabledAccessControl`로 변환해 전달한다.
+- **go-gitlab 포인터 헬퍼는 `gitlab.Ptr[T]`만 사용**: `gitlab.String`/`Bool`/`Int`/`Visibility`/`MergeMethod` 등 타입별 헬퍼는 v0.108.0에서 deprecated이므로 제네릭 `gitlab.Ptr()`로 통일한다.
+- **루트 커맨드에 `SilenceUsage`/`SilenceErrors` 설정**: 기본값(false)이면 `RunE`가 에러를 반환할 때마다 Cobra가 전체 Usage를 함께 출력하고, `cmd/main.go`가 에러를 다시 출력해 두 번 찍힌다. 런타임 에러(예: GitLab API 실패)에는 Usage가 필요 없고 에러도 한 번만 보여야 하므로 루트 커맨드에서 둘 다 켠다.
 
 ## 공유 표준
 

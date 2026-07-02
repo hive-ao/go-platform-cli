@@ -2,7 +2,11 @@
 // @since 2026-07-02
 package cli
 
-import "github.com/spf13/cobra"
+import (
+	"github.com/spf13/cobra"
+
+	"go-gitlab-cli/internal/cli/project"
+)
 
 // Execute runs the root command and returns any error encountered.
 func Execute() error {
@@ -11,8 +15,10 @@ func Execute() error {
 
 func newRootCmd() *cobra.Command {
 	cmd := &cobra.Command{
-		Use:   "gitlab-cli",
-		Short: "GitLab 프로젝트·MR·댓글을 관리하는 CLI",
+		Use:           "gitlab-cli",
+		SilenceUsage:  true,
+		SilenceErrors: true,
+		Short:         "GitLab 프로젝트·MR·댓글을 관리하는 CLI",
 		Long: `gitlab-cli는 Self-hosted GitLab(REST API v4)을 대상으로 프로젝트 생성·수정,
 Merge Request, 댓글을 터미널에서 관리하는 CLI다.
 
@@ -35,6 +41,8 @@ n8n, Claude Code 같은 자동화 도구에서 호출하기 적합하다.`,
 	cmd.PersistentFlags().Bool("no-color", false, "컬러 출력 비활성화")
 	cmd.PersistentFlags().Bool("agent", false, "AI 에이전트 모드 (프롬프트 없음, JSON 출력)")
 	cmd.PersistentFlags().Bool("debug", false, "HTTP 요청/응답 디버그 출력")
+
+	cmd.AddCommand(project.NewCommand())
 
 	return cmd
 }

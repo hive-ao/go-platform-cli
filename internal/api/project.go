@@ -1,0 +1,134 @@
+// @author Seok Kyun. Choi.
+// @since 2026-07-02
+package api
+
+import (
+	"fmt"
+
+	"github.com/xanzy/go-gitlab"
+)
+
+// CreateProjectInput describes a GitLab project to create.
+type CreateProjectInput struct {
+	Name                 string
+	Group                string
+	Visibility           string
+	DefaultBranch        string
+	InitializeWithReadme bool
+	Settings             ProjectSettingsInput
+}
+
+// ProjectSettingsInput maps to GitLab Project API(EditProject)-level fields.
+type ProjectSettingsInput struct {
+	Wiki                                   bool
+	Issues                                 bool
+	MergeRequests                          bool
+	RemoveSourceBranchAfterMerge           bool
+	MergeMethod                            string
+	ApprovalsBeforeMerge                   int
+	OnlyAllowMergeIfPipelineSucceeds       bool
+	OnlyAllowMergeIfAllDiscussionsResolved bool
+}
+
+// CreateProject creates a new GitLab project under in.Group.
+func CreateProject(client *gitlab.Client, in CreateProjectInput) (*gitlab.Project, error) {
+	namespaceID, err := resolveGroupID(client, in.Group)
+	if err != nil {
+		return nil, err
+	}
+
+	opt := &gitlab.CreateProjectOptions{
+		Name:                             gitlab.Ptr(in.Name),
+		NamespaceID:                      gitlab.Ptr(namespaceID),
+		Visibility:                       gitlab.Ptr(gitlab.VisibilityValue(in.Visibility)),
+		DefaultBranch:                    gitlab.Ptr(in.DefaultBranch),
+		InitializeWithReadme:             gitlab.Ptr(in.InitializeWithReadme),
+		WikiAccessLevel:                  accessLevel(in.Settings.Wiki),
+		IssuesAccessLevel:                accessLevel(in.Settings.Issues),
+		MergeRequestsAccessLevel:         accessLevel(in.Settings.MergeRequests),
+		RemoveSourceBranchAfterMerge:     gitlab.Ptr(in.Settings.RemoveSourceBranchAfterMerge),
+		MergeMethod:                      gitlab.Ptr(gitlab.MergeMethodValue(in.Settings.MergeMethod)),
+		ApprovalsBeforeMerge:             gitlab.Ptr(in.Settings.ApprovalsBeforeMerge),
+		OnlyAllowMergeIfPipelineSucceeds: gitlab.Ptr(in.Settings.OnlyAllowMergeIfPipelineSucceeds),
+		OnlyAllowMergeIfAllDiscussionsAreResolved: gitlab.Ptr(in.Settings.OnlyAllowMergeIfAllDiscussionsResolved),
+	}
+
+	project, _, err := client.Projects.CreateProject(opt)
+	if err != nil {
+		return nil, fmt.Errorf("프로젝트를 생성할 수 없습니다: %w", err)
+	}
+	return project, nil
+}
+
+// UpdateProjectInput describes fields to change on an existing project.
+// Only non-nil fields are sent to GitLab; nil fields leave the existing
+// value untouched.
+type UpdateProjectInput struct {
+	Visibility                             *string
+	DefaultBranch                          *string
+	Wiki                                   *bool
+	Issues                                 *bool
+	MergeRequests                          *bool
+	RemoveSourceBranchAfterMerge           *bool
+	MergeMethod                            *string
+	ApprovalsBeforeMerge                   *int
+	OnlyAllowMergeIfPipelineSucceeds       *bool
+	OnlyAllowMergeIfAllDiscussionsResolved *bool
+}
+
+// UpdateProject updates the project identified by projectPath ("group/name").
+func UpdateProject(client *gitlab.Client, projectPath string, in UpdateProjectInput) (*gitlab.Project, error) {
+	opt := &gitlab.EditProjectOptions{}
+
+	if in.Visibility != nil {
+		opt.Visibility = gitlab.Ptr(gitlab.VisibilityValue(*in.Visibility))
+	}
+	if in.DefaultBranch != nil {
+		opt.DefaultBranch = gitlab.Ptr(*in.DefaultBranch)
+	}
+	if in.Wiki != nil {
+		opt.WikiAccessLevel = accessLevel(*in.Wiki)
+	}
+	if in.Issues != nil {
+		opt.IssuesAccessLevel = accessLevel(*in.Issues)
+	}
+	if in.MergeRequests != nil {
+		opt.MergeRequestsAccessLevel = accessLevel(*in.MergeRequests)
+	}
+	if in.RemoveSourceBranchAfterMerge != nil {
+		opt.RemoveSourceBranchAfterMerge = gitlab.Ptr(*in.RemoveSourceBranchAfterMerge)
+	}
+	if in.MergeMethod != nil {
+		opt.MergeMethod = gitlab.Ptr(gitlab.MergeMethodValue(*in.MergeMethod))
+	}
+	if in.ApprovalsBeforeMerge != nil {
+		opt.ApprovalsBeforeMerge = gitlab.Ptr(*in.ApprovalsBeforeMerge)
+	}
+	if in.OnlyAllowMergeIfPipelineSucceeds != nil {
+		opt.OnlyAllowMergeIfPipelineSucceeds = gitlab.Ptr(*in.OnlyAllowMergeIfPipelineSucceeds)
+	}
+	if in.OnlyAllowMergeIfAllDiscussionsResolved != nil {
+		opt.OnlyAllowMergeIfAllDiscussionsAreResolved = gitlab.Ptr(*in.OnlyAllowMergeIfAllDiscussionsResolved)
+	}
+
+	project, _, err := client.Projects.EditProject(projectPath, opt)
+	if err != nil {
+		return nil, fmt.Errorf("프로젝트를 수정할 수 없습니다 (%s): %w", projectPath, err)
+	}
+	return project, nil
+}
+
+func resolveGroupID(client *gitlab.Client, groupPath string) (int, error) {
+	group, _, err := client.Groups.GetGroup(groupPath, nil)
+	if err != nil {
+		return 0, fmt.Errorf("그룹을 찾을 수 없습니다 (%s): %w", groupPath, err)
+	}
+	return group.ID, nil
+}
+
+func accessLevel(enabled bool) *gitlab.AccessControlValue {
+	if enabled {
+		return gitlab.Ptr(gitlab.EnabledAccessControl)
+	}
+	return gitlab.Ptr(gitlab.DisabledAccessControl)
+}
