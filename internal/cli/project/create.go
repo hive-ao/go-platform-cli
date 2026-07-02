@@ -50,6 +50,10 @@ func newCreateCmd() *cobra.Command {
 				return err
 			}
 
+			if err := applyExtras(client, created.ID, cfg); err != nil {
+				return err
+			}
+
 			return cliutil.WriteResult(cmd.OutOrStdout(), cfg, newProjectResult(created), nil)
 		},
 	}

@@ -7,6 +7,9 @@ import (
 
 	"github.com/spf13/cobra"
 	"github.com/xanzy/go-gitlab"
+
+	"go-gitlab-cli/internal/api"
+	"go-gitlab-cli/internal/config"
 )
 
 // NewCommand returns the `project` command with its list/view/create/
@@ -88,4 +91,56 @@ func (l projectListResult) Rows() [][]string {
 		rows[i] = []string{r.Name, r.Path, r.Visibility, r.URL}
 	}
 	return rows
+}
+
+// applyExtras applies branch protection rules and webhooks configured under
+// project.protected_branches/project.webhooks, run after both `project
+// create` and `project update` so config drift is reconciled on every call.
+func applyExtras(client *gitlab.Client, projectID int, cfg *config.Config) error {
+	if len(cfg.Project.ProtectedBranches) > 0 {
+		branches := make([]api.ProtectedBranchInput, len(cfg.Project.ProtectedBranches))
+		for i, pb := range cfg.Project.ProtectedBranches {
+			branches[i] = api.ProtectedBranchInput{
+				Name:           pb.Name,
+				Push:           pb.Push,
+				Merge:          pb.Merge,
+				AllowForcePush: pb.AllowForcePush,
+			}
+		}
+		if err := api.ApplyProtectedBranches(client, projectID, branches); err != nil {
+			return err
+		}
+	}
+
+	if len(cfg.Project.Webhooks) > 0 {
+		hooks := make([]api.WebhookInput, len(cfg.Project.Webhooks))
+		for i, h := range cfg.Project.Webhooks {
+			hooks[i] = api.WebhookInput{
+				URL:                    h.URL,
+				SecretToken:            h.SecretToken,
+				SSLVerify:              h.SSLVerify,
+				PushEventsBranchFilter: h.PushEventsBranchFilter,
+				Events: api.WebhookEventsInput{
+					Push:                  h.Events.Push,
+					TagPush:               h.Events.TagPush,
+					Comments:              h.Events.Comments,
+					ConfidentialComments:  h.Events.ConfidentialComments,
+					WorkItems:             h.Events.WorkItems,
+					ConfidentialWorkItems: h.Events.ConfidentialWorkItems,
+					MergeRequests:         h.Events.MergeRequests,
+					Job:                   h.Events.Job,
+					Pipeline:              h.Events.Pipeline,
+					WikiPage:              h.Events.WikiPage,
+					Deployment:            h.Events.Deployment,
+					Releases:              h.Events.Releases,
+					ResourceAccessToken:   h.Events.ResourceAccessToken,
+				},
+			}
+		}
+		if err := api.ApplyWebhooks(client, projectID, hooks); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }

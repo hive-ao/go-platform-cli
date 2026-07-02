@@ -28,11 +28,52 @@ type Output struct {
 
 // Project holds the default values used by `project create`/`project update`.
 type Project struct {
-	DefaultGroup         string          `mapstructure:"default_group"`
-	Visibility           string          `mapstructure:"visibility"`
-	DefaultBranch        string          `mapstructure:"default_branch"`
-	InitializeWithReadme bool            `mapstructure:"initialize_with_readme"`
-	Settings             ProjectSettings `mapstructure:"settings"`
+	DefaultGroup         string            `mapstructure:"default_group"`
+	Visibility           string            `mapstructure:"visibility"`
+	DefaultBranch        string            `mapstructure:"default_branch"`
+	InitializeWithReadme bool              `mapstructure:"initialize_with_readme"`
+	Settings             ProjectSettings   `mapstructure:"settings"`
+	ProtectedBranches    []ProtectedBranch `mapstructure:"protected_branches"`
+	Webhooks             []Webhook         `mapstructure:"webhooks"`
+}
+
+// ProtectedBranch describes a branch protection rule applied by
+// `project create`/`project update`. Push/Merge are one of
+// no_one|developer|maintainer|owner.
+type ProtectedBranch struct {
+	Name           string `mapstructure:"name"`
+	Push           string `mapstructure:"push"`
+	Merge          string `mapstructure:"merge"`
+	AllowForcePush bool   `mapstructure:"allow_force_push"`
+}
+
+// Webhook describes a GitLab project webhook applied by `project create`/
+// `project update`. Existing webhooks are matched by URL and left untouched.
+type Webhook struct {
+	URL                    string        `mapstructure:"url"`
+	SecretToken            string        `mapstructure:"secret_token"`
+	SSLVerify              bool          `mapstructure:"ssl_verify"`
+	PushEventsBranchFilter string        `mapstructure:"push_events_branch_filter"`
+	Events                 WebhookEvents `mapstructure:"events"`
+}
+
+// WebhookEvents lists the event types that trigger a Webhook. YAML keys
+// follow the GitLab UI naming; go-gitlab v0.108.0 does not support
+// feature_flag, milestone, or emoji events.
+type WebhookEvents struct {
+	Push                  bool `mapstructure:"push"`
+	TagPush               bool `mapstructure:"tag_push"`
+	Comments              bool `mapstructure:"comments"`
+	ConfidentialComments  bool `mapstructure:"confidential_comments"`
+	WorkItems             bool `mapstructure:"work_items"`
+	ConfidentialWorkItems bool `mapstructure:"confidential_work_items"`
+	MergeRequests         bool `mapstructure:"merge_requests"`
+	Job                   bool `mapstructure:"job"`
+	Pipeline              bool `mapstructure:"pipeline"`
+	WikiPage              bool `mapstructure:"wiki_page"`
+	Deployment            bool `mapstructure:"deployment"`
+	Releases              bool `mapstructure:"releases"`
+	ResourceAccessToken   bool `mapstructure:"resource_access_token"`
 }
 
 // ProjectSettings maps to GitLab Project API(EditProject)-level fields.

@@ -45,6 +45,10 @@ func newUpdateCmd() *cobra.Command {
 				return err
 			}
 
+			if err := applyExtras(client, updated.ID, cfg); err != nil {
+				return err
+			}
+
 			return cliutil.WriteResult(cmd.OutOrStdout(), cfg, newProjectResult(updated), nil)
 		},
 	}

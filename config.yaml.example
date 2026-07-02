@@ -30,6 +30,37 @@ project:
     only_allow_merge_if_pipeline_succeeds: false
     only_allow_merge_if_all_discussions_resolved: false
 
+  protected_branches:                  # 브랜치 보호 규칙 (이미 동일하면 스킵, 다르면 재설정) — 생략 가능
+    - name: main
+      push: no_one                     # no_one | developer | maintainer | owner
+      merge: maintainer
+      allow_force_push: false
+    - name: develop
+      push: no_one
+      merge: developer
+      allow_force_push: false
+
+  webhooks:                            # GitLab webhook 등록 (URL 기준 중복 스킵) — 생략 가능
+    - url: "https://example.com/webhook"
+      secret_token: "xxxx"             # 생략 가능
+      ssl_verify: true
+      push_events_branch_filter: ""    # 생략 가능
+      events:
+        push: true
+        tag_push: false
+        comments: false                # GitLab UI: Comments (note_events)
+        confidential_comments: false   # GitLab UI: Confidential comments
+        work_items: false              # GitLab UI: Work item events (issues_events)
+        confidential_work_items: false # GitLab UI: Confidential work items events
+        merge_requests: true
+        job: false
+        pipeline: false
+        wiki_page: false
+        deployment: false
+        releases: false
+        resource_access_token: false
+        # 미지원 (go-gitlab v0.108.0): feature_flag, milestone, emoji
+
 # AI 에이전트 모드 설정
 agent:
   enabled: false
