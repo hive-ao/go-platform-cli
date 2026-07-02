@@ -58,6 +58,8 @@ go-gitlab-cli/
 │   │   │   └── detect.go     ResolveAgentMode() — RunE 진입 전 에이전트 모드 사전 판별
 │   │   ├── project/
 │   │   │   ├── project.go    project 서브커맨드 진입점
+│   │   │   ├── list.go       project list
+│   │   │   ├── view.go       project view
 │   │   │   ├── create.go     project create
 │   │   │   └── update.go     project update
 │   │   ├── mr/
@@ -206,6 +208,8 @@ agent:
 
 ### project
 
+- `project list [group]` — 그룹(하위 그룹 포함, 기본값)의 프로젝트 목록 조회. `group` 인수를 생략하면 config의 `project.default_group`을 사용한다.
+- `project view <group/project>` — 프로젝트 상세 조회.
 - `project create` — GitLab 프로젝트(레포) 생성. `--group`, `--visibility`, `--default-branch`, `--wiki`, `--issues`, `--merge-requests`, `--merge-method`, `--approvals-before-merge`, `--remove-source-branch-after-merge` 등으로 config의 `project` 기본값을 덮어쓸 수 있다.
 - `project update` — 기존 프로젝트 설정 변경. 동일한 기본값·플래그 세트를 참조한다(생략한 플래그는 config 기본값이 아니라 GitLab에 저장된 기존 값을 유지).
 - `approval_rule` / `protected_branches` / `webhooks` / CI 변수는 범위에서 제외한다 — 여러 프로젝트를 일괄 온보딩하는 `go-gitlab-clone`의 `setup` 영역이며, 단일 프로젝트 CRUD를 다루는 이 도구의 목적과 다르다.

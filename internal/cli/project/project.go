@@ -9,14 +9,15 @@ import (
 	"github.com/xanzy/go-gitlab"
 )
 
-// NewCommand returns the `project` command with its create/update subcommands.
+// NewCommand returns the `project` command with its list/view/create/
+// update subcommands.
 func NewCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "project",
-		Short: "GitLab 프로젝트를 생성·수정한다",
+		Short: "GitLab 프로젝트를 조회·생성·수정한다",
 	}
 
-	cmd.AddCommand(newCreateCmd(), newUpdateCmd())
+	cmd.AddCommand(newListCmd(), newViewCmd(), newCreateCmd(), newUpdateCmd())
 
 	return cmd
 }
@@ -61,4 +62,30 @@ func newProjectResult(p *gitlab.Project) projectResult {
 		Visibility:    string(p.Visibility),
 		DefaultBranch: p.DefaultBranch,
 	}
+}
+
+// projectListResult is the human/JSON/YAML view of a project list; it
+// implements output.Tabler for human-mode table rendering.
+type projectListResult []projectResult
+
+func newProjectListResult(projects []*gitlab.Project) projectListResult {
+	results := make(projectListResult, len(projects))
+	for i, p := range projects {
+		results[i] = newProjectResult(p)
+	}
+	return results
+}
+
+// Header implements output.Tabler.
+func (l projectListResult) Header() []string {
+	return []string{"NAME", "PATH", "VISIBILITY", "URL"}
+}
+
+// Rows implements output.Tabler.
+func (l projectListResult) Rows() [][]string {
+	rows := make([][]string, len(l))
+	for i, r := range l {
+		rows[i] = []string{r.Name, r.Path, r.Visibility, r.URL}
+	}
+	return rows
 }

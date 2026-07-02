@@ -9,3 +9,4 @@
 - `comment list`/`create`/`update`/`delete` 커맨드 구현. `$EDITOR` 연동, 확인 프롬프트 공용화(`cliutil.Confirm`), 에이전트 모드에서 프롬프트/에디터 자동 비활성화
 - AI 에이전트 모드 완성: JSON 성공/오류 래핑(`cliutil.WriteResult`/`PrintAgentError`), exit code 매핑(0~6), `Execute()`가 exit code를 직접 반환하도록 변경
 - `build.sh`가 `~/.local/bin`에 자동 설치하도록 변경(`sudo` 불필요). `--help`에서 내부 플래그셋 사용법이 잘못 출력되던 버그 수정
+- `project list`/`project view` 조회 커맨드 추가 (`mr`/`comment`는 이미 조회 커맨드가 있었음)

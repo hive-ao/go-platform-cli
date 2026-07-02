@@ -8,6 +8,43 @@ import (
 	"github.com/xanzy/go-gitlab"
 )
 
+// GetProject fetches a single project by path ("group/name").
+func GetProject(client *gitlab.Client, projectPath string) (*gitlab.Project, error) {
+	project, _, err := client.Projects.GetProject(projectPath, nil)
+	if err != nil {
+		return nil, fmt.Errorf("프로젝트를 조회할 수 없습니다 (%s): %w", projectPath, err)
+	}
+	return project, nil
+}
+
+// ListProjectsInput filters the projects of a single group.
+type ListProjectsInput struct {
+	Group            string
+	IncludeSubgroups bool
+	Search           string
+	Page             int
+	PerPage          int
+}
+
+// ListProjects lists the projects under in.Group. The returned
+// *gitlab.Response carries pagination metadata for AI 에이전트 모드's
+// "meta" field.
+func ListProjects(client *gitlab.Client, in ListProjectsInput) ([]*gitlab.Project, *gitlab.Response, error) {
+	opt := &gitlab.ListGroupProjectsOptions{
+		ListOptions:      gitlab.ListOptions{Page: in.Page, PerPage: in.PerPage},
+		IncludeSubGroups: gitlab.Ptr(in.IncludeSubgroups),
+	}
+	if in.Search != "" {
+		opt.Search = gitlab.Ptr(in.Search)
+	}
+
+	projects, resp, err := client.Groups.ListGroupProjects(in.Group, opt)
+	if err != nil {
+		return nil, nil, fmt.Errorf("프로젝트 목록을 조회할 수 없습니다 (%s): %w", in.Group, err)
+	}
+	return projects, resp, nil
+}
+
 // CreateProjectInput describes a GitLab project to create.
 type CreateProjectInput struct {
 	Name                 string
