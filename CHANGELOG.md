@@ -11,3 +11,4 @@
 - `build.sh`가 `~/.local/bin`에 자동 설치하도록 변경(`sudo` 불필요). `--help`에서 내부 플래그셋 사용법이 잘못 출력되던 버그 수정
 - `project list`/`project view` 조회 커맨드 추가 (`mr`/`comment`는 이미 조회 커맨드가 있었음)
 - `project.protected_branches`/`project.webhooks` config 지원 추가 — `project create`/`update` 시 go-gitlab-clone과 동일한 로직으로 브랜치 보호·webhook을 적용
+- 버그 수정: `agent.output_format`/`suppress_prompts`/`exit_on_error`가 실제로는 어디서도 읽히지 않는 죽은 필드였음을 발견해 제거. `agent`는 이제 `enabled`만 있고, 에이전트 모드는 `output.format` 설정과 무관하게 항상 JSON 고정

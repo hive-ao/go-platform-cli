@@ -117,7 +117,7 @@ func TestLoad_OutputFormatFlags(t *testing.T) {
 	}
 }
 
-func TestLoad_AgentFlagForcesJSONOutput(t *testing.T) {
+func TestLoad_AgentFlagEnablesAgentMode(t *testing.T) {
 	flags := newTestFlags(t)
 	_ = flags.Set("config", filepath.Join(t.TempDir(), "missing.yaml"))
 	_ = flags.Set("agent", "true")
@@ -128,8 +128,5 @@ func TestLoad_AgentFlagForcesJSONOutput(t *testing.T) {
 	}
 	if !cfg.Agent.Enabled {
 		t.Errorf("Agent.Enabled = false, want true")
-	}
-	if cfg.Output.Format != "json" {
-		t.Errorf("Output.Format = %q, want json (agent forces agent.output_format)", cfg.Output.Format)
 	}
 }

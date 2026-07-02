@@ -160,12 +160,9 @@ project:
         push: true
         merge_requests: true
 
-# AI 에이전트 모드 설정
+# AI 에이전트 모드 설정 — enabled 외 다른 옵션 없음(아래 "비자명한 설계 결정" 참고)
 agent:
   enabled: false
-  output_format: "json"                # 에이전트 모드일 때 강제할 출력 형식
-  suppress_prompts: true                # 확인 프롬프트 생략
-  exit_on_error: true                   # 오류 시 즉시 종료
 ```
 
 `project` 섹션의 값은 `project create` 실행 시 기본값으로 채워지고, 플래그로 언제든 덮어쓸 수 있다. `project update` 실행 시에도 동일한 기본값을 참조한다(예: `--visibility` 생략 시 config 값 유지).
@@ -251,7 +248,7 @@ agent:
 
 | 항목 | 일반 모드 | 에이전트 모드 |
 |---|---|---|
-| 출력 형식 | human(테이블) | JSON(기본) |
+| 출력 형식 | `output.format`(human/json/yaml) 또는 `--json`/`--yaml` | JSON 고정 (`output.format` 무시) |
 | 확인 프롬프트 | 표시됨 | 자동 skip |
 | 오류 메시지 | 컬러 텍스트 | `{"error": "...", "code": 422}` |
 | `$EDITOR` 실행 | 가능 | 비활성화(`--body` 필수) |
@@ -315,7 +312,8 @@ agent:
 - **루트 커맨드에 `SilenceUsage`/`SilenceErrors` 설정**: 기본값(false)이면 `RunE`가 에러를 반환할 때마다 Cobra가 전체 Usage를 함께 출력하고, `cmd/main.go`가 에러를 다시 출력해 두 번 찍힌다. 런타임 에러(예: GitLab API 실패)에는 Usage가 필요 없고 에러도 한 번만 보여야 하므로 루트 커맨드에서 둘 다 켠다.
 - **`mr update`의 라벨은 전체 교체가 아니라 추가/제거**: `--label`(추가)/`--unlabel`(제거) 플래그가 go-gitlab의 `AddLabels`/`RemoveLabels`에 대응한다. `project`의 `settings`처럼 전체 값을 통째로 바꾸는 방식(`Labels` 필드로 교체)은 라벨처럼 "지금 있는 값을 모르고 지정"하는 경우가 많은 필드에는 위험해서 채택하지 않았다.
 - **assignee는 username → user ID로 변환 후 사용**: go-gitlab의 MR 생성/수정/목록 옵션은 담당자를 정수 ID로만 받는다(`AssigneeID`). CLI 사용자는 username으로 입력하므로 `internal/api/user.go`의 `ResolveUserID()`가 `Users.ListUsers(Username: ...)`로 조회해 ID를 얻는다.
-- **파괴적 작업(`mr close`/`delete`, `comment delete`)은 기본적으로 확인 프롬프트를 띄움**: `--yes`가 없으면 `cliutil.Confirm()`이 stdin에서 y/N을 읽는다. `--agent`(또는 `agent.enabled`)일 때는 `cfg.Agent.Enabled` 체크로 프롬프트를 자동 skip한다 — design.md의 에이전트 모드 표(확인 프롬프트: 자동 skip)와 일치. 별도의 `agent.suppress_prompts` 연동은 아직 없고 `agent.enabled` 하나로 판단한다.
+- **파괴적 작업(`mr close`/`delete`, `comment delete`)은 기본적으로 확인 프롬프트를 띄움**: `--yes`가 없으면 `cliutil.Confirm()`이 stdin에서 y/N을 읽는다. `--agent`(또는 `agent.enabled`)일 때는 `cfg.Agent.Enabled` 체크로 프롬프트를 자동 skip한다 — design.md의 에이전트 모드 표(확인 프롬프트: 자동 skip)와 일치.
+- **`agent.output_format`/`suppress_prompts`/`exit_on_error`를 제거함**: 초기 설계(참고안)에는 이 세 필드가 있었으나, 실제로는 코드 어디에서도 값을 읽지 않는 죽은 필드였다. `output_format`은 `cfg.Output.Format`에 대입되긴 했지만 `cliutil.WriteResult`/`PrintAgentError`가 에이전트 모드에서 그 값을 아예 참조하지 않고 무조건 JSON을 인코딩해 실질적으로 무의미했고, `suppress_prompts`는 실제 프롬프트 스킵 로직이 `cfg.Agent.Enabled`만 검사해 독립 제어가 불가능했으며, `exit_on_error`는 참조하는 코드가 전혀 없었다. 사용자가 `config.yaml`을 보고 "이 옵션 바꾸면 동작이 달라지나?"라고 물었을 때 아니라고 답할 수밖에 없는 필드는 혼란만 준다고 판단해 전부 제거했다. `Agent`는 이제 `Enabled` 하나뿐이다.
 - **`comment create`/`update`의 `$EDITOR` 실행도 에이전트 모드에서 비활성화**: `--body` 없이 에이전트 모드로 실행하면 에디터를 열지 않고 즉시 에러를 반환한다(`--body` 필수). 비대화형 자동화 환경에서 에디터가 열리면 멈춰버리기 때문이다.
 - **`internal/cli/cliutil` 신설**: `project` 패키지에 있던 override/optional 플래그 헬퍼가 `mr`/`comment`에서도 그대로 필요해져 공용 패키지로 옮겼다. 확인 프롬프트(`Confirm`)도 `mr`과 `comment`가 중복 구현했다가 동일하게 이동했다. `cmd/`와 이름이 겹치지 않도록 `internal/cli/` 아래에 두어 project/mr/comment가 순환 참조 없이 가져다 쓸 수 있게 했다(루트 `cli` 패키지를 참조하면 순환 참조가 생긴다).
 - **댓글 목록의 시스템 노트 필터링은 클라이언트 사이드**: go-gitlab v0.108.0의 `ListMergeRequestNotesOptions`에는 시스템 노트를 서버에서 걸러주는 파라미터가 없어, `internal/api/comment.go`의 `ListComments()`가 응답을 받은 뒤 `Note.System`으로 직접 필터링한다.

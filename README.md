@@ -39,9 +39,21 @@ gitlab-cli comment create --project my-org/my-service 42 -b "LGTM"
 
 대상 프로젝트는 `--project` 플래그 또는 `GITLAB_CLI_PROJECT` 환경변수로 지정한다.
 
+## 출력 형식
+
+일반 모드에서는 사람이 읽기 좋은 human(텍스트/테이블) 형식이 기본이다. `config.yaml`의 `output.format`(`human` | `json` | `yaml`) 또는 매 실행 시 `--json`/`--yaml` 플래그로 바꿀 수 있다.
+
+```bash
+gitlab-cli mr list --project my-org/my-service            # human (테이블)
+gitlab-cli mr list --project my-org/my-service --json     # JSON
+gitlab-cli mr list --project my-org/my-service --yaml     # YAML
+```
+
+**`--agent`가 켜지면 이 설정과 무관하게 항상 JSON으로 고정된다.** human으로 떨어지는 경우는 없다 — 아래 "AI 에이전트 모드" 참고.
+
 ## AI 에이전트 모드
 
-`--agent` 플래그(또는 `GITLAB_CLI_AGENT_MODE=true`, `config.yaml`의 `agent.enabled: true`)를 주면 확인 프롬프트·`$EDITOR` 없이 JSON으로만 결과를 출력해 n8n, Claude Code 같은 자동화 도구에서 호출하기 적합하다.
+`--agent` 플래그(또는 `GITLAB_CLI_AGENT_MODE=true`, `config.yaml`의 `agent.enabled: true`)를 주면 확인 프롬프트·`$EDITOR` 없이 항상 JSON으로만 결과를 출력해 n8n, Claude Code 같은 자동화 도구에서 호출하기 적합하다. `output.format`이 무엇으로 설정돼 있든 무시하고 JSON을 강제한다 — 다른 형식으로 바꾸는 옵션은 없다.
 
 ```bash
 gitlab-cli mr list --project my-org/my-service --agent

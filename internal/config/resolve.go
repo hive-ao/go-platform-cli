@@ -97,16 +97,14 @@ func applyOutputFlags(cfg *Config, flags *pflag.FlagSet) {
 	}
 }
 
-// applyAgentFlag applies --agent and, once agent mode is enabled, forces
-// the output format configured under agent.output_format.
+// applyAgentFlag applies --agent. Once agent mode is enabled,
+// cliutil.WriteResult/PrintAgentError always emit JSON regardless of
+// cfg.Output.Format, so no forcing happens here.
 func applyAgentFlag(cfg *Config, flags *pflag.FlagSet) {
 	if flags == nil {
 		return
 	}
 	if agent, _ := flags.GetBool("agent"); agent {
 		cfg.Agent.Enabled = true
-	}
-	if cfg.Agent.Enabled {
-		cfg.Output.Format = cfg.Agent.OutputFormat
 	}
 }

@@ -88,12 +88,12 @@ type ProjectSettings struct {
 	OnlyAllowMergeIfAllDiscussionsResolved bool   `mapstructure:"only_allow_merge_if_all_discussions_resolved"`
 }
 
-// Agent controls AI 에이전트 모드 behavior.
+// Agent controls whether AI 에이전트 모드 is active. When Enabled, every
+// command always emits JSON (see cliutil.WriteResult/PrintAgentError) and
+// skips confirmation prompts/$EDITOR — this is not independently
+// configurable, so Agent has no other fields.
 type Agent struct {
-	Enabled         bool   `mapstructure:"enabled"`
-	OutputFormat    string `mapstructure:"output_format"`
-	SuppressPrompts bool   `mapstructure:"suppress_prompts"`
-	ExitOnError     bool   `mapstructure:"exit_on_error"`
+	Enabled bool `mapstructure:"enabled"`
 }
 
 func defaultConfig() *Config {
@@ -104,11 +104,6 @@ func defaultConfig() *Config {
 			Color:      true,
 			Pager:      true,
 			DateFormat: "2006-01-02 15:04",
-		},
-		Agent: Agent{
-			OutputFormat:    "json",
-			SuppressPrompts: true,
-			ExitOnError:     true,
 		},
 	}
 }
