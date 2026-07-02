@@ -16,8 +16,10 @@ func NewCommand() *cobra.Command {
 		Short: "GitLab MR 인라인 코드리뷰 댓글을 관리한다",
 	}
 
+	cmd.AddCommand(newListCmd())
 	cmd.AddCommand(newCreateCmd())
 	cmd.AddCommand(newDeleteCmd())
+	cmd.AddCommand(newResolveCmd())
 
 	return cmd
 }

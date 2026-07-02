@@ -35,14 +35,25 @@ gitlab-cli mr close --project my-org/my-service 42
 # MR 변경 코드 조회 (AI 코드리뷰용)
 gitlab-cli mr diff --project my-org/my-service 42
 
+# 저장소 파일 전체 내용 조회 (브랜치 또는 커밋 SHA 기준)
+gitlab-cli file get --project my-org/my-service src/Foo.tsx
+gitlab-cli file get --project my-org/my-service src/Foo.tsx --ref abc1234
+
 # 댓글 조회/생성/수정/삭제
 gitlab-cli comment list --project my-org/my-service 42
 gitlab-cli comment create --project my-org/my-service 42 -b "LGTM"
+
+# MR 인라인 코드리뷰 댓글 목록 조회 (해결 여부 포함)
+gitlab-cli discussion list --project my-org/my-service 42
 
 # MR diff 특정 줄에 인라인 코드리뷰 댓글 게시
 gitlab-cli discussion create --project my-org/my-service 42 \
   --file src/main/java/com/example/Foo.java --line 87 \
   -b "에러 처리가 없습니다"
+
+# 인라인 댓글 해결 처리 / 취소
+gitlab-cli discussion resolve --project my-org/my-service 42 <discussion-id>
+gitlab-cli discussion resolve --project my-org/my-service 42 <discussion-id> --unresolve
 ```
 
 대상 프로젝트는 `--project` 플래그 또는 `GITLAB_CLI_PROJECT` 환경변수로 지정한다.
@@ -76,10 +87,19 @@ echo $?   # 0=성공, 2=인증 오류, 3=권한 없음, 4=리소스 없음, 5=�
 # 1. MR 변경 코드 조회 (diff_refs + 파일별 diff 포함)
 gitlab-cli mr diff --project my-org/my-service 42 --agent
 
-# 2. AI가 리뷰 후 특정 줄에 인라인 댓글 게시
+# 2. 필요 시 파일 전체 내용 조회 (diff_refs.head_sha를 --ref로 활용)
+gitlab-cli file get --project my-org/my-service src/Foo.tsx --ref <head_sha> --agent
+
+# 3. AI가 리뷰 후 특정 줄에 인라인 댓글 게시
 gitlab-cli discussion create --project my-org/my-service 42 \
   --file src/main/java/com/example/Foo.java --line 87 \
   -b "리뷰 내용" --agent
+
+# 4. 인라인 댓글 목록 조회 (해결 여부 확인)
+gitlab-cli discussion list --project my-org/my-service 42 --agent
+
+# 5. 댓글 해결 처리
+gitlab-cli discussion resolve --project my-org/my-service 42 <discussion-id> --agent
 ```
 
 성공/오류 JSON 구조는 [`docs/design.md`](docs/design.md#ai-에이전트-모드)를 참고한다.

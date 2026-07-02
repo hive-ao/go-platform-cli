@@ -30,6 +30,71 @@ type DiscussionResult struct {
 	Line int    `json:"line"`
 }
 
+// DiscussionItem is a single discussion entry returned by ListDiscussions.
+type DiscussionItem struct {
+	ID             string `json:"id"`
+	IndividualNote bool   `json:"individual_note"`
+	File           string `json:"file"`
+	Line           int    `json:"line"`
+	Body           string `json:"body"`
+	Author         string `json:"author"`
+	Resolved       bool   `json:"resolved"`
+	Resolvable     bool   `json:"resolvable"`
+}
+
+// ListDiscussions returns all non-system inline discussions for a merge request.
+func ListDiscussions(client *gitlab.Client, projectPath string, mriid int) ([]DiscussionItem, error) {
+	opt := &gitlab.ListMergeRequestDiscussionsOptions{
+		Page:    1,
+		PerPage: 100,
+	}
+	discussions, _, err := client.Discussions.ListMergeRequestDiscussions(projectPath, mriid, opt)
+	if err != nil {
+		return nil, fmt.Errorf("discussion 목록을 조회할 수 없습니다 (%s !%d): %w", projectPath, mriid, err)
+	}
+
+	var items []DiscussionItem
+	for _, d := range discussions {
+		if len(d.Notes) == 0 {
+			continue
+		}
+		first := d.Notes[0]
+		if first.System {
+			continue
+		}
+		item := DiscussionItem{
+			ID:             d.ID,
+			IndividualNote: d.IndividualNote,
+			Body:           first.Body,
+			Author:         first.Author.Username,
+			Resolved:       first.Resolved,
+			Resolvable:     first.Resolvable,
+		}
+		if first.Position != nil {
+			item.File = first.Position.NewPath
+			item.Line = first.Position.NewLine
+		}
+		items = append(items, item)
+	}
+	return items, nil
+}
+
+// ResolveDiscussion marks or unmarks a discussion as resolved.
+func ResolveDiscussion(client *gitlab.Client, projectPath string, mriid int, discussionID string, resolve bool) error {
+	opt := &gitlab.ResolveMergeRequestDiscussionOptions{
+		Resolved: gitlab.Ptr(resolve),
+	}
+	_, _, err := client.Discussions.ResolveMergeRequestDiscussion(projectPath, mriid, discussionID, opt)
+	if err != nil {
+		action := "해결"
+		if !resolve {
+			action = "해결 취소"
+		}
+		return fmt.Errorf("discussion %s 처리에 실패했습니다 (%s !%d %s): %w", action, projectPath, mriid, discussionID, err)
+	}
+	return nil
+}
+
 // DeleteDiscussion deletes an inline discussion from a merge request.
 // It fetches the discussion to obtain the first note ID and calls
 // DeleteMergeRequestDiscussionNote, which removes the discussion entirely when

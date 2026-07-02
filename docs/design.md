@@ -33,10 +33,11 @@
 | `internal/cli/project` | GitLab 프로젝트 생성/수정 커맨드 | 완료 |
 | `internal/cli/mr` | MR 조회/생성/수정/종료/삭제/diff 커맨드 | 완료 |
 | `internal/cli/comment` | MR 댓글 조회/생성/수정/삭제 커맨드 | 완료 |
-| `internal/cli/discussion` | MR 인라인 코드리뷰 댓글 게시 커맨드 | 완료 |
+| `internal/cli/discussion` | MR 인라인 코드리뷰 댓글 목록/게시/삭제/해결 커맨드 | 완료 |
+| `internal/cli/file` | 저장소 파일 전체 내용 조회 커맨드 | 완료 |
 | `internal/cli/cliutil` | project/mr/comment가 공유하는 플래그 헬퍼, `--project` 해석, 확인 프롬프트, 에이전트 모드 JSON 래핑·exit code | 완료 |
 | `internal/config` | config.yaml 로드 + 우선순위 병합(Flag > Env > config.yaml) | 완료 |
-| `internal/api` | GitLab HTTP 클라이언트 생성 + Project/MR/User/Comment/Discussion API 래퍼 | 완료 |
+| `internal/api` | GitLab HTTP 클라이언트 생성 + Project/MR/User/Comment/Discussion/File API 래퍼 | 완료 |
 | `internal/output` | human/json/yaml 출력 포매터 | 완료 (포맷터만, 도메인별 `Tabler` 구현체는 Phase 3+) |
 
 ## 디렉토리 구조
@@ -78,9 +79,15 @@ go-gitlab-cli/
 │   │   │   ├── create.go
 │   │   │   ├── update.go
 │   │   │   └── delete.go
-│   │   └── discussion/
-│   │       ├── discussion.go  discussion 서브커맨드 진입점
-│   │       └── create.go      discussion create — 인라인 코드리뷰 댓글 게시
+│   │   ├── discussion/
+│   │   │   ├── discussion.go  discussion 서브커맨드 진입점
+│   │   │   ├── list.go        discussion list — 인라인 댓글 목록 + 해결 여부
+│   │   │   ├── create.go      discussion create — 인라인 코드리뷰 댓글 게시
+│   │   │   ├── delete.go      discussion delete — 인라인 댓글 삭제
+│   │   │   └── resolve.go     discussion resolve — 인라인 댓글 해결 처리
+│   │   └── file/
+│   │       ├── file.go        file 서브커맨드 진입점
+│   │       └── get.go         file get — 저장소 파일 전체 내용 조회
 │   ├── config/
 │   │   ├── config.go         config 구조체, 로드/저장
 │   │   └── resolve.go        우선순위 병합 로직
@@ -92,7 +99,8 @@ go-gitlab-cli/
 │   │   ├── protected_branch.go ApplyProtectedBranches — 브랜치 보호 규칙 적용
 │   │   ├── webhook.go         ApplyWebhooks — webhook 등록
 │   │   ├── comment.go        Comment(Note) API 래퍼 (list/get/create/update/delete)
-│   │   └── discussion.go     CreateDiscussion — MR 인라인 댓글 게시
+│   │   ├── discussion.go     Discussion API 래퍼 (list/create/delete/resolve)
+│   │   └── file.go           File API 래퍼 (GetFileContent — raw 파일 조회)
 │   └── output/
 │       ├── formatter.go      human / json / yaml 출력
 │       └── table.go          테이블 렌더러
@@ -247,7 +255,14 @@ agent:
 
 ### discussion
 
+- `discussion list <iid>` — MR의 인라인 코드리뷰 댓글 목록을 조회한다. 시스템 노트(자동 생성)는 제외하고 사람이 작성한 댓글만 반환한다. 각 항목에 discussion ID, 파일, 줄, 해결 여부(`✓`/`✗`/`-`), 작성자, 본문 요약이 포함된다.
 - `discussion create <iid>` — MR diff의 특정 파일·줄에 인라인 코드리뷰 댓글을 게시한다. `--file`(필수), `--line`(필수), `--body`(필수), `--old-file`(파일명 변경 시), `--old-line`(삭제 줄 지정 시) 플래그를 받는다. `diff_refs`(base_sha/head_sha/start_sha)는 MR을 내부에서 한 번 더 조회해 자동으로 채운다.
+- `discussion delete <iid> <discussion-id>` — 인라인 댓글을 삭제한다. discussion의 첫 번째 note ID를 자동 조회해 삭제하며, note가 하나뿐이면 discussion 자체가 삭제된다.
+- `discussion resolve <iid> <discussion-id>` — 인라인 댓글을 해결(resolve) 처리한다. `--unresolve` 플래그로 해결을 취소할 수 있다.
+
+### file
+
+- `file get <path>` — 저장소의 특정 파일 전체 내용을 조회한다. `--ref`(브랜치명·태그·커밋 SHA)로 기준 커밋을 지정하며, 생략 시 프로젝트 기본 브랜치를 사용한다. `mr diff`의 `diff_refs.head_sha`를 `--ref`에 넘기면 MR의 변경 후 전체 파일을 볼 수 있다.
 
 ## AI 에이전트 모드
 
