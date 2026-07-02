@@ -30,6 +30,26 @@ type DiscussionResult struct {
 	Line int    `json:"line"`
 }
 
+// DeleteDiscussion deletes an inline discussion from a merge request.
+// It fetches the discussion to obtain the first note ID and calls
+// DeleteMergeRequestDiscussionNote, which removes the discussion entirely when
+// only one note exists.
+func DeleteDiscussion(client *gitlab.Client, projectPath string, mriid int, discussionID string) error {
+	d, _, err := client.Discussions.GetMergeRequestDiscussion(projectPath, mriid, discussionID)
+	if err != nil {
+		return fmt.Errorf("discussion을 조회할 수 없습니다 (%s !%d %s): %w", projectPath, mriid, discussionID, err)
+	}
+	if len(d.Notes) == 0 {
+		return fmt.Errorf("discussion에 note가 없습니다: %s", discussionID)
+	}
+	noteID := d.Notes[0].ID
+	_, err = client.Discussions.DeleteMergeRequestDiscussionNote(projectPath, mriid, discussionID, noteID)
+	if err != nil {
+		return fmt.Errorf("discussion을 삭제할 수 없습니다 (%s !%d %s): %w", projectPath, mriid, discussionID, err)
+	}
+	return nil
+}
+
 // CreateDiscussion posts an inline discussion comment on the merge request
 // identified by in.MRIID. It fetches diff_refs from the MR automatically so
 // callers do not need to supply sha values.

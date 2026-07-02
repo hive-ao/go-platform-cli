@@ -67,6 +67,8 @@
 - [x] CLI 레이어: `discussion create <iid>` 커맨드 신설 (`internal/cli/discussion/`)
 - [x] 루트 커맨드에 `discussion` 등록 (`internal/cli/root.go`)
 - [x] 실 GitLab 인스턴스에서 동작 검증
+- [x] API 레이어: `DeleteDiscussion()` 신설 (`internal/api/discussion.go`)
+- [x] CLI 레이어: `discussion delete <iid> <discussion-id>` 커맨드 신설 (`internal/cli/discussion/delete.go`)
 
 ## 🛠 Task Breakdown
 
@@ -77,6 +79,18 @@ go-gitlab의 `MergeRequests.GetMergeRequestChanges()`를 호출해 변경 파일
 출력 포맷:
 - **human 모드**: `--- old_path / +++ new_path` 헤더 + unified diff 텍스트
 - **JSON/에이전트 모드**: `diff_refs` 객체 + `changes` 배열 (구조화 출력 — Claude가 파싱하기 적합)
+
+### `discussion delete` — 인라인 코드리뷰 댓글 삭제
+
+`GetMergeRequestDiscussion()`으로 discussion을 조회해 첫 번째 note ID를 얻은 뒤 `DeleteMergeRequestDiscussionNote()`를 호출한다. note가 1개인 discussion은 이 호출로 discussion 자체가 삭제된다.
+
+플래그:
+
+| 플래그 | 설명 | 필수 |
+|---|---|---|
+| `--yes` | 확인 프롬프트 건너뜀 | - |
+
+에이전트 모드에서는 `--yes` 없이도 프롬프트 없이 바로 삭제한다.
 
 ### `discussion create` — 인라인 코드리뷰 댓글 게시
 

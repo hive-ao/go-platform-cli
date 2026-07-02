@@ -17,6 +17,7 @@ func NewCommand() *cobra.Command {
 	}
 
 	cmd.AddCommand(newCreateCmd())
+	cmd.AddCommand(newDeleteCmd())
 
 	return cmd
 }
@@ -32,6 +33,16 @@ type discussionResult struct {
 // String renders discussionResult for human-mode output.
 func (r discussionResult) String() string {
 	return fmt.Sprintf("ID:   %s\nFile: %s (line %d)\n\n%s", r.ID, r.File, r.Line, r.Body)
+}
+
+// deleteResult is the human/JSON/YAML view of a deleted discussion.
+type deleteResult struct {
+	Message string `json:"message" yaml:"message"`
+}
+
+// String renders deleteResult for human-mode output.
+func (r deleteResult) String() string {
+	return r.Message
 }
 
 func parseInt(label, s string) (int, error) {

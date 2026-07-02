@@ -16,3 +16,4 @@
 - `mr diff` 커맨드 추가 — MR 변경 파일·diff 조회. `diff_refs`(sha 3개) 포함 출력으로 인라인 댓글 워크플로우 지원
 - `discussion create` 커맨드 추가 — MR diff 특정 파일·줄에 GitLab 인라인 코드리뷰 댓글 게시. `diff_refs`는 내부 자동 조회
 - 기능 문서 작성(`docs/feat-code-review.md`), README 업데이트(코드리뷰 워크플로우 예시 추가)
+- `discussion delete` 커맨드 추가 — MR 인라인 댓글(discussion) 삭제
