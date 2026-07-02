@@ -6,3 +6,4 @@
 - 설정/API/출력 기반: `internal/config`(우선순위 병합 로드), `internal/api`(GitLab 클라이언트 생성), `internal/output`(human/json/yaml 포매터) 구현 및 테스트 추가
 - `project create`/`project update` 커맨드 구현. 루트 커맨드 에러 출력 중복 버그 수정
 - `mr list`/`view`/`create`/`update`/`close`/`delete` 커맨드 구현. project/mr가 공유하는 플래그 헬퍼를 `internal/cli/cliutil`로 분리
+- `comment list`/`create`/`update`/`delete` 커맨드 구현. `$EDITOR` 연동, 확인 프롬프트 공용화(`cliutil.Confirm`), 에이전트 모드에서 프롬프트/에디터 자동 비활성화

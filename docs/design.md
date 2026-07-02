@@ -32,10 +32,10 @@
 | `internal/cli/root` | 루트 커맨드, 글로벌 플래그 파싱 | 부분 완료 (플래그·`--help`만, `config.Load()` 연결은 서브커맨드 붙는 Phase 3+에서) |
 | `internal/cli/project` | GitLab 프로젝트 생성/수정 커맨드 | 완료 |
 | `internal/cli/mr` | MR 조회/생성/수정/종료/삭제 커맨드 | 완료 |
-| `internal/cli/comment` | MR 댓글 조회/생성/수정/삭제 커맨드 | 미완성 (설계만) |
-| `internal/cli/cliutil` | project/mr/comment가 공유하는 플래그 헬퍼, `--project` 해석 | 완료 |
+| `internal/cli/comment` | MR 댓글 조회/생성/수정/삭제 커맨드 | 완료 |
+| `internal/cli/cliutil` | project/mr/comment가 공유하는 플래그 헬퍼, `--project` 해석, 확인 프롬프트 | 완료 |
 | `internal/config` | config.yaml 로드 + 우선순위 병합(Flag > Env > config.yaml) | 완료 |
-| `internal/api` | GitLab HTTP 클라이언트 생성 + Project/MR/User API 래퍼 | 부분 완료 (comment 래퍼는 Phase 5) |
+| `internal/api` | GitLab HTTP 클라이언트 생성 + Project/MR/User/Comment API 래퍼 | 완료 (Phase 1~5 범위) |
 | `internal/output` | human/json/yaml 출력 포매터 | 완료 (포맷터만, 도메인별 `Tabler` 구현체는 Phase 3+) |
 
 ## 디렉토리 구조
@@ -51,7 +51,8 @@ go-gitlab-cli/
 │   │   ├── root.go           루트 커맨드, 글로벌 플래그
 │   │   ├── cliutil/
 │   │   │   ├── flag.go       override/optional 플래그 헬퍼 (project/mr/comment 공유)
-│   │   │   └── project.go    ProjectPath() — --project 플래그/GITLAB_CLI_PROJECT 해석
+│   │   │   ├── project.go    ProjectPath() — --project 플래그/GITLAB_CLI_PROJECT 해석
+│   │   │   └── confirm.go    Confirm() — y/N 확인 프롬프트 (mr/comment의 파괴적 작업에서 공유)
 │   │   ├── project/
 │   │   │   ├── project.go    project 서브커맨드 진입점
 │   │   │   ├── create.go     project create
@@ -77,7 +78,7 @@ go-gitlab-cli/
 │   │   ├── project.go        Project API 래퍼
 │   │   ├── mr.go              MR API 래퍼
 │   │   ├── user.go            ResolveUserID — username → user ID 변환
-│   │   └── comment.go        Comment(Note) API 래퍼
+│   │   └── comment.go        Comment(Note) API 래퍼 (list/get/create/update/delete)
 │   └── output/
 │       ├── formatter.go      human / json / yaml 출력
 │       └── table.go          테이블 렌더러
@@ -287,8 +288,10 @@ agent:
 - **루트 커맨드에 `SilenceUsage`/`SilenceErrors` 설정**: 기본값(false)이면 `RunE`가 에러를 반환할 때마다 Cobra가 전체 Usage를 함께 출력하고, `cmd/main.go`가 에러를 다시 출력해 두 번 찍힌다. 런타임 에러(예: GitLab API 실패)에는 Usage가 필요 없고 에러도 한 번만 보여야 하므로 루트 커맨드에서 둘 다 켠다.
 - **`mr update`의 라벨은 전체 교체가 아니라 추가/제거**: `--label`(추가)/`--unlabel`(제거) 플래그가 go-gitlab의 `AddLabels`/`RemoveLabels`에 대응한다. `project`의 `settings`처럼 전체 값을 통째로 바꾸는 방식(`Labels` 필드로 교체)은 라벨처럼 "지금 있는 값을 모르고 지정"하는 경우가 많은 필드에는 위험해서 채택하지 않았다.
 - **assignee는 username → user ID로 변환 후 사용**: go-gitlab의 MR 생성/수정/목록 옵션은 담당자를 정수 ID로만 받는다(`AssigneeID`). CLI 사용자는 username으로 입력하므로 `internal/api/user.go`의 `ResolveUserID()`가 `Users.ListUsers(Username: ...)`로 조회해 ID를 얻는다.
-- **`mr close`/`mr delete`는 기본적으로 확인 프롬프트를 띄움**: `--yes`가 없으면 `internal/cli/mr/state.go`의 `confirm()`이 stdin에서 y/N을 읽는다. 에이전트 모드에서 프롬프트를 생략하는 로직(`agent.suppress_prompts`)은 Phase 6에서 이 지점에 연결할 예정이다.
-- **`internal/cli/cliutil` 신설**: `project` 패키지에 있던 override/optional 플래그 헬퍼가 `mr`에서도 그대로 필요해져 공용 패키지로 옮겼다. `cmd/`와 이름이 겹치지 않도록 `internal/cli/` 아래에 두어 project/mr/comment가 순환 참조 없이 가져다 쓸 수 있게 했다(루트 `cli` 패키지를 참조하면 순환 참조가 생긴다).
+- **파괴적 작업(`mr close`/`delete`, `comment delete`)은 기본적으로 확인 프롬프트를 띄움**: `--yes`가 없으면 `cliutil.Confirm()`이 stdin에서 y/N을 읽는다. `--agent`(또는 `agent.enabled`)일 때는 `cfg.Agent.Enabled` 체크로 프롬프트를 자동 skip한다 — design.md의 에이전트 모드 표(확인 프롬프트: 자동 skip)와 일치. 별도의 `agent.suppress_prompts` 연동은 아직 없고 `agent.enabled` 하나로 판단한다.
+- **`comment create`/`update`의 `$EDITOR` 실행도 에이전트 모드에서 비활성화**: `--body` 없이 에이전트 모드로 실행하면 에디터를 열지 않고 즉시 에러를 반환한다(`--body` 필수). 비대화형 자동화 환경에서 에디터가 열리면 멈춰버리기 때문이다.
+- **`internal/cli/cliutil` 신설**: `project` 패키지에 있던 override/optional 플래그 헬퍼가 `mr`/`comment`에서도 그대로 필요해져 공용 패키지로 옮겼다. 확인 프롬프트(`Confirm`)도 `mr`과 `comment`가 중복 구현했다가 동일하게 이동했다. `cmd/`와 이름이 겹치지 않도록 `internal/cli/` 아래에 두어 project/mr/comment가 순환 참조 없이 가져다 쓸 수 있게 했다(루트 `cli` 패키지를 참조하면 순환 참조가 생긴다).
+- **댓글 목록의 시스템 노트 필터링은 클라이언트 사이드**: go-gitlab v0.108.0의 `ListMergeRequestNotesOptions`에는 시스템 노트를 서버에서 걸러주는 파라미터가 없어, `internal/api/comment.go`의 `ListComments()`가 응답을 받은 뒤 `Note.System`으로 직접 필터링한다.
 
 ## 공유 표준
 

@@ -3,10 +3,7 @@
 package mr
 
 import (
-	"bufio"
 	"fmt"
-	"io"
-	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -36,8 +33,8 @@ func newCloseCmd() *cobra.Command {
 			}
 
 			yes, _ := cmd.Flags().GetBool("yes")
-			if !yes {
-				ok, err := confirm(cmd.InOrStdin(), cmd.OutOrStdout(), fmt.Sprintf("MR !%d를 닫으시겠습니까?", iid))
+			if !yes && !cfg.Agent.Enabled {
+				ok, err := cliutil.Confirm(cmd.InOrStdin(), cmd.OutOrStdout(), fmt.Sprintf("MR !%d를 닫으시겠습니까?", iid))
 				if err != nil {
 					return err
 				}
@@ -85,8 +82,8 @@ func newDeleteCmd() *cobra.Command {
 			}
 
 			yes, _ := cmd.Flags().GetBool("yes")
-			if !yes {
-				ok, err := confirm(cmd.InOrStdin(), cmd.OutOrStdout(), fmt.Sprintf("MR !%d를 영구 삭제하시겠습니까? 되돌릴 수 없습니다.", iid))
+			if !yes && !cfg.Agent.Enabled {
+				ok, err := cliutil.Confirm(cmd.InOrStdin(), cmd.OutOrStdout(), fmt.Sprintf("MR !%d를 영구 삭제하시겠습니까? 되돌릴 수 없습니다.", iid))
 				if err != nil {
 					return err
 				}
@@ -112,20 +109,4 @@ func newDeleteCmd() *cobra.Command {
 	cmd.Flags().Bool("yes", false, "확인 프롬프트 건너뜀")
 
 	return cmd
-}
-
-// confirm prompts the user with a y/N question and reports whether they
-// confirmed.
-func confirm(in io.Reader, out io.Writer, prompt string) (bool, error) {
-	if _, err := fmt.Fprintf(out, "%s [y/N] ", prompt); err != nil {
-		return false, err
-	}
-
-	line, err := bufio.NewReader(in).ReadString('\n')
-	if err != nil && err != io.EOF {
-		return false, fmt.Errorf("입력을 읽을 수 없습니다: %w", err)
-	}
-
-	answer := strings.ToLower(strings.TrimSpace(line))
-	return answer == "y" || answer == "yes", nil
 }
