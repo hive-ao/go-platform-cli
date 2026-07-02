@@ -1,0 +1,38 @@
+# ~/.gitlab-cli/config.yaml
+
+# 기본 연결 설정
+default:
+  host: "https://gitlab.example.com"   # GitLab 인스턴스 URL (Self-hosted, v18.10.3 기준)
+  token: "glpat-xxxxxxxxxxxx"          # Personal Access Token
+  timeout: 30                          # HTTP 요청 타임아웃(초)
+
+# 출력 설정
+output:
+  format: "human"                      # human | json | yaml
+  color: true
+  pager: true
+  date_format: "2006-01-02 15:04"      # Go time format
+
+# 프로젝트 생성·수정 시 사용할 기본값 (host는 default에 이미 있으므로 제외)
+project:
+  default_group: "my-org"              # 프로젝트 생성 시 기본으로 사용할 그룹(namespace)
+  visibility: "private"                # private | internal | public
+  default_branch: "main"
+  initialize_with_readme: true
+
+  settings:                            # GitLab Project API(EditProject) 수준 설정
+    wiki: false
+    issues: false
+    merge_requests: true
+    remove_source_branch_after_merge: true
+    merge_method: "ff"                 # merge | rebase_merge | ff
+    approvals_before_merge: 1          # MR 병합 전 최소 승인 수 (GitLab Premium 이상)
+    only_allow_merge_if_pipeline_succeeds: false
+    only_allow_merge_if_all_discussions_resolved: false
+
+# AI 에이전트 모드 설정
+agent:
+  enabled: false
+  output_format: "json"                # 에이전트 모드일 때 강제할 출력 형식
+  suppress_prompts: true                # 확인 프롬프트 생략
+  exit_on_error: true                   # 오류 시 즉시 종료

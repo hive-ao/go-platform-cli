@@ -1,0 +1,40 @@
+// @author Seok Kyun. Choi.
+// @since 2026-07-02
+package cli
+
+import "github.com/spf13/cobra"
+
+// Execute runs the root command and returns any error encountered.
+func Execute() error {
+	return newRootCmd().Execute()
+}
+
+func newRootCmd() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "gitlab-cli",
+		Short: "GitLab 프로젝트·MR·댓글을 관리하는 CLI",
+		Long: `gitlab-cli는 Self-hosted GitLab(REST API v4)을 대상으로 프로젝트 생성·수정,
+Merge Request, 댓글을 터미널에서 관리하는 CLI다.
+
+설정은 --config 플래그로 지정하거나 기본값 ~/.gitlab-cli/config.yaml을 사용하며,
+CLI 플래그 > 환경변수(GITLAB_CLI_*) > config.yaml 순으로 병합된다.
+
+--agent 플래그를 주면 확인 프롬프트 없이 JSON으로 결과를 출력해
+n8n, Claude Code 같은 자동화 도구에서 호출하기 적합하다.`,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return cmd.Help()
+		},
+	}
+
+	cmd.PersistentFlags().String("config", "", "설정 파일 경로 (기본값: ~/.gitlab-cli/config.yaml)")
+	cmd.PersistentFlags().String("host", "", "GitLab 호스트 URL (config 오버라이드)")
+	cmd.PersistentFlags().String("token", "", "Personal Access Token (config 오버라이드)")
+	cmd.PersistentFlags().String("project", "", "프로젝트 경로 (org/repo 형식)")
+	cmd.PersistentFlags().Bool("json", false, "JSON 형식으로 출력")
+	cmd.PersistentFlags().Bool("yaml", false, "YAML 형식으로 출력")
+	cmd.PersistentFlags().Bool("no-color", false, "컬러 출력 비활성화")
+	cmd.PersistentFlags().Bool("agent", false, "AI 에이전트 모드 (프롬프트 없음, JSON 출력)")
+	cmd.PersistentFlags().Bool("debug", false, "HTTP 요청/응답 디버그 출력")
+
+	return cmd
+}

@@ -28,55 +28,58 @@
 
 | 컴포넌트 | 역할 | 상태 |
 |---|---|---|
-| `cmd/root` | 루트 커맨드, 글로벌 플래그 파싱 | 미완성 (설계만) |
-| `cmd/project` | GitLab 프로젝트 생성/수정 커맨드 | 미완성 (설계만) |
-| `cmd/mr` | MR 조회/생성/수정/종료/삭제 커맨드 | 미완성 (설계만) |
-| `cmd/comment` | MR 댓글 조회/생성/수정/삭제 커맨드 | 미완성 (설계만) |
+| `cmd/main` | 진입점. `internal/cli.Execute()` 호출만 담당 | 미완성 (설계만) |
+| `internal/cli/root` | 루트 커맨드, 글로벌 플래그 파싱 | 미완성 (설계만) |
+| `internal/cli/project` | GitLab 프로젝트 생성/수정 커맨드 | 미완성 (설계만) |
+| `internal/cli/mr` | MR 조회/생성/수정/종료/삭제 커맨드 | 미완성 (설계만) |
+| `internal/cli/comment` | MR 댓글 조회/생성/수정/삭제 커맨드 | 미완성 (설계만) |
 | `internal/config` | config.yaml 로드 + 우선순위 병합(Flag > Env > config.yaml) | 미완성 (설계만) |
 | `internal/api` | GitLab HTTP 클라이언트 및 리소스별 API 래퍼 | 미완성 (설계만) |
 | `internal/output` | human/json/yaml 출력 포매터 | 미완성 (설계만) |
 
 ## 디렉토리 구조
 
-Go 공통 지침의 "전역 설치형" 패턴을 따른다.
+Go 공통 지침의 "전역 설치형" 패턴을 따른다. `cmd/`는 진입점만 두고, Cobra 커맨드 트리(플래그 파싱 + `internal/api`·`internal/output` 위임)는 `internal/cli/`에 둔다 — `cmd/`에 비즈니스 로직을 두지 않는다는 Go 공통 지침 원칙에 따른 것이다.
 
 ```
 go-gitlab-cli/
 ├── cmd/
-│   ├── root.go              루트 커맨드, 글로벌 플래그
-│   ├── project/
-│   │   ├── project.go       project 서브커맨드 진입점
-│   │   ├── create.go        project create
-│   │   └── update.go        project update
-│   ├── mr/
-│   │   ├── mr.go
-│   │   ├── list.go
-│   │   ├── view.go
-│   │   ├── create.go
-│   │   ├── update.go
-│   │   └── state.go         mr close / mr delete
-│   └── comment/
-│       ├── comment.go
-│       ├── list.go
-│       ├── create.go
-│       ├── update.go
-│       └── delete.go
+│   └── main.go               진입점. internal/cli.Execute() 호출만
 ├── internal/
+│   ├── cli/
+│   │   ├── root.go           루트 커맨드, 글로벌 플래그
+│   │   ├── project/
+│   │   │   ├── project.go    project 서브커맨드 진입점
+│   │   │   ├── create.go     project create
+│   │   │   └── update.go     project update
+│   │   ├── mr/
+│   │   │   ├── mr.go
+│   │   │   ├── list.go
+│   │   │   ├── view.go
+│   │   │   ├── create.go
+│   │   │   ├── update.go
+│   │   │   └── state.go      mr close / mr delete
+│   │   └── comment/
+│   │       ├── comment.go
+│   │       ├── list.go
+│   │       ├── create.go
+│   │       ├── update.go
+│   │       └── delete.go
 │   ├── config/
-│   │   ├── config.go        config 구조체, 로드/저장
-│   │   └── resolve.go       우선순위 병합 로직
+│   │   ├── config.go         config 구조체, 로드/저장
+│   │   └── resolve.go        우선순위 병합 로직
 │   ├── api/
-│   │   ├── client.go        GitLab HTTP 클라이언트
-│   │   ├── project.go       Project API 래퍼
-│   │   ├── mr.go             MR API 래퍼
-│   │   └── comment.go       Comment(Note) API 래퍼
+│   │   ├── client.go         GitLab HTTP 클라이언트
+│   │   ├── project.go        Project API 래퍼
+│   │   ├── mr.go              MR API 래퍼
+│   │   └── comment.go        Comment(Note) API 래퍼
 │   └── output/
-│       ├── formatter.go     human / json / yaml 출력
-│       └── table.go         테이블 렌더러
+│       ├── formatter.go      human / json / yaml 출력
+│       └── table.go          테이블 렌더러
 ├── docs/
 │   └── design.md
 ├── changelog/
-├── dist/                    빌드 산출물 (커밋 금지)
+├── dist/                     빌드 산출물 (커밋 금지)
 ├── config.yaml.example
 ├── go.mod
 ├── go.sum
@@ -154,7 +157,7 @@ agent:
 ## 컴포넌트 간 데이터 흐름
 
 ```
-[CLI Layer]  cmd/project, cmd/mr, cmd/comment
+[CLI Layer]  internal/cli/project, internal/cli/mr, internal/cli/comment
       │  (파싱된 플래그 구조체)
       ▼
 [Config Resolver]  internal/config/resolve.go
