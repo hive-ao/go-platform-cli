@@ -28,14 +28,14 @@
 
 | 컴포넌트 | 역할 | 상태 |
 |---|---|---|
-| `cmd/main` | 진입점. `internal/cli.Execute()` 호출만 담당 | 미완성 (설계만) |
-| `internal/cli/root` | 루트 커맨드, 글로벌 플래그 파싱 | 미완성 (설계만) |
+| `cmd/main` | 진입점. `internal/cli.Execute()` 호출만 담당 | 완료 |
+| `internal/cli/root` | 루트 커맨드, 글로벌 플래그 파싱 | 부분 완료 (플래그·`--help`만, `config.Load()` 연결은 서브커맨드 붙는 Phase 3+에서) |
 | `internal/cli/project` | GitLab 프로젝트 생성/수정 커맨드 | 미완성 (설계만) |
 | `internal/cli/mr` | MR 조회/생성/수정/종료/삭제 커맨드 | 미완성 (설계만) |
 | `internal/cli/comment` | MR 댓글 조회/생성/수정/삭제 커맨드 | 미완성 (설계만) |
-| `internal/config` | config.yaml 로드 + 우선순위 병합(Flag > Env > config.yaml) | 미완성 (설계만) |
-| `internal/api` | GitLab HTTP 클라이언트 및 리소스별 API 래퍼 | 미완성 (설계만) |
-| `internal/output` | human/json/yaml 출력 포매터 | 미완성 (설계만) |
+| `internal/config` | config.yaml 로드 + 우선순위 병합(Flag > Env > config.yaml) | 완료 |
+| `internal/api` | GitLab HTTP 클라이언트 생성 | 부분 완료 (클라이언트 생성만, 리소스별 API 래퍼는 Phase 3+) |
+| `internal/output` | human/json/yaml 출력 포매터 | 완료 (포맷터만, 도메인별 `Tabler` 구현체는 Phase 3+) |
 
 ## 디렉토리 구조
 
@@ -272,6 +272,9 @@ agent:
 - **설정 파일 경로가 Go 공통 지침과 다름**: 일반 규칙은 `~/.config/<앱명>/config.yaml`이지만, 이 프로젝트는 `~/.gitlab-cli/config.yaml`을 사용하기로 명시적으로 결정했다.
 - **환경변수 접두사를 `GITLAB_CLI_`로 통일**: 설치 바이너리명(`gitlab-cli`)과 일치시켜 혼동을 줄인다.
 - **`project.settings`는 EditProject 수준 필드만 포함**: `go-gitlab-clone`의 `setup.gitlab.settings`와 동일한 필드(wiki, issues, merge_requests, merge_method, approvals_before_merge 등)를 그대로 참고했다. 다만 `approval_rule`(승인 규칙), `protected_branches`(브랜치 보호), `webhooks`, CI 변수는 별도 GitLab API 리소스이자 여러 프로젝트 일괄 적용을 전제로 한 기능이라 제외했다 — 필요해지면 `project create/update`가 아닌 별도 서브커맨드로 다룬다.
+
+- **환경변수는 viper의 자동 변환 대신 명시적 매핑을 사용**: viper의 `AutomaticEnv`는 키의 `.`을 `_`로 바꿔 `GITLAB_CLI_DEFAULT_HOST`처럼 매핑하지만, design.md가 정의한 실제 환경변수명은 `GITLAB_CLI_HOST`(플랫)이다. 이 불일치 때문에 `internal/config/resolve.go`의 `bindEnv()`에서 `viper.BindEnv(key, envName)`으로 키마다 직접 매핑한다.
+- **`--json`/`--yaml`은 `viper.BindPFlag`로 연결하지 않음**: `output.format` 하나의 설정 키에 대응하는 플래그가 없고 불리언 플래그 2개이므로, `Load()`가 config를 구성한 뒤 `applyOutputFlags()`에서 수동으로 덮어쓴다.
 
 ## 공유 표준
 
