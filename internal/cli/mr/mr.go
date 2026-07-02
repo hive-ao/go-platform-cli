@@ -18,7 +18,7 @@ func NewCommand() *cobra.Command {
 		Short: "GitLab Merge Request를 조회·생성·수정한다",
 	}
 
-	cmd.AddCommand(newListCmd(), newViewCmd(), newCreateCmd(), newUpdateCmd(), newCloseCmd(), newDeleteCmd())
+	cmd.AddCommand(newListCmd(), newViewCmd(), newDiffCmd(), newCreateCmd(), newUpdateCmd(), newCloseCmd(), newDeleteCmd())
 
 	return cmd
 }

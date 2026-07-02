@@ -202,6 +202,60 @@ func DeleteMergeRequest(client *gitlab.Client, projectPath string, iid int) erro
 	return nil
 }
 
+// DiffRefs holds the three SHA values GitLab requires to anchor an inline
+// discussion comment to a specific position in the diff.
+type DiffRefs struct {
+	BaseSHA  string `json:"base_sha"`
+	HeadSHA  string `json:"head_sha"`
+	StartSHA string `json:"start_sha"`
+}
+
+// DiffChange is a single file's change set returned by GetMergeRequestDiffs.
+type DiffChange struct {
+	OldPath     string `json:"old_path"`
+	NewPath     string `json:"new_path"`
+	NewFile     bool   `json:"new_file"`
+	RenamedFile bool   `json:"renamed_file"`
+	DeletedFile bool   `json:"deleted_file"`
+	Diff        string `json:"diff"`
+}
+
+// MRDiff bundles the diff references (needed for inline comments) with the
+// per-file change sets returned by GetMergeRequestDiffs.
+type MRDiff struct {
+	DiffRefs DiffRefs     `json:"diff_refs"`
+	Changes  []DiffChange `json:"changes"`
+}
+
+// GetMergeRequestDiffs returns the diff of the merge request identified by
+// iid, including the diff_refs required to post inline discussion comments.
+func GetMergeRequestDiffs(client *gitlab.Client, projectPath string, iid int) (*MRDiff, error) {
+	mr, _, err := client.MergeRequests.GetMergeRequestChanges(projectPath, iid, nil)
+	if err != nil {
+		return nil, fmt.Errorf("MR diff를 조회할 수 없습니다 (%s !%d): %w", projectPath, iid, err)
+	}
+
+	refs := DiffRefs{
+		BaseSHA:  mr.DiffRefs.BaseSha,
+		HeadSHA:  mr.DiffRefs.HeadSha,
+		StartSHA: mr.DiffRefs.StartSha,
+	}
+
+	changes := make([]DiffChange, len(mr.Changes))
+	for i, c := range mr.Changes {
+		changes[i] = DiffChange{
+			OldPath:     c.OldPath,
+			NewPath:     c.NewPath,
+			NewFile:     c.NewFile,
+			RenamedFile: c.RenamedFile,
+			DeletedFile: c.DeletedFile,
+			Diff:        c.Diff,
+		}
+	}
+
+	return &MRDiff{DiffRefs: refs, Changes: changes}, nil
+}
+
 func isDraftTitle(title string) bool {
 	return strings.HasPrefix(title, "Draft:") || strings.HasPrefix(title, "WIP:")
 }

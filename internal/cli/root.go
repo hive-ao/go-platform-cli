@@ -10,6 +10,7 @@ import (
 
 	"go-gitlab-cli/internal/cli/cliutil"
 	"go-gitlab-cli/internal/cli/comment"
+	"go-gitlab-cli/internal/cli/discussion"
 	"go-gitlab-cli/internal/cli/mr"
 	"go-gitlab-cli/internal/cli/project"
 )
@@ -67,6 +68,7 @@ n8n, Claude Code 같은 자동화 도구에서 호출하기 적합하다.`,
 	cmd.AddCommand(project.NewCommand())
 	cmd.AddCommand(mr.NewCommand())
 	cmd.AddCommand(comment.NewCommand())
+	cmd.AddCommand(discussion.NewCommand())
 
 	return cmd
 }

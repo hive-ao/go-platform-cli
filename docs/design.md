@@ -31,11 +31,12 @@
 | `cmd/main` | 진입점. `internal/cli.Execute()` 호출만 담당 | 완료 |
 | `internal/cli/root` | 루트 커맨드, 글로벌 플래그 파싱 | 부분 완료 (플래그·`--help`만, `config.Load()` 연결은 서브커맨드 붙는 Phase 3+에서) |
 | `internal/cli/project` | GitLab 프로젝트 생성/수정 커맨드 | 완료 |
-| `internal/cli/mr` | MR 조회/생성/수정/종료/삭제 커맨드 | 완료 |
+| `internal/cli/mr` | MR 조회/생성/수정/종료/삭제/diff 커맨드 | 완료 |
 | `internal/cli/comment` | MR 댓글 조회/생성/수정/삭제 커맨드 | 완료 |
+| `internal/cli/discussion` | MR 인라인 코드리뷰 댓글 게시 커맨드 | 완료 |
 | `internal/cli/cliutil` | project/mr/comment가 공유하는 플래그 헬퍼, `--project` 해석, 확인 프롬프트, 에이전트 모드 JSON 래핑·exit code | 완료 |
 | `internal/config` | config.yaml 로드 + 우선순위 병합(Flag > Env > config.yaml) | 완료 |
-| `internal/api` | GitLab HTTP 클라이언트 생성 + Project/MR/User/Comment API 래퍼 | 완료 (Phase 1~5 범위) |
+| `internal/api` | GitLab HTTP 클라이언트 생성 + Project/MR/User/Comment/Discussion API 래퍼 | 완료 |
 | `internal/output` | human/json/yaml 출력 포매터 | 완료 (포맷터만, 도메인별 `Tabler` 구현체는 Phase 3+) |
 
 ## 디렉토리 구조
@@ -67,26 +68,31 @@ go-gitlab-cli/
 │   │   │   ├── mr.go
 │   │   │   ├── list.go
 │   │   │   ├── view.go
+│   │   │   ├── diff.go       mr diff — MR 변경 코드 조회
 │   │   │   ├── create.go
 │   │   │   ├── update.go
 │   │   │   └── state.go      mr close / mr delete
-│   │   └── comment/
-│   │       ├── comment.go
-│   │       ├── list.go
-│   │       ├── create.go
-│   │       ├── update.go
-│   │       └── delete.go
+│   │   ├── comment/
+│   │   │   ├── comment.go
+│   │   │   ├── list.go
+│   │   │   ├── create.go
+│   │   │   ├── update.go
+│   │   │   └── delete.go
+│   │   └── discussion/
+│   │       ├── discussion.go  discussion 서브커맨드 진입점
+│   │       └── create.go      discussion create — 인라인 코드리뷰 댓글 게시
 │   ├── config/
 │   │   ├── config.go         config 구조체, 로드/저장
 │   │   └── resolve.go        우선순위 병합 로직
 │   ├── api/
 │   │   ├── client.go         GitLab HTTP 클라이언트
 │   │   ├── project.go        Project API 래퍼
-│   │   ├── mr.go              MR API 래퍼
+│   │   ├── mr.go              MR API 래퍼 (DiffRefs/MRDiff 타입 포함)
 │   │   ├── user.go            ResolveUserID — username → user ID 변환
 │   │   ├── protected_branch.go ApplyProtectedBranches — 브랜치 보호 규칙 적용
 │   │   ├── webhook.go         ApplyWebhooks — webhook 등록
-│   │   └── comment.go        Comment(Note) API 래퍼 (list/get/create/update/delete)
+│   │   ├── comment.go        Comment(Note) API 래퍼 (list/get/create/update/delete)
+│   │   └── discussion.go     CreateDiscussion — MR 인라인 댓글 게시
 │   └── output/
 │       ├── formatter.go      human / json / yaml 출력
 │       └── table.go          테이블 렌더러
@@ -232,11 +238,16 @@ agent:
 ### mr
 
 - `mr list` / `mr view` / `mr create` / `mr update` / `mr close` / `mr delete`
+- `mr diff <iid>` — MR 변경 파일·diff 조회. human 모드는 unified diff 텍스트, JSON/에이전트 모드는 `diff_refs`(sha 3개) + `changes` 배열 구조화 출력. `diff_refs`는 `discussion create`의 인라인 댓글 위치 계산에 필요한 값이며, 에이전트가 자동으로 활용한다.
 - 대상 브랜치·담당자·라벨 등은 config 기본값 없이 매번 플래그로 전달한다.
 
 ### comment
 
 - `comment list` / `comment create` / `comment update` / `comment delete`
+
+### discussion
+
+- `discussion create <iid>` — MR diff의 특정 파일·줄에 인라인 코드리뷰 댓글을 게시한다. `--file`(필수), `--line`(필수), `--body`(필수), `--old-file`(파일명 변경 시), `--old-line`(삭제 줄 지정 시) 플래그를 받는다. `diff_refs`(base_sha/head_sha/start_sha)는 MR을 내부에서 한 번 더 조회해 자동으로 채운다.
 
 ## AI 에이전트 모드
 
@@ -326,6 +337,10 @@ agent:
 - **`mr delete`/`comment delete`도 `deleteResult` 구조체로 감쌈**: 기존에는 `fmt.Fprintf`로 성공 메시지를 바로 찍었는데, 에이전트 모드에서는 이 메시지도 JSON `data`에 들어가야 하므로 `String()`만 구현한 작은 구조체로 바꿔 `WriteResult()`를 그대로 태울 수 있게 했다.
 - **`project delete`는 구현이 아니라 "존재하되 항상 거부"로 만듦**: `mr`/`comment` 삭제는 확인 프롬프트로 실수를 어느 정도 막을 수 있지만, 프로젝트 삭제는 저장소 전체(커밋 이력·이슈·위키·CI 설정)가 사라지는 훨씬 무거운 작업이다. 커맨드를 아예 안 만들면 사용자가 "왜 없지?"라고 헷갈리므로, `--help`에는 노출하되 `RunE`가 GitLab API를 호출하기 전에 무조건 에러를 반환하도록 만들어 "있지만 의도적으로 막혀있다"를 명확히 했다.
 - **모든 JSON 인코더에 `SetEscapeHTML(false)`**: Go의 `encoding/json.Encoder`는 기본적으로 `<`, `>`, `&`를 `<` 등으로 이스케이프한다(HTML 삽입 대비 안전장치). CLI 출력은 HTML에 들어갈 일이 없고 사람이 raw JSON을 눈으로 볼 일이 많아(`--json`, 에이전트 모드 에러 메시지 등), `internal/output/formatter.go`·`internal/cli/cliutil/agent.go`·`error.go`의 인코더 3곳 모두 이스케이프를 껐다.
+- **`discussion create`는 `$EDITOR`를 지원하지 않고 `--body` 필수**: `comment create`와 달리 에이전트 모드 여부와 무관하게 항상 `--body`를 요구한다. 인라인 댓글은 파일·줄 번호와 함께 구조화된 입력이 필요해 에디터 흐름이 자연스럽지 않고, 코드리뷰 자동화(에이전트)가 주 사용 시나리오이기 때문이다.
+- **`discussion create` 내부에서 `diff_refs` 자동 조회**: 인라인 댓글의 GitLab Discussions API는 `base_sha`/`head_sha`/`start_sha` 세 값을 position에 포함해야 한다. 사용자/에이전트가 이 sha를 직접 입력하면 실수 가능성이 높으므로, `CreateDiscussion()`이 내부적으로 `GetMergeRequest()`를 한 번 더 호출해 `diff_refs`를 자동으로 채운다. 비용은 API 호출 1회 추가다.
+- **`DiffRefs`는 struct 값(pointer 아님)**: go-gitlab v0.108.0의 `MergeRequest.DiffRefs`는 `struct{ BaseSha, HeadSha, StartSha string }` 값 타입이라 nil 검사가 불가능하다. `BaseSha == ""`로 "커밋 없는 MR" 여부를 판별한다.
+- **`PositionOptions` 필드는 모두 포인터**: go-gitlab의 `PositionOptions`는 `*string`/`*int` 포인터 필드로 구성되어 있어 `gitlab.Ptr()`로 감싸 전달한다(`gitlab.NotePosition`과 혼동 주의 — 후자는 `Note` 읽기용 타입이고 `CreateMergeRequestDiscussionOptions.Position`은 `*PositionOptions`를 받는다).
 
 ## 공유 표준
 
