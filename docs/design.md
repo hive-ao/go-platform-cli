@@ -1,0 +1,277 @@
+# go-gitlab-cli 설계 문서
+
+## 개요
+
+`go-gitlab-cli`는 GitLab REST API v4를 기반으로 터미널에서 프로젝트(레포) 생성, MR(Merge Request), 댓글을 관리하는 CLI 도구다. 사람이 직접 사용하는 대화형 모드와 AI 에이전트(n8n, Claude Code 등)가 자동화 워크플로우에서 호출하는 비대화형 모드를 모두 지원한다.
+
+## 프로젝트 기본 정보
+
+| 항목 | 값 |
+|---|---|
+| 모듈명(레포) | `go-gitlab-cli` |
+| 설치 바이너리명 | `gitlab-cli` |
+| 언어 | Go |
+| GitLab API | REST API v4 |
+| 설정 파일 | `~/.gitlab-cli/config.yaml` |
+| 지원 GitLab | Self-hosted 전용, v18.10.3 기준 검증 |
+| 출력 형식 | human-readable(기본), JSON(`--json`), YAML(`--yaml`) |
+
+## 운영 환경·제약
+
+- 전역 설치형 CLI 도구다. 시스템 PATH(`/usr/local/bin/gitlab-cli`)에 사용자가 직접 바이너리를 복사해 사용하며, 서버에 배포되지 않는다.
+- 이 제약 때문에 GitLab CI는 **build 스테이지만** 정의한다. publish/deploy 스테이지(S3, CodeDeploy)는 두지 않는다 — 배포 대상 서버가 없기 때문이다.
+- 설정 파일 경로는 Go 공통 지침의 기본값(`~/.config/<앱명>/config.yaml`)이 아닌 `~/.gitlab-cli/config.yaml`을 명시적으로 사용한다(사용자 요청에 따른 예외).
+- GitLab.com(SaaS)은 지원 대상이 아니다. Self-hosted 인스턴스만 대상으로 하므로 `host`는 사용자가 매번 설정해야 하는 필수값이다.
+- 대상 GitLab 버전은 v18.10.3 기준으로 검증한다. GitLab API Go 클라이언트 라이브러리 버전 선택 시 이 버전과의 호환성을 우선 확인한다.
+
+## 컴포넌트 역할과 현재 상태
+
+| 컴포넌트 | 역할 | 상태 |
+|---|---|---|
+| `cmd/root` | 루트 커맨드, 글로벌 플래그 파싱 | 미완성 (설계만) |
+| `cmd/project` | GitLab 프로젝트 생성/수정 커맨드 | 미완성 (설계만) |
+| `cmd/mr` | MR 조회/생성/수정/종료/삭제 커맨드 | 미완성 (설계만) |
+| `cmd/comment` | MR 댓글 조회/생성/수정/삭제 커맨드 | 미완성 (설계만) |
+| `internal/config` | config.yaml 로드 + 우선순위 병합(Flag > Env > config.yaml) | 미완성 (설계만) |
+| `internal/api` | GitLab HTTP 클라이언트 및 리소스별 API 래퍼 | 미완성 (설계만) |
+| `internal/output` | human/json/yaml 출력 포매터 | 미완성 (설계만) |
+
+## 디렉토리 구조
+
+Go 공통 지침의 "전역 설치형" 패턴을 따른다.
+
+```
+go-gitlab-cli/
+├── cmd/
+│   ├── root.go              루트 커맨드, 글로벌 플래그
+│   ├── project/
+│   │   ├── project.go       project 서브커맨드 진입점
+│   │   ├── create.go        project create
+│   │   └── update.go        project update
+│   ├── mr/
+│   │   ├── mr.go
+│   │   ├── list.go
+│   │   ├── view.go
+│   │   ├── create.go
+│   │   ├── update.go
+│   │   └── state.go         mr close / mr delete
+│   └── comment/
+│       ├── comment.go
+│       ├── list.go
+│       ├── create.go
+│       ├── update.go
+│       └── delete.go
+├── internal/
+│   ├── config/
+│   │   ├── config.go        config 구조체, 로드/저장
+│   │   └── resolve.go       우선순위 병합 로직
+│   ├── api/
+│   │   ├── client.go        GitLab HTTP 클라이언트
+│   │   ├── project.go       Project API 래퍼
+│   │   ├── mr.go             MR API 래퍼
+│   │   └── comment.go       Comment(Note) API 래퍼
+│   └── output/
+│       ├── formatter.go     human / json / yaml 출력
+│       └── table.go         테이블 렌더러
+├── docs/
+│   └── design.md
+├── changelog/
+├── dist/                    빌드 산출물 (커밋 금지)
+├── config.yaml.example
+├── go.mod
+├── go.sum
+├── build.sh
+├── build.bat
+├── README.md
+└── CHANGELOG.md
+```
+
+## 설정 (`~/.gitlab-cli/config.yaml`)
+
+3단계 우선순위로 병합한다.
+
+```
+CLI 플래그 옵션 > 환경변수 > config.yaml
+```
+
+프로젝트별 개별 설정(레포마다 다른 host/token/mr 기본값 등)은 두지 않는다. 실행 시점에 `--project`(또는 현재 git 리모트)로 대상 프로젝트를 지정하는 방식만 지원한다. MR 관련 기본값(대상 브랜치, 담당자, 라벨 등)도 config에 두지 않고 매 실행 시 플래그로만 지정한다.
+
+### config.yaml 전체 스키마
+
+```yaml
+# ~/.gitlab-cli/config.yaml
+
+# 기본 연결 설정
+default:
+  host: "https://gitlab.example.com"   # GitLab 인스턴스 URL
+  token: "glpat-xxxxxxxxxxxx"          # Personal Access Token
+  timeout: 30                          # HTTP 요청 타임아웃(초)
+
+# 출력 설정
+output:
+  format: "human"                      # human | json | yaml
+  color: true
+  pager: true
+  date_format: "2006-01-02 15:04"      # Go time format
+
+# 프로젝트 생성·수정 시 사용할 기본값 (host는 default에 이미 있으므로 제외)
+project:
+  default_group: "my-org"              # 프로젝트 생성 시 기본으로 사용할 그룹(namespace)
+  visibility: "private"                # private | internal | public
+  default_branch: "main"
+  initialize_with_readme: true
+
+  settings:                            # GitLab Project API(EditProject) 수준 설정 — 단일 프로젝트에만 적용
+    wiki: false
+    issues: false
+    merge_requests: true
+    remove_source_branch_after_merge: true
+    merge_method: "ff"                 # merge | rebase_merge | ff
+    approvals_before_merge: 1          # MR 병합 전 최소 승인 수 (GitLab Premium 이상)
+    only_allow_merge_if_pipeline_succeeds: false
+    only_allow_merge_if_all_discussions_resolved: false
+
+# AI 에이전트 모드 설정
+agent:
+  enabled: false
+  output_format: "json"                # 에이전트 모드일 때 강제할 출력 형식
+  suppress_prompts: true                # 확인 프롬프트 생략
+  exit_on_error: true                   # 오류 시 즉시 종료
+```
+
+`project` 섹션의 값은 `project create` 실행 시 기본값으로 채워지고, 플래그로 언제든 덮어쓸 수 있다. `project update` 실행 시에도 동일한 기본값을 참조한다(예: `--visibility` 생략 시 config 값 유지).
+
+### 환경변수 매핑
+
+| 환경변수 | 설명 | config.yaml 대응 |
+|---|---|---|
+| `GITLAB_CLI_HOST` | GitLab 호스트 URL | `default.host` |
+| `GITLAB_CLI_TOKEN` | Personal Access Token | `default.token` |
+| `GITLAB_CLI_PROJECT` | 대상 프로젝트 경로(`org/repo`) | 실행 시 프로젝트 선택(저장값 아님) |
+| `GITLAB_CLI_OUTPUT` | 출력 형식 | `output.format` |
+| `GITLAB_CLI_AGENT_MODE` | AI 에이전트 모드 활성화 | `agent.enabled` |
+
+## 컴포넌트 간 데이터 흐름
+
+```
+[CLI Layer]  cmd/project, cmd/mr, cmd/comment
+      │  (파싱된 플래그 구조체)
+      ▼
+[Config Resolver]  internal/config/resolve.go
+  우선순위: Flag > Env(GITLAB_CLI_*) > config.yaml
+      │
+      ▼
+[API Client]  internal/api/client.go
+  - HTTP 클라이언트(타임아웃, retry 2회)
+  - PRIVATE-TOKEN 헤더 자동 주입
+  - Rate limit 핸들링
+      │
+      ├── internal/api/project.go   GitLab Project API 래퍼
+      ├── internal/api/mr.go        GitLab MR API 래퍼
+      └── internal/api/comment.go   GitLab Note API 래퍼
+      │
+      ▼
+[Output Formatter]  internal/output/formatter.go
+  human / json / yaml 분기 출력
+```
+
+## 커맨드 개요 (외부 인터페이스)
+
+### 글로벌 플래그
+
+```
+--config string       설정 파일 경로 (기본값: ~/.gitlab-cli/config.yaml)
+--host string         GitLab 호스트 URL (config 오버라이드)
+--token string        Personal Access Token (config 오버라이드)
+--project string      프로젝트 경로 (org/repo 형식, mr/comment 커맨드에서 사용)
+--json / --yaml        출력 형식 지정
+--no-color             컬러 출력 비활성화
+--agent                AI 에이전트 모드 (프롬프트 없음, JSON 출력)
+--debug                HTTP 요청/응답 디버그 출력
+```
+
+설정 파일 탐색 순서: `--config` 플래그 → 기본값 `~/.gitlab-cli/config.yaml`. (`go-gitlab-clone`도 서브커맨드마다 `--config=<path>` 플래그로 경로를 오버라이드할 수 있다 — 동일 패턴을 따른다.)
+
+### project
+
+- `project create` — GitLab 프로젝트(레포) 생성. `--group`, `--visibility`, `--default-branch`, `--wiki`, `--issues`, `--merge-requests`, `--merge-method`, `--approvals-before-merge`, `--remove-source-branch-after-merge` 등으로 config의 `project` 기본값을 덮어쓸 수 있다.
+- `project update` — 기존 프로젝트 설정 변경. 동일한 기본값·플래그 세트를 참조한다(생략한 플래그는 config 기본값이 아니라 GitLab에 저장된 기존 값을 유지).
+- `approval_rule` / `protected_branches` / `webhooks` / CI 변수는 범위에서 제외한다 — 여러 프로젝트를 일괄 온보딩하는 `go-gitlab-clone`의 `setup` 영역이며, 단일 프로젝트 CRUD를 다루는 이 도구의 목적과 다르다.
+
+### mr
+
+- `mr list` / `mr view` / `mr create` / `mr update` / `mr close` / `mr delete`
+- 대상 브랜치·담당자·라벨 등은 config 기본값 없이 매번 플래그로 전달한다.
+
+### comment
+
+- `comment list` / `comment create` / `comment update` / `comment delete`
+
+## AI 에이전트 모드
+
+### 활성화 우선순위
+
+1. `--agent` 플래그
+2. `GITLAB_CLI_AGENT_MODE=true` 환경변수
+3. `config.yaml`의 `agent.enabled: true`
+
+### 일반 모드 대비 동작 차이
+
+| 항목 | 일반 모드 | 에이전트 모드 |
+|---|---|---|
+| 출력 형식 | human(테이블) | JSON(기본) |
+| 확인 프롬프트 | 표시됨 | 자동 skip |
+| 오류 메시지 | 컬러 텍스트 | `{"error": "...", "code": 422}` |
+| `$EDITOR` 실행 | 가능 | 비활성화(`--body` 필수) |
+
+### Exit Code
+
+```
+0   성공
+1   일반 오류
+2   인증 오류 (401)
+3   권한 없음 (403)
+4   리소스 없음 (404)
+5   입력 오류 (422)
+6   네트워크/타임아웃 오류
+```
+
+### JSON 출력 구조
+
+성공 시:
+```json
+{
+  "status": "success",
+  "data": { },
+  "meta": { "total": 42, "page": 1, "per_page": 20 }
+}
+```
+
+오류 시:
+```json
+{
+  "status": "error",
+  "error": { "code": 404, "message": "MR !99 not found in project my-org/backend" }
+}
+```
+
+## 현재 구현 한계
+
+- 아직 코드가 존재하지 않는다. 이 문서는 착수 전 설계 상태를 기록한 것이다.
+- 프로젝트별 개별 설정(레포마다 다른 토큰 등)이 필요해지는 경우 현재 스키마로는 지원하지 않는다.
+- MR 승인 규칙(`approval_rule`), 브랜치 보호(`protected_branches`), webhook, CI/CD 변수 관리는 범위 밖이다. 필요하면 `go-gitlab-clone`처럼 별도 도구/커맨드로 다뤄야 한다.
+
+## 비자명한 설계 결정
+
+- **`go-gitlab-clone`은 구조를 그대로 가져오지 않음**: 같은 워크스페이스의 `go-gitlab-clone`(`/Volumes/Develop/workspace/devtools/go-gitlab-clone`)은 여러 프로젝트를 일괄 clone/setup/조회하는 멀티 프로젝트 관리 도구로 목적이 다르다. 이 프로젝트는 참고용으로만 확인하고 커맨드 구조·config 스키마는 별도로 설계한다. 다만 동일한 GitLab 인스턴스(v18.10.3)를 대상으로 검증된 GitLab API Go 클라이언트 라이브러리 버전은 참고한다.
+- **프로젝트별 설정을 두지 않음**: 초기 설계(참고안)에는 `projects:` 리스트로 레포별 host/token/MR 기본값을 오버라이드하는 구조가 있었으나, 사용성 단순화를 위해 제거했다. 모든 실행은 `default` 연결 설정 + 매 실행 시 플래그로 처리한다.
+- **`project` 섹션에 host를 넣지 않음**: `default.host`와 중복되므로 프로젝트 생성/수정 기본값 섹션에서는 제외했다.
+- **설정 파일 경로가 Go 공통 지침과 다름**: 일반 규칙은 `~/.config/<앱명>/config.yaml`이지만, 이 프로젝트는 `~/.gitlab-cli/config.yaml`을 사용하기로 명시적으로 결정했다.
+- **환경변수 접두사를 `GITLAB_CLI_`로 통일**: 설치 바이너리명(`gitlab-cli`)과 일치시켜 혼동을 줄인다.
+- **`project.settings`는 EditProject 수준 필드만 포함**: `go-gitlab-clone`의 `setup.gitlab.settings`와 동일한 필드(wiki, issues, merge_requests, merge_method, approvals_before_merge 등)를 그대로 참고했다. 다만 `approval_rule`(승인 규칙), `protected_branches`(브랜치 보호), `webhooks`, CI 변수는 별도 GitLab API 리소스이자 여러 프로젝트 일괄 적용을 전제로 한 기능이라 제외했다 — 필요해지면 `project create/update`가 아닌 별도 서브커맨드로 다룬다.
+
+## 공유 표준
+
+- 저자 블록, 에러 처리, 테스트 방식 등은 `~/.claude/guidelines/go.md`의 Go 공통 지침을 따른다.
+- 빌드 스크립트는 Go 공통 지침의 "전역 설치형" 패턴(arm64/amd64 각각 빌드 후 `dist/`에 저장)을 따른다.
+- GitLab API 클라이언트는 `github.com/xanzy/go-gitlab v0.108.0`을 사용한다 — `go-gitlab-clone`에서 동일 버전으로 GitLab v18.10.3 호환을 이미 검증했다.
