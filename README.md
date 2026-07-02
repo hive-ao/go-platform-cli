@@ -32,9 +32,17 @@ gitlab-cli mr list --project my-org/my-service
 gitlab-cli mr create --project my-org/my-service -t "feat: 기능 추가" -s feature/x -b main
 gitlab-cli mr close --project my-org/my-service 42
 
+# MR 변경 코드 조회 (AI 코드리뷰용)
+gitlab-cli mr diff --project my-org/my-service 42
+
 # 댓글 조회/생성/수정/삭제
 gitlab-cli comment list --project my-org/my-service 42
 gitlab-cli comment create --project my-org/my-service 42 -b "LGTM"
+
+# MR diff 특정 줄에 인라인 코드리뷰 댓글 게시
+gitlab-cli discussion create --project my-org/my-service 42 \
+  --file src/main/java/com/example/Foo.java --line 87 \
+  -b "에러 처리가 없습니다"
 ```
 
 대상 프로젝트는 `--project` 플래그 또는 `GITLAB_CLI_PROJECT` 환경변수로 지정한다.
@@ -60,6 +68,18 @@ gitlab-cli mr list --project my-org/my-service --yaml     # YAML
 ```bash
 gitlab-cli mr list --project my-org/my-service --agent
 echo $?   # 0=성공, 2=인증 오류, 3=권한 없음, 4=리소스 없음, 5=입력 오류, 6=네트워크 오류
+```
+
+에이전트 모드에서 AI 코드리뷰 워크플로우:
+
+```bash
+# 1. MR 변경 코드 조회 (diff_refs + 파일별 diff 포함)
+gitlab-cli mr diff --project my-org/my-service 42 --agent
+
+# 2. AI가 리뷰 후 특정 줄에 인라인 댓글 게시
+gitlab-cli discussion create --project my-org/my-service 42 \
+  --file src/main/java/com/example/Foo.java --line 87 \
+  -b "리뷰 내용" --agent
 ```
 
 성공/오류 JSON 구조는 [`docs/design.md`](docs/design.md#ai-에이전트-모드)를 참고한다.

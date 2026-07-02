@@ -15,3 +15,4 @@
 - 실 GitLab 인스턴스(frefins.link)에 프로젝트 생성 테스트 완료. `project delete` 커맨드를 추가했지만 항상 거부하도록 구현(저장소 전체 삭제는 웹 UI에서만). JSON 출력에서 `>` 등이 `>`로 이스케이프되던 것도 수정
 - `mr diff` 커맨드 추가 — MR 변경 파일·diff 조회. `diff_refs`(sha 3개) 포함 출력으로 인라인 댓글 워크플로우 지원
 - `discussion create` 커맨드 추가 — MR diff 특정 파일·줄에 GitLab 인라인 코드리뷰 댓글 게시. `diff_refs`는 내부 자동 조회
+- 기능 문서 작성(`docs/feat-code-review.md`), README 업데이트(코드리뷰 워크플로우 예시 추가)
