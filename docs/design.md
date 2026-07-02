@@ -18,7 +18,7 @@
 
 ## 운영 환경·제약
 
-- 전역 설치형 CLI 도구다. 시스템 PATH(`/usr/local/bin/gitlab-cli`)에 사용자가 직접 바이너리를 복사해 사용하며, 서버에 배포되지 않는다.
+- 전역 설치형 CLI 도구다. `build.sh`가 arm64/amd64를 모두 빌드해 `dist/`에 저장하고, 현재 실행 중인 아키텍처에 맞는 바이너리를 `~/.local/bin/gitlab-cli`로 자동 복사한다. 서버에 배포되지 않는다.
 - 이 제약 때문에 GitLab CI는 **build 스테이지만** 정의한다. publish/deploy 스테이지(S3, CodeDeploy)는 두지 않는다 — 배포 대상 서버가 없기 때문이다.
 - 설정 파일 경로는 Go 공통 지침의 기본값(`~/.config/<앱명>/config.yaml`)이 아닌 `~/.gitlab-cli/config.yaml`을 명시적으로 사용한다(사용자 요청에 따른 예외).
 - GitLab.com(SaaS)은 지원 대상이 아니다. Self-hosted 인스턴스만 대상으로 하므로 `host`는 사용자가 매번 설정해야 하는 필수값이다.
@@ -300,10 +300,11 @@ agent:
 - **`internal/cli/root.go`의 `Execute()`는 `error`가 아니라 exit code(`int`)를 반환**: 에이전트 모드 여부에 따라 에러를 JSON/plain text 중 어느 형식으로 찍을지 결정해야 하는데, 그 판단과 출력을 `cmd/main.go`가 아니라 `cli` 패키지 안에서 끝내는 편이 `cliutil` 의존을 한 곳에 모을 수 있어 낫다고 판단했다. `cmd/main.go`는 결국 `os.Exit(cli.Execute())` 한 줄만 남는다.
 - **에이전트 모드는 RunE 진입 전에 한 번 더 가볍게 판별**(`cliutil.ResolveAgentMode`): 에러 발생 시 어떤 포맷으로 출력할지 결정하려면 에이전트 모드 여부를 알아야 하는데, 실패한 커맨드의 `RunE`가 이미 로드한 `cfg`는 에러 경로에서 항상 살아있다고 보장할 수 없다(예: `config.Load()` 자체가 실패한 경우). 그래서 `--agent`/`--config`/`--host`/`--token` 4개 전역 플래그만 다루는 별도 `pflag.FlagSet`으로 `config.Load()`를 한 번 더 호출해 미리 판별해둔다. 비용은 작은 YAML 파일 재읽기 정도라 무시할 만하다.
 - **`WriteResult()`로 성공 출력 경로를 통일**: 모든 커맨드의 마지막 줄이 `output.Write(...)` 대신 `cliutil.WriteResult(w, cfg, data, meta)`를 호출하도록 통일했다. 에이전트 모드면 `{"status":"success","data":...,"meta":...}`로 감싸 JSON으로, 아니면 기존처럼 `cfg.Output.Format`을 따른다. `meta`는 목록 커맨드(`mr list`, `comment list`)에서만 `*gitlab.Response`의 페이지네이션 정보로 채우고, 단일 결과 커맨드는 `nil`을 넘긴다.
+- **`build.sh`가 `~/.local/bin`까지 자동 복사**: Go 공통 지침의 "전역 설치형" 기본 템플릿은 `dist/`에 두 아키텍처를 빌드만 하고 설치 명령을 안내(echo)만 하는데, 사용자 요청으로 `uname -m`으로 현재 아키텍처를 감지해 해당 바이너리를 자동 `cp`하도록 변경했다. 처음에는 `/usr/local/bin`을 대상으로 했으나 이 디렉터리가 `root:wheel` 소유라 매번 `sudo`가 필요해, 사용자 소유 디렉터리인 `~/.local/bin`(이미 `PATH`에 등록되어 있었음)으로 바꿨다. 참고 프로젝트(`go-gitlab-clone`, `go-devopsman`)의 "프로젝트 로컬형" 패턴처럼 현재 아치만 골라 자동 복사하되, 복사 대상만 레포 루트 대신 `~/.local/bin`으로 바꾼 형태다.
 - **`mr delete`/`comment delete`도 `deleteResult` 구조체로 감쌈**: 기존에는 `fmt.Fprintf`로 성공 메시지를 바로 찍었는데, 에이전트 모드에서는 이 메시지도 JSON `data`에 들어가야 하므로 `String()`만 구현한 작은 구조체로 바꿔 `WriteResult()`를 그대로 태울 수 있게 했다.
 
 ## 공유 표준
 
 - 저자 블록, 에러 처리, 테스트 방식 등은 `~/.claude/guidelines/go.md`의 Go 공통 지침을 따른다.
-- 빌드 스크립트는 Go 공통 지침의 "전역 설치형" 패턴(arm64/amd64 각각 빌드 후 `dist/`에 저장)을 따른다.
+- 빌드 스크립트는 Go 공통 지침의 "전역 설치형" 패턴(arm64/amd64 각각 빌드 후 `dist/`에 저장)을 기본으로 하되, `/usr/local/bin` 자동 복사 단계를 추가했다(아래 비자명한 설계 결정 참고).
 - GitLab API 클라이언트는 `github.com/xanzy/go-gitlab v0.108.0`을 사용한다 — `go-gitlab-clone`에서 동일 버전으로 GitLab v18.10.3 호환을 이미 검증했다.

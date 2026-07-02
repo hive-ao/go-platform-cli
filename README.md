@@ -10,8 +10,7 @@ Self-hosted GitLab(REST API v4, v18.10.3 기준)을 대상으로 프로젝트 �
 ./build.sh
 ```
 
-- macOS Apple Silicon: `cp ./dist/gitlab-cli-darwin-arm64 /usr/local/bin/gitlab-cli`
-- macOS Intel: `cp ./dist/gitlab-cli-darwin-amd64 /usr/local/bin/gitlab-cli`
+arm64/amd64 바이너리를 모두 `dist/`에 빌드하고, 현재 실행 중인 아키텍처에 맞는 바이너리를 `~/.local/bin/gitlab-cli`로 자동 설치한다(`sudo` 불필요). `~/.local/bin`이 `PATH`에 없다면 셸 설정에 추가해야 한다.
 
 ## 설정
 

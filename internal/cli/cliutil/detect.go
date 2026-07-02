@@ -3,6 +3,8 @@
 package cliutil
 
 import (
+	"io"
+
 	"github.com/spf13/pflag"
 
 	"go-gitlab-cli/internal/config"
@@ -15,6 +17,11 @@ import (
 // every subcommand shares the same agent/config resolution.
 func ResolveAgentMode(args []string) bool {
 	fs := pflag.NewFlagSet("gitlab-cli-agent-detect", pflag.ContinueOnError)
+	// This flag set never produces user-facing output: -h/--help would
+	// otherwise make pflag print its own usage text before Cobra gets a
+	// chance to run (pflag special-cases -h/--help regardless of the
+	// UnknownFlags allowlist below).
+	fs.SetOutput(io.Discard)
 	fs.ParseErrorsAllowlist.UnknownFlags = true
 	fs.String("config", "", "")
 	fs.String("host", "", "")
