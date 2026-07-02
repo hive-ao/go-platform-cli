@@ -27,6 +27,7 @@ type errorDetail struct {
 func PrintAgentError(w io.Writer, err error) {
 	code, _ := classify(err)
 	enc := json.NewEncoder(w)
+	enc.SetEscapeHTML(false)
 	enc.SetIndent("", "  ")
 	_ = enc.Encode(errorEnvelope{Status: "error", Error: errorDetail{Code: code, Message: err.Error()}})
 }

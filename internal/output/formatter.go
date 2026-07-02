@@ -27,6 +27,7 @@ func Write(w io.Writer, format Format, data any) error {
 	switch format {
 	case FormatJSON:
 		enc := json.NewEncoder(w)
+		enc.SetEscapeHTML(false)
 		enc.SetIndent("", "  ")
 		return enc.Encode(data)
 	case FormatYAML:

@@ -12,3 +12,4 @@
 - `project list`/`project view` 조회 커맨드 추가 (`mr`/`comment`는 이미 조회 커맨드가 있었음)
 - `project.protected_branches`/`project.webhooks` config 지원 추가 — `project create`/`update` 시 go-gitlab-clone과 동일한 로직으로 브랜치 보호·webhook을 적용
 - 버그 수정: `agent.output_format`/`suppress_prompts`/`exit_on_error`가 실제로는 어디서도 읽히지 않는 죽은 필드였음을 발견해 제거. `agent`는 이제 `enabled`만 있고, 에이전트 모드는 `output.format` 설정과 무관하게 항상 JSON 고정
+- 실 GitLab 인스턴스(frefins.link)에 프로젝트 생성 테스트 완료. `project delete` 커맨드를 추가했지만 항상 거부하도록 구현(저장소 전체 삭제는 웹 UI에서만). JSON 출력에서 `>` 등이 `>`로 이스케이프되던 것도 수정

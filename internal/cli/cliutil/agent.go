@@ -34,6 +34,7 @@ func WriteResult(w io.Writer, cfg *config.Config, data any, meta *Meta) error {
 	}
 
 	enc := json.NewEncoder(w)
+	enc.SetEscapeHTML(false)
 	enc.SetIndent("", "  ")
 	return enc.Encode(successEnvelope{Status: "success", Data: data, Meta: meta})
 }

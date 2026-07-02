@@ -39,6 +39,8 @@ gitlab-cli comment create --project my-org/my-service 42 -b "LGTM"
 
 대상 프로젝트는 `--project` 플래그 또는 `GITLAB_CLI_PROJECT` 환경변수로 지정한다.
 
+> `project delete`는 커맨드로 존재하지만 항상 거부한다(GitLab API를 호출하지 않음). 저장소 전체가 사라지는 되돌릴 수 없는 작업이라 의도적으로 막아뒀다 — 프로젝트 삭제는 GitLab 웹 UI에서 직접 하면 된다. MR/댓글 삭제는 `--yes` 없이 실행하면 확인 프롬프트가 뜨는 식으로 지원한다.
+
 ## 출력 형식
 
 일반 모드에서는 사람이 읽기 좋은 human(텍스트/테이블) 형식이 기본이다. `config.yaml`의 `output.format`(`human` | `json` | `yaml`) 또는 매 실행 시 `--json`/`--yaml` 플래그로 바꿀 수 있다.

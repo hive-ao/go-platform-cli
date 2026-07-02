@@ -61,7 +61,8 @@ go-gitlab-cli/
 │   │   │   ├── list.go       project list
 │   │   │   ├── view.go       project view
 │   │   │   ├── create.go     project create
-│   │   │   └── update.go     project update
+│   │   │   ├── update.go     project update
+│   │   │   └── delete.go     project delete (항상 거부)
 │   │   ├── mr/
 │   │   │   ├── mr.go
 │   │   │   ├── list.go
@@ -226,6 +227,7 @@ agent:
 - `project update` — 기존 프로젝트 설정 변경. 동일한 기본값·플래그 세트를 참조한다(생략한 플래그는 config 기본값이 아니라 GitLab에 저장된 기존 값을 유지). `project create`와 마찬가지로 `protected_branches`/`webhooks`를 재적용해 config와의 drift를 매번 교정한다.
 - **`protected_branches`/`webhooks`는 config로만 설정한다(플래그 없음)** — `project.protected_branches`(브랜치 보호 규칙 목록)와 `project.webhooks`(webhook 목록)는 `go-gitlab-clone`과 동일한 스키마다. 브랜치 보호는 기존 설정과 다를 때만 해제 후 재설정(idempotent), webhook은 URL 기준으로 이미 있으면 스킵한다(업데이트는 지원 안 함).
 - `approval_rule`(MR 승인 규칙)과 CI/CD 변수는 여전히 범위 밖이다 — 여러 프로젝트를 일괄 온보딩하는 `go-gitlab-clone`의 `setup` 영역이며, 필요해지면 별도로 추가한다.
+- `project delete <group/project>` — **항상 거부한다.** `--help`에는 나오지만 `RunE`가 GitLab API를 호출하지 않고 바로 에러를 반환한다. 저장소·이슈·위키·CI 설정이 통째로 사라지는 되돌릴 수 없는 작업이라, `mr`/`comment`의 삭제(확인 프롬프트로 완화 가능한 수준)와 달리 이 CLI에서는 지원하지 않기로 결정했다. 프로젝트 삭제는 GitLab 웹 UI(Settings > General > Advanced)에서 직접 하도록 안내한다.
 
 ### mr
 
@@ -322,6 +324,8 @@ agent:
 - **`WriteResult()`로 성공 출력 경로를 통일**: 모든 커맨드의 마지막 줄이 `output.Write(...)` 대신 `cliutil.WriteResult(w, cfg, data, meta)`를 호출하도록 통일했다. 에이전트 모드면 `{"status":"success","data":...,"meta":...}`로 감싸 JSON으로, 아니면 기존처럼 `cfg.Output.Format`을 따른다. `meta`는 목록 커맨드(`mr list`, `comment list`)에서만 `*gitlab.Response`의 페이지네이션 정보로 채우고, 단일 결과 커맨드는 `nil`을 넘긴다.
 - **`build.sh`가 `~/.local/bin`까지 자동 복사**: Go 공통 지침의 "전역 설치형" 기본 템플릿은 `dist/`에 두 아키텍처를 빌드만 하고 설치 명령을 안내(echo)만 하는데, 사용자 요청으로 `uname -m`으로 현재 아키텍처를 감지해 해당 바이너리를 자동 `cp`하도록 변경했다. 처음에는 `/usr/local/bin`을 대상으로 했으나 이 디렉터리가 `root:wheel` 소유라 매번 `sudo`가 필요해, 사용자 소유 디렉터리인 `~/.local/bin`(이미 `PATH`에 등록되어 있었음)으로 바꿨다. 참고 프로젝트(`go-gitlab-clone`, `go-devopsman`)의 "프로젝트 로컬형" 패턴처럼 현재 아치만 골라 자동 복사하되, 복사 대상만 레포 루트 대신 `~/.local/bin`으로 바꾼 형태다.
 - **`mr delete`/`comment delete`도 `deleteResult` 구조체로 감쌈**: 기존에는 `fmt.Fprintf`로 성공 메시지를 바로 찍었는데, 에이전트 모드에서는 이 메시지도 JSON `data`에 들어가야 하므로 `String()`만 구현한 작은 구조체로 바꿔 `WriteResult()`를 그대로 태울 수 있게 했다.
+- **`project delete`는 구현이 아니라 "존재하되 항상 거부"로 만듦**: `mr`/`comment` 삭제는 확인 프롬프트로 실수를 어느 정도 막을 수 있지만, 프로젝트 삭제는 저장소 전체(커밋 이력·이슈·위키·CI 설정)가 사라지는 훨씬 무거운 작업이다. 커맨드를 아예 안 만들면 사용자가 "왜 없지?"라고 헷갈리므로, `--help`에는 노출하되 `RunE`가 GitLab API를 호출하기 전에 무조건 에러를 반환하도록 만들어 "있지만 의도적으로 막혀있다"를 명확히 했다.
+- **모든 JSON 인코더에 `SetEscapeHTML(false)`**: Go의 `encoding/json.Encoder`는 기본적으로 `<`, `>`, `&`를 `<` 등으로 이스케이프한다(HTML 삽입 대비 안전장치). CLI 출력은 HTML에 들어갈 일이 없고 사람이 raw JSON을 눈으로 볼 일이 많아(`--json`, 에이전트 모드 에러 메시지 등), `internal/output/formatter.go`·`internal/cli/cliutil/agent.go`·`error.go`의 인코더 3곳 모두 이스케이프를 껐다.
 
 ## 공유 표준
 
