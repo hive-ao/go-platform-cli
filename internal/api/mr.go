@@ -24,8 +24,10 @@ type ListMergeRequestsInput struct {
 	Sort         string
 }
 
-// ListMergeRequests lists the merge requests of in.ProjectPath.
-func ListMergeRequests(client *gitlab.Client, in ListMergeRequestsInput) ([]*gitlab.MergeRequest, error) {
+// ListMergeRequests lists the merge requests of in.ProjectPath. The
+// returned *gitlab.Response carries pagination metadata (TotalItems,
+// CurrentPage, ItemsPerPage) for AI 에이전트 모드's "meta" field.
+func ListMergeRequests(client *gitlab.Client, in ListMergeRequestsInput) ([]*gitlab.MergeRequest, *gitlab.Response, error) {
 	opt := &gitlab.ListProjectMergeRequestsOptions{
 		ListOptions: gitlab.ListOptions{Page: in.Page, PerPage: in.PerPage},
 	}
@@ -54,16 +56,16 @@ func ListMergeRequests(client *gitlab.Client, in ListMergeRequestsInput) ([]*git
 	if in.Assignee != "" {
 		userID, err := ResolveUserID(client, in.Assignee)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		opt.AssigneeID = gitlab.AssigneeID(userID)
 	}
 
-	mrs, _, err := client.MergeRequests.ListProjectMergeRequests(in.ProjectPath, opt)
+	mrs, resp, err := client.MergeRequests.ListProjectMergeRequests(in.ProjectPath, opt)
 	if err != nil {
-		return nil, fmt.Errorf("MR 목록을 조회할 수 없습니다 (%s): %w", in.ProjectPath, err)
+		return nil, nil, fmt.Errorf("MR 목록을 조회할 수 없습니다 (%s): %w", in.ProjectPath, err)
 	}
-	return mrs, nil
+	return mrs, resp, nil
 }
 
 // GetMergeRequest fetches a single merge request by IID.

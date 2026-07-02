@@ -20,19 +20,20 @@ type ListCommentsInput struct {
 // ListComments lists the comments of a merge request. System notes (e.g.
 // "changed the description") are excluded unless in.IncludeSystem is true —
 // the GitLab Notes API has no server-side filter for this, so it is applied
-// client-side.
-func ListComments(client *gitlab.Client, in ListCommentsInput) ([]*gitlab.Note, error) {
+// client-side. The returned *gitlab.Response carries pagination metadata
+// for AI 에이전트 모드's "meta" field.
+func ListComments(client *gitlab.Client, in ListCommentsInput) ([]*gitlab.Note, *gitlab.Response, error) {
 	opt := &gitlab.ListMergeRequestNotesOptions{
 		ListOptions: gitlab.ListOptions{Page: in.Page, PerPage: in.PerPage},
 	}
 
-	notes, _, err := client.Notes.ListMergeRequestNotes(in.ProjectPath, in.MergeRequestIID, opt)
+	notes, resp, err := client.Notes.ListMergeRequestNotes(in.ProjectPath, in.MergeRequestIID, opt)
 	if err != nil {
-		return nil, fmt.Errorf("댓글 목록을 조회할 수 없습니다 (%s !%d): %w", in.ProjectPath, in.MergeRequestIID, err)
+		return nil, nil, fmt.Errorf("댓글 목록을 조회할 수 없습니다 (%s !%d): %w", in.ProjectPath, in.MergeRequestIID, err)
 	}
 
 	if in.IncludeSystem {
-		return notes, nil
+		return notes, resp, nil
 	}
 
 	filtered := notes[:0]
@@ -41,7 +42,7 @@ func ListComments(client *gitlab.Client, in ListCommentsInput) ([]*gitlab.Note, 
 			filtered = append(filtered, n)
 		}
 	}
-	return filtered, nil
+	return filtered, resp, nil
 }
 
 // GetComment fetches a single comment by note ID.

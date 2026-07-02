@@ -10,7 +10,6 @@ import (
 	"go-gitlab-cli/internal/api"
 	"go-gitlab-cli/internal/cli/cliutil"
 	"go-gitlab-cli/internal/config"
-	"go-gitlab-cli/internal/output"
 )
 
 func newCloseCmd() *cobra.Command {
@@ -53,7 +52,7 @@ func newCloseCmd() *cobra.Command {
 				return err
 			}
 
-			return output.Write(cmd.OutOrStdout(), output.Format(cfg.Output.Format), newMRResult(closed, cfg.Output.DateFormat))
+			return cliutil.WriteResult(cmd.OutOrStdout(), cfg, newMRResult(closed, cfg.Output.DateFormat), nil)
 		},
 	}
 
@@ -101,8 +100,7 @@ func newDeleteCmd() *cobra.Command {
 				return err
 			}
 
-			_, err = fmt.Fprintf(cmd.OutOrStdout(), "MR !%d를 삭제했습니다.\n", iid)
-			return err
+			return cliutil.WriteResult(cmd.OutOrStdout(), cfg, deleteResult{Message: fmt.Sprintf("MR !%d를 삭제했습니다.", iid)}, nil)
 		},
 	}
 

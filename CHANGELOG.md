@@ -7,3 +7,4 @@
 - `project create`/`project update` 커맨드 구현. 루트 커맨드 에러 출력 중복 버그 수정
 - `mr list`/`view`/`create`/`update`/`close`/`delete` 커맨드 구현. project/mr가 공유하는 플래그 헬퍼를 `internal/cli/cliutil`로 분리
 - `comment list`/`create`/`update`/`delete` 커맨드 구현. `$EDITOR` 연동, 확인 프롬프트 공용화(`cliutil.Confirm`), 에이전트 모드에서 프롬프트/에디터 자동 비활성화
+- AI 에이전트 모드 완성: JSON 성공/오류 래핑(`cliutil.WriteResult`/`PrintAgentError`), exit code 매핑(0~6), `Execute()`가 exit code를 직접 반환하도록 변경

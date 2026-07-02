@@ -8,7 +8,6 @@ import (
 	"go-gitlab-cli/internal/api"
 	"go-gitlab-cli/internal/cli/cliutil"
 	"go-gitlab-cli/internal/config"
-	"go-gitlab-cli/internal/output"
 )
 
 func newUpdateCmd() *cobra.Command {
@@ -46,7 +45,7 @@ func newUpdateCmd() *cobra.Command {
 				return err
 			}
 
-			return output.Write(cmd.OutOrStdout(), output.Format(cfg.Output.Format), newProjectResult(updated))
+			return cliutil.WriteResult(cmd.OutOrStdout(), cfg, newProjectResult(updated), nil)
 		},
 	}
 

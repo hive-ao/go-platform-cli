@@ -47,6 +47,14 @@ func (r commentResult) String() string {
 	return fmt.Sprintf("ID:      %d\nAuthor:  %s\nCreated: %s\n\n%s", r.ID, r.Author, r.CreatedAt, r.Body)
 }
 
+// deleteResult is the human/JSON/YAML view of a `comment delete` result.
+type deleteResult struct {
+	Message string `json:"message" yaml:"message"`
+}
+
+// String renders deleteResult for human-mode output (used via fmt's %v).
+func (r deleteResult) String() string { return r.Message }
+
 func newCommentResult(n *gitlab.Note, dateFormat string) commentResult {
 	createdAt := ""
 	if n.CreatedAt != nil {

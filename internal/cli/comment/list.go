@@ -8,7 +8,6 @@ import (
 	"go-gitlab-cli/internal/api"
 	"go-gitlab-cli/internal/cli/cliutil"
 	"go-gitlab-cli/internal/config"
-	"go-gitlab-cli/internal/output"
 )
 
 func newListCmd() *cobra.Command {
@@ -40,7 +39,7 @@ func newListCmd() *cobra.Command {
 				return err
 			}
 
-			notes, err := api.ListComments(client, api.ListCommentsInput{
+			notes, resp, err := api.ListComments(client, api.ListCommentsInput{
 				ProjectPath:     project,
 				MergeRequestIID: iid,
 				IncludeSystem:   includeSystem,
@@ -51,7 +50,8 @@ func newListCmd() *cobra.Command {
 				return err
 			}
 
-			return output.Write(cmd.OutOrStdout(), output.Format(cfg.Output.Format), newCommentListResult(notes, cfg.Output.DateFormat))
+			meta := &cliutil.Meta{Total: resp.TotalItems, Page: resp.CurrentPage, PerPage: resp.ItemsPerPage}
+			return cliutil.WriteResult(cmd.OutOrStdout(), cfg, newCommentListResult(notes, cfg.Output.DateFormat), meta)
 		},
 	}
 

@@ -3,16 +3,36 @@
 package cli
 
 import (
+	"fmt"
+	"os"
+
 	"github.com/spf13/cobra"
 
+	"go-gitlab-cli/internal/cli/cliutil"
 	"go-gitlab-cli/internal/cli/comment"
 	"go-gitlab-cli/internal/cli/mr"
 	"go-gitlab-cli/internal/cli/project"
 )
 
-// Execute runs the root command and returns any error encountered.
-func Execute() error {
-	return newRootCmd().Execute()
+// Execute runs the root command and returns the process exit code. On
+// error it prints the JSON error envelope (AI 에이전트 모드) or plain text,
+// matching whichever agent-mode resolution the failed command itself would
+// have used — see cliutil.ResolveAgentMode.
+func Execute() int {
+	agentMode := cliutil.ResolveAgentMode(os.Args[1:])
+
+	err := newRootCmd().Execute()
+	if err == nil {
+		return 0
+	}
+
+	if agentMode {
+		cliutil.PrintAgentError(os.Stderr, err)
+	} else {
+		fmt.Fprintln(os.Stderr, err)
+	}
+
+	return cliutil.ExitCode(err)
 }
 
 func newRootCmd() *cobra.Command {

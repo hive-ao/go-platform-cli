@@ -55,8 +55,7 @@ func newDeleteCmd() *cobra.Command {
 				return err
 			}
 
-			_, err = fmt.Fprintf(cmd.OutOrStdout(), "댓글 %d를 삭제했습니다.\n", noteID)
-			return err
+			return cliutil.WriteResult(cmd.OutOrStdout(), cfg, deleteResult{Message: fmt.Sprintf("댓글 %d를 삭제했습니다.", noteID)}, nil)
 		},
 	}
 

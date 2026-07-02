@@ -33,7 +33,7 @@
 | `internal/cli/project` | GitLab 프로젝트 생성/수정 커맨드 | 완료 |
 | `internal/cli/mr` | MR 조회/생성/수정/종료/삭제 커맨드 | 완료 |
 | `internal/cli/comment` | MR 댓글 조회/생성/수정/삭제 커맨드 | 완료 |
-| `internal/cli/cliutil` | project/mr/comment가 공유하는 플래그 헬퍼, `--project` 해석, 확인 프롬프트 | 완료 |
+| `internal/cli/cliutil` | project/mr/comment가 공유하는 플래그 헬퍼, `--project` 해석, 확인 프롬프트, 에이전트 모드 JSON 래핑·exit code | 완료 |
 | `internal/config` | config.yaml 로드 + 우선순위 병합(Flag > Env > config.yaml) | 완료 |
 | `internal/api` | GitLab HTTP 클라이언트 생성 + Project/MR/User/Comment API 래퍼 | 완료 (Phase 1~5 범위) |
 | `internal/output` | human/json/yaml 출력 포매터 | 완료 (포맷터만, 도메인별 `Tabler` 구현체는 Phase 3+) |
@@ -52,7 +52,10 @@ go-gitlab-cli/
 │   │   ├── cliutil/
 │   │   │   ├── flag.go       override/optional 플래그 헬퍼 (project/mr/comment 공유)
 │   │   │   ├── project.go    ProjectPath() — --project 플래그/GITLAB_CLI_PROJECT 해석
-│   │   │   └── confirm.go    Confirm() — y/N 확인 프롬프트 (mr/comment의 파괴적 작업에서 공유)
+│   │   │   ├── confirm.go    Confirm() — y/N 확인 프롬프트 (mr/comment의 파괴적 작업에서 공유)
+│   │   │   ├── agent.go      WriteResult() — 에이전트 모드 JSON 성공 래핑, Meta(페이지네이션)
+│   │   │   ├── error.go      PrintAgentError()/ExitCode() — JSON 오류 래핑 + exit code 분류
+│   │   │   └── detect.go     ResolveAgentMode() — RunE 진입 전 에이전트 모드 사전 판별
 │   │   ├── project/
 │   │   │   ├── project.go    project 서브커맨드 진입점
 │   │   │   ├── create.go     project create
@@ -264,6 +267,8 @@ agent:
 }
 ```
 
+`error.code`는 GitLab API가 응답한 HTTP 상태 코드를 그대로 담는다(`*gitlab.ErrorResponse`에서 추출). GitLab API까지 가지 못한 자체 검증 오류(예: `--project` 미지정)는 코드를 알 수 없으므로 `1`로 채운다.
+
 ## 현재 구현 한계
 
 - 아직 코드가 존재하지 않는다. 이 문서는 착수 전 설계 상태를 기록한 것이다.
@@ -292,6 +297,10 @@ agent:
 - **`comment create`/`update`의 `$EDITOR` 실행도 에이전트 모드에서 비활성화**: `--body` 없이 에이전트 모드로 실행하면 에디터를 열지 않고 즉시 에러를 반환한다(`--body` 필수). 비대화형 자동화 환경에서 에디터가 열리면 멈춰버리기 때문이다.
 - **`internal/cli/cliutil` 신설**: `project` 패키지에 있던 override/optional 플래그 헬퍼가 `mr`/`comment`에서도 그대로 필요해져 공용 패키지로 옮겼다. 확인 프롬프트(`Confirm`)도 `mr`과 `comment`가 중복 구현했다가 동일하게 이동했다. `cmd/`와 이름이 겹치지 않도록 `internal/cli/` 아래에 두어 project/mr/comment가 순환 참조 없이 가져다 쓸 수 있게 했다(루트 `cli` 패키지를 참조하면 순환 참조가 생긴다).
 - **댓글 목록의 시스템 노트 필터링은 클라이언트 사이드**: go-gitlab v0.108.0의 `ListMergeRequestNotesOptions`에는 시스템 노트를 서버에서 걸러주는 파라미터가 없어, `internal/api/comment.go`의 `ListComments()`가 응답을 받은 뒤 `Note.System`으로 직접 필터링한다.
+- **`internal/cli/root.go`의 `Execute()`는 `error`가 아니라 exit code(`int`)를 반환**: 에이전트 모드 여부에 따라 에러를 JSON/plain text 중 어느 형식으로 찍을지 결정해야 하는데, 그 판단과 출력을 `cmd/main.go`가 아니라 `cli` 패키지 안에서 끝내는 편이 `cliutil` 의존을 한 곳에 모을 수 있어 낫다고 판단했다. `cmd/main.go`는 결국 `os.Exit(cli.Execute())` 한 줄만 남는다.
+- **에이전트 모드는 RunE 진입 전에 한 번 더 가볍게 판별**(`cliutil.ResolveAgentMode`): 에러 발생 시 어떤 포맷으로 출력할지 결정하려면 에이전트 모드 여부를 알아야 하는데, 실패한 커맨드의 `RunE`가 이미 로드한 `cfg`는 에러 경로에서 항상 살아있다고 보장할 수 없다(예: `config.Load()` 자체가 실패한 경우). 그래서 `--agent`/`--config`/`--host`/`--token` 4개 전역 플래그만 다루는 별도 `pflag.FlagSet`으로 `config.Load()`를 한 번 더 호출해 미리 판별해둔다. 비용은 작은 YAML 파일 재읽기 정도라 무시할 만하다.
+- **`WriteResult()`로 성공 출력 경로를 통일**: 모든 커맨드의 마지막 줄이 `output.Write(...)` 대신 `cliutil.WriteResult(w, cfg, data, meta)`를 호출하도록 통일했다. 에이전트 모드면 `{"status":"success","data":...,"meta":...}`로 감싸 JSON으로, 아니면 기존처럼 `cfg.Output.Format`을 따른다. `meta`는 목록 커맨드(`mr list`, `comment list`)에서만 `*gitlab.Response`의 페이지네이션 정보로 채우고, 단일 결과 커맨드는 `nil`을 넘긴다.
+- **`mr delete`/`comment delete`도 `deleteResult` 구조체로 감쌈**: 기존에는 `fmt.Fprintf`로 성공 메시지를 바로 찍었는데, 에이전트 모드에서는 이 메시지도 JSON `data`에 들어가야 하므로 `String()`만 구현한 작은 구조체로 바꿔 `WriteResult()`를 그대로 태울 수 있게 했다.
 
 ## 공유 표준
 
