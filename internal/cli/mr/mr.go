@@ -5,6 +5,7 @@ package mr
 import (
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/spf13/cobra"
 	"github.com/xanzy/go-gitlab"
@@ -34,6 +35,7 @@ func parseIID(s string) (int, error) {
 // mrResult is the human/JSON/YAML view of a single merge request.
 type mrResult struct {
 	IID          int    `json:"iid" yaml:"iid"`
+	Project      string `json:"project" yaml:"project"`
 	Title        string `json:"title" yaml:"title"`
 	State        string `json:"state" yaml:"state"`
 	Author       string `json:"author" yaml:"author"`
@@ -46,8 +48,8 @@ type mrResult struct {
 // String renders mrResult for human-mode output (used via fmt's %v).
 func (r mrResult) String() string {
 	return fmt.Sprintf(
-		"IID:    !%d\nTitle:  %s\nState:  %s\nAuthor: %s\nBranch: %s -> %s\nURL:    %s",
-		r.IID, r.Title, r.State, r.Author, r.SourceBranch, r.TargetBranch, r.URL,
+		"IID:     !%d\nProject: %s\nTitle:   %s\nState:   %s\nAuthor:  %s\nBranch:  %s -> %s\nURL:     %s",
+		r.IID, r.Project, r.Title, r.State, r.Author, r.SourceBranch, r.TargetBranch, r.URL,
 	)
 }
 
@@ -63,6 +65,7 @@ func newMRResult(m *gitlab.MergeRequest, dateFormat string) mrResult {
 
 	return mrResult{
 		IID:          m.IID,
+		Project:      projectPathFromMR(m),
 		Title:        m.Title,
 		State:        m.State,
 		Author:       author,
@@ -71,6 +74,20 @@ func newMRResult(m *gitlab.MergeRequest, dateFormat string) mrResult {
 		UpdatedAt:    updatedAt,
 		URL:          m.WebURL,
 	}
+}
+
+// projectPathFromMR extracts "group/project" from the MR's full reference
+// (e.g. "group/project!42"), which GitLab always includes regardless of
+// whether the MR was fetched by project or by group.
+func projectPathFromMR(m *gitlab.MergeRequest) string {
+	if m.References == nil {
+		return ""
+	}
+	full := m.References.Full
+	if idx := strings.LastIndex(full, "!"); idx > 0 {
+		return full[:idx]
+	}
+	return full
 }
 
 // mrListResult is the human/JSON/YAML view of a merge request list; it
@@ -87,7 +104,7 @@ func newMRListResult(mrs []*gitlab.MergeRequest, dateFormat string) mrListResult
 
 // Header implements output.Tabler.
 func (l mrListResult) Header() []string {
-	return []string{"IID", "TITLE", "STATE", "AUTHOR", "UPDATED"}
+	return []string{"IID", "PROJECT", "TITLE", "STATE", "AUTHOR", "UPDATED"}
 }
 
 // deleteResult is the human/JSON/YAML view of a `mr delete` result.
@@ -102,7 +119,7 @@ func (r deleteResult) String() string { return r.Message }
 func (l mrListResult) Rows() [][]string {
 	rows := make([][]string, len(l))
 	for i, r := range l {
-		rows[i] = []string{fmt.Sprintf("!%d", r.IID), r.Title, r.State, r.Author, r.UpdatedAt}
+		rows[i] = []string{fmt.Sprintf("!%d", r.IID), r.Project, r.Title, r.State, r.Author, r.UpdatedAt}
 	}
 	return rows
 }

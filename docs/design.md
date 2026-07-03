@@ -94,7 +94,7 @@ go-gitlab-cli/
 │   ├── api/
 │   │   ├── client.go         GitLab HTTP 클라이언트
 │   │   ├── project.go        Project API 래퍼
-│   │   ├── mr.go              MR API 래퍼 (DiffRefs/MRDiff 타입 포함)
+│   │   ├── mr.go              MR API 래퍼 (DiffRefs/MRDiff 타입, ListGroupMergeRequests 포함)
 │   │   ├── user.go            ResolveUserID — username → user ID 변환
 │   │   ├── protected_branch.go ApplyProtectedBranches — 브랜치 보호 규칙 적용
 │   │   ├── webhook.go         ApplyWebhooks — webhook 등록
@@ -246,6 +246,8 @@ agent:
 ### mr
 
 - `mr list` / `mr view` / `mr create` / `mr update` / `mr close` / `mr delete`
+- `mr list`는 두 가지 범위를 지원한다. `--project`(또는 `GITLAB_CLI_PROJECT`)가 있으면 단일 프로젝트, 없으면 `--group`(또는 config의 `project.default_group`)으로 **그룹 전체**(하위 그룹 포함) MR을 조회한다 — `go-gitlab.ListGroupMergeRequests` 사용. 둘 다 없으면 에러.
+- 목록/단일 조회 결과에는 `PROJECT` 필드(예: `frefins/my-service`)가 항상 포함된다. `gitlab.MergeRequest.References.Full`(`group/project!42` 형식)에서 IID를 잘라내 얻는다 — 그룹 전체 조회 시 어느 프로젝트의 MR인지 구분하기 위해 필요하고, 단일 프로젝트 조회에서도 동일한 필드를 재사용해 코드를 하나로 유지한다.
 - `mr diff <iid>` — MR 변경 파일·diff 조회. human 모드는 unified diff 텍스트, JSON/에이전트 모드는 `diff_refs`(sha 3개) + `changes` 배열 구조화 출력. `diff_refs`는 `discussion create`의 인라인 댓글 위치 계산에 필요한 값이며, 에이전트가 자동으로 활용한다.
 - 대상 브랜치·담당자·라벨 등은 config 기본값 없이 매번 플래그로 전달한다.
 
@@ -356,6 +358,7 @@ agent:
 - **`discussion create` 내부에서 `diff_refs` 자동 조회**: 인라인 댓글의 GitLab Discussions API는 `base_sha`/`head_sha`/`start_sha` 세 값을 position에 포함해야 한다. 사용자/에이전트가 이 sha를 직접 입력하면 실수 가능성이 높으므로, `CreateDiscussion()`이 내부적으로 `GetMergeRequest()`를 한 번 더 호출해 `diff_refs`를 자동으로 채운다. 비용은 API 호출 1회 추가다.
 - **`DiffRefs`는 struct 값(pointer 아님)**: go-gitlab v0.108.0의 `MergeRequest.DiffRefs`는 `struct{ BaseSha, HeadSha, StartSha string }` 값 타입이라 nil 검사가 불가능하다. `BaseSha == ""`로 "커밋 없는 MR" 여부를 판별한다.
 - **`PositionOptions` 필드는 모두 포인터**: go-gitlab의 `PositionOptions`는 `*string`/`*int` 포인터 필드로 구성되어 있어 `gitlab.Ptr()`로 감싸 전달한다(`gitlab.NotePosition`과 혼동 주의 — 후자는 `Note` 읽기용 타입이고 `CreateMergeRequestDiscussionOptions.Position`은 `*PositionOptions`를 받는다).
+- **`mr list`의 프로젝트/그룹 범위는 `cliutil.ProjectPath()` 성공 여부로 분기**: `--project`를 필수로 요구하는 `cliutil.ProjectPath()`의 에러 반환 여부를 그대로 "그룹 범위로 대체 가능한가"의 신호로 재사용했다. 별도의 "범위 결정" 함수를 새로 만들지 않고, `mr list`의 `RunE`에서만 `if project, perr := cliutil.ProjectPath(flags); perr == nil { ... } else { ... }` 형태로 처리한다 — `view`/`create`/`update`/`close`/`delete`는 항상 단일 MR을 가리켜야 하므로 그룹 범위가 의미 없고, 이 분기는 `list`에만 존재한다.
 
 ## 공유 표준
 

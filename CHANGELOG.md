@@ -19,3 +19,4 @@
 - `discussion delete` 커맨드 추가 — MR 인라인 댓글(discussion) 삭제
 - `discussion list` / `discussion resolve` 커맨드 추가 — 인라인 댓글 목록 조회 및 해결 처리
 - `file get` 커맨드 추가 — 저장소 파일 전체 내용 조회 (`--ref`로 브랜치·커밋 SHA 지정)
+- `mr list`가 `--project` 없이 `--group`(또는 config의 `project.default_group`)으로 그룹 전체 MR을 조회할 수 있도록 개선. 결과에 `PROJECT` 필드 추가

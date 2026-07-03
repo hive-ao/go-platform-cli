@@ -49,8 +49,8 @@ func newDiffCmd() *cobra.Command {
 
 // mrDiffResult is the human/JSON/YAML view of an MR diff.
 type mrDiffResult struct {
-	DiffRefs api.DiffRefs    `json:"diff_refs" yaml:"diff_refs"`
-	Changes  []mrDiffChange  `json:"changes" yaml:"changes"`
+	DiffRefs api.DiffRefs   `json:"diff_refs" yaml:"diff_refs"`
+	Changes  []mrDiffChange `json:"changes" yaml:"changes"`
 }
 
 // mrDiffChange is the human/JSON/YAML view of a single file change.

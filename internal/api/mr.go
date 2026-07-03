@@ -68,6 +68,66 @@ func ListMergeRequests(client *gitlab.Client, in ListMergeRequestsInput) ([]*git
 	return mrs, resp, nil
 }
 
+// ListGroupMergeRequestsInput filters the merge requests across every
+// project in a group (including subgroups, per GitLab's default).
+type ListGroupMergeRequestsInput struct {
+	Group        string
+	State        string
+	Assignee     string
+	Labels       []string
+	SourceBranch string
+	TargetBranch string
+	Author       string
+	Page         int
+	PerPage      int
+	OrderBy      string
+	Sort         string
+}
+
+// ListGroupMergeRequests lists the merge requests across every project in
+// in.Group — use this for "전체 MR 조회" instead of scoping to a single
+// project. The returned *gitlab.Response carries pagination metadata.
+func ListGroupMergeRequests(client *gitlab.Client, in ListGroupMergeRequestsInput) ([]*gitlab.MergeRequest, *gitlab.Response, error) {
+	opt := &gitlab.ListGroupMergeRequestsOptions{
+		ListOptions: gitlab.ListOptions{Page: in.Page, PerPage: in.PerPage},
+	}
+	if in.State != "" {
+		opt.State = gitlab.Ptr(in.State)
+	}
+	if in.SourceBranch != "" {
+		opt.SourceBranch = gitlab.Ptr(in.SourceBranch)
+	}
+	if in.TargetBranch != "" {
+		opt.TargetBranch = gitlab.Ptr(in.TargetBranch)
+	}
+	if in.Author != "" {
+		opt.AuthorUsername = gitlab.Ptr(in.Author)
+	}
+	if in.OrderBy != "" {
+		opt.OrderBy = gitlab.Ptr(in.OrderBy)
+	}
+	if in.Sort != "" {
+		opt.Sort = gitlab.Ptr(in.Sort)
+	}
+	if len(in.Labels) > 0 {
+		labels := gitlab.LabelOptions(in.Labels)
+		opt.Labels = &labels
+	}
+	if in.Assignee != "" {
+		userID, err := ResolveUserID(client, in.Assignee)
+		if err != nil {
+			return nil, nil, err
+		}
+		opt.AssigneeID = gitlab.AssigneeID(userID)
+	}
+
+	mrs, resp, err := client.MergeRequests.ListGroupMergeRequests(in.Group, opt)
+	if err != nil {
+		return nil, nil, fmt.Errorf("그룹 MR 목록을 조회할 수 없습니다 (%s): %w", in.Group, err)
+	}
+	return mrs, resp, nil
+}
+
 // GetMergeRequest fetches a single merge request by IID.
 func GetMergeRequest(client *gitlab.Client, projectPath string, iid int) (*gitlab.MergeRequest, error) {
 	mr, _, err := client.MergeRequests.GetMergeRequest(projectPath, iid, nil)

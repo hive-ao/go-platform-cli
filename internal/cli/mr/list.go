@@ -3,7 +3,10 @@
 package mr
 
 import (
+	"fmt"
+
 	"github.com/spf13/cobra"
+	"github.com/xanzy/go-gitlab"
 
 	"go-gitlab-cli/internal/api"
 	"go-gitlab-cli/internal/cli/cliutil"
@@ -13,13 +16,9 @@ import (
 func newListCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "list",
-		Short: "MR 목록을 조회한다",
+		Short: "MR 목록을 조회한다 (--project: 프로젝트 하나, --group: 그룹 전체)",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cfg, err := config.Load(cmd.Flags())
-			if err != nil {
-				return err
-			}
-			project, err := cliutil.ProjectPath(cmd.Flags())
 			if err != nil {
 				return err
 			}
@@ -41,19 +40,42 @@ func newListCmd() *cobra.Command {
 				return err
 			}
 
-			mrs, resp, err := api.ListMergeRequests(client, api.ListMergeRequestsInput{
-				ProjectPath:  project,
-				State:        state,
-				Assignee:     assignee,
-				Labels:       labels,
-				SourceBranch: sourceBranch,
-				TargetBranch: targetBranch,
-				Author:       author,
-				Page:         page,
-				PerPage:      perPage,
-				OrderBy:      orderBy,
-				Sort:         sort,
-			})
+			var mrs []*gitlab.MergeRequest
+			var resp *gitlab.Response
+
+			if project, perr := cliutil.ProjectPath(flags); perr == nil {
+				mrs, resp, err = api.ListMergeRequests(client, api.ListMergeRequestsInput{
+					ProjectPath:  project,
+					State:        state,
+					Assignee:     assignee,
+					Labels:       labels,
+					SourceBranch: sourceBranch,
+					TargetBranch: targetBranch,
+					Author:       author,
+					Page:         page,
+					PerPage:      perPage,
+					OrderBy:      orderBy,
+					Sort:         sort,
+				})
+			} else {
+				group := cliutil.OverrideString(flags, "group", cfg.Project.DefaultGroup)
+				if group == "" {
+					return fmt.Errorf("대상을 지정해야 합니다 (--project/GITLAB_CLI_PROJECT 또는 --group/config의 project.default_group)")
+				}
+				mrs, resp, err = api.ListGroupMergeRequests(client, api.ListGroupMergeRequestsInput{
+					Group:        group,
+					State:        state,
+					Assignee:     assignee,
+					Labels:       labels,
+					SourceBranch: sourceBranch,
+					TargetBranch: targetBranch,
+					Author:       author,
+					Page:         page,
+					PerPage:      perPage,
+					OrderBy:      orderBy,
+					Sort:         sort,
+				})
+			}
 			if err != nil {
 				return err
 			}
@@ -63,6 +85,7 @@ func newListCmd() *cobra.Command {
 		},
 	}
 
+	cmd.Flags().String("group", "", "그룹 전체 MR 조회 (--project 생략 시 사용, 기본값: config의 project.default_group)")
 	cmd.Flags().StringP("state", "s", "opened", "MR 상태 (opened|closed|merged|all)")
 	cmd.Flags().StringP("assignee", "a", "", "담당자 username")
 	cmd.Flags().StringSliceP("label", "l", nil, "라벨 필터 (쉼표 구분, 복수 가능)")
