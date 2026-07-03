@@ -22,15 +22,59 @@ arm64/amd64 바이너리를 모두 `dist/`에 빌드하고, 현재 실행 중인
 
 ```bash
 gitlab-cli --help
+```
 
-# 프로젝트 생성/수정
+대상 프로젝트는 `--project` 플래그 또는 `GITLAB_CLI_PROJECT` 환경변수로 지정한다.
+
+### 전체 커맨드
+
+| 커맨드 | 설명 |
+|---|---|
+| `project list [group]` | 그룹(하위 그룹 포함)의 프로젝트 목록 조회. 생략 시 config의 `project.default_group` 사용 |
+| `project view <group/project>` | 프로젝트 상세 조회 |
+| `project create <name>` | 프로젝트 생성 (`config.yaml`의 `project.*` 기본값 + `protected_branches`/`webhooks` 함께 적용) |
+| `project update <group/project>` | 프로젝트 설정 변경 (지정한 플래그만 반영, 나머지는 기존 값 유지) |
+| `project delete` | 커맨드는 있지만 **항상 거부**함 — 아래 참고 |
+| `mr list` | MR 목록 조회. `--project` 하나 또는 `--group`으로 그룹 전체 |
+| `mr view <iid>` | MR 상세 조회 |
+| `mr diff <iid>` | MR 변경 코드(diff) 조회 — AI 코드리뷰용 |
+| `mr create` | MR 생성 |
+| `mr update <iid>` | MR 수정 (제목/설명/대상 브랜치/담당자/라벨 등) |
+| `mr close <iid>` | MR 닫기 (삭제 아님) |
+| `mr delete <iid>` | MR 영구 삭제 (되돌릴 수 없음, 확인 프롬프트) |
+| `comment list <mr-iid>` | MR 댓글 목록 조회 |
+| `comment create <mr-iid>` | 댓글 작성 (`--body` 없으면 `$EDITOR`) |
+| `comment update <mr-iid> <note-id>` | 댓글 수정 |
+| `comment delete <mr-iid> <note-id>` | 댓글 삭제 (확인 프롬프트) |
+| `discussion list <mr-iid>` | 인라인 코드리뷰 댓글 목록 (해결 여부 포함) |
+| `discussion create <mr-iid>` | diff의 특정 파일·줄에 인라인 댓글 게시 |
+| `discussion delete <mr-iid> <discussion-id>` | 인라인 댓글 삭제 (확인 프롬프트) |
+| `discussion resolve <mr-iid> <discussion-id>` | 인라인 댓글 해결/`--unresolve`로 취소 |
+| `file get <path>` | 저장소 파일 전체 내용 조회 (`--ref`로 브랜치·SHA 지정) |
+
+각 커맨드의 전체 플래그는 `gitlab-cli <커맨드> --help`로 확인한다.
+
+> `project delete`는 GitLab API를 호출하지 않고 항상 거부한다. 저장소 전체가 사라지는 되돌릴 수 없는 작업이라 의도적으로 막아뒀다 — 프로젝트 삭제는 GitLab 웹 UI에서 직접 하면 된다. MR/댓글/인라인 댓글 삭제는 `--yes` 없이 실행하면 확인 프롬프트가 뜨는 식으로 지원한다.
+
+### 예시
+
+```bash
+# 프로젝트 조회/생성/수정
+gitlab-cli project list my-org
+gitlab-cli project view my-org/my-service
 gitlab-cli project create my-service --group my-org
 gitlab-cli project update my-org/my-service --visibility internal
 
-# MR 조회/생성/수정/종료/삭제
+# MR 조회 — 프로젝트 하나 또는 그룹 전체
 gitlab-cli mr list --project my-org/my-service
+gitlab-cli mr list --group my-org --state all        # 그룹 내 여러 프로젝트를 한 번에, PROJECT 컬럼으로 구분
+gitlab-cli mr view --project my-org/my-service 42
+
+# MR 생성/수정/종료/삭제
 gitlab-cli mr create --project my-org/my-service -t "feat: 기능 추가" -s feature/x -b main
+gitlab-cli mr update --project my-org/my-service 42 --title "새 제목"
 gitlab-cli mr close --project my-org/my-service 42
+gitlab-cli mr delete --project my-org/my-service 42
 
 # MR 변경 코드 조회 (AI 코드리뷰용)
 gitlab-cli mr diff --project my-org/my-service 42
@@ -42,6 +86,8 @@ gitlab-cli file get --project my-org/my-service src/Foo.tsx --ref abc1234
 # 댓글 조회/생성/수정/삭제
 gitlab-cli comment list --project my-org/my-service 42
 gitlab-cli comment create --project my-org/my-service 42 -b "LGTM"
+gitlab-cli comment update --project my-org/my-service 42 <note-id> -b "수정된 내용"
+gitlab-cli comment delete --project my-org/my-service 42 <note-id>
 
 # MR 인라인 코드리뷰 댓글 목록 조회 (해결 여부 포함)
 gitlab-cli discussion list --project my-org/my-service 42
@@ -51,14 +97,11 @@ gitlab-cli discussion create --project my-org/my-service 42 \
   --file src/main/java/com/example/Foo.java --line 87 \
   -b "에러 처리가 없습니다"
 
-# 인라인 댓글 해결 처리 / 취소
+# 인라인 댓글 해결 처리 / 취소 / 삭제
 gitlab-cli discussion resolve --project my-org/my-service 42 <discussion-id>
 gitlab-cli discussion resolve --project my-org/my-service 42 <discussion-id> --unresolve
+gitlab-cli discussion delete --project my-org/my-service 42 <discussion-id>
 ```
-
-대상 프로젝트는 `--project` 플래그 또는 `GITLAB_CLI_PROJECT` 환경변수로 지정한다.
-
-> `project delete`는 커맨드로 존재하지만 항상 거부한다(GitLab API를 호출하지 않음). 저장소 전체가 사라지는 되돌릴 수 없는 작업이라 의도적으로 막아뒀다 — 프로젝트 삭제는 GitLab 웹 UI에서 직접 하면 된다. MR/댓글 삭제는 `--yes` 없이 실행하면 확인 프롬프트가 뜨는 식으로 지원한다.
 
 ## 출력 형식
 
