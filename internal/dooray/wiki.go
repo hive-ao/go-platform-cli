@@ -14,21 +14,12 @@ type WikiPage struct {
 	WikiID string
 }
 
-// FetchWikiIDByProjectCode returns the wiki ID for the given project code.
-func (c *Client) FetchWikiIDByProjectCode(code string) (string, error) {
-	p, err := c.findProject(code)
-	if err != nil {
-		return "", err
-	}
-	if p.WikiID == "" {
-		return "", fmt.Errorf("project %q has no wiki", code)
-	}
-	return p.WikiID, nil
-}
-
-// fetchWikiHomePageID returns the home page ID of the given wiki.
+// FetchWikiHomePageID returns the home page ID of the given wiki.
 // Dooray requires parentPageId even for root-level pages; the home page ID is used in that case.
-func (c *Client) fetchWikiHomePageID(wikiID string) (string, error) {
+// This is a separate, full paginated scan of GET /wiki/v1/wikis — callers
+// that resolve the same wiki repeatedly should prefer
+// cliutil.ResolveWikiHomePage, which caches this lookup.
+func (c *Client) FetchWikiHomePageID(wikiID string) (string, error) {
 	const size = 100
 	for page := 0; ; page++ {
 		u := fmt.Sprintf("%s/wiki/v1/wikis?page=%d&size=%d", c.host, page, size)
@@ -64,7 +55,7 @@ func (c *Client) fetchWikiHomePageID(wikiID string) (string, error) {
 // If parentPageID is empty, the wiki's home page is used as parent (required by Dooray API).
 func (c *Client) CreateWikiPage(wikiID, parentPageID, subject, body string) (string, error) {
 	if parentPageID == "" {
-		homePageID, err := c.fetchWikiHomePageID(wikiID)
+		homePageID, err := c.FetchWikiHomePageID(wikiID)
 		if err != nil {
 			return "", fmt.Errorf("fetch wiki home page: %w", err)
 		}

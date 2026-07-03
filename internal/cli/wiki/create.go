@@ -3,6 +3,8 @@
 package wiki
 
 import (
+	"fmt"
+
 	"github.com/spf13/cobra"
 
 	"github.com/syaku/go-dooray-cli/internal/cli/cliutil"
@@ -36,9 +38,20 @@ func newCreateCmd() *cobra.Command {
 			}
 
 			client := dooray.New(cfg.Dooray.Host, cfg.Dooray.Token)
-			wikiID, err := client.FetchWikiIDByProjectCode(project)
+			info, err := cliutil.ResolveProject(cmd.Flags(), cfg, client, project)
 			if err != nil {
 				return err
+			}
+			if info.WikiID == "" {
+				return fmt.Errorf("프로젝트 %q에 위키가 없습니다", project)
+			}
+			wikiID := info.WikiID
+
+			if parent == "" {
+				parent, err = cliutil.ResolveWikiHomePage(cmd.Flags(), cfg, client, project, wikiID)
+				if err != nil {
+					return err
+				}
 			}
 
 			pageID, err := client.CreateWikiPage(wikiID, parent, subject, body)

@@ -49,12 +49,12 @@ func newCreateCmd() *cobra.Command {
 			}
 
 			client := dooray.New(cfg.Dooray.Host, cfg.Dooray.Token)
-			projectID, err := client.FetchProjectIDByCode(project)
+			info, err := cliutil.ResolveProject(cmd.Flags(), cfg, client, project)
 			if err != nil {
 				return err
 			}
 
-			postID, err := client.CreatePost(projectID, subject, body)
+			postID, err := client.CreatePost(info.ID, subject, body)
 			if err != nil {
 				return err
 			}

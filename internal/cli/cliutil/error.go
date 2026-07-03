@@ -6,8 +6,8 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
-	"net"
 	"net/http"
+	"net/url"
 
 	"github.com/syaku/go-dooray-cli/internal/dooray"
 )
@@ -60,8 +60,14 @@ func classify(err error) (httpCode, exitCode int) {
 		return status, 8
 	}
 
-	var netErr net.Error
-	if errors.As(err, &netErr) {
+	// *url.Error is what net/http wraps genuine network-level failures in
+	// (DNS, connection refused, timeout). The broader net.Error interface
+	// is NOT used here: syscall.Errno (e.g. a local file-not-found error
+	// from mdparse.Parse) implements Timeout() and so satisfies net.Error
+	// too, which would misclassify unrelated local I/O errors as network
+	// errors.
+	var urlErr *url.Error
+	if errors.As(err, &urlErr) {
 		return status, 6
 	}
 

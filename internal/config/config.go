@@ -8,6 +8,7 @@ type Config struct {
 	Dooray DoorayConfig `mapstructure:"dooray"`
 	Output OutputConfig `mapstructure:"output"`
 	Agent  AgentConfig  `mapstructure:"agent"`
+	Cache  CacheConfig  `mapstructure:"cache"`
 }
 
 // DoorayConfig holds Dooray API connection settings.
@@ -30,6 +31,17 @@ type AgentConfig struct {
 	Enabled bool `mapstructure:"enabled"`
 }
 
+// CacheConfig controls internal/cache, the ephemeral TTL-bound cache of
+// Dooray API lookups (project/wiki ID resolution) — distinct from
+// dooray.registry, the permanent registration ledger.
+type CacheConfig struct {
+	Path       string `mapstructure:"path"`
+	TTLMinutes int    `mapstructure:"ttl_minutes"`
+}
+
 func defaultConfig() *Config {
-	return &Config{Output: OutputConfig{Format: "human"}}
+	return &Config{
+		Output: OutputConfig{Format: "human"},
+		Cache:  CacheConfig{TTLMinutes: 1440},
+	}
 }

@@ -70,10 +70,11 @@ func newUpdateCmd() *cobra.Command {
 			}
 
 			client := dooray.New(cfg.Dooray.Host, cfg.Dooray.Token)
-			projectID, err := client.FetchProjectIDByCode(project)
+			info, err := cliutil.ResolveProject(cmd.Flags(), cfg, client, project)
 			if err != nil {
 				return err
 			}
+			projectID := info.ID
 
 			var postID, taskNumber string
 			if len(id) >= 15 {

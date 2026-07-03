@@ -16,15 +16,17 @@ type Post struct {
 	TaskNumber string // e.g. "DEV/42"
 }
 
-// projectInfo holds project identifiers resolved by code.
-type projectInfo struct {
+// ProjectInfo holds project identifiers resolved by code.
+type ProjectInfo struct {
 	ID     string
 	WikiID string
 	Code   string
 }
 
-// findProject searches all accessible projects and returns the identifiers for the given code.
-func (c *Client) findProject(code string) (*projectInfo, error) {
+// FindProject searches all accessible projects and returns the identifiers for the given code.
+// Callers that resolve the same code repeatedly should prefer
+// cliutil.ResolveProject, which caches this (expensive, paginated) lookup.
+func (c *Client) FindProject(code string) (*ProjectInfo, error) {
 	const size = 100
 	for page := 0; ; page++ {
 		u := fmt.Sprintf("%s/project/v1/projects?member=me&size=%d&page=%d", c.host, size, page)
@@ -47,7 +49,7 @@ func (c *Client) findProject(code string) (*projectInfo, error) {
 		}
 		for _, r := range resp.Result {
 			if r.Code == code {
-				return &projectInfo{ID: r.ID, WikiID: r.Wiki.ID, Code: r.Code}, nil
+				return &ProjectInfo{ID: r.ID, WikiID: r.Wiki.ID, Code: r.Code}, nil
 			}
 		}
 		if len(resp.Result) == 0 || (page+1)*size >= resp.TotalCount {
@@ -55,15 +57,6 @@ func (c *Client) findProject(code string) (*projectInfo, error) {
 		}
 	}
 	return nil, fmt.Errorf("project %q not found", code)
-}
-
-// FetchProjectIDByCode searches all accessible projects and returns the ID for the given code.
-func (c *Client) FetchProjectIDByCode(code string) (string, error) {
-	p, err := c.findProject(code)
-	if err != nil {
-		return "", err
-	}
-	return p.ID, nil
 }
 
 // CreatePost creates a new Dooray task and returns its post ID.
