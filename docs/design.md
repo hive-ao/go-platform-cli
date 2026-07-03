@@ -37,6 +37,7 @@
 | `internal/cli/file` | 저장소 파일 전체 내용 조회 커맨드 | 완료 |
 | `internal/cli/cliutil` | project/mr/comment가 공유하는 플래그 헬퍼, `--project` 해석, 확인 프롬프트, 에이전트 모드 JSON 래핑·exit code | 완료 |
 | `internal/config` | config.yaml 로드 + 우선순위 병합(Flag > Env > config.yaml) | 완료 |
+| `internal/cache` | username/그룹 경로 → ID 조회 결과의 host-scoped 로컬 JSON 캐시 (TTL 24시간) | 완료 |
 | `internal/api` | GitLab HTTP 클라이언트 생성 + Project/MR/User/Comment/Discussion/File API 래퍼 | 완료 |
 | `internal/output` | human/json/yaml 출력 포매터 | 완료 (포맷터만, 도메인별 `Tabler` 구현체는 Phase 3+) |
 
@@ -91,11 +92,14 @@ go-gitlab-cli/
 │   ├── config/
 │   │   ├── config.go         config 구조체, 로드/저장
 │   │   └── resolve.go        우선순위 병합 로직
+│   ├── cache/
+│   │   ├── cache.go          Get/SetUser, Get/SetGroup — host-scoped ID 캐시 (TTL 24시간)
+│   │   └── store.go          ~/.gitlab-cli/cache.json 로드/저장 (best-effort, 항상 성공)
 │   ├── api/
 │   │   ├── client.go         GitLab HTTP 클라이언트
 │   │   ├── project.go        Project API 래퍼
 │   │   ├── mr.go              MR API 래퍼 (DiffRefs/MRDiff 타입, ListGroupMergeRequests 포함)
-│   │   ├── user.go            ResolveUserID — username → user ID 변환
+│   │   ├── user.go            ResolveUserID — username → user ID 변환 (internal/cache 조회 후 미스 시 API)
 │   │   ├── protected_branch.go ApplyProtectedBranches — 브랜치 보호 규칙 적용
 │   │   ├── webhook.go         ApplyWebhooks — webhook 등록
 │   │   ├── comment.go        Comment(Note) API 래퍼 (list/get/create/update/delete)
@@ -318,9 +322,9 @@ agent:
 
 ## 현재 구현 한계
 
-- 아직 코드가 존재하지 않는다. 이 문서는 착수 전 설계 상태를 기록한 것이다.
 - 프로젝트별 개별 설정(레포마다 다른 토큰 등)이 필요해지는 경우 현재 스키마로는 지원하지 않는다.
-- MR 승인 규칙(`approval_rule`), 브랜치 보호(`protected_branches`), webhook, CI/CD 변수 관리는 범위 밖이다. 필요하면 `go-gitlab-clone`처럼 별도 도구/커맨드로 다뤄야 한다.
+- MR 승인 규칙(`approval_rule`), CI/CD 변수 관리는 범위 밖이다(`protected_branches`/`webhooks`는 `project create`/`update`에서 지원함).
+- `internal/cache`의 `~/.gitlab-cli/cache.json`은 파일 잠금이 없다. 동시에 여러 `gitlab-cli` 프로세스가 캐시에 쓰면 경쟁이 발생할 수 있지만, 캐시는 순수 성능 최적화이고 TTL(24시간)로 자연스럽게 회복되므로 감수하기로 했다.
 
 ## 비자명한 설계 결정
 
@@ -342,6 +346,7 @@ agent:
 - **루트 커맨드에 `SilenceUsage`/`SilenceErrors` 설정**: 기본값(false)이면 `RunE`가 에러를 반환할 때마다 Cobra가 전체 Usage를 함께 출력하고, `cmd/main.go`가 에러를 다시 출력해 두 번 찍힌다. 런타임 에러(예: GitLab API 실패)에는 Usage가 필요 없고 에러도 한 번만 보여야 하므로 루트 커맨드에서 둘 다 켠다.
 - **`mr update`의 라벨은 전체 교체가 아니라 추가/제거**: `--label`(추가)/`--unlabel`(제거) 플래그가 go-gitlab의 `AddLabels`/`RemoveLabels`에 대응한다. `project`의 `settings`처럼 전체 값을 통째로 바꾸는 방식(`Labels` 필드로 교체)은 라벨처럼 "지금 있는 값을 모르고 지정"하는 경우가 많은 필드에는 위험해서 채택하지 않았다.
 - **assignee는 username → user ID로 변환 후 사용**: go-gitlab의 MR 생성/수정/목록 옵션은 담당자를 정수 ID로만 받는다(`AssigneeID`). CLI 사용자는 username으로 입력하므로 `internal/api/user.go`의 `ResolveUserID()`가 `Users.ListUsers(Username: ...)`로 조회해 ID를 얻는다.
+- **username/그룹 경로 → ID 조회는 로컬에 host-scoped로 캐시**: `--assignee`를 쓰는 모든 `mr` 커맨드, `--group`을 쓰는 `project create`가 매번 API 호출 1회를 추가로 냈는데 이 매핑은 거의 안 바뀐다. `internal/cache`(`GetUser`/`SetUser`/`GetGroup`/`SetGroup`, flat 함수)가 `~/.gitlab-cli/cache.json`에 TTL 24시간으로 저장한다. **host로 반드시 스코프를 나눠야 하는 이유**: `--host`로 다른 GitLab 인스턴스를 가리키면 같은 username이 다른 사람일 수 있어서, 스코프 없이 캐시하면 엉뚱한 사람이 담당자로 지정되는 실제 버그가 생긴다. `client.BaseURL().Host`(go-gitlab이 제공하는 복사본, 부작용 없음)로 스코프를 나눠 `ResolveUserID`/`resolveGroupID`의 시그니처는 하나도 안 바꿨다. 캐시는 순수 최적화라 **항상 best-effort**다 — `load()`/`save()`는 에러를 반환하지 않고, 파일이 없거나 깨져도 빈 캐시로 취급해 커맨드 실행에 절대 영향을 주지 않는다. `internal/api`가 `internal/config`를 참조하지 않는다는 기존 레이어링 규칙을 지키기 위해, 캐시는 `internal/config`가 아니라 별도의 형제 패키지 `internal/cache`로 분리했다.
 - **파괴적 작업(`mr close`/`delete`, `comment delete`)은 기본적으로 확인 프롬프트를 띄움**: `--yes`가 없으면 `cliutil.Confirm()`이 stdin에서 y/N을 읽는다. `--agent`(또는 `agent.enabled`)일 때는 `cfg.Agent.Enabled` 체크로 프롬프트를 자동 skip한다 — design.md의 에이전트 모드 표(확인 프롬프트: 자동 skip)와 일치.
 - **`agent.output_format`/`suppress_prompts`/`exit_on_error`를 제거함**: 초기 설계(참고안)에는 이 세 필드가 있었으나, 실제로는 코드 어디에서도 값을 읽지 않는 죽은 필드였다. `output_format`은 `cfg.Output.Format`에 대입되긴 했지만 `cliutil.WriteResult`/`PrintAgentError`가 에이전트 모드에서 그 값을 아예 참조하지 않고 무조건 JSON을 인코딩해 실질적으로 무의미했고, `suppress_prompts`는 실제 프롬프트 스킵 로직이 `cfg.Agent.Enabled`만 검사해 독립 제어가 불가능했으며, `exit_on_error`는 참조하는 코드가 전혀 없었다. 사용자가 `config.yaml`을 보고 "이 옵션 바꾸면 동작이 달라지나?"라고 물었을 때 아니라고 답할 수밖에 없는 필드는 혼란만 준다고 판단해 전부 제거했다. `Agent`는 이제 `Enabled` 하나뿐이다.
 - **`comment create`/`update`의 `$EDITOR` 실행도 에이전트 모드에서 비활성화**: `--body` 없이 에이전트 모드로 실행하면 에디터를 열지 않고 즉시 에러를 반환한다(`--body` 필수). 비대화형 자동화 환경에서 에디터가 열리면 멈춰버리기 때문이다.

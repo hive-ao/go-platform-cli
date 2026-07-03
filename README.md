@@ -18,6 +18,8 @@ arm64/amd64 바이너리를 모두 `dist/`에 빌드하고, 현재 실행 중인
 
 우선순위: `CLI 플래그 > GITLAB_CLI_* 환경변수 > config.yaml`
 
+`--assignee`/`--group`으로 지정하는 담당자·그룹은 조회한 ID를 `~/.gitlab-cli/cache.json`에 24시간 캐시한다(호스트별로 분리 저장). 최신 값을 강제로 다시 조회하려면 이 파일을 지우면 된다.
+
 ## 사용법
 
 ```bash

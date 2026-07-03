@@ -21,3 +21,4 @@
 - `file get` 커맨드 추가 — 저장소 파일 전체 내용 조회 (`--ref`로 브랜치·커밋 SHA 지정)
 - `mr list`가 `--project` 없이 `--group`(또는 config의 `project.default_group`)으로 그룹 전체 MR을 조회할 수 있도록 개선. 결과에 `PROJECT` 필드 추가
 - README.md 사용법을 전체 25개 커맨드 표 + 예시로 재정리 (그동안 `project list`/`view`, `mr view`/`update`/`delete`, `comment update`/`delete`, `discussion delete`, `mr list --group`이 누락돼 있었음)
+- `internal/cache` 패키지 추가 — `--assignee`/`--group` 조회(username/그룹 경로 → ID)를 `~/.gitlab-cli/cache.json`에 host-scoped·TTL 24시간으로 캐시해 매 실행마다 나가던 API 호출을 줄임

@@ -6,6 +6,8 @@ import (
 	"fmt"
 
 	"github.com/xanzy/go-gitlab"
+
+	"go-gitlab-cli/internal/cache"
 )
 
 // GetProject fetches a single project by path ("group/name").
@@ -155,11 +157,21 @@ func UpdateProject(client *gitlab.Client, projectPath string, in UpdateProjectIn
 	return project, nil
 }
 
+// resolveGroupID resolves a group path to its numeric ID. Results are
+// cached locally (see internal/cache) since this mapping almost never
+// changes.
 func resolveGroupID(client *gitlab.Client, groupPath string) (int, error) {
+	host := client.BaseURL().Host
+	if id, ok := cache.GetGroup(host, groupPath); ok {
+		return id, nil
+	}
+
 	group, _, err := client.Groups.GetGroup(groupPath, nil)
 	if err != nil {
 		return 0, fmt.Errorf("그룹을 찾을 수 없습니다 (%s): %w", groupPath, err)
 	}
+
+	cache.SetGroup(host, groupPath, group.ID)
 	return group.ID, nil
 }
 
