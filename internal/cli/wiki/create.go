@@ -1,0 +1,74 @@
+// @author Seok Kyun. Choi.
+// @since 2026-07-03
+package wiki
+
+import (
+	"github.com/spf13/cobra"
+
+	"github.com/syaku/go-dooray-cli/internal/cli/cliutil"
+	"github.com/syaku/go-dooray-cli/internal/config"
+	"github.com/syaku/go-dooray-cli/internal/dooray"
+	"github.com/syaku/go-dooray-cli/internal/mdparse"
+	"github.com/syaku/go-dooray-cli/internal/registry"
+)
+
+func newCreateCmd() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "create <md-file>",
+		Short: "두레이 위키 페이지를 등록한다",
+		Args:  cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			cfg, err := config.Load(cmd.Flags())
+			if err != nil {
+				return err
+			}
+
+			project, err := cliutil.ProjectCode(cmd.Flags())
+			if err != nil {
+				return err
+			}
+
+			parent, _ := cmd.Flags().GetString("parent")
+			mdFile := args[0]
+			subject, body, err := mdparse.Parse(mdFile)
+			if err != nil {
+				return err
+			}
+
+			client := dooray.New(cfg.Dooray.Host, cfg.Dooray.Token)
+			wikiID, err := client.FetchWikiIDByProjectCode(project)
+			if err != nil {
+				return err
+			}
+
+			pageID, err := client.CreateWikiPage(wikiID, parent, subject, body)
+			if err != nil {
+				return err
+			}
+
+			regPath, err := cliutil.RegistryPath(cmd.Flags(), cfg)
+			if err != nil {
+				return err
+			}
+			reg, err := registry.Load(regPath)
+			if err != nil {
+				return err
+			}
+			reg.SetWiki(project, mdFile, wikiID, pageID)
+			if err := reg.Save(regPath); err != nil {
+				return err
+			}
+
+			result := pageResult{PageID: pageID}
+			if cfg.Dooray.Web != "" {
+				result.URL = cfg.Dooray.Web + "/wiki/" + wikiID + "/" + pageID
+			}
+
+			return cliutil.WriteResult(cmd.OutOrStdout(), cfg, result, nil)
+		},
+	}
+
+	cmd.Flags().String("parent", "", "상위 페이지 ID (생략 시 루트에 생성)")
+
+	return cmd
+}

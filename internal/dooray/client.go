@@ -73,7 +73,7 @@ func (c *Client) do(req *http.Request) ([]byte, error) {
 		return nil, fmt.Errorf("read body: %w", err)
 	}
 	if resp.StatusCode >= 400 {
-		return nil, fmt.Errorf("%s %s: status %d: %s", req.Method, req.URL, resp.StatusCode, body)
+		return nil, newAPIError(req.Method, req.URL.String(), resp.StatusCode, body)
 	}
 	return body, nil
 }

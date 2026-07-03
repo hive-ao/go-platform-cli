@@ -32,6 +32,18 @@ func DefaultPath() (string, error) {
 	return filepath.Join(home, ".config", "dooray-cli", "registry.json"), nil
 }
 
+// ResolvePath returns the effective registry path.
+// Priority: flagVal > cfgVal > DefaultPath().
+func ResolvePath(flagVal, cfgVal string) (string, error) {
+	if flagVal != "" {
+		return flagVal, nil
+	}
+	if cfgVal != "" {
+		return cfgVal, nil
+	}
+	return DefaultPath()
+}
+
 // Registry maps project:file keys to task/wiki entries.
 type Registry struct {
 	Tasks map[string]*TaskEntry `json:"tasks"`
