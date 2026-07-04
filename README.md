@@ -83,9 +83,14 @@ dooray-cli --help
 | `wiki create <md-file>` | 위키 페이지 등록 (`--project`, `--parent` 생략 시 루트에 생성) |
 | `wiki update <md-file>` | 위키 페이지 수정 (`--project`, `--id` 생략 시 레지스트리에서 자동 조회) |
 | `wiki delete <page-id>` | 위키 페이지 삭제 — **되돌릴 수 없음** (`--project`, `--yes`로 확인 프롬프트 생략) |
+| `wiki comment list <page-id>` | 위키 댓글 목록 조회 (`--project` 불필요, `--page`, `--size`) |
+| `wiki comment get <page-id> <comment-id>` | 위키 댓글 상세 조회 (`--project` 불필요) |
+| `wiki comment create <page-id>` | 위키 댓글 등록 (`--project` 불필요, `--body`(필수)) |
+| `wiki comment update <page-id> <comment-id>` | 위키 댓글 수정 (`--project` 불필요, `--body`(필수)) |
+| `wiki comment delete <page-id> <comment-id>` | 위키 댓글 삭제 — **되돌릴 수 없음** (`--project` 불필요, `--yes`로 확인 프롬프트 생략) |
 | `cache clear` | 로컬 조회 캐시 초기화 |
 
-각 커맨드의 전체 플래그는 `dooray-cli <커맨드> --help`로 확인한다. 위키 댓글, 메신저, 회원 조회 등은 아직 구현 전이다 — 현재 진행 상황은 [`docs/work-20260703.md`](docs/work-20260703.md)를 참고한다.
+각 커맨드의 전체 플래그는 `dooray-cli <커맨드> --help`로 확인한다. `wiki comment` 계열은 `wiki get`과 같은 이유로 page-id만으로 wiki-id를 내부에서 자동 조회해 `--project`가 필요 없다. 메신저, 회원 조회 등은 아직 구현 전이다 — 현재 진행 상황은 [`docs/work-20260703.md`](docs/work-20260703.md)를 참고한다.
 
 ### 예시
 
@@ -128,6 +133,12 @@ dooray-cli wiki create --project DEV --parent 3521165468947041024 docs/feat-logi
 dooray-cli wiki update --project DEV docs/feat-login.md          # --id 생략: 레지스트리 자동 조회
 dooray-cli wiki delete 4352577218056445721 --project DEV          # 확인 프롬프트, --yes로 생략 가능
 
+# 위키 댓글 조회/등록/수정/삭제 (--project 불필요)
+dooray-cli wiki comment list 4352577218056445721
+dooray-cli wiki comment create 4352577218056445721 --body "확인했습니다"
+dooray-cli wiki comment update 4352577218056445721 <comment-id> --body "수정된 내용"
+dooray-cli wiki comment delete 4352577218056445721 <comment-id>   # 확인 프롬프트, --yes로 생략 가능
+
 # 캐시 초기화
 dooray-cli cache clear
 ```
@@ -142,18 +153,17 @@ dooray-cli cache clear
 | `post tag set` | ✅ 가능 (다시 `post tag set`으로 재지정) | 없음 | 태그가 아니라 전체 목록을 교체하는 것 — 기존 태그를 빠짐없이 다시 나열해야 유지됨 |
 | `post comment delete` | ❌ **불가능** | 있음 (`--yes`로 생략 가능) | 댓글 1건만 영구 삭제. Dooray API에 복구(휴지통) 기능이 없다 |
 | `wiki delete` | ❌ **불가능** | 있음 (`--yes`로 생략 가능) | 위키 페이지 1건 전체(본문·첨부파일 포함) 영구 삭제. Dooray API에 복구(휴지통) 기능이 없다 |
+| `wiki comment delete` | ❌ **불가능** | 있음 (`--yes`로 생략 가능) | 위키 댓글 1건만 영구 삭제. Dooray API에 복구(휴지통) 기능이 없다 |
 | `project update` | — | 해당 없음 | **커맨드 자체가 항상 거부한다.** Dooray REST API에 프로젝트 수정 엔드포인트가 없다 — 코드/설명/카테고리 변경은 두레이 웹 UI에서 직접 해야 한다 |
 | `tag update` | — | 해당 없음 | **커맨드 자체가 항상 거부한다.** Dooray REST API에 태그 이름·색상 수정 엔드포인트가 없다 (`tag group update`로 태그 그룹의 mandatory/selectOne만 변경 가능) |
 | `tag delete` | — | 해당 없음 | **커맨드 자체가 항상 거부한다.** Dooray REST API에 태그 삭제 엔드포인트가 없다 |
 | `post delete` | — | 해당 없음 | **커맨드 자체가 항상 거부한다.** Dooray REST API에 업무 삭제 엔드포인트가 없다 (`post done`으로 완료 처리만 가능) |
 
-**`--agent` 모드에서는 확인 프롬프트가 자동으로 생략된다.** `post comment delete`/`wiki delete`를 에이전트 모드로 호출하면 `--yes` 없이도 즉시 실행된다 — 자동화 스크립트나 AI 에이전트가 이 커맨드들을 호출하도록 만들 때는 호출 전 로직에서 한 번 더 확인하는 절차를 두는 것을 권장한다.
+**`--agent` 모드에서는 확인 프롬프트가 자동으로 생략된다.** `post comment delete`/`wiki delete`/`wiki comment delete`를 에이전트 모드로 호출하면 `--yes` 없이도 즉시 실행된다 — 자동화 스크립트나 AI 에이전트가 이 커맨드들을 호출하도록 만들 때는 호출 전 로직에서 한 번 더 확인하는 절차를 두는 것을 권장한다.
 
 `project update`/`tag update`/`tag delete`/`post delete`는 위 표에 나온 대로 에이전트 모드에서도 동일하게 항상 거부되며, 이 동작은 플래그로 바꿀 수 없다.
 
 `dooray-cli cache clear`는 위 기능들과 무관하게 로컬 캐시 파일(`~/.config/dooray-cli/cache.json`)만 초기화한다 — Dooray 서버 데이터는 건드리지 않는다.
-
-향후 `wiki comment delete`처럼 실제로 서버 데이터를 영구 삭제하는 커맨드가 추가되면(진행 상황은 `docs/work-20260703.md` 참고), `post comment delete`/`wiki delete`와 동일한 확인 프롬프트 패턴을 적용할 예정이다.
 
 ## 출력 형식
 

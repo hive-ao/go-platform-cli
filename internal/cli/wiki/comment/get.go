@@ -1,0 +1,50 @@
+// @author Seok Kyun. Choi.
+// @since 2026-07-04
+package comment
+
+import (
+	"fmt"
+
+	"github.com/spf13/cobra"
+
+	"github.com/syaku/go-dooray-cli/internal/cli/cliutil"
+	"github.com/syaku/go-dooray-cli/internal/config"
+	"github.com/syaku/go-dooray-cli/internal/dooray"
+)
+
+// getResult is the human/JSON/YAML view of a single comment's detail.
+type getResult listItem
+
+// String renders getResult for human-mode output.
+func (r getResult) String() string {
+	return fmt.Sprintf("ID:      %s\nCreator: %s\nCreated: %s\n\n%s", r.ID, r.Creator, r.CreatedAt, r.Content)
+}
+
+func newGetCmd() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "get <page-id> <comment-id>",
+		Short: "위키 댓글 상세 정보를 조회한다 (--project 불필요)",
+		Args:  cobra.ExactArgs(2),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			cfg, err := config.Load(cmd.Flags())
+			if err != nil {
+				return err
+			}
+
+			client := dooray.New(cfg.Dooray.Host, cfg.Dooray.Token)
+			wikiID, err := resolveWikiID(client, args[0])
+			if err != nil {
+				return err
+			}
+
+			c, err := client.GetWikiComment(wikiID, args[0], args[1])
+			if err != nil {
+				return err
+			}
+
+			return cliutil.WriteResult(cmd.OutOrStdout(), cfg, getResult(newItem(*c)), nil)
+		},
+	}
+
+	return cmd
+}

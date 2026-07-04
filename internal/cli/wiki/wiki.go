@@ -2,17 +2,21 @@
 // @since 2026-07-03
 package wiki
 
-import "github.com/spf13/cobra"
+import (
+	"github.com/spf13/cobra"
+
+	"github.com/syaku/go-dooray-cli/internal/cli/wiki/comment"
+)
 
 // NewCommand returns the `wiki` command with its list/get/create/update/
-// delete subcommands.
+// delete/comment subcommands.
 func NewCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "wiki",
 		Short: "두레이 위키 페이지를 조회·등록·수정·삭제한다",
 	}
 
-	cmd.AddCommand(newListCmd(), newGetCmd(), newCreateCmd(), newUpdateCmd(), newDeleteCmd())
+	cmd.AddCommand(newListCmd(), newGetCmd(), newCreateCmd(), newUpdateCmd(), newDeleteCmd(), comment.NewCommand())
 
 	return cmd
 }
