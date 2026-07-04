@@ -83,7 +83,15 @@ func (c *Client) sendJSON(method, u string, payload any) ([]byte, error) {
 }
 
 func (c *Client) do(req *http.Request) ([]byte, error) {
-	resp, err := c.httpClient.Do(req)
+	return doHTTP(c.httpClient, req)
+}
+
+// doHTTP executes req and returns its body, translating a >=400 response
+// into an *APIError. It is a free function (not a Client method) so
+// AdminClient — which talks to a different host/token but expects the
+// same response handling — can share it without depending on Client.
+func doHTTP(httpClient *http.Client, req *http.Request) ([]byte, error) {
+	resp, err := httpClient.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("%s %s: %w", req.Method, req.URL, err)
 	}

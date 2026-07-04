@@ -17,6 +17,12 @@ type DoorayConfig struct {
 	Token    string `mapstructure:"token"`
 	Web      string `mapstructure:"web"`
 	Registry string `mapstructure:"registry"`
+	// AdminHost/AdminToken authenticate against Dooray's separate Admin
+	// API (org-wide member/organization listing) — a different host and
+	// token from Host/Token above. Optional; only member list/get and
+	// organization list need them.
+	AdminHost  string `mapstructure:"adminHost"`
+	AdminToken string `mapstructure:"adminToken"`
 }
 
 // OutputConfig controls how command results are rendered.

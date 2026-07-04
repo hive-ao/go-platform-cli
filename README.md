@@ -1,6 +1,6 @@
 # go-dooray-cli
 
-Dooray REST API를 대상으로 프로젝트·태그·업무(포스트)·위키를 터미널에서 조회·등록·수정하는 CLI다. 사람이 직접 쓰는 대화형 모드와, n8n·Claude Code 같은 자동화 도구가 호출하는 AI 에이전트 모드(`--agent`)를 함께 지원한다.
+Dooray REST API를 대상으로 프로젝트·태그·업무(포스트)·위키·메신저·회원·조직을 터미널에서 조회·등록·수정하는 CLI다. 사람이 직접 쓰는 대화형 모드와, n8n·Claude Code 같은 자동화 도구가 호출하는 AI 에이전트 모드(`--agent`)를 함께 지원한다.
 
 자세한 설계는 [`docs/design.md`](docs/design.md)를 참고한다.
 
@@ -26,6 +26,8 @@ cp config.yaml.example ~/.config/dooray-cli/config.yaml
 | `dooray.token` | API 토큰 (`tenantId:apiToken` 형식) | ✓ |
 | `dooray.web` | 웹 UI 베이스 URL — 설정 시 등록·수정 후 링크 출력 | |
 | `dooray.registry` | 레지스트리 파일 경로 — 기본값: `~/.config/dooray-cli/registry.json` | |
+| `dooray.adminHost` | Admin API 베이스 URL — 기본값: `https://admin-api.dooray.com`. `member list`/`get`, `organization list`에서만 사용 | |
+| `dooray.adminToken` | Admin API 토큰 — Dooray에 이메일로 별도 발급 요청 필요(Basic 요금제 이상). 위 세 커맨드 전용 | |
 | `output.format` | 기본 출력 형식(`human`\|`json`\|`yaml`) | |
 | `agent.enabled` | `true`면 `--agent` 플래그 없이도 항상 에이전트 모드로 동작 | |
 | `cache.ttl_minutes` | 프로젝트/위키 조회 캐시 유효 기간(분), 기본 1440(24시간) | |
@@ -43,6 +45,12 @@ cp config.yaml.example ~/.config/dooray-cli/config.yaml
 
 - `--refresh` 플래그: 캐시를 무시하고 강제로 다시 조회한 뒤 캐시를 갱신한다.
 - `dooray-cli cache clear`: 캐시 파일을 초기화한다.
+
+### Admin API (`member list`/`get`, `organization list`)
+
+Dooray 일반 API(`GET /common/v1/members`)는 이메일 필터가 필수라 조직 전체 회원을 자유 조회할 수 없다. 이 세 커맨드만 별도의 **Admin API**(`dooray.adminHost`, 기본 `https://admin-api.dooray.com`)와 별도 토큰(`dooray.adminToken`)을 사용한다 — 일반 `dooray.token`과는 다른 인증 정보다. Admin API 토큰은 Dooray에 이메일로 발급을 요청해야 하며 Basic 요금제 이상에서만 발급된다.
+
+`dooray.adminToken`이 설정되어 있지 않으면 이 세 커맨드는 네트워크 호출 전에 명확한 에러로 실패한다. `member me`(내 정보 조회)는 일반 토큰으로 동작하므로 Admin API가 필요 없다.
 
 ## 사용법
 
@@ -92,9 +100,13 @@ dooray-cli --help
 | `messenger dm` | 메신저로 1:1 다이렉트 메시지 전송 (`--to`(필수, organizationMemberId), `--text`(필수)) |
 | `messenger channel list` | 내가 속한 메신저 채널 목록 조회 |
 | `messenger channel members <channel-id>` | 메신저 채널의 참여자 목록 조회 (채널 목록 응답에서 파생, 전용 API 없음) |
+| `member me` | 내 회원 정보 조회 (일반 토큰) |
+| `member list` | 조직 전체 회원 목록 조회 (**Admin API 토큰 필요**, `--email`, `--user-code`, `--tenant-role`) |
+| `member get <member-id>` | 회원 상세 조회 (**Admin API 토큰 필요**) |
+| `organization list` | 테넌트의 하위 조직 목록 조회 (**Admin API 토큰 필요**) |
 | `cache clear` | 로컬 조회 캐시 초기화 |
 
-각 커맨드의 전체 플래그는 `dooray-cli <커맨드> --help`로 확인한다. `wiki comment` 계열은 `wiki get`과 같은 이유로 page-id만으로 wiki-id를 내부에서 자동 조회해 `--project`가 필요 없다. 회원·조직 조회는 아직 구현 전이다 — 현재 진행 상황은 [`docs/work-20260703.md`](docs/work-20260703.md)를 참고한다.
+각 커맨드의 전체 플래그는 `dooray-cli <커맨드> --help`로 확인한다. `wiki comment` 계열은 `wiki get`과 같은 이유로 page-id만으로 wiki-id를 내부에서 자동 조회해 `--project`가 필요 없다.
 
 ### 예시
 
@@ -148,6 +160,12 @@ dooray-cli messenger send --channel <channel-id> --text "배포 완료했습니�
 dooray-cli messenger dm --to <organizationMemberId> --text "확인 부탁드립니다"
 dooray-cli messenger channel list
 dooray-cli messenger channel members <channel-id>
+
+# 회원/조직 조회
+dooray-cli member me
+dooray-cli member list --email user@example.com    # Admin API 토큰 필요
+dooray-cli member get <member-id>                  # Admin API 토큰 필요
+dooray-cli organization list                       # Admin API 토큰 필요
 
 # 캐시 초기화
 dooray-cli cache clear
