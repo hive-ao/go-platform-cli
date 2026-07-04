@@ -101,6 +101,53 @@ func (c *Client) UpdatePost(projectID, postID, subject, body string) error {
 	return nil
 }
 
+// UpdatePostTags replaces a post's tag assignments. Dooray's PUT
+// /posts/{post-id} replaces the whole post in one request — there is no
+// separate add/remove-tag endpoint — so this fetches the post's current
+// subject/body first and resends them unchanged alongside the new tagIds.
+// Calling this always replaces the full tag set; it cannot add or remove a
+// single tag while leaving the others untouched.
+func (c *Client) UpdatePostTags(projectID, postID string, tagIDs []string) error {
+	current, err := c.GetPost(projectID, postID)
+	if err != nil {
+		return fmt.Errorf("fetch current post for tag update: %w", err)
+	}
+	payload := map[string]any{
+		"subject": current.Subject,
+		"body": map[string]string{
+			"mimeType": "text/x-markdown",
+			"content":  current.Body,
+		},
+		"tagIds": tagIDs,
+	}
+	_, err = c.sendJSON(http.MethodPut, c.projectBase(projectID)+"/posts/"+postID, payload)
+	if err != nil {
+		return fmt.Errorf("update post tags: %w", err)
+	}
+	return nil
+}
+
+// SetPostWorkflow changes a post's workflow (status) to the given workflow ID.
+func (c *Client) SetPostWorkflow(projectID, postID, workflowID string) error {
+	payload := map[string]any{"workflowId": workflowID}
+	_, err := c.postJSON(c.projectBase(projectID)+"/posts/"+postID+"/set-workflow", payload)
+	if err != nil {
+		return fmt.Errorf("set post workflow: %w", err)
+	}
+	return nil
+}
+
+// SetPostDone marks a post done (its completion workflow class). If the
+// completion class has multiple workflows, Dooray moves the post to its
+// representative done state.
+func (c *Client) SetPostDone(projectID, postID string) error {
+	_, err := c.post(c.projectBase(projectID) + "/posts/" + postID + "/set-done")
+	if err != nil {
+		return fmt.Errorf("set post done: %w", err)
+	}
+	return nil
+}
+
 // FetchPostByNumber retrieves a post by its task number within a project.
 func (c *Client) FetchPostByNumber(projectID, number string) (*Post, error) {
 	n, err := strconv.Atoi(number)

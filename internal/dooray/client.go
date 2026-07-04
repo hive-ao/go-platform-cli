@@ -47,6 +47,17 @@ func (c *Client) postJSON(u string, payload any) ([]byte, error) {
 	return c.sendJSON(http.MethodPost, u, payload)
 }
 
+// post issues a POST request with no request body, for endpoints Dooray
+// documents as taking none (e.g. set-done).
+func (c *Client) post(u string) ([]byte, error) {
+	req, err := http.NewRequest(http.MethodPost, u, nil)
+	if err != nil {
+		return nil, fmt.Errorf("create request: %w", err)
+	}
+	req.Header.Set("Authorization", "dooray-api "+c.token)
+	return c.do(req)
+}
+
 func (c *Client) sendJSON(method, u string, payload any) ([]byte, error) {
 	data, err := json.Marshal(payload)
 	if err != nil {

@@ -1,6 +1,8 @@
 # go-dooray-cli
 
-두레이 업무·위키를 CLI로 등록·수정하는 로컬 도구. AI가 문서를 작성하고 두레이에 등록하는 용도로 주로 사용한다.
+Dooray REST API를 대상으로 프로젝트·태그·업무(포스트)·위키를 터미널에서 조회·등록·수정하는 CLI다. 사람이 직접 쓰는 대화형 모드와, n8n·Claude Code 같은 자동화 도구가 호출하는 AI 에이전트 모드(`--agent`)를 함께 지원한다.
+
+자세한 설계는 [`docs/design.md`](docs/design.md)를 참고한다.
 
 ## 빌드
 
@@ -8,104 +10,152 @@
 ./build.sh
 ```
 
-`dist/` 에 arm64/amd64 바이너리 생성 후 현재 arch에 맞는 바이너리를 `/usr/local/bin/dooray-cli` 로 설치.
+arm64/amd64 바이너리를 모두 `dist/`에 빌드한다. 현재 아키텍처에 맞는 바이너리를 `/usr/local/bin/dooray-cli`에 직접 복사해 설치한다.
 
 ## 설정
 
-`config.yaml.example` 을 복사해서 시작한다.
+설정 파일 기본 경로는 `~/.config/dooray-cli/config.yaml`이며, `--config` 플래그로 다른 경로를 지정할 수 있다. [`config.yaml.example`](config.yaml.example)을 복사해 사용한다.
 
 ```bash
-cp config.yaml.example config.yaml
+cp config.yaml.example ~/.config/dooray-cli/config.yaml
 ```
 
 | 키 | 설명 | 필수 |
 |---|---|---|
 | `dooray.host` | Dooray API 베이스 URL (예: `https://api.dooray.com`) | ✓ |
 | `dooray.token` | API 토큰 (`tenantId:apiToken` 형식) | ✓ |
-| `dooray.web` | 웹 UI 베이스 URL (예: `https://xxx.dooray.com`) — 설정 시 등록·수정 후 링크 출력 | |
+| `dooray.web` | 웹 UI 베이스 URL — 설정 시 등록·수정 후 링크 출력 | |
 | `dooray.registry` | 레지스트리 파일 경로 — 기본값: `~/.config/dooray-cli/registry.json` | |
+| `output.format` | 기본 출력 형식(`human`\|`json`\|`yaml`) | |
+| `agent.enabled` | `true`면 `--agent` 플래그 없이도 항상 에이전트 모드로 동작 | |
+| `cache.ttl_minutes` | 프로젝트/위키 조회 캐시 유효 기간(분), 기본 1440(24시간) | |
+| `cache.path` | 캐시 파일 경로 — 기본값: `~/.config/dooray-cli/cache.json` | |
 
-설정 파일 탐색 순서: `-c 플래그` → `~/.config/dooray-cli/config.yaml`
+우선순위: `CLI 플래그 > DOORAY_CLI_* 환경변수 > config.yaml`
+
+### 레지스트리
+
+`post create`/`wiki create` 실행 시 등록 결과(postId, wikiId+pageId)를 레지스트리(기본 `~/.config/dooray-cli/registry.json`)에 자동 저장한다. 이후 같은 파일을 `post update`/`wiki update`로 수정할 때 `--id`를 생략하면 여기서 자동으로 조회한다. 영구 이력이므로 삭제하지 않는다.
+
+### 캐시
+
+프로젝트 코드→ID, 위키 홈페이지 ID처럼 거의 모든 명령에서 반복 조회되는 값을 `~/.config/dooray-cli/cache.json`에 TTL 기반으로 캐싱한다(기본 24시간). 레지스트리와 달리 언제 지워도 안전한 임시 저장소다.
+
+- `--refresh` 플래그: 캐시를 무시하고 강제로 다시 조회한 뒤 캐시를 갱신한다.
+- `dooray-cli cache clear`: 캐시 파일을 초기화한다.
 
 ## 사용법
 
 ```bash
-dooray-cli [-c config.yaml] [-r registry.json] <command> [flags] <md-file>
+dooray-cli --help
 ```
 
-### 업무 등록
+프로젝트를 대상으로 하는 명령은 `--project` 플래그(또는 `DOORAY_CLI_PROJECT` 환경변수)로 프로젝트 코드를 지정한다.
+
+### 전체 커맨드
+
+| 커맨드 | 설명 |
+|---|---|
+| `project list` | 접근 가능한 프로젝트 목록 조회 (`--page`, `--size`, `--type`, `--scope`, `--state`) |
+| `project get <code>` | 프로젝트 상세 조회 |
+| `project create` | 프로젝트 생성 (`--code`(필수), `--description`, `--scope`, `--category-id`) |
+| `project update` | 커맨드는 있지만 **항상 거부**함 — 아래 "삭제·수정 제약" 참고 |
+| `tag list` | 프로젝트 태그 목록 조회 (`--project`, `--page`, `--size`) |
+| `tag get <tag-id>` | 태그 상세 조회 (`--project`) |
+| `tag create` | 태그 생성 (`--project`, `--name`(필수, `"그룹:태그"` 형식이면 그룹 태그), `--color`) |
+| `tag group update <group-id>` | 태그 그룹의 `--mandatory`/`--select-one` 속성 변경 (`--project`) |
+| `tag update` / `tag delete` | 커맨드는 있지만 **항상 거부**함 — 아래 참고 |
+| `post list` | 업무 목록 조회 (`--project`, `--page`, `--size`, `--tag`, `--workflow-class`, `--workflow-id`, `--subject`, `--order`) |
+| `post get <number\|id>` | 업무 상세 조회(본문 포함) (`--project`) |
+| `post create <md-file>` | 업무 등록 (`--project`) |
+| `post update <md-file>` | 업무 수정 (`--project`, `--id` 생략 시 레지스트리에서 자동 조회) |
+| `post delete` | 커맨드는 있지만 **항상 거부**함 — 아래 참고 |
+| `post tag set <number\|id>` | 업무 태그 지정 (`--project`, `--tag`(필수, 반복 지정 가능)) — **기존 태그를 전부 교체함**(부분 추가/제거 API 없음) |
+| `post workflow <number\|id>` | 업무 워크플로(상태) 변경 (`--project`, `--workflow-id`(필수)) |
+| `post done <number\|id>` | 업무를 완료 처리 (`--project`) |
+| `wiki create <md-file>` | 위키 페이지 등록 (`--project`, `--parent` 생략 시 루트에 생성) |
+| `wiki update <md-file>` | 위키 페이지 수정 (`--project`, `--id` 생략 시 레지스트리에서 자동 조회) |
+| `cache clear` | 로컬 조회 캐시 초기화 |
+
+각 커맨드의 전체 플래그는 `dooray-cli <커맨드> --help`로 확인한다. `wiki list`/`wiki get`/`wiki delete`, 업무·위키 댓글, 메신저, 회원 조회 등은 아직 구현 전이다 — 현재 진행 상황은 [`docs/work-20260703.md`](docs/work-20260703.md)를 참고한다.
+
+### 예시
 
 ```bash
-go-dooray-cli post --project DEV docs/feat-login.md
+# 프로젝트 조회/생성
+dooray-cli project list --size 20
+dooray-cli project get DEV
+dooray-cli project create --code NEWPROJ --description "설명" --scope private
+
+# 태그 조회/생성/그룹 수정
+dooray-cli tag list --project DEV
+dooray-cli tag get 4353063638110408375 --project DEV
+dooray-cli tag create --project DEV --name "BE:new-service" --color ffffff
+dooray-cli tag group update 4353063637996197202 --project DEV --mandatory
+
+# 업무 조회/등록/수정
+dooray-cli post list --project DEV --workflow-class working
+dooray-cli post get 42 --project DEV
+dooray-cli post create --project DEV docs/feat-login.md
+dooray-cli post update --project DEV docs/feat-login.md          # --id 생략: 레지스트리 자동 조회
+dooray-cli post update --project DEV --id 42 docs/feat-login.md
+
+# 업무 태그/워크플로 변경
+dooray-cli post tag set 42 --project DEV --tag 4353063638110408375 --tag 4360022091415946537
+dooray-cli post workflow 42 --project DEV --workflow-id 4352576494391748705
+dooray-cli post done 42 --project DEV
+
+# 위키 등록/수정
+dooray-cli wiki create --project DEV docs/feat-login.md
+dooray-cli wiki create --project DEV --parent 3521165468947041024 docs/feat-login.md
+dooray-cli wiki update --project DEV docs/feat-login.md          # --id 생략: 레지스트리 자동 조회
+
+# 캐시 초기화
+dooray-cli cache clear
 ```
 
-### 업무 수정
+## 삭제·수정 제약
+
+Dooray REST API 자체에 존재하지 않는 기능은 커맨드를 `--help`에 노출하되, 실행하면 네트워크 호출 전에 이유를 설명하며 즉시 거부한다.
+
+| 커맨드 | 이유 |
+|---|---|
+| `project update` | Dooray REST API에 프로젝트 수정 엔드포인트가 없다 — 코드/설명/카테고리 변경은 두레이 웹 UI에서 직접 해야 한다 |
+| `tag update` | Dooray REST API에 태그 이름·색상 수정 엔드포인트가 없다 (`tag group update`로 태그 그룹의 mandatory/selectOne만 변경 가능) |
+| `tag delete` | Dooray REST API에 태그 삭제 엔드포인트가 없다 |
+| `post delete` | Dooray REST API에 업무 삭제 엔드포인트가 없다 (`post done`으로 완료 처리만 가능) |
+
+`dooray-cli cache clear`는 위 기능들과 무관하게 로컬 캐시 파일(`~/.config/dooray-cli/cache.json`)만 초기화한다 — Dooray 서버 데이터는 건드리지 않는다.
+
+향후 `wiki delete`, `post comment delete`, `wiki comment delete`처럼 실제로 서버 데이터를 영구 삭제하는 커맨드가 추가되면(진행 상황은 `docs/work-20260703.md` 참고), 확인 프롬프트(`--yes`로 생략 가능, `--agent` 모드에서는 자동 생략)를 거치도록 구현할 예정이다.
+
+## 출력 형식
+
+일반 모드에서는 사람이 읽기 좋은 human(텍스트/테이블) 형식이 기본이다. `config.yaml`의 `output.format`(`human`\|`json`\|`yaml`) 또는 매 실행 시 `--json`/`--yaml` 플래그로 바꿀 수 있다.
 
 ```bash
-# --id 생략 시 레지스트리에서 자동 조회
-dooray-cli put --project DEV docs/feat-login.md
-
-# --id 직접 지정
-dooray-cli put --project DEV --id 42 docs/feat-login.md
+dooray-cli post list --project DEV            # human (테이블)
+dooray-cli post list --project DEV --json     # JSON
+dooray-cli post list --project DEV --yaml     # YAML
 ```
 
-### 위키 페이지 등록
+**`--agent`가 켜지면 이 설정과 무관하게 항상 JSON으로 고정된다.**
+
+## AI 에이전트 모드
+
+`--agent` 플래그(또는 `DOORAY_CLI_AGENT_MODE=true`, `config.yaml`의 `agent.enabled: true`)를 주면 확인 프롬프트 없이 항상 JSON으로만 결과를 출력해 n8n, Claude Code 같은 자동화 도구에서 호출하기 적합하다.
 
 ```bash
-# 루트에 생성
-dooray-cli wiki-post --project DEV docs/feat-login.md
-
-# 특정 페이지 하위에 생성
-dooray-cli wiki-post --project DEV --parent 3521165468947041024 docs/feat-login.md
+dooray-cli post list --project DEV --agent
+echo $?   # 0=성공, 2=인증 오류, 3=권한 없음, 4=리소스 없음, 5=입력 오류, 6=네트워크 오류, 7=충돌, 8=rate limit
 ```
 
-### 위키 페이지 수정
+성공/오류 JSON 구조:
 
-```bash
-# --id 생략 시 레지스트리에서 자동 조회
-dooray-cli wiki-put --project DEV docs/feat-login.md
+```json
+// 성공
+{ "status": "success", "data": { }, "meta": { "total": 42, "page": 0, "per_page": 20 } }
 
-# --id 직접 지정
-dooray-cli wiki-put --project DEV --id 3521165468947041024 docs/feat-login.md
-```
-
-### 레지스트리
-
-`post`/`wiki-post` 실행 시 등록 정보를 `~/.config/dooray-cli/registry.json` 에 자동 저장한다.
-이후 같은 파일을 `put`/`wiki-put` 할 때 `--id` 없이 실행하면 레지스트리에서 ID를 자동으로 찾는다.
-
-레지스트리 위치 변경:
-
-```bash
-# -r 플래그
-dooray-cli -r /path/to/registry.json post --project DEV docs/feat-login.md
-
-# config.yaml
-dooray:
-  registry: /path/to/registry.json
-```
-
-## 출력
-
-`dooray.web` 설정 시 등록·수정 완료 후 ID와 URL을 출력한다.
-
-```
-# 업무 등록 예
-3521165468947041024
-https://xxx.dooray.com/task/3521165468947041024
-
-# 위키 페이지 등록 예
-4071828729722696495
-https://xxx.dooray.com/wiki/{wikiID}/4071828729722696495
-```
-
-## MD 파일 형식
-
-첫 번째 `# 제목` 줄이 업무·위키 제목이 되고, 파일 전체 내용이 본문으로 전송된다.
-
-```markdown
-# 로그인 기능 구현
-
-## 배경
-...
+// 오류
+{ "status": "error", "error": { "code": 404, "message": "project \"DEV2\" not found" } }
 ```
