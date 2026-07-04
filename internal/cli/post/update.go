@@ -76,17 +76,9 @@ func newUpdateCmd() *cobra.Command {
 			}
 			projectID := info.ID
 
-			var postID, taskNumber string
-			if len(id) >= 15 {
-				postID = id
-				taskNumber = project + "/" + id
-			} else {
-				p, err := client.FetchPostByNumber(projectID, id)
-				if err != nil {
-					return err
-				}
-				postID = p.ID
-				taskNumber = p.TaskNumber
+			postID, taskNumber, err := dooray.ResolvePost(client, projectID, project, id)
+			if err != nil {
+				return err
 			}
 
 			if err := client.UpdatePost(projectID, postID, subject, body); err != nil {

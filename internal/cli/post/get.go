@@ -1,0 +1,90 @@
+// @author Seok Kyun. Choi.
+// @since 2026-07-04
+package post
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/spf13/cobra"
+
+	"github.com/syaku/go-dooray-cli/internal/cli/cliutil"
+	"github.com/syaku/go-dooray-cli/internal/config"
+	"github.com/syaku/go-dooray-cli/internal/dooray"
+)
+
+// getResult is the human/JSON/YAML view of a single post's detail.
+type getResult struct {
+	TaskNumber string   `json:"taskNumber" yaml:"taskNumber"`
+	Subject    string   `json:"subject" yaml:"subject"`
+	Workflow   string   `json:"workflow,omitempty" yaml:"workflow,omitempty"`
+	Closed     bool     `json:"closed" yaml:"closed"`
+	DueDate    string   `json:"dueDate,omitempty" yaml:"dueDate,omitempty"`
+	TagIDs     []string `json:"tagIds,omitempty" yaml:"tagIds,omitempty"`
+	Body       string   `json:"body,omitempty" yaml:"body,omitempty"`
+}
+
+// String renders getResult for human-mode output.
+func (r getResult) String() string {
+	s := fmt.Sprintf("Task:     %s\nSubject:  %s\nWorkflow: %s\nClosed:   %t", r.TaskNumber, r.Subject, r.Workflow, r.Closed)
+	if r.DueDate != "" {
+		s += "\nDue:      " + r.DueDate
+	}
+	if len(r.TagIDs) > 0 {
+		s += "\nTags:     " + strings.Join(r.TagIDs, ", ")
+	}
+	if r.Body != "" {
+		s += "\n\n" + r.Body
+	}
+	return s
+}
+
+func newGetCmd() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "get <number|id>",
+		Short: "업무 상세 정보를 조회한다",
+		Args:  cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			cfg, err := config.Load(cmd.Flags())
+			if err != nil {
+				return err
+			}
+
+			project, err := cliutil.ProjectCode(cmd.Flags())
+			if err != nil {
+				return err
+			}
+			id := args[0]
+
+			client := dooray.New(cfg.Dooray.Host, cfg.Dooray.Token)
+			info, err := cliutil.ResolveProject(cmd.Flags(), cfg, client, project)
+			if err != nil {
+				return err
+			}
+
+			postID, _, err := dooray.ResolvePost(client, info.ID, project, id)
+			if err != nil {
+				return err
+			}
+
+			detail, err := client.GetPost(info.ID, postID)
+			if err != nil {
+				return err
+			}
+
+			result := getResult{
+				TaskNumber: detail.TaskNumber,
+				Subject:    detail.Subject,
+				Workflow:   detail.WorkflowName,
+				Closed:     detail.Closed,
+				DueDate:    detail.DueDate,
+				TagIDs:     detail.TagIDs,
+				Body:       detail.Body,
+			}
+
+			return cliutil.WriteResult(cmd.OutOrStdout(), cfg, result, nil)
+		},
+	}
+
+	return cmd
+}

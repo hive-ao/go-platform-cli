@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 )
@@ -106,7 +107,12 @@ func (c *Client) FetchPostByNumber(projectID, number string) (*Post, error) {
 	if err != nil {
 		return nil, fmt.Errorf("invalid post number %q: %w", number, err)
 	}
-	u := fmt.Sprintf("%s/posts?postNumberFrom=%d&postNumberTo=%d", c.projectBase(projectID), n, n)
+	// postNumber is Dooray's documented exact-match filter. An earlier
+	// version of this code used postNumberFrom/postNumberTo, which Dooray
+	// silently ignores as unknown parameters — that returned the default
+	// unfiltered page instead of the requested post, and only "matched" by
+	// coincidence when the target happened to be on that page.
+	u := fmt.Sprintf("%s/posts?postNumber=%d", c.projectBase(projectID), n)
 	data, err := c.get(u)
 	if err != nil {
 		return nil, fmt.Errorf("fetch post by number: %w", err)
@@ -134,4 +140,165 @@ func taskNumberSuffix(taskNumber string) string {
 		return taskNumber[i+1:]
 	}
 	return taskNumber
+}
+
+// ResolvePost resolves id to a post ID and task number, for CLI commands
+// (post get/update) that accept either a task number or a full post ID. An
+// id of 15+ characters is treated as a post ID directly (Dooray IDs are
+// long snowflake-style numbers); shorter ids are treated as the task
+// number (e.g. "42") and resolved via FetchPostByNumber.
+func ResolvePost(client *Client, projectID, projectCode, id string) (postID, taskNumber string, err error) {
+	if len(id) >= 15 {
+		return id, projectCode + "/" + id, nil
+	}
+	p, err := client.FetchPostByNumber(projectID, id)
+	if err != nil {
+		return "", "", err
+	}
+	return p.ID, p.TaskNumber, nil
+}
+
+// PostSummary represents one post/task entry as returned by ListPosts.
+type PostSummary struct {
+	ID            string
+	Number        int
+	TaskNumber    string
+	Subject       string
+	WorkflowClass string
+	WorkflowName  string
+	Closed        bool
+	DueDate       string
+}
+
+// ListPostsOptions holds filters for ListPosts. Zero values are omitted
+// from the request. Multi-value filters map to Dooray's comma-separated
+// query parameter convention (e.g. postWorkflowClasses={},{}).
+type ListPostsOptions struct {
+	TagIDs          []string
+	WorkflowClasses []string
+	WorkflowIDs     []string
+	Subjects        []string
+	Order           string
+	Page            int
+	Size            int
+}
+
+// ListPosts lists the posts (tasks) in a project.
+func (c *Client) ListPosts(projectID string, opts ListPostsOptions) ([]PostSummary, int, error) {
+	size := opts.Size
+	if size <= 0 {
+		size = 20
+	}
+	u := fmt.Sprintf("%s/posts?size=%d&page=%d", c.projectBase(projectID), size, opts.Page)
+	if len(opts.TagIDs) > 0 {
+		u += "&tagIds=" + url.QueryEscape(strings.Join(opts.TagIDs, ","))
+	}
+	if len(opts.WorkflowClasses) > 0 {
+		u += "&postWorkflowClasses=" + url.QueryEscape(strings.Join(opts.WorkflowClasses, ","))
+	}
+	if len(opts.WorkflowIDs) > 0 {
+		u += "&postWorkflowIds=" + url.QueryEscape(strings.Join(opts.WorkflowIDs, ","))
+	}
+	if len(opts.Subjects) > 0 {
+		u += "&subjects=" + url.QueryEscape(strings.Join(opts.Subjects, ","))
+	}
+	if opts.Order != "" {
+		u += "&order=" + url.QueryEscape(opts.Order)
+	}
+
+	body, err := c.get(u)
+	if err != nil {
+		return nil, 0, fmt.Errorf("list posts: %w", err)
+	}
+	var resp struct {
+		TotalCount int `json:"totalCount"`
+		Result     []struct {
+			ID         string `json:"id"`
+			Subject    string `json:"subject"`
+			TaskNumber string `json:"taskNumber"`
+			Closed     bool   `json:"closed"`
+			DueDate    string `json:"dueDate"`
+			Number     int    `json:"number"`
+			Workflow   struct {
+				ID   string `json:"id"`
+				Name string `json:"name"`
+			} `json:"workflow"`
+			WorkflowClass string `json:"workflowClass"`
+		} `json:"result"`
+	}
+	if err := json.Unmarshal(body, &resp); err != nil {
+		return nil, 0, fmt.Errorf("parse posts: %w", err)
+	}
+	items := make([]PostSummary, len(resp.Result))
+	for i, r := range resp.Result {
+		items[i] = PostSummary{
+			ID:            r.ID,
+			Number:        r.Number,
+			TaskNumber:    r.TaskNumber,
+			Subject:       r.Subject,
+			WorkflowClass: r.WorkflowClass,
+			WorkflowName:  r.Workflow.Name,
+			Closed:        r.Closed,
+			DueDate:       r.DueDate,
+		}
+	}
+	return items, resp.TotalCount, nil
+}
+
+// PostDetail represents a single post's full detail, including body.
+type PostDetail struct {
+	TaskNumber    string
+	Subject       string
+	Body          string
+	WorkflowClass string
+	WorkflowName  string
+	Closed        bool
+	DueDate       string
+	TagIDs        []string
+}
+
+// GetPost retrieves detail (including body) for one post by ID.
+func (c *Client) GetPost(projectID, postID string) (*PostDetail, error) {
+	u := c.projectBase(projectID) + "/posts/" + postID
+	body, err := c.get(u)
+	if err != nil {
+		return nil, fmt.Errorf("get post: %w", err)
+	}
+	var resp struct {
+		Result struct {
+			Subject    string `json:"subject"`
+			TaskNumber string `json:"taskNumber"`
+			Closed     bool   `json:"closed"`
+			DueDate    string `json:"dueDate"`
+			Workflow   struct {
+				ID   string `json:"id"`
+				Name string `json:"name"`
+			} `json:"workflow"`
+			WorkflowClass string `json:"workflowClass"`
+			Tags          []struct {
+				ID string `json:"id"`
+			} `json:"tags"`
+			Body struct {
+				MimeType string `json:"mimeType"`
+				Content  string `json:"content"`
+			} `json:"body"`
+		} `json:"result"`
+	}
+	if err := json.Unmarshal(body, &resp); err != nil {
+		return nil, fmt.Errorf("parse post: %w", err)
+	}
+	tagIDs := make([]string, len(resp.Result.Tags))
+	for i, t := range resp.Result.Tags {
+		tagIDs[i] = t.ID
+	}
+	return &PostDetail{
+		TaskNumber:    resp.Result.TaskNumber,
+		Subject:       resp.Result.Subject,
+		Body:          resp.Result.Body.Content,
+		WorkflowClass: resp.Result.WorkflowClass,
+		WorkflowName:  resp.Result.Workflow.Name,
+		Closed:        resp.Result.Closed,
+		DueDate:       resp.Result.DueDate,
+		TagIDs:        tagIDs,
+	}, nil
 }
