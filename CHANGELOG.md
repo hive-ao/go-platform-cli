@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-07-04
+
+- Cobra + AI 에이전트 모드(`--agent`)로 전면 전환, 기존 4개 명령을 `post create`/`post update`/`wiki create`/`wiki update`로 재편
+- 프로젝트/태그/업무/댓글/위키/메신저/회원/조직 신규 도메인 추가 (Admin API 지원 포함)
+- 프로젝트·위키 조회용 임시 TTL 캐시 신설 (`internal/cache`, `--refresh`, `cache clear`)
+
 ## 2026-06-29
 
 - `wiki-post` 커맨드: MD 파일로 두레이 위키 페이지 등록

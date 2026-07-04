@@ -45,9 +45,9 @@ func newRootCmd() *cobra.Command {
 		Use:           "dooray-cli",
 		SilenceUsage:  true,
 		SilenceErrors: true,
-		Short:         "두레이 업무·위키를 관리하는 CLI",
-		Long: `dooray-cli는 Dooray REST API를 대상으로 업무(포스트)와 위키 문서를
-터미널에서 등록·수정하는 CLI다.
+		Short:         "두레이 프로젝트·업무·위키·메신저·회원을 관리하는 CLI",
+		Long: `dooray-cli는 Dooray REST API를 대상으로 프로젝트·태그·업무(포스트)·댓글·
+위키·메신저·회원·조직을 터미널에서 조회·등록·수정하는 CLI다.
 
 설정은 --config 플래그로 지정하거나 기본값 ~/.config/dooray-cli/config.yaml을 사용하며,
 CLI 플래그 > 환경변수(DOORAY_CLI_*) > config.yaml 순으로 병합된다.

@@ -1,189 +1,317 @@
 # go-dooray-cli 설계 문서
 
+## 개요
+
+`go-dooray-cli`는 Dooray REST API를 대상으로 프로젝트·태그·업무(포스트)·댓글·위키·메신저·회원·조직을 터미널에서 조회·등록·수정하는 CLI다. 사람이 직접 사용하는 대화형 모드와 AI 에이전트(n8n, Claude Code 등)가 자동화 워크플로우에서 호출하는 비대화형 모드를 모두 지원한다. `go-gitlab-cli`(`/Users/sk.choi/develop/devtools/go-gitlab-cli`)의 Cobra + AI 에이전트 모드 패턴을 참고해 설계했다.
+
+## 프로젝트 기본 정보
+
+| 항목 | 값 |
+|---|---|
+| 모듈명(레포) | `go-dooray-cli` |
+| 설치 바이너리명 | `dooray-cli` |
+| 언어 | Go |
+| Dooray API | REST API (일반) + Admin API (조직 전체 회원/조직 조회 전용) |
+| 설정 파일 | `~/.config/dooray-cli/config.yaml` |
+| 출력 형식 | human-readable(기본), JSON(`--json`), YAML(`--yaml`) |
+
 ## 운영 환경·제약
 
 - 로컬에서 직접 실행하는 CLI 도구 (서버·데몬 없음)
-- AI가 문서를 작성하고 두레이에 등록·수정하는 용도로 주로 사용
-- Dooray REST API 호출 후 결과(ID, 링크)를 stdout 출력
-- 기능이 지속적으로 추가될 예정 → 서브커맨드 구조로 확장 가능하게 설계
+- AI가 문서를 작성하고 두레이에 등록·수정하거나, 업무/위키/메신저를 조회·관리하는 용도로 사용
+- Dooray REST API 호출 후 결과를 stdout에 출력 (일반 모드: human/JSON/YAML, 에이전트 모드: JSON 고정)
+- Dooray REST API 자체의 한계(프로젝트 수정 불가, 태그 수정·삭제 불가, 업무 삭제 불가, 조직 전체 회원 자유조회 불가 등)가 커맨드 설계에 직접 반영된다 — 자세한 내용은 `/Volumes/Develop/workspace/devtools/docs/apis/dooray-api-reference.md` 참고
+- 회원/조직 전체 조회(`member list`/`get`, `organization list`)만 별도의 **Admin API**(다른 호스트·토큰 체계)를 사용한다
 
 ---
 
-## CLI 인터페이스
+## 디렉토리 구조
 
 ```
-dooray-cli [-c config.yaml] [-r registry.json] <command> [flags] <args>
+go-dooray-cli/
+├── cmd/
+│   └── main.go                       진입점. os.Exit(cli.Execute()) 한 줄
+├── internal/
+│   ├── cli/
+│   │   ├── root.go                   Cobra 루트 커맨드, 글로벌 플래그, 서브커맨드 등록
+│   │   ├── cliutil/
+│   │   │   ├── agent.go              WriteResult() — 에이전트 모드 JSON 성공 봉투
+│   │   │   ├── error.go              PrintAgentError()/ExitCode()/classify() — 에러 분류
+│   │   │   ├── detect.go             ResolveAgentMode() — RunE 진입 전 에이전트 모드 사전 판별
+│   │   │   ├── confirm.go            Confirm() — y/N 확인 프롬프트 (실제 삭제 커맨드에서 공유)
+│   │   │   ├── project.go            ProjectCode() — --project 플래그/DOORAY_CLI_PROJECT 해석
+│   │   │   ├── registry.go           RegistryPath() — --registry 플래그/config 해석
+│   │   │   ├── resolve.go            ResolveProject()/ResolveWikiHomePage() — 캐시 경유 조회
+│   │   │   └── admin.go              RequireAdminClient() — Admin API 토큰 검증 후 클라이언트 생성
+│   │   ├── project/                  project list/get/create/update(stub)
+│   │   ├── tag/                      tag list/get/create/update(stub)/delete(stub)/group update
+│   │   ├── post/                     post list/get/create/update/delete(stub)/tag set/workflow/done
+│   │   │   └── comment/              post comment list/get/create/update/delete
+│   │   ├── wiki/                     wiki list/get/create/update/delete
+│   │   │   └── comment/              wiki comment list/get/create/update/delete (--project 불필요)
+│   │   ├── messenger/                messenger send/dm
+│   │   │   └── channel/              messenger channel list/members
+│   │   ├── member/                   member me/list/get
+│   │   ├── organization/             organization list
+│   │   └── cache/                    cache clear
+│   ├── config/
+│   │   ├── config.go                 Config 구조체 (mapstructure 태그), defaultConfig()
+│   │   └── resolve.go                Load(flags) — viper 기반 병합 (Flag > Env > yaml)
+│   ├── dooray/
+│   │   ├── client.go                 일반 API HTTP 클라이언트 (Client), doHTTP() 공용 응답 처리
+│   │   ├── error.go                  APIError 타입 — HTTP status + Dooray resultCode/Message 파싱
+│   │   ├── admin.go                  Admin API 클라이언트 (AdminClient) — 별도 host/token
+│   │   ├── project.go                프로젝트 목록/상세/생성
+│   │   ├── task.go                   업무 등록/수정/조회 + FindProject/ResolvePost + 태그/워크플로/완료
+│   │   ├── post_comment.go           업무 댓글 CRUD
+│   │   ├── tag.go                    태그 목록/상세/생성, 태그그룹 수정
+│   │   ├── wiki.go                   위키 페이지 CRUD (+ 홈페이지 ID 조회)
+│   │   ├── wiki_comment.go           위키 댓글 CRUD
+│   │   ├── messenger.go              메신저 채널 목록/메시지 전송/DM
+│   │   └── member.go                 내 정보 조회 (GetMe, 일반 토큰)
+│   ├── cache/
+│   │   └── cache.go                  임시 TTL 캐시 (project/wiki 조회 결과)
+│   ├── registry/
+│   │   └── registry.go               영구 등록 이력 (post/wiki create → update 매핑)
+│   ├── mdparse/
+│   │   └── mdparse.go                MD 파일 → subject + body 추출
+│   └── output/
+│       ├── formatter.go              human/JSON/YAML 출력
+│       └── table.go                  Tabler 인터페이스 기반 테이블 렌더러
+├── docs/
+│   ├── design.md                     이 문서
+│   └── work-20260703.md              작업 계획·진행 상태
+├── changelog/
+├── config.yaml.example
+├── go.mod / go.sum
+├── build.sh
+├── README.md
+└── CHANGELOG.md
 ```
 
-| 커맨드 | 플래그 | 인수 | 설명 |
-|---|---|---|---|
-| `post` | `--project <코드>` | `<md 파일>` | 두레이 업무 등록 |
-| `put` | `--project <코드>` `[--id <번호\|ID>]` | `<md 파일>` | 두레이 업무 수정 |
-| `wiki-post` | `--project <코드>` `[--parent <pageId>]` | `<md 파일>` | 두레이 위키 페이지 등록 |
-| `wiki-put` | `--project <코드>` `[--id <pageId>]` | `<md 파일>` | 두레이 위키 페이지 수정 |
+### 폴더별 역할 원칙
 
-```bash
-dooray-cli post      --project DEV docs/feat-login.md
-dooray-cli put       --project DEV docs/feat-login.md          # --id 생략: 레지스트리 자동 조회
-dooray-cli put       --project DEV --id 42 docs/feat-login.md
-dooray-cli wiki-post --project DEV docs/feat-login.md
-dooray-cli wiki-post --project DEV --parent 3521165468947041024 docs/feat-login.md
-dooray-cli wiki-put  --project DEV docs/feat-login.md          # --id 생략: 레지스트리 자동 조회
-dooray-cli -c /path/to/config.yaml post --project DEV docs/feat-login.md
-dooray-cli -r /path/to/registry.json post --project DEV docs/feat-login.md
-```
+Go 공통 지침(`~/.claude/guidelines/go.md`)을 따른다: `cmd/`는 진입점만, `internal/dooray/`는 Dooray API 클라이언트(도메인 로직 없음), `internal/cli/`는 플래그 파싱 + `internal/dooray`·`internal/output` 위임. 도메인 하나당 패키지 하나(`project`, `tag`, `post`, `wiki`, `messenger`, `member`, `organization`, `cache`) + 공용 헬퍼를 모은 `cliutil`.
 
 ---
 
-## 컴포넌트 역할
+## 컴포넌트 역할과 현재 상태
 
-| 패키지 | 역할 | 상태 |
+| 컴포넌트 | 역할 | 상태 |
 |---|---|---|
-| `cmd/main.go` | 플래그 파싱, 서브커맨드 분기 | 완료 |
-| `internal/config` | YAML 로드, 필수값 검증 | 완료 |
-| `internal/dooray` (task.go) | 프로젝트·업무 API HTTP 클라이언트 | 완료 |
-| `internal/dooray` (wiki.go) | 위키 API HTTP 클라이언트 | 완료 |
+| `cmd/main.go` | 진입점 | 완료 |
+| `internal/cli/root` | 루트 커맨드, 글로벌 플래그, 서브커맨드 등록 | 완료 |
+| `internal/cli/cliutil` | 에이전트 모드, 에러 분류, 확인 프롬프트, 캐시 경유 조회, Admin 클라이언트 검증 | 완료 |
+| `internal/cli/project` | 프로젝트 목록/상세/생성 | 완료 (수정은 API 미지원 stub) |
+| `internal/cli/tag` | 태그 목록/상세/생성, 태그그룹 수정 | 완료 (수정·삭제는 API 미지원 stub) |
+| `internal/cli/post` | 업무 목록/상세/등록/수정, 태그 지정, 워크플로 변경, 완료 처리 | 완료 (삭제는 API 미지원 stub) |
+| `internal/cli/post/comment` | 업무 댓글 CRUD | 완료 (delete는 확인 프롬프트) |
+| `internal/cli/wiki` | 위키 페이지 목록/상세/등록/수정/삭제 | 완료 (delete는 확인 프롬프트) |
+| `internal/cli/wiki/comment` | 위키 댓글 CRUD | 완료 (delete는 확인 프롬프트) |
+| `internal/cli/messenger` | 채널 메시지 전송, DM, 채널 목록/참여자 조회 | 완료 |
+| `internal/cli/member` | 내 정보, 조직 전체 회원 목록/상세(Admin API) | 완료 |
+| `internal/cli/organization` | 테넌트 하위 조직 목록(Admin API) | 완료 |
+| `internal/cli/cache` | 캐시 초기화 | 완료 |
+| `internal/config` | YAML 로드 + viper 우선순위 병합 | 완료 |
+| `internal/dooray` | 일반/Admin API HTTP 클라이언트 + 도메인별 메서드 | 완료 |
+| `internal/cache` | 임시 TTL 캐시 | 완료 |
+| `internal/registry` | 영구 등록 이력 JSON 저장·조회 | 완료 (스키마 변경 없음) |
 | `internal/mdparse` | MD 파일 → subject + body 추출 | 완료 |
-| `internal/registry` | 등록 이력 JSON 저장·조회 | 완료 |
+| `internal/output` | human/JSON/YAML 출력, 테이블 렌더러 | 완료 |
 
 ---
 
-## 데이터 흐름
+## 설정 (`~/.config/dooray-cli/config.yaml`)
 
-### 업무 등록 (post)
-
-```
-md 파일
-  └─ mdparse → subject (첫 번째 # 제목)
-             → body    (파일 전체 내용)
-                 │
---project DEV    │
-  └─ GET /project/v1/projects?member=me
-     → code == "DEV" 인 프로젝트 찾기
-     → projectID ──────────────────────┐
-                                       ↓
-                                 dooray.Client
-                                   POST .../posts  →  postID
-                                       │
-                                       ↓
-                                 stdout: postID
-                                         + URL (web 설정 시)
-```
-
-### 업무 수정 (put)
+3단계 우선순위로 병합한다.
 
 ```
---id 42  →  FetchPostByNumber(projectID, "42")  →  postID, taskNumber
---id {15자+}  →  postID 직접 사용
-         →  UpdatePost(projectID, postID, subject, body)
-         →  stdout: taskNumber + URL (web 설정 시)
+CLI 플래그 옵션 > 환경변수(DOORAY_CLI_*) > config.yaml
 ```
 
-### 위키 페이지 등록 (wiki-post)
-
-```
-md 파일
-  └─ mdparse → subject, body
-                 │
---project DEV    │
-  └─ GET /project/v1/projects?member=me
-     → code == "DEV" 인 프로젝트 찾기
-     → wikiID (wiki.id 필드) ──────────┐
-                                       ↓
-[--parent pageId]              dooray.Client
-                                 POST /wiki/v1/wikis/{wikiId}/pages
-                                       │
-                                       ↓
-                                 stdout: pageID
-                                         + URL (web 설정 시)
-```
-
-### 위키 페이지 수정 (wiki-put)
-
-```
---id pageId
---project DEV  →  wikiID 조회 (프로젝트 목록 API)
-               →  PUT /wiki/v1/wikis/{wikiId}/pages/{pageId}
-               →  stdout: pageId + URL (web 설정 시)
-```
-
----
-
-## MD 파싱 규칙
-
-- 첫 번째 `# 제목` 줄 → task/wiki subject (앞의 `# ` 제거)
-- 파일 전체 내용 → body (`mimeType: text/x-markdown`)
-- `#` 제목이 없으면 파일명(확장자 제외)을 subject로 사용
-
----
-
-## 설정 파일
-
-파일명: `config.yaml` / 예제: `config.yaml.example`
-
-탐색 순서: `-c 플래그` → `~/.config/dooray-cli/config.yaml`
+### config.yaml 전체 스키마
 
 ```yaml
 dooray:
-  host: https://api.dooray.com          # API 엔드포인트 (필수)
-  token: "tenantId:apiToken"            # 인증 토큰 (필수)
-  web: https://xxx.dooray.com           # 웹 UI 베이스 URL (선택, 링크 출력용)
-  registry: /path/to/registry.json      # 레지스트리 파일 경로 (선택, 기본: ~/.config/dooray-cli/registry.json)
+  host: https://api.dooray.com          # 필수
+  token: "tenantId:apiToken"            # 필수
+  web: https://xxx.dooray.com           # 선택, 등록/수정 후 링크 출력
+  registry: /path/to/registry.json      # 선택, 기본 ~/.config/dooray-cli/registry.json
+  adminHost: https://admin-api.dooray.com  # 선택, member list/get·organization list 전용
+  adminToken: ""                        # 선택, 위 세 커맨드 전용 (별도 발급)
+
+output:
+  format: human                         # human | json | yaml
+
+agent:
+  enabled: false                        # true면 --agent 없이도 항상 에이전트 모드
+
+cache:
+  path: /path/to/cache.json             # 선택, 기본 ~/.config/dooray-cli/cache.json
+  ttl_minutes: 1440                     # 기본 24시간
 ```
 
-- `web` 미설정 시 등록·수정 결과로 ID만 출력, 설정 시 ID + URL 출력
-- `registry` 미설정 시 `~/.config/dooray-cli/registry.json` 사용
-- `-r 플래그` > `config.yaml registry` > 기본값 순으로 우선순위 적용
-- 프로젝트 코드 → ID 매핑은 저장하지 않는다. 실행 시 API로 조회한다.
+### 환경변수 매핑
 
----
-
-## 레지스트리
-
-`post`/`wiki-post` 실행 시 결과를 JSON에 기록한다. `put`/`wiki-put` 에서 `--id` 생략 시 여기서 조회한다.
-
-```json
-{
-  "tasks": {
-    "DEV:docs/feat-login.md": { "postId": "...", "registeredAt": "..." }
-  },
-  "wikis": {
-    "DEV:docs/feat-login.md": { "wikiId": "...", "pageId": "...", "registeredAt": "..." }
-  }
-}
-```
-
-키 형식: `프로젝트코드:파일경로` — 동일 파일을 다른 프로젝트에 등록해도 충돌 없음.
-
----
-
-## 링크 출력 형식
-
-| 커맨드 | 출력 |
+| 환경변수 | 대응 config 키 |
 |---|---|
-| `post` | `{postId}` / `{web}/task/{postId}` |
-| `put` | `{taskNumber}` / `{web}/task/{postId}` |
-| `wiki-post` | `{pageId}` / `{web}/wiki/{wikiId}/{pageId}` |
-| `wiki-put` | `{pageId}` / `{web}/wiki/{wikiId}/{pageId}` |
+| `DOORAY_CLI_HOST` | `dooray.host` |
+| `DOORAY_CLI_TOKEN` | `dooray.token` |
+| `DOORAY_CLI_OUTPUT` | `output.format` |
+| `DOORAY_CLI_AGENT_MODE` | `agent.enabled` |
+| `DOORAY_CLI_PROJECT` | `--project` 플래그 대체 (저장값 아님) |
+
+Admin API(`adminHost`/`adminToken`)는 환경변수/전용 플래그 없이 config.yaml로만 설정한다 — 사용 빈도가 낮은 선택 기능이라 표면적을 최소화했다.
 
 ---
 
-## Dooray API
+## 컴포넌트 간 데이터 흐름
 
-- 인증: `Authorization: dooray-api <token>` 헤더
-- 프로젝트 목록: `GET /project/v1/projects?member=me&size=100&page=N`
-- 업무 등록: `POST /project/v1/projects/{projectId}/posts`
-- 업무 수정: `PUT  /project/v1/projects/{projectId}/posts/{postId}`
-- 번호로 조회: `GET  /project/v1/projects/{projectId}/posts?postNumberFrom=N&postNumberTo=N`
-- 위키 페이지 등록: `POST /wiki/v1/wikis/{wikiId}/pages`
-- 위키 페이지 수정: `PUT  /wiki/v1/wikis/{wikiId}/pages/{pageId}`
+```
+[CLI Layer]  internal/cli/{project,tag,post,wiki,messenger,member,organization,cache}
+      │  (파싱된 플래그 + 위치 인자)
+      ▼
+[Config Resolver]  internal/config/resolve.go (viper)
+  우선순위: Flag > Env(DOORAY_CLI_*) > config.yaml
+      │
+      ├──────────────────────────────────────────────┐
+      ▼                                               ▼
+[Cache]  internal/cache + cliutil.ResolveProject/    [일반 조회/쓰기]
+         ResolveWikiHomePage                          바로 아래로
+  project code → {id, wikiId, wikiHomePageId}
+  TTL 만료/--refresh 시에만 API 재조회
+      │
+      ▼
+[API Client]
+  internal/dooray.Client (일반 API, dooray.host/token)
+  internal/dooray.AdminClient (Admin API, dooray.adminHost/adminToken)
+      │
+      ▼
+[Output Formatter]  internal/output
+  human(테이블)/JSON/YAML, 에이전트 모드는 JSON 봉투로 감쌈
+```
+
+---
+
+## 커맨드 개요 (외부 인터페이스)
+
+전체 커맨드·플래그 목록은 [`README.md`](../README.md)를 참고한다. 여기서는 아키텍처 관점의 규칙만 기록한다.
+
+### 글로벌 플래그
+
+```
+--config string       설정 파일 경로 (기본값: ~/.config/dooray-cli/config.yaml)
+--host string         Dooray API 호스트 (config 오버라이드)
+--token string        API 토큰 (config 오버라이드)
+--registry string     레지스트리 파일 경로 (config 오버라이드)
+--project string      대상 프로젝트 코드
+--json / --yaml       출력 형식 지정
+--agent               AI 에이전트 모드 (프롬프트 없음, JSON 출력)
+--refresh             프로젝트/위키 캐시를 무시하고 강제로 다시 조회
+```
+
+### `--project`는 persistent 플래그, `<code>`는 positional — 도메인별로 다름
+
+- `project` 커맨드(list/get/create)는 프로젝트 자체가 명령의 주어이므로 `project get <code>`처럼 **위치 인자**로 받는다.
+- `tag`/`post`/`wiki` 커맨드는 프로젝트가 부차적인 범위 지정자이므로 **`--project` 플래그**로 받는다.
+- `wiki get`/`wiki comment *`는 `--project`가 아예 필요 없다 — 아래 "비자명한 설계 결정" 참고.
+
+---
+
+## 캐싱
+
+`internal/registry`(영구 등록 이력, post/wiki `create` → `update` 매핑)와 `internal/cache`(임시 TTL 캐시)는 목적이 다르다.
+
+- **레지스트리**: `post create`/`wiki create` 성공 시 `{프로젝트코드}:{파일경로}` 키로 postId/wikiId+pageId를 저장. `update`에서 `--id` 생략 시 조회. 절대 자동 만료·삭제되지 않는다.
+- **캐시**: 프로젝트 코드 → `{id, wikiId, wikiHomePageId}`를 TTL(기본 24시간) 기반으로 저장. 거의 모든 명령이 반복 조회하는 "프로젝트 코드→ID" 해석과, `wiki create`(parent 생략 시)가 매번 다시 계산하던 "위키 홈페이지 ID" 조회를 캐싱해 API 호출을 줄인다. 언제 지워도 안전하다(`cache clear`).
+
+캐시 미스/오류는 항상 API 폴백으로 처리되어 명령 실패로 이어지지 않는다. `--refresh`로 캐시를 무시하고 강제로 다시 조회한 뒤 캐시를 갱신할 수 있다.
+
+---
+
+## AI 에이전트 모드
+
+### 활성화 우선순위
+
+1. `--agent` 플래그
+2. `DOORAY_CLI_AGENT_MODE=true` 환경변수
+3. `config.yaml`의 `agent.enabled: true`
+
+### JSON 출력 구조
+
+성공:
+```json
+{ "status": "success", "data": { }, "meta": { "total": 42, "page": 0, "per_page": 20 } }
+```
+
+오류:
+```json
+{ "status": "error", "error": { "code": 404, "message": "project \"DEV2\" not found" } }
+```
+
+### Exit Code
+
+```
+0  성공
+1  일반 오류 (분류 불가, 자체 검증 오류 등)
+2  인증 오류 (401)
+3  권한 없음 (403)
+4  리소스 없음 (404)
+5  입력 오류 (400)
+6  네트워크/타임아웃 오류
+7  충돌 (409)
+8  rate limit (429)
+```
+
+`error.code`는 `*dooray.APIError`에서 추출한 HTTP 상태 코드를 그대로 담는다. Dooray API까지 가지 못한 자체 검증 오류(예: `--project` 미지정)는 코드를 알 수 없으므로 `1`로 채운다.
+
+### 확인 프롬프트와 에이전트 모드
+
+실제 데이터를 삭제하는 커맨드(`post comment delete`, `wiki delete`, `wiki comment delete`)는 기본적으로 y/N 확인 프롬프트를 띄운다. `--yes` 플래그 또는 `cfg.Agent.Enabled`(에이전트 모드)일 때는 프롬프트를 자동 skip한다 — 자동화 환경에서 인터랙티브 입력을 기다리며 멈추는 것을 방지하기 위함이다.
+
+---
+
+## 삭제·수정 제약 (Dooray API 미지원)
+
+| 커맨드 | 상태 |
+|---|---|
+| `project update` | stub, 항상 거부 — API 없음 |
+| `tag update` | stub, 항상 거부 — API 없음 (태그그룹 mandatory/selectOne만 `tag group update`로 가능) |
+| `tag delete` | stub, 항상 거부 — API 없음 |
+| `post delete` | stub, 항상 거부 — API 없음 (`post done`으로 완료 처리만 가능) |
+| `project delete` | 커맨드 자체를 두지 않음 — 애초에 요청 범위 밖 |
+| `organization get` | 커맨드 자체를 두지 않음 — Admin API에 단일 조직 상세 조회 API가 없음 |
+
+근거는 `/Volumes/Develop/workspace/devtools/docs/apis/dooray-api-reference.md`를 참고한다.
 
 ---
 
 ## 현재 구현 한계
 
-- `post` / `put` / `wiki-post` / `wiki-put` 네 커맨드만 지원
-- 업무 담당자(to/cc), 태그, 마일스톤 설정 미지원
-- 위키 첨부 파일 업로드 미지원
-- 프로젝트 목록 캐시 없음 — 실행마다 API 조회
-- 오류 시 stderr 출력 후 exit 1, 재시도 로직 없음
+- 위키 첨부 파일 업로드/다운로드 미지원
+- 메신저 메시지 수정/삭제, 쓰레드, 채널 생성/멤버 초대·제거 미지원 (원래 요청 범위 밖)
+- `post list`의 필터는 태그/워크플로/제목/정렬만 지원 — 담당자·마일스톤·날짜 필터는 미구현
+- 프로젝트 목록 캐시는 프로젝트 코드→ID/위키ID/위키홈페이지ID만 대상. 태그 목록 등은 캐싱하지 않음 (호출 빈도가 낮아 이득이 적다고 판단)
+- 오류 시 stderr 출력 후 exit, 재시도 로직 없음 (429 rate limit도 사용자가 직접 재시도해야 함)
+
+---
+
+## 비자명한 설계 결정
+
+- **stdlib `flag` → Cobra + viper 전환**: 기존 4개 명령(`post`/`put`/`wiki-post`/`wiki-put`)짜리 도구를 프로젝트/태그/업무/댓글/위키/메신저/회원/조직을 아우르는 다중 도메인 CLI로 확장하면서, `go-gitlab-cli`가 이미 검증한 AI 에이전트 UX 패턴(`--agent`, JSON 봉투, exit code 분류)을 그대로 재사용하기 위해 Cobra 서브커맨드 트리로 전환했다. 기존 명령어는 `post create`/`post update`/`wiki create`/`wiki update`로 breaking rename됐다(사용자 동의).
+- **API가 지원하지 않는 기능은 "존재하되 항상 거부" stub으로 통일**: `project update`/`tag update`/`tag delete`/`post delete`는 `--help`에 노출하되 `RunE`가 네트워크 호출 전에 이유를 설명하며 즉시 거부한다. `go-gitlab-cli`의 `project delete` stub(API는 있지만 안전을 위해 호출하지 않음)과 동기는 다르지만(Dooray는 API 자체가 없음), "왜 없지?"라는 혼란을 없애는 효과는 동일하다.
+- **레지스트리와 캐시를 분리**: 레지스트리(영구, 사용자가 등록한 것의 기록)와 캐시(임시, API 호출 절약용)는 무효화 시맨틱이 반대라서 같은 저장소를 공유하면 안 된다고 판단했다. 실패해도 절대 명령을 실패시키지 않는 캐시의 성질(`cache.Load`가 에러를 반환하지 않고 항상 빈 캐시로 폴백)이 이 분리의 핵심이다.
+- **`project`는 위치 인자, 나머지는 `--project` 플래그**: `project get <code>`처럼 프로젝트 자체가 명령의 주어인 경우와, `post`/`tag`/`wiki`가 프로젝트를 부차적으로 참조하는 경우를 구분했다. `go-gitlab-cli`의 `project view <group/project>`(위치 인자) vs `mr`/`comment`의 `--project` 플래그와 동일한 구분 기준이다.
+- **`wiki get`/`wiki comment *`는 `--project`가 필요 없음**: Dooray가 `GET /wiki/v1/pages/{page-id}`(wiki-id 없이 조회)를 별도로 제공하기 때문이다. `wiki comment` 계열은 이 엔드포인트로 페이지 상세를 한 번 조회해 `wikiId`를 얻은 뒤 댓글 API를 호출한다 — API 호출이 하나 늘지만 `--project` 플래그를 요구하지 않아도 되는 이점이 크다고 판단했다.
+- **`post tag set`은 부분 추가/제거가 아니라 전체 교체**: Dooray의 업무 수정 API(`PUT /posts/{post-id}`)는 태그를 포함한 전체 필드를 한 번에 교체하는 구조라 개별 태그 추가/제거 API가 없다. `UpdatePostTags`는 현재 subject/body를 먼저 조회해 그대로 재전송하면서 `tagIds`만 갈아끼운다 — 호출자가 "현재 태그 전체 목록"을 알고 있어야 한다는 뜻이며, 이는 `--help`/README에 명시했다.
+- **`post workflow`/`post done`을 분리**: 둘 다 업무 상태를 바꾸지만 Dooray API가 `set-workflow`(임의 워크플로 지정)와 `set-done`(완료 처리 전용)을 별도 엔드포인트로 나눠뒀기 때문에 커맨드도 그대로 나눴다. 원래 체크리스트에는 없었으나 실제 사용 중 필요성이 확인되어 추가했다.
+- **Admin API를 별도 `AdminClient` 타입으로 분리**: 일반 API(`dooray.host`/`dooray.token`)와 Admin API(`dooray.adminHost`/`dooray.adminToken`)는 인증 주체와 호스트가 완전히 다른 별개의 API라서, 하나의 `Client`에 두 세트의 인증 정보를 욱여넣지 않고 별도 타입으로 분리했다. HTTP 응답 처리(`doHTTP`)만 공유하고 나머지는 독립적이다. `cliutil.RequireAdminClient`가 토큰 미설정을 네트워크 호출 전에 걸러낸다.
+- **`member list`/`get`, `organization list`만 Admin API 사용**: 일반 API(`GET /common/v1/members`)는 이메일 필터가 필수라 조직 전체 자유 조회가 불가능하고, `GET /admin/v1/organizations`(조직 정보)는 애초에 Admin API에만 있다. `member me`는 일반 API(`GET /common/v1/members/me`)로 충분해 Admin 토큰이 필요 없다.
+- **`messenger channel members`는 전용 API 없이 채널 목록에서 파생**: Dooray Messenger API에 "채널 멤버 목록"이라는 별도 엔드포인트가 없어, `GET /messenger/v1/channels`(내가 속한 채널 전체, 각 채널의 `participants` 포함)를 조회해 client-side로 원하는 채널 ID만 필터링한다.
+- **`FetchPostByNumber`의 파라미터 버그를 수정**: 기존 코드(Cobra 전환 이전부터 존재)가 `postNumberFrom`/`postNumberTo`라는 존재하지 않는 파라미터를 사용해, Dooray가 이를 무시하고 필터링 안 된 기본 목록을 반환하고 있었다 — 우연히 목표 업무가 그 페이지에 있을 때만 "성공"하는 상태였다. `post get`/`post workflow`/`post done`/`post tag set` 등 `dooray.ResolvePost`를 쓰는 모든 신규 명령이 이 경로를 공유하면서 실제 API 문서를 재확인하다 발견했고, 문서에 명시된 단일 파라미터 `postNumber`로 수정했다.
+- **exit code에 7(충돌)·8(rate limit)을 추가**: `go-gitlab-cli`의 6단계 체계(0~6)를 그대로 쓰지 않고 확장했다. Dooray는 409(태그/프로젝트 코드 중복 등)와 429(rate limit)를 문서에 명시적으로 나열하는데, 이 둘은 에이전트가 다르게 반응해야 하는 실패 모드(429는 재시도 가능, 409는 재시도 무의미)라서 별도 코드로 분리하는 것이 GitLab CLI와의 1:1 일치보다 실익이 크다고 판단했다.
+- **`net.Error` 대신 `*url.Error`로 네트워크 오류 판별**: `errors.As(err, &netErr)`(`net.Error` 인터페이스)로 네트워크 오류를 분류하려 했으나, `syscall.Errno`(로컬 파일 no-such-file 에러 등)가 우연히 `Timeout() bool`을 구현해 `net.Error`를 만족시키는 Go의 알려진 함정에 걸려, mdparse의 로컬 파일 에러가 exit 6(네트워크 오류)으로 오분류됐다. `net/http`가 실제 네트워크 실패를 감싸는 구체 타입 `*url.Error`로 좁혀 수정했다.
+
+## 공유 표준
+
+저자 블록, 에러 처리, 테스트 방식, 빌드 스크립트 패턴은 `~/.claude/guidelines/go.md`의 Go 공통 지침을 따른다. Cobra 커맨드 구조, 에이전트 모드, 캐싱 개념은 `go-gitlab-cli`의 설계를 참고했다(정확한 이유는 위 "비자명한 설계 결정" 참고).
