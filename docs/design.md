@@ -30,7 +30,8 @@
 |---|---|---|
 | `cmd/main` | 진입점. `internal/cli.Execute()` 호출만 담당 | 완료 |
 | `internal/cli/root` | 루트 커맨드, 글로벌 플래그 파싱 | 부분 완료 (플래그·`--help`만, `config.Load()` 연결은 서브커맨드 붙는 Phase 3+에서) |
-| `internal/cli/project` | GitLab 프로젝트 생성/수정 커맨드 | 완료 |
+| `internal/cli/project` | GitLab 프로젝트 조회/생성/수정(그룹 이동 포함)/삭제(거부) 커맨드 | 완료 |
+| `internal/cli/group` | GitLab 그룹 조회/생성/수정/삭제(거부) 커맨드 | 완료 |
 | `internal/cli/mr` | MR 조회/생성/수정/종료/삭제/diff 커맨드 | 완료 |
 | `internal/cli/comment` | MR 댓글 조회/생성/수정/삭제 커맨드 | 완료 |
 | `internal/cli/discussion` | MR 인라인 코드리뷰 댓글 목록/게시/삭제/해결 커맨드 | 완료 |
@@ -38,7 +39,7 @@
 | `internal/cli/cliutil` | project/mr/comment가 공유하는 플래그 헬퍼, `--project` 해석, 확인 프롬프트, 에이전트 모드 JSON 래핑·exit code | 완료 |
 | `internal/config` | config.yaml 로드 + 우선순위 병합(Flag > Env > config.yaml) | 완료 |
 | `internal/cache` | username/그룹 경로 → ID 조회 결과의 host-scoped 로컬 JSON 캐시 (TTL 24시간) | 완료 |
-| `internal/api` | GitLab HTTP 클라이언트 생성 + Project/MR/User/Comment/Discussion/File API 래퍼 | 완료 |
+| `internal/api` | GitLab HTTP 클라이언트 생성 + Project/Group/MR/User/Comment/Discussion/File API 래퍼 | 완료 |
 | `internal/output` | human/json/yaml 출력 포매터 | 완료 (포맷터만, 도메인별 `Tabler` 구현체는 Phase 3+) |
 
 ## 디렉토리 구조
@@ -64,8 +65,14 @@ go-gitlab-cli/
 │   │   │   ├── list.go       project list
 │   │   │   ├── view.go       project view
 │   │   │   ├── create.go     project create
-│   │   │   ├── update.go     project update
+│   │   │   ├── update.go     project update (--group으로 그룹 이동)
 │   │   │   └── delete.go     project delete (항상 거부)
+│   │   ├── group/
+│   │   │   ├── group.go      group 서브커맨드 진입점
+│   │   │   ├── list.go       group list
+│   │   │   ├── create.go     group create
+│   │   │   ├── update.go     group update
+│   │   │   └── delete.go     group delete (항상 거부)
 │   │   ├── mr/
 │   │   │   ├── mr.go
 │   │   │   ├── list.go
@@ -97,7 +104,8 @@ go-gitlab-cli/
 │   │   └── store.go          ~/.gitlab-cli/cache.json 로드/저장 (best-effort, 항상 성공)
 │   ├── api/
 │   │   ├── client.go         GitLab HTTP 클라이언트
-│   │   ├── project.go        Project API 래퍼
+│   │   ├── project.go        Project API 래퍼 (MoveProject 포함 — 그룹 이동)
+│   │   ├── group.go          Group API 래퍼 (list/create/update)
 │   │   ├── mr.go              MR API 래퍼 (DiffRefs/MRDiff 타입, ListGroupMergeRequests 포함)
 │   │   ├── user.go            ResolveUserID — username → user ID 변환 (internal/cache 조회 후 미스 시 API)
 │   │   ├── protected_branch.go ApplyProtectedBranches — 브랜치 보호 규칙 적용
@@ -242,14 +250,22 @@ agent:
 - `project list [group]` — 그룹(하위 그룹 포함, 기본값)의 프로젝트 목록 조회. `group` 인수를 생략하면 config의 `project.default_group`을 사용한다.
 - `project view <group/project>` — 프로젝트 상세 조회.
 - `project create` — GitLab 프로젝트(레포) 생성. `--group`, `--visibility`, `--default-branch`, `--wiki`, `--issues`, `--merge-requests`, `--merge-method`, `--approvals-before-merge`, `--remove-source-branch-after-merge` 등으로 config의 `project` 기본값을 덮어쓸 수 있다. 생성 직후 config의 `project.protected_branches`/`project.webhooks`가 있으면 함께 적용한다(아래 참고).
-- `project update` — 기존 프로젝트 설정 변경. 동일한 기본값·플래그 세트를 참조한다(생략한 플래그는 config 기본값이 아니라 GitLab에 저장된 기존 값을 유지). `project create`와 마찬가지로 `protected_branches`/`webhooks`를 재적용해 config와의 drift를 매번 교정한다.
+- `project update` — 기존 프로젝트 설정 변경. 동일한 기본값·플래그 세트를 참조한다(생략한 플래그는 config 기본값이 아니라 GitLab에 저장된 기존 값을 유지). `project create`와 마찬가지로 `protected_branches`/`webhooks`를 재적용해 config와의 drift를 매번 교정한다. `--group`을 주면 GitLab의 `TransferProject` API로 프로젝트를 다른 그룹으로 이동한 뒤, 나머지 플래그로 설정을 이어서 변경한다(별도의 `project move` 커맨드를 만들지 않고 `update`에 통합).
 - **`protected_branches`/`webhooks`는 config로만 설정한다(플래그 없음)** — `project.protected_branches`(브랜치 보호 규칙 목록)와 `project.webhooks`(webhook 목록)는 `go-gitlab-clone`과 동일한 스키마다. 브랜치 보호는 기존 설정과 다를 때만 해제 후 재설정(idempotent), webhook은 URL 기준으로 이미 있으면 스킵한다(업데이트는 지원 안 함).
 - `approval_rule`(MR 승인 규칙)과 CI/CD 변수는 여전히 범위 밖이다 — 여러 프로젝트를 일괄 온보딩하는 `go-gitlab-clone`의 `setup` 영역이며, 필요해지면 별도로 추가한다.
 - `project delete <group/project>` — **항상 거부한다.** `--help`에는 나오지만 `RunE`가 GitLab API를 호출하지 않고 바로 에러를 반환한다. 저장소·이슈·위키·CI 설정이 통째로 사라지는 되돌릴 수 없는 작업이라, `mr`/`comment`의 삭제(확인 프롬프트로 완화 가능한 수준)와 달리 이 CLI에서는 지원하지 않기로 결정했다. 프로젝트 삭제는 GitLab 웹 UI(Settings > General > Advanced)에서 직접 하도록 안내한다.
 
+### group
+
+- `group list` — 접근 가능한 그룹 목록 조회 (`--search`로 그룹명 검색).
+- `group create <name>` — 그룹(또는 `--parent` 지정 시 하위 그룹) 생성.
+- `group update <group>` — 그룹명·경로·visibility·설명 변경 (지정한 플래그만 반영).
+- `group delete <group>` — **항상 거부한다.** `project delete`와 동일한 이유(그룹에 속한 모든 프로젝트·하위 그룹이 함께 사라지는 되돌릴 수 없는 작업)로 커맨드는 존재하되 GitLab API를 호출하지 않고 바로 에러를 반환한다.
+
 ### mr
 
-- `mr list` / `mr view` / `mr create` / `mr update` / `mr close` / `mr delete`
+- `mr list` / `mr view` / `mr create` / `mr update` / `mr close`
+- `mr delete <iid>` — **항상 거부한다.** `--help`에는 나오지만 `RunE`가 GitLab API를 호출하지 않고 바로 에러를 반환하며, 대신 `mr close`를 쓰라고 안내한다. `project delete`/`group delete`와 동일한 패턴이다 — MR 삭제는 되돌릴 수 없지만 `close`로 사실상 같은 목적(더 이상 병합 대상이 아님을 표시)을 되돌릴 수 있게 달성할 수 있어서, 굳이 비가역적인 삭제를 남겨둘 이유가 없다고 판단했다.
 - `mr list`는 두 가지 범위를 지원한다. `--project`(또는 `GITLAB_CLI_PROJECT`)가 있으면 단일 프로젝트, 없으면 `--group`(또는 config의 `project.default_group`)으로 **그룹 전체**(하위 그룹 포함) MR을 조회한다 — `go-gitlab.ListGroupMergeRequests` 사용. 둘 다 없으면 에러.
 - 목록/단일 조회 결과에는 `PROJECT` 필드(예: `frefins/my-service`)가 항상 포함된다. `gitlab.MergeRequest.References.Full`(`group/project!42` 형식)에서 IID를 잘라내 얻는다 — 그룹 전체 조회 시 어느 프로젝트의 MR인지 구분하기 위해 필요하고, 단일 프로젝트 조회에서도 동일한 필드를 재사용해 코드를 하나로 유지한다.
 - `mr diff <iid>` — MR 변경 파일·diff 조회. human 모드는 unified diff 텍스트, JSON/에이전트 모드는 `diff_refs`(sha 3개) + `changes` 배열 구조화 출력. `diff_refs`는 `discussion create`의 인라인 댓글 위치 계산에 필요한 값이며, 에이전트가 자동으로 활용한다.
@@ -269,6 +285,20 @@ agent:
 ### file
 
 - `file get <path>` — 저장소의 특정 파일 전체 내용을 조회한다. `--ref`(브랜치명·태그·커밋 SHA)로 기준 커밋을 지정하며, 생략 시 프로젝트 기본 브랜치를 사용한다. `mr diff`의 `diff_refs.head_sha`를 `--ref`에 넘기면 MR의 변경 후 전체 파일을 볼 수 있다.
+
+### 삭제 관련 커맨드의 위험도
+
+| 커맨드 | 되돌릴 수 있는가 | 확인 프롬프트 | 위험 범위 |
+|---|---|---|---|
+| `mr close` | 가능 (다시 열 수 있음) | 없음 | 상태 변경일 뿐, 삭제 아님 |
+| `discussion resolve`/`--unresolve` | 가능 | 없음 | 상태 토글일 뿐, 삭제 아님 |
+| `comment delete` | 불가능 | 있음(`--yes`로 생략) | 댓글 1건 |
+| `discussion delete` | 불가능 | 있음(`--yes`로 생략) | 인라인 댓글 스레드(답글 포함) |
+| `mr delete` | — | 해당 없음 | **커맨드 자체가 항상 거부** — 대신 `mr close`를 안내 |
+| `project delete` | — | 해당 없음 | **커맨드 자체가 항상 거부** (저장소 전체) |
+| `group delete` | — | 해당 없음 | **커맨드 자체가 항상 거부** (그룹 내 전체 프로젝트·하위 그룹) |
+
+`--agent` 모드는 확인 프롬프트를 자동으로 생략한다(`cfg.Agent.Enabled` 체크, `--yes` 불필요). 되돌릴 수 없는 삭제 계열 커맨드를 에이전트/자동화가 호출하도록 만들 때는 호출 이전 단계에서 한 번 더 확인하는 절차를 두는 것이 좋다. `mr delete`/`project delete`/`group delete`는 에이전트 모드 여부와 무관하게 항상 거부되며 플래그로 바꿀 수 없다.
 
 ## AI 에이전트 모드
 
@@ -364,6 +394,10 @@ agent:
 - **`DiffRefs`는 struct 값(pointer 아님)**: go-gitlab v0.108.0의 `MergeRequest.DiffRefs`는 `struct{ BaseSha, HeadSha, StartSha string }` 값 타입이라 nil 검사가 불가능하다. `BaseSha == ""`로 "커밋 없는 MR" 여부를 판별한다.
 - **`PositionOptions` 필드는 모두 포인터**: go-gitlab의 `PositionOptions`는 `*string`/`*int` 포인터 필드로 구성되어 있어 `gitlab.Ptr()`로 감싸 전달한다(`gitlab.NotePosition`과 혼동 주의 — 후자는 `Note` 읽기용 타입이고 `CreateMergeRequestDiscussionOptions.Position`은 `*PositionOptions`를 받는다).
 - **`mr list`의 프로젝트/그룹 범위는 `cliutil.ProjectPath()` 성공 여부로 분기**: `--project`를 필수로 요구하는 `cliutil.ProjectPath()`의 에러 반환 여부를 그대로 "그룹 범위로 대체 가능한가"의 신호로 재사용했다. 별도의 "범위 결정" 함수를 새로 만들지 않고, `mr list`의 `RunE`에서만 `if project, perr := cliutil.ProjectPath(flags); perr == nil { ... } else { ... }` 형태로 처리한다 — `view`/`create`/`update`/`close`/`delete`는 항상 단일 MR을 가리켜야 하므로 그룹 범위가 의미 없고, 이 분기는 `list`에만 존재한다.
+- **프로젝트 그룹 이동은 별도 `project move` 커맨드가 아니라 `project update --group`에 통합**: GitLab의 `TransferProject` API(`internal/api/project.go`의 `MoveProject()`)를 썼다. 새 커맨드를 만들지 않은 이유는 "그룹을 바꾼다"는 것도 결국 프로젝트 설정 변경의 일종이라 `update`의 의미 범위 안에 자연스럽게 들어가고, 플래그 하나(`--group`) 추가로 끝나기 때문이다. **이동 후에는 기존 `"group/project"` 경로 문자열이 무효화된다**는 점이 까다로운 부분인데, `TransferProject`가 반환한 `*gitlab.Project`의 숫자 ID(`strconv.Itoa(moved.ID)`)를 이후의 `EditProject`/`applyExtras` 호출에 그대로 재사용해 해결했다 — GitLab API는 프로젝트 식별자로 경로 문자열과 숫자 ID를 동일하게 받아들인다.
+- **`group`은 `project`와 동일한 구조·관례를 그대로 반복**: `list`/`create`/`update`/`delete`(항상 거부) 4개 서브커맨드, `UpdateGroupInput`의 optional-pointer 필드, `cliutil.OptionalString` 사용, `groupListResult`의 `output.Tabler` 구현까지 `project` 패키지의 패턴을 그대로 미러링했다. 두 리소스가 개념적으로 거의 동일한 CRUD 형태를 가지므로 새로운 패턴을 고민할 이유가 없었다.
+- **`group delete`도 `project delete`와 동일하게 항상 거부**: 그룹 삭제는 그 안의 모든 프로젝트·하위 그룹이 통째로 사라지는, 프로젝트 삭제보다도 파급 범위가 큰 작업이다. `project delete`에서 이미 검증한 "커맨드는 노출하되 `RunE`가 API 호출 전에 거부"하는 패턴을 그대로 재사용했다.
+- **`mr delete`도 항상 거부로 전환**: 원래는 확인 프롬프트(`cliutil.Confirm`)로 실수를 완화하는 방식이었으나, `mr close`가 사실상 같은 목적(더 이상 병합 대상이 아니게 함)을 되돌릴 수 있는 방식으로 이미 제공하고 있어 비가역적인 삭제를 남겨둘 이유가 없다고 판단해 `project delete`/`group delete`와 동일한 "항상 거부 + 대안 안내" 패턴으로 바꿨다. `internal/api/mr.go`의 `DeleteMergeRequest()`(더 이상 어디서도 호출되지 않음)와 `internal/cli/mr/mr.go`의 `deleteResult` 타입(전용 사용처가 사라짐)도 함께 제거했다 — `project delete`/`group delete`도 API 레이어에 삭제 함수를 아예 만들지 않은 것과 일관성을 맞춘 것이다.
 
 ## 공유 표준
 

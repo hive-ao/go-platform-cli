@@ -35,15 +35,19 @@ gitlab-cli --help
 | `project list [group]` | 그룹(하위 그룹 포함)의 프로젝트 목록 조회. 생략 시 config의 `project.default_group` 사용 |
 | `project view <group/project>` | 프로젝트 상세 조회 |
 | `project create <name>` | 프로젝트 생성 (`config.yaml`의 `project.*` 기본값 + `protected_branches`/`webhooks` 함께 적용) |
-| `project update <group/project>` | 프로젝트 설정 변경 (지정한 플래그만 반영, 나머지는 기존 값 유지) |
+| `project update <group/project>` | 프로젝트 설정 변경 (지정한 플래그만 반영, 나머지는 기존 값 유지). `--group`으로 다른 그룹으로 이동 |
 | `project delete` | 커맨드는 있지만 **항상 거부**함 — 아래 참고 |
+| `group list` | 접근 가능한 그룹 목록 조회 (`--search`) |
+| `group create <name>` | 그룹 생성 (`--parent`로 하위 그룹 생성) |
+| `group update <group>` | 그룹명/경로/visibility/설명 변경 |
+| `group delete` | 커맨드는 있지만 **항상 거부**함 — 아래 참고 |
 | `mr list` | MR 목록 조회. `--project` 하나 또는 `--group`으로 그룹 전체 |
 | `mr view <iid>` | MR 상세 조회 |
 | `mr diff <iid>` | MR 변경 코드(diff) 조회 — AI 코드리뷰용 |
 | `mr create` | MR 생성 |
 | `mr update <iid>` | MR 수정 (제목/설명/대상 브랜치/담당자/라벨 등) |
 | `mr close <iid>` | MR 닫기 (삭제 아님) |
-| `mr delete <iid>` | MR 영구 삭제 (되돌릴 수 없음, 확인 프롬프트) |
+| `mr delete` | 커맨드는 있지만 **항상 거부**함 — 대신 `mr close`를 사용 |
 | `comment list <mr-iid>` | MR 댓글 목록 조회 |
 | `comment create <mr-iid>` | 댓글 작성 (`--body` 없으면 `$EDITOR`) |
 | `comment update <mr-iid> <note-id>` | 댓글 수정 |
@@ -54,9 +58,7 @@ gitlab-cli --help
 | `discussion resolve <mr-iid> <discussion-id>` | 인라인 댓글 해결/`--unresolve`로 취소 |
 | `file get <path>` | 저장소 파일 전체 내용 조회 (`--ref`로 브랜치·SHA 지정) |
 
-각 커맨드의 전체 플래그는 `gitlab-cli <커맨드> --help`로 확인한다.
-
-> `project delete`는 GitLab API를 호출하지 않고 항상 거부한다. 저장소 전체가 사라지는 되돌릴 수 없는 작업이라 의도적으로 막아뒀다 — 프로젝트 삭제는 GitLab 웹 UI에서 직접 하면 된다. MR/댓글/인라인 댓글 삭제는 `--yes` 없이 실행하면 확인 프롬프트가 뜨는 식으로 지원한다.
+각 커맨드의 전체 플래그는 `gitlab-cli <커맨드> --help`로 확인한다. 삭제 관련 커맨드의 위험도는 아래 "삭제 기능 안내"를 반드시 읽고 사용한다.
 
 ### 예시
 
@@ -66,17 +68,23 @@ gitlab-cli project list my-org
 gitlab-cli project view my-org/my-service
 gitlab-cli project create my-service --group my-org
 gitlab-cli project update my-org/my-service --visibility internal
+gitlab-cli project update my-org/my-service --group other-org   # 다른 그룹으로 이동
+
+# 그룹 조회/생성/수정
+gitlab-cli group list --search my-org
+gitlab-cli group create my-org
+gitlab-cli group create my-sub-team --parent my-org
+gitlab-cli group update my-org --description "설명 변경"
 
 # MR 조회 — 프로젝트 하나 또는 그룹 전체
 gitlab-cli mr list --project my-org/my-service
 gitlab-cli mr list --group my-org --state all        # 그룹 내 여러 프로젝트를 한 번에, PROJECT 컬럼으로 구분
 gitlab-cli mr view --project my-org/my-service 42
 
-# MR 생성/수정/종료/삭제
+# MR 생성/수정/종료 (삭제는 지원하지 않음 — mr close 사용)
 gitlab-cli mr create --project my-org/my-service -t "feat: 기능 추가" -s feature/x -b main
 gitlab-cli mr update --project my-org/my-service 42 --title "새 제목"
 gitlab-cli mr close --project my-org/my-service 42
-gitlab-cli mr delete --project my-org/my-service 42
 
 # MR 변경 코드 조회 (AI 코드리뷰용)
 gitlab-cli mr diff --project my-org/my-service 42
@@ -104,6 +112,24 @@ gitlab-cli discussion resolve --project my-org/my-service 42 <discussion-id>
 gitlab-cli discussion resolve --project my-org/my-service 42 <discussion-id> --unresolve
 gitlab-cli discussion delete --project my-org/my-service 42 <discussion-id>
 ```
+
+## ⚠️ 삭제 기능 안내
+
+`gitlab-cli`에는 되돌릴 수 없는 작업과 되돌릴 수 있는 작업이 섞여 있다. 실행 전 반드시 아래 표로 위험도를 확인한다.
+
+| 커맨드 | 되돌릴 수 있는가 | 확인 프롬프트 | 위험 범위 |
+|---|---|---|---|
+| `mr close` | ✅ 가능 (다시 열 수 있음) | 없음 | 삭제가 아니라 상태 변경일 뿐 |
+| `discussion resolve` / `--unresolve` | ✅ 가능 | 없음 | 삭제가 아니라 해결 상태 토글일 뿐 |
+| `comment delete` | ❌ **불가능** | 있음 (`--yes`로 생략 가능) | 댓글 1건만 삭제 |
+| `discussion delete` | ❌ **불가능** | 있음 (`--yes`로 생략 가능) | 인라인 댓글 스레드(모든 답글 포함) 삭제 |
+| `mr delete` | — | 해당 없음 | **커맨드 자체가 항상 거부한다.** 대부분의 경우 목적은 `mr close`(닫기, 다시 열 수 있음)로 충분하다. 정말 삭제가 필요하면 GitLab 웹 UI에서 직접 삭제해야 한다 |
+| `project delete` | — | 해당 없음 | **커맨드 자체가 항상 거부한다.** 저장소·이슈·위키·CI 설정이 통째로 사라지는 작업이라 이 CLI에서 실행 자체를 막아뒀다. GitLab 웹 UI(Settings > General > Advanced)에서 직접 삭제해야 한다 |
+| `group delete` | — | 해당 없음 | **커맨드 자체가 항상 거부한다.** 그룹에 속한 모든 프로젝트·하위 그룹이 함께 사라지는 작업이라 이 CLI에서 실행 자체를 막아뒀다. GitLab 웹 UI(Settings > General > Advanced)에서 직접 삭제해야 한다 |
+
+**`--agent` 모드에서는 확인 프롬프트가 자동으로 생략된다.** `comment delete`/`discussion delete`를 에이전트 모드로 호출하면 `--yes` 없이도 즉시 실행된다 — 자동화 스크립트나 AI 에이전트가 이 커맨드들을 호출하도록 만들 때는 호출 전 로직에서 한 번 더 확인하는 절차를 두는 것을 권장한다. `mr delete`/`project delete`/`group delete`는 에이전트 모드 여부와 무관하게 항상 거부된다.
+
+`project delete`/`group delete`는 위 표에 나온 대로 에이전트 모드에서도 동일하게 항상 거부되며, 이 동작은 플래그로 바꿀 수 없다.
 
 ## 출력 형식
 

@@ -22,3 +22,6 @@
 - `mr list`가 `--project` 없이 `--group`(또는 config의 `project.default_group`)으로 그룹 전체 MR을 조회할 수 있도록 개선. 결과에 `PROJECT` 필드 추가
 - README.md 사용법을 전체 25개 커맨드 표 + 예시로 재정리 (그동안 `project list`/`view`, `mr view`/`update`/`delete`, `comment update`/`delete`, `discussion delete`, `mr list --group`이 누락돼 있었음)
 - `internal/cache` 패키지 추가 — `--assignee`/`--group` 조회(username/그룹 경로 → ID)를 `~/.gitlab-cli/cache.json`에 host-scoped·TTL 24시간으로 캐시해 매 실행마다 나가던 API 호출을 줄임
+- `project update --group`으로 프로젝트를 다른 그룹으로 이동 가능. `group list`/`create`/`update` 커맨드 신설, `group delete`는 `project delete`와 동일하게 커맨드는 존재하되 항상 거부
+- README.md에 "⚠️ 삭제 기능 안내" 섹션 신설 — 커맨드별 되돌릴 수 있는지/확인 프롬프트 여부/위험 범위를 표로 정리, `--agent` 모드의 확인 프롬프트 자동 생략 위험성 명시. `docs/design.md`에도 동일한 위험도 표 추가
+- `mr delete`를 `project delete`/`group delete`와 동일하게 "커맨드는 있지만 항상 거부"로 전환하고 `mr close` 사용을 안내. 더 이상 쓰이지 않는 `internal/api.DeleteMergeRequest`와 관련 타입 제거

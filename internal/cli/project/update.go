@@ -3,6 +3,8 @@
 package project
 
 import (
+	"strconv"
+
 	"github.com/spf13/cobra"
 
 	"go-gitlab-cli/internal/api"
@@ -13,12 +15,28 @@ import (
 func newUpdateCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "update <group/project>",
-		Short: "GitLab 프로젝트 설정을 수정한다",
+		Short: "GitLab 프로젝트 설정을 수정한다 (--group으로 다른 그룹 이동 가능)",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cfg, err := config.Load(cmd.Flags())
 			if err != nil {
 				return err
+			}
+
+			client, err := api.NewClient(cfg.Default.Host, cfg.Default.Token, cfg.Default.Timeout)
+			if err != nil {
+				return err
+			}
+
+			// 이동 후에는 기존 "group/project" 경로가 더 이상 유효하지 않으므로,
+			// 이후 호출은 반환된 프로젝트의 숫자 ID로 참조한다.
+			projectRef := args[0]
+			if targetGroup := cliutil.OptionalString(cmd.Flags(), "group"); targetGroup != nil {
+				moved, err := api.MoveProject(client, projectRef, *targetGroup)
+				if err != nil {
+					return err
+				}
+				projectRef = strconv.Itoa(moved.ID)
 			}
 
 			flags := cmd.Flags()
@@ -35,12 +53,7 @@ func newUpdateCmd() *cobra.Command {
 				OnlyAllowMergeIfAllDiscussionsResolved: cliutil.OptionalBool(flags, "discussions-resolved-required"),
 			}
 
-			client, err := api.NewClient(cfg.Default.Host, cfg.Default.Token, cfg.Default.Timeout)
-			if err != nil {
-				return err
-			}
-
-			updated, err := api.UpdateProject(client, args[0], in)
+			updated, err := api.UpdateProject(client, projectRef, in)
 			if err != nil {
 				return err
 			}
@@ -54,6 +67,7 @@ func newUpdateCmd() *cobra.Command {
 	}
 
 	registerCommonFlags(cmd)
+	cmd.Flags().String("group", "", "프로젝트를 이 그룹으로 이동한다 (그룹 경로)")
 
 	return cmd
 }

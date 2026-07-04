@@ -107,14 +107,6 @@ func (l mrListResult) Header() []string {
 	return []string{"IID", "PROJECT", "TITLE", "STATE", "AUTHOR", "UPDATED"}
 }
 
-// deleteResult is the human/JSON/YAML view of a `mr delete` result.
-type deleteResult struct {
-	Message string `json:"message" yaml:"message"`
-}
-
-// String renders deleteResult for human-mode output (used via fmt's %v).
-func (r deleteResult) String() string { return r.Message }
-
 // Rows implements output.Tabler.
 func (l mrListResult) Rows() [][]string {
 	rows := make([][]string, len(l))

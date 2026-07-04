@@ -157,6 +157,20 @@ func UpdateProject(client *gitlab.Client, projectPath string, in UpdateProjectIn
 	return project, nil
 }
 
+// MoveProject transfers the project identified by projectPath to
+// targetGroup. The project's numeric ID stays the same but its path
+// changes, so callers must use the returned project (or its ID) for any
+// further calls instead of the original projectPath.
+func MoveProject(client *gitlab.Client, projectPath, targetGroup string) (*gitlab.Project, error) {
+	opt := &gitlab.TransferProjectOptions{Namespace: targetGroup}
+
+	project, _, err := client.Projects.TransferProject(projectPath, opt)
+	if err != nil {
+		return nil, fmt.Errorf("프로젝트를 그룹으로 이동할 수 없습니다 (%s -> %s): %w", projectPath, targetGroup, err)
+	}
+	return project, nil
+}
+
 // resolveGroupID resolves a group path to its numeric ID. Results are
 // cached locally (see internal/cache) since this mapping almost never
 // changes.

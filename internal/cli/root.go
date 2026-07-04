@@ -12,6 +12,7 @@ import (
 	"go-gitlab-cli/internal/cli/comment"
 	"go-gitlab-cli/internal/cli/discussion"
 	"go-gitlab-cli/internal/cli/file"
+	"go-gitlab-cli/internal/cli/group"
 	"go-gitlab-cli/internal/cli/mr"
 	"go-gitlab-cli/internal/cli/project"
 )
@@ -66,6 +67,7 @@ n8n, Claude Code 같은 자동화 도구에서 호출하기 적합하다.`,
 	cmd.PersistentFlags().Bool("agent", false, "AI 에이전트 모드 (프롬프트 없음, JSON 출력)")
 	cmd.PersistentFlags().Bool("debug", false, "HTTP 요청/응답 디버그 출력")
 
+	cmd.AddCommand(group.NewCommand())
 	cmd.AddCommand(project.NewCommand())
 	cmd.AddCommand(mr.NewCommand())
 	cmd.AddCommand(comment.NewCommand())

@@ -254,14 +254,6 @@ func CloseMergeRequest(client *gitlab.Client, projectPath string, iid int) (*git
 	return mr, nil
 }
 
-// DeleteMergeRequest permanently deletes the merge request.
-func DeleteMergeRequest(client *gitlab.Client, projectPath string, iid int) error {
-	if _, err := client.MergeRequests.DeleteMergeRequest(projectPath, iid); err != nil {
-		return fmt.Errorf("MR을 삭제할 수 없습니다 (%s !%d): %w", projectPath, iid, err)
-	}
-	return nil
-}
-
 // DiffRefs holds the three SHA values GitLab requires to anchor an inline
 // discussion comment to a specific position in the diff.
 type DiffRefs struct {
