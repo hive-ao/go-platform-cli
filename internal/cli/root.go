@@ -10,6 +10,7 @@ import (
 
 	cachecmd "github.com/syaku/go-dooray-cli/internal/cli/cache"
 	"github.com/syaku/go-dooray-cli/internal/cli/cliutil"
+	"github.com/syaku/go-dooray-cli/internal/cli/messenger"
 	"github.com/syaku/go-dooray-cli/internal/cli/post"
 	"github.com/syaku/go-dooray-cli/internal/cli/project"
 	"github.com/syaku/go-dooray-cli/internal/cli/tag"
@@ -70,6 +71,7 @@ n8n, Claude Code 같은 자동화 도구에서 호출하기 적합하다.`,
 	cmd.AddCommand(tag.NewCommand())
 	cmd.AddCommand(post.NewCommand())
 	cmd.AddCommand(wiki.NewCommand())
+	cmd.AddCommand(messenger.NewCommand())
 	cmd.AddCommand(cachecmd.NewCommand())
 
 	return cmd

@@ -88,9 +88,13 @@ dooray-cli --help
 | `wiki comment create <page-id>` | 위키 댓글 등록 (`--project` 불필요, `--body`(필수)) |
 | `wiki comment update <page-id> <comment-id>` | 위키 댓글 수정 (`--project` 불필요, `--body`(필수)) |
 | `wiki comment delete <page-id> <comment-id>` | 위키 댓글 삭제 — **되돌릴 수 없음** (`--project` 불필요, `--yes`로 확인 프롬프트 생략) |
+| `messenger send` | 메신저 채널에 메시지 전송 (`--channel`(필수), `--text`(필수)) |
+| `messenger dm` | 메신저로 1:1 다이렉트 메시지 전송 (`--to`(필수, organizationMemberId), `--text`(필수)) |
+| `messenger channel list` | 내가 속한 메신저 채널 목록 조회 |
+| `messenger channel members <channel-id>` | 메신저 채널의 참여자 목록 조회 (채널 목록 응답에서 파생, 전용 API 없음) |
 | `cache clear` | 로컬 조회 캐시 초기화 |
 
-각 커맨드의 전체 플래그는 `dooray-cli <커맨드> --help`로 확인한다. `wiki comment` 계열은 `wiki get`과 같은 이유로 page-id만으로 wiki-id를 내부에서 자동 조회해 `--project`가 필요 없다. 메신저, 회원 조회 등은 아직 구현 전이다 — 현재 진행 상황은 [`docs/work-20260703.md`](docs/work-20260703.md)를 참고한다.
+각 커맨드의 전체 플래그는 `dooray-cli <커맨드> --help`로 확인한다. `wiki comment` 계열은 `wiki get`과 같은 이유로 page-id만으로 wiki-id를 내부에서 자동 조회해 `--project`가 필요 없다. 회원·조직 조회는 아직 구현 전이다 — 현재 진행 상황은 [`docs/work-20260703.md`](docs/work-20260703.md)를 참고한다.
 
 ### 예시
 
@@ -138,6 +142,12 @@ dooray-cli wiki comment list 4352577218056445721
 dooray-cli wiki comment create 4352577218056445721 --body "확인했습니다"
 dooray-cli wiki comment update 4352577218056445721 <comment-id> --body "수정된 내용"
 dooray-cli wiki comment delete 4352577218056445721 <comment-id>   # 확인 프롬프트, --yes로 생략 가능
+
+# 메신저 채널/DM 전송, 채널 조회
+dooray-cli messenger send --channel <channel-id> --text "배포 완료했습니다"
+dooray-cli messenger dm --to <organizationMemberId> --text "확인 부탁드립니다"
+dooray-cli messenger channel list
+dooray-cli messenger channel members <channel-id>
 
 # 캐시 초기화
 dooray-cli cache clear
