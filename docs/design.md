@@ -19,6 +19,7 @@
 ## 운영 환경·제약
 
 - 전역 설치형 CLI 도구다. `build.sh`가 arm64/amd64를 모두 빌드해 `dist/`에 저장하고, 현재 실행 중인 아키텍처에 맞는 바이너리를 `~/.local/bin/gitlab-cli`로 자동 복사한다. 서버에 배포되지 않는다.
+- `build.sh`는 설치 직후 `~/.gitlab-cli/config.yaml`이 없고 대화형 터미널(`[ -t 0 ]`)이면 GitLab 호스트·토큰만 물어 최소 설정 파일을 생성한다. 비대화형(CI 등)이면 건너뛴다.
 - 이 제약 때문에 GitLab CI는 **build 스테이지만** 정의한다. publish/deploy 스테이지(S3, CodeDeploy)는 두지 않는다 — 배포 대상 서버가 없기 때문이다.
 - 설정 파일 경로는 Go 공통 지침의 기본값(`~/.config/<앱명>/config.yaml`)이 아닌 `~/.gitlab-cli/config.yaml`을 명시적으로 사용한다(사용자 요청에 따른 예외).
 - GitLab.com(SaaS)은 지원 대상이 아니다. Self-hosted 인스턴스만 대상으로 하므로 `host`는 사용자가 매번 설정해야 하는 필수값이다.
@@ -398,6 +399,7 @@ agent:
 - **`group`은 `project`와 동일한 구조·관례를 그대로 반복**: `list`/`create`/`update`/`delete`(항상 거부) 4개 서브커맨드, `UpdateGroupInput`의 optional-pointer 필드, `cliutil.OptionalString` 사용, `groupListResult`의 `output.Tabler` 구현까지 `project` 패키지의 패턴을 그대로 미러링했다. 두 리소스가 개념적으로 거의 동일한 CRUD 형태를 가지므로 새로운 패턴을 고민할 이유가 없었다.
 - **`group delete`도 `project delete`와 동일하게 항상 거부**: 그룹 삭제는 그 안의 모든 프로젝트·하위 그룹이 통째로 사라지는, 프로젝트 삭제보다도 파급 범위가 큰 작업이다. `project delete`에서 이미 검증한 "커맨드는 노출하되 `RunE`가 API 호출 전에 거부"하는 패턴을 그대로 재사용했다.
 - **`mr delete`도 항상 거부로 전환**: 원래는 확인 프롬프트(`cliutil.Confirm`)로 실수를 완화하는 방식이었으나, `mr close`가 사실상 같은 목적(더 이상 병합 대상이 아니게 함)을 되돌릴 수 있는 방식으로 이미 제공하고 있어 비가역적인 삭제를 남겨둘 이유가 없다고 판단해 `project delete`/`group delete`와 동일한 "항상 거부 + 대안 안내" 패턴으로 바꿨다. `internal/api/mr.go`의 `DeleteMergeRequest()`(더 이상 어디서도 호출되지 않음)와 `internal/cli/mr/mr.go`의 `deleteResult` 타입(전용 사용처가 사라짐)도 함께 제거했다 — `project delete`/`group delete`도 API 레이어에 삭제 함수를 아예 만들지 않은 것과 일관성을 맞춘 것이다.
+- **`build.sh`의 최초 설정 생성은 `config.yaml.example` 전체를 복사하지 않고 `default`(host/token/timeout)만 만듦**: `config.yaml.example`에는 `project.protected_branches`/`project.webhooks` 같은 예시값(가짜 webhook URL, `main`/`develop` 브랜치 보호 규칙)이 실제로 동작하는 형태로 들어 있다. 이걸 그대로 복사하면 사용자가 의도하지 않았는데도 첫 `project create`/`update` 실행 시 예시 webhook 등록·브랜치 보호가 적용되는 사고로 이어질 수 있어, "필수 정보(호스트·토큰)만 입력받는다"는 요청을 최소 설정 생성으로 해석했다. `[ -t 0 ]`로 비대화형 실행(CI 등)을 감지해 그 경우엔 생성을 건너뛰고 안내만 출력한다. 토큰 입력은 `read -s`로 화면에 노출하지 않고, 생성된 파일은 `chmod 600`으로 보호한다.
 
 ## 공유 표준
 

@@ -12,9 +12,11 @@ Self-hosted GitLab(REST API v4, v18.10.3 기준)을 대상으로 프로젝트 �
 
 arm64/amd64 바이너리를 모두 `dist/`에 빌드하고, 현재 실행 중인 아키텍처에 맞는 바이너리를 `~/.local/bin/gitlab-cli`로 자동 설치한다(`sudo` 불필요). `~/.local/bin`이 `PATH`에 없다면 셸 설정에 추가해야 한다.
 
+설치 후 `~/.gitlab-cli/config.yaml`이 없으면(대화형 터미널에서 실행한 경우) GitLab 호스트 URL과 Personal Access Token만 물어본 뒤 최소 설정 파일을 생성한다. 나머지 옵션(`project.*`, `output.*`, `agent.*` 등)은 [`config.yaml.example`](config.yaml.example)을 참고해 필요할 때 직접 추가한다. 파이프/CI처럼 비대화형으로 실행되면 생성을 건너뛰고 안내 메시지만 출력한다.
+
 ## 설정
 
-설정 파일 기본 경로는 `~/.gitlab-cli/config.yaml`이며, `--config` 플래그로 다른 경로를 지정할 수 있다. [`config.yaml.example`](config.yaml.example)을 복사해 사용한다.
+설정 파일 기본 경로는 `~/.gitlab-cli/config.yaml`이며, `--config` 플래그로 다른 경로를 지정할 수 있다. `./build.sh`가 최초 실행 시 자동 생성해주며, 직접 만들려면 [`config.yaml.example`](config.yaml.example)을 복사해 사용한다.
 
 우선순위: `CLI 플래그 > GITLAB_CLI_* 환경변수 > config.yaml`
 

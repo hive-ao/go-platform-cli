@@ -25,3 +25,4 @@
 - `project update --group`으로 프로젝트를 다른 그룹으로 이동 가능. `group list`/`create`/`update` 커맨드 신설, `group delete`는 `project delete`와 동일하게 커맨드는 존재하되 항상 거부
 - README.md에 "⚠️ 삭제 기능 안내" 섹션 신설 — 커맨드별 되돌릴 수 있는지/확인 프롬프트 여부/위험 범위를 표로 정리, `--agent` 모드의 확인 프롬프트 자동 생략 위험성 명시. `docs/design.md`에도 동일한 위험도 표 추가
 - `mr delete`를 `project delete`/`group delete`와 동일하게 "커맨드는 있지만 항상 거부"로 전환하고 `mr close` 사용을 안내. 더 이상 쓰이지 않는 `internal/api.DeleteMergeRequest`와 관련 타입 제거
+- `build.sh`가 설치 후 `~/.gitlab-cli/config.yaml`이 없으면(대화형 실행 시) 호스트·토큰만 물어 최소 설정 파일을 자동 생성. `config.yaml.example`의 protected_branches/webhooks 예시값은 복사하지 않음(의도치 않은 적용 방지)
