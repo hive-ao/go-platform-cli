@@ -58,6 +58,16 @@ func (c *Client) post(u string) ([]byte, error) {
 	return c.do(req)
 }
 
+// delete issues a DELETE request with no request body.
+func (c *Client) delete(u string) ([]byte, error) {
+	req, err := http.NewRequest(http.MethodDelete, u, nil)
+	if err != nil {
+		return nil, fmt.Errorf("create request: %w", err)
+	}
+	req.Header.Set("Authorization", "dooray-api "+c.token)
+	return c.do(req)
+}
+
 func (c *Client) sendJSON(method, u string, payload any) ([]byte, error) {
 	data, err := json.Marshal(payload)
 	if err != nil {

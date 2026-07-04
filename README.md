@@ -73,11 +73,16 @@ dooray-cli --help
 | `post tag set <number\|id>` | 업무 태그 지정 (`--project`, `--tag`(필수, 반복 지정 가능)) — **기존 태그를 전부 교체함**(부분 추가/제거 API 없음) |
 | `post workflow <number\|id>` | 업무 워크플로(상태) 변경 (`--project`, `--workflow-id`(필수)) |
 | `post done <number\|id>` | 업무를 완료 처리 (`--project`) |
+| `post comment list <number\|id>` | 업무 댓글 목록 조회 (`--project`, `--page`, `--size`) |
+| `post comment get <number\|id> <log-id>` | 업무 댓글 상세 조회 (`--project`) |
+| `post comment create <number\|id>` | 업무 댓글 등록 (`--project`, `--body`(필수)) |
+| `post comment update <number\|id> <log-id>` | 업무 댓글 수정 (`--project`, `--body`(필수)) |
+| `post comment delete <number\|id> <log-id>` | 업무 댓글 삭제 — **되돌릴 수 없음** (`--project`, `--yes`로 확인 프롬프트 생략) |
 | `wiki create <md-file>` | 위키 페이지 등록 (`--project`, `--parent` 생략 시 루트에 생성) |
 | `wiki update <md-file>` | 위키 페이지 수정 (`--project`, `--id` 생략 시 레지스트리에서 자동 조회) |
 | `cache clear` | 로컬 조회 캐시 초기화 |
 
-각 커맨드의 전체 플래그는 `dooray-cli <커맨드> --help`로 확인한다. `wiki list`/`wiki get`/`wiki delete`, 업무·위키 댓글, 메신저, 회원 조회 등은 아직 구현 전이다 — 현재 진행 상황은 [`docs/work-20260703.md`](docs/work-20260703.md)를 참고한다.
+각 커맨드의 전체 플래그는 `dooray-cli <커맨드> --help`로 확인한다. `wiki list`/`wiki get`/`wiki delete`, 위키 댓글, 메신저, 회원 조회 등은 아직 구현 전이다 — 현재 진행 상황은 [`docs/work-20260703.md`](docs/work-20260703.md)를 참고한다.
 
 ### 예시
 
@@ -105,6 +110,12 @@ dooray-cli post tag set 42 --project DEV --tag 4353063638110408375 --tag 4360022
 dooray-cli post workflow 42 --project DEV --workflow-id 4352576494391748705
 dooray-cli post done 42 --project DEV
 
+# 업무 댓글 조회/등록/수정/삭제
+dooray-cli post comment list 42 --project DEV
+dooray-cli post comment create 42 --project DEV --body "확인했습니다"
+dooray-cli post comment update 42 --project DEV <log-id> --body "수정된 내용"
+dooray-cli post comment delete 42 --project DEV <log-id>          # 확인 프롬프트, --yes로 생략 가능
+
 # 위키 등록/수정
 dooray-cli wiki create --project DEV docs/feat-login.md
 dooray-cli wiki create --project DEV --parent 3521165468947041024 docs/feat-login.md
@@ -114,20 +125,27 @@ dooray-cli wiki update --project DEV docs/feat-login.md          # --id 생략: 
 dooray-cli cache clear
 ```
 
-## 삭제·수정 제약
+## ⚠️ 삭제 기능 안내
 
-Dooray REST API 자체에 존재하지 않는 기능은 커맨드를 `--help`에 노출하되, 실행하면 네트워크 호출 전에 이유를 설명하며 즉시 거부한다.
+`dooray-cli`에는 되돌릴 수 없는 작업과, 이름은 `delete`/`update`지만 실제로는 아무것도 바꾸지 않는 작업이 섞여 있다. 실행 전 반드시 아래 표로 위험도를 확인한다.
 
-| 커맨드 | 이유 |
-|---|---|
-| `project update` | Dooray REST API에 프로젝트 수정 엔드포인트가 없다 — 코드/설명/카테고리 변경은 두레이 웹 UI에서 직접 해야 한다 |
-| `tag update` | Dooray REST API에 태그 이름·색상 수정 엔드포인트가 없다 (`tag group update`로 태그 그룹의 mandatory/selectOne만 변경 가능) |
-| `tag delete` | Dooray REST API에 태그 삭제 엔드포인트가 없다 |
-| `post delete` | Dooray REST API에 업무 삭제 엔드포인트가 없다 (`post done`으로 완료 처리만 가능) |
+| 커맨드 | 되돌릴 수 있는가 | 확인 프롬프트 | 위험 범위 |
+|---|---|---|---|
+| `post done` | ✅ 가능 (`post workflow`로 다른 상태로 되돌릴 수 있음) | 없음 | 삭제가 아니라 상태 변경일 뿐 |
+| `post tag set` | ✅ 가능 (다시 `post tag set`으로 재지정) | 없음 | 태그가 아니라 전체 목록을 교체하는 것 — 기존 태그를 빠짐없이 다시 나열해야 유지됨 |
+| `post comment delete` | ❌ **불가능** | 있음 (`--yes`로 생략 가능) | 댓글 1건만 영구 삭제. Dooray API에 복구(휴지통) 기능이 없다 |
+| `project update` | — | 해당 없음 | **커맨드 자체가 항상 거부한다.** Dooray REST API에 프로젝트 수정 엔드포인트가 없다 — 코드/설명/카테고리 변경은 두레이 웹 UI에서 직접 해야 한다 |
+| `tag update` | — | 해당 없음 | **커맨드 자체가 항상 거부한다.** Dooray REST API에 태그 이름·색상 수정 엔드포인트가 없다 (`tag group update`로 태그 그룹의 mandatory/selectOne만 변경 가능) |
+| `tag delete` | — | 해당 없음 | **커맨드 자체가 항상 거부한다.** Dooray REST API에 태그 삭제 엔드포인트가 없다 |
+| `post delete` | — | 해당 없음 | **커맨드 자체가 항상 거부한다.** Dooray REST API에 업무 삭제 엔드포인트가 없다 (`post done`으로 완료 처리만 가능) |
+
+**`--agent` 모드에서는 확인 프롬프트가 자동으로 생략된다.** `post comment delete`를 에이전트 모드로 호출하면 `--yes` 없이도 즉시 실행된다 — 자동화 스크립트나 AI 에이전트가 이 커맨드를 호출하도록 만들 때는 호출 전 로직에서 한 번 더 확인하는 절차를 두는 것을 권장한다.
+
+`project update`/`tag update`/`tag delete`/`post delete`는 위 표에 나온 대로 에이전트 모드에서도 동일하게 항상 거부되며, 이 동작은 플래그로 바꿀 수 없다.
 
 `dooray-cli cache clear`는 위 기능들과 무관하게 로컬 캐시 파일(`~/.config/dooray-cli/cache.json`)만 초기화한다 — Dooray 서버 데이터는 건드리지 않는다.
 
-향후 `wiki delete`, `post comment delete`, `wiki comment delete`처럼 실제로 서버 데이터를 영구 삭제하는 커맨드가 추가되면(진행 상황은 `docs/work-20260703.md` 참고), 확인 프롬프트(`--yes`로 생략 가능, `--agent` 모드에서는 자동 생략)를 거치도록 구현할 예정이다.
+향후 `wiki delete`, `wiki comment delete`처럼 실제로 서버 데이터를 영구 삭제하는 커맨드가 추가되면(진행 상황은 `docs/work-20260703.md` 참고), `post comment delete`와 동일한 확인 프롬프트 패턴을 적용할 예정이다.
 
 ## 출력 형식
 
