@@ -4,14 +4,15 @@ package wiki
 
 import "github.com/spf13/cobra"
 
-// NewCommand returns the `wiki` command with its create/update subcommands.
+// NewCommand returns the `wiki` command with its list/get/create/update/
+// delete subcommands.
 func NewCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "wiki",
-		Short: "두레이 위키 페이지를 등록·수정한다",
+		Short: "두레이 위키 페이지를 조회·등록·수정·삭제한다",
 	}
 
-	cmd.AddCommand(newCreateCmd(), newUpdateCmd())
+	cmd.AddCommand(newListCmd(), newGetCmd(), newCreateCmd(), newUpdateCmd(), newDeleteCmd())
 
 	return cmd
 }

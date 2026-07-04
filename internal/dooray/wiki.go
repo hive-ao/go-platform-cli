@@ -100,3 +100,89 @@ func (c *Client) UpdateWikiPage(wikiID, pageID, subject, body string) error {
 	}
 	return nil
 }
+
+// WikiPageSummary represents one sibling page as returned by ListWikiPages.
+type WikiPageSummary struct {
+	ID           string
+	ParentPageID string
+	Subject      string
+	Root         bool
+}
+
+// ListWikiPages lists the pages at one depth (siblings) under parentPageID.
+// An empty parentPageID lists the top-level (root) pages.
+func (c *Client) ListWikiPages(wikiID, parentPageID string) ([]WikiPageSummary, error) {
+	u := c.host + "/wiki/v1/wikis/" + wikiID + "/pages"
+	if parentPageID != "" {
+		u += "?parentPageId=" + parentPageID
+	}
+	data, err := c.get(u)
+	if err != nil {
+		return nil, fmt.Errorf("list wiki pages: %w", err)
+	}
+	var resp struct {
+		Result []struct {
+			ID           string `json:"id"`
+			ParentPageID string `json:"parentPageId"`
+			Subject      string `json:"subject"`
+			Root         bool   `json:"root"`
+		} `json:"result"`
+	}
+	if err := json.Unmarshal(data, &resp); err != nil {
+		return nil, fmt.Errorf("parse wiki pages: %w", err)
+	}
+	pages := make([]WikiPageSummary, len(resp.Result))
+	for i, r := range resp.Result {
+		pages[i] = WikiPageSummary{ID: r.ID, ParentPageID: r.ParentPageID, Subject: r.Subject, Root: r.Root}
+	}
+	return pages, nil
+}
+
+// WikiPageDetail represents a wiki page's full detail, including body.
+type WikiPageDetail struct {
+	ID           string
+	WikiID       string
+	ParentPageID string
+	Subject      string
+	Body         string
+	Root         bool
+}
+
+// GetWikiPage retrieves a page's detail by page ID alone — Dooray exposes
+// this as a standalone lookup that needs no wiki ID, unlike every other
+// wiki page operation.
+func (c *Client) GetWikiPage(pageID string) (*WikiPageDetail, error) {
+	u := c.host + "/wiki/v1/pages/" + pageID
+	data, err := c.get(u)
+	if err != nil {
+		return nil, fmt.Errorf("get wiki page: %w", err)
+	}
+	var resp struct {
+		Result struct {
+			ID           string `json:"id"`
+			WikiID       string `json:"wikiId"`
+			ParentPageID string `json:"parentPageId"`
+			Subject      string `json:"subject"`
+			Root         bool   `json:"root"`
+			Body         struct {
+				Content string `json:"content"`
+			} `json:"body"`
+		} `json:"result"`
+	}
+	if err := json.Unmarshal(data, &resp); err != nil {
+		return nil, fmt.Errorf("parse wiki page: %w", err)
+	}
+	r := resp.Result
+	return &WikiPageDetail{ID: r.ID, WikiID: r.WikiID, ParentPageID: r.ParentPageID, Subject: r.Subject, Body: r.Body.Content, Root: r.Root}, nil
+}
+
+// DeleteWikiPage permanently deletes a wiki page. Dooray has no undo/trash
+// for this operation.
+func (c *Client) DeleteWikiPage(wikiID, pageID string) error {
+	u := c.host + "/wiki/v1/wikis/" + wikiID + "/pages/" + pageID
+	_, err := c.delete(u)
+	if err != nil {
+		return fmt.Errorf("delete wiki page: %w", err)
+	}
+	return nil
+}
