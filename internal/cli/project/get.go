@@ -27,7 +27,7 @@ func (r getResult) String() string {
 
 func newGetCmd() *cobra.Command {
 	cmd := &cobra.Command{
-		Use:   "get <code>",
+		Use:   "get <code|id>",
 		Short: "프로젝트 상세 정보를 조회한다",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {

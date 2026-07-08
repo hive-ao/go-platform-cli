@@ -24,9 +24,11 @@ type ProjectInfo struct {
 	Code   string
 }
 
-// FindProject searches all accessible projects and returns the identifiers for the given code.
-// Callers that resolve the same code repeatedly should prefer
-// cliutil.ResolveProject, which caches this (expensive, paginated) lookup.
+// FindProject searches all accessible projects and returns the identifiers
+// for the given code or, since Dooray URLs/API paths are id-based rather
+// than code-based, the raw project id. Callers that resolve the same
+// code/id repeatedly should prefer cliutil.ResolveProject, which caches
+// this (expensive, paginated) lookup.
 func (c *Client) FindProject(code string) (*ProjectInfo, error) {
 	const size = 100
 	for page := 0; ; page++ {
@@ -49,7 +51,7 @@ func (c *Client) FindProject(code string) (*ProjectInfo, error) {
 			return nil, fmt.Errorf("parse projects: %w", err)
 		}
 		for _, r := range resp.Result {
-			if r.Code == code {
+			if r.Code == code || r.ID == code {
 				return &ProjectInfo{ID: r.ID, WikiID: r.Wiki.ID, Code: r.Code}, nil
 			}
 		}

@@ -58,14 +58,14 @@ Dooray 일반 API(`GET /common/v1/members`)는 이메일 필터가 필수라 조
 dooray-cli --help
 ```
 
-프로젝트를 대상으로 하는 명령은 `--project` 플래그(또는 `DOORAY_CLI_PROJECT` 환경변수)로 프로젝트 코드를 지정한다.
+프로젝트를 대상으로 하는 명령은 `--project` 플래그(또는 `DOORAY_CLI_PROJECT` 환경변수)로 프로젝트 코드 또는 ID를 지정한다.
 
 ### 전체 커맨드
 
 | 커맨드 | 설명 |
 |---|---|
 | `project list` | 접근 가능한 프로젝트 목록 조회 (`--page`, `--size`, `--type`, `--scope`, `--state`) |
-| `project get <code>` | 프로젝트 상세 조회 |
+| `project get <code\|id>` | 프로젝트 상세 조회 |
 | `project create` | 프로젝트 생성 (`--code`(필수), `--description`, `--scope`, `--category-id`) |
 | `project update` | 커맨드는 있지만 **항상 거부**함 — 아래 "삭제·수정 제약" 참고 |
 | `tag list` | 프로젝트 태그 목록 조회 (`--project`, `--page`, `--size`) |

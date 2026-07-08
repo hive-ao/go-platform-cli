@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-07-08
+
+- `--project`/`project get`이 프로젝트 code뿐 아니라 실제 project id도 받도록 수정 (`dooray.FindProject`)
+
 ## 2026-07-04
 
 - Cobra + AI 에이전트 모드(`--agent`)로 전면 전환, 기존 4개 명령을 `post create`/`post update`/`wiki create`/`wiki update`로 재편

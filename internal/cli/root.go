@@ -63,7 +63,7 @@ n8n, Claude Code 같은 자동화 도구에서 호출하기 적합하다.`,
 	cmd.PersistentFlags().String("host", "", "Dooray API 호스트 (config 오버라이드)")
 	cmd.PersistentFlags().String("token", "", "API 토큰 (config 오버라이드)")
 	cmd.PersistentFlags().String("registry", "", "레지스트리 파일 경로 (config 오버라이드)")
-	cmd.PersistentFlags().String("project", "", "대상 프로젝트 코드")
+	cmd.PersistentFlags().String("project", "", "대상 프로젝트 코드 또는 ID")
 	cmd.PersistentFlags().Bool("json", false, "JSON 형식으로 출력")
 	cmd.PersistentFlags().Bool("yaml", false, "YAML 형식으로 출력")
 	cmd.PersistentFlags().Bool("agent", false, "AI 에이전트 모드 (프롬프트 없음, JSON 출력)")

@@ -311,6 +311,7 @@ Admin API(`adminHost`/`adminToken`)는 환경변수/전용 플래그 없이 conf
 - **`FetchPostByNumber`의 파라미터 버그를 수정**: 기존 코드(Cobra 전환 이전부터 존재)가 `postNumberFrom`/`postNumberTo`라는 존재하지 않는 파라미터를 사용해, Dooray가 이를 무시하고 필터링 안 된 기본 목록을 반환하고 있었다 — 우연히 목표 업무가 그 페이지에 있을 때만 "성공"하는 상태였다. `post get`/`post workflow`/`post done`/`post tag set` 등 `dooray.ResolvePost`를 쓰는 모든 신규 명령이 이 경로를 공유하면서 실제 API 문서를 재확인하다 발견했고, 문서에 명시된 단일 파라미터 `postNumber`로 수정했다.
 - **exit code에 7(충돌)·8(rate limit)을 추가**: `go-gitlab-cli`의 6단계 체계(0~6)를 그대로 쓰지 않고 확장했다. Dooray는 409(태그/프로젝트 코드 중복 등)와 429(rate limit)를 문서에 명시적으로 나열하는데, 이 둘은 에이전트가 다르게 반응해야 하는 실패 모드(429는 재시도 가능, 409는 재시도 무의미)라서 별도 코드로 분리하는 것이 GitLab CLI와의 1:1 일치보다 실익이 크다고 판단했다.
 - **`net.Error` 대신 `*url.Error`로 네트워크 오류 판별**: `errors.As(err, &netErr)`(`net.Error` 인터페이스)로 네트워크 오류를 분류하려 했으나, `syscall.Errno`(로컬 파일 no-such-file 에러 등)가 우연히 `Timeout() bool`을 구현해 `net.Error`를 만족시키는 Go의 알려진 함정에 걸려, mdparse의 로컬 파일 에러가 exit 6(네트워크 오류)으로 오분류됐다. `net/http`가 실제 네트워크 실패를 감싸는 구체 타입 `*url.Error`로 좁혀 수정했다.
+- **`--project`/`project get`은 code와 id를 함께 받는다**: Dooray 프로젝트는 사람이 정하는 짧은 `code`(예: `DEV`)와 Dooray가 부여하는 긴 snowflake-style `id`(예: `4352576494051391146`)를 모두 갖는데, 실제 웹 URL·업무 상세 조회 등은 `id` 기반이라 사용자가 code 대신 id를 그대로 붙여 넣는 경우가 흔하다. `dooray.FindProject`가 프로젝트 목록을 훑을 때 `r.Code == code`뿐 아니라 `r.ID == code`도 함께 비교하도록 해, 이미 응답에 포함된 `id` 필드로 별도 API 호출 없이 매칭한다. `post get <number|id>`가 taskNumber와 postId를 함께 받는 것(`ResolvePost`, 15자 이상이면 id로 판단)과 동일한 동기다.
 
 ## 공유 표준
 
