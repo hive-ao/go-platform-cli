@@ -5,7 +5,20 @@ package dooray
 import (
 	"encoding/json"
 	"fmt"
+	"strings"
 )
+
+// flexID unmarshals a JSON value into a string regardless of whether Dooray
+// sent it quoted or as a bare number. The messenger send endpoints return
+// result.id as a JSON number while most other Dooray endpoints quote the
+// same kind of snowflake-style id as a string.
+type flexID string
+
+// UnmarshalJSON implements json.Unmarshaler for flexID.
+func (f *flexID) UnmarshalJSON(data []byte) error {
+	*f = flexID(strings.Trim(string(data), `"`))
+	return nil
+}
 
 // MessengerChannel represents one channel entry from ListMessengerChannels.
 type MessengerChannel struct {
@@ -63,13 +76,13 @@ func (c *Client) SendChannelMessage(channelID, text string) (string, error) {
 	}
 	var resp struct {
 		Result struct {
-			ID string `json:"id"`
+			ID flexID `json:"id"`
 		} `json:"result"`
 	}
 	if err := json.Unmarshal(data, &resp); err != nil {
 		return "", fmt.Errorf("parse send channel message response: %w", err)
 	}
-	return resp.Result.ID, nil
+	return string(resp.Result.ID), nil
 }
 
 // SendDirectMessage sends a 1:1 direct message to the given organization
@@ -85,11 +98,11 @@ func (c *Client) SendDirectMessage(organizationMemberID, text string) (string, e
 	}
 	var resp struct {
 		Result struct {
-			ID string `json:"id"`
+			ID flexID `json:"id"`
 		} `json:"result"`
 	}
 	if err := json.Unmarshal(data, &resp); err != nil {
 		return "", fmt.Errorf("parse send direct message response: %w", err)
 	}
-	return resp.Result.ID, nil
+	return string(resp.Result.ID), nil
 }

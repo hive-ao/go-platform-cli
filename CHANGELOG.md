@@ -3,6 +3,7 @@
 ## 2026-07-08
 
 - `--project`/`project get`이 프로젝트 code뿐 아니라 실제 project id도 받도록 수정 (`dooray.FindProject`)
+- 메신저 `send`/`dm` 응답의 `result.id`가 JSON 숫자로 오는 경우 파싱 실패하던 버그 수정 (`flexID`)
 
 ## 2026-07-04
 
