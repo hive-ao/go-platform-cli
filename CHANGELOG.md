@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## 2026-07-09
+
+- `internal/api`를 제거하고 외부 SDK(`go-integrations-sdk/pkg/gitlab`)로 전환
+- SDK 삭제 미제공 정책에 따라 `comment delete`/`discussion delete` 커맨드 제거
+- `internal/cache`(username/그룹 ID 캐시) 제거 — SDK 구조상 캐시 지점을 가로챌 수 없어짐
+- `.gitlab-ci.yml`에 private module 인증(`before_script`) 추가
+
 ## 2026-07-02
 
 - 프로젝트 초기 세팅: `go.mod`, `cmd/main.go` + `internal/cli/root.go`(글로벌 플래그, `--help`), `build.sh`, `.gitlab-ci.yml`(build 스테이지만), `config.yaml.example`

@@ -15,6 +15,9 @@ build:
     name: "${BUILD_IMAGE}"
   tags:
     - "$TAGS"
+  before_script:
+    - go env -w GOPRIVATE=gitlab.frefins.link/*
+    - git config --global url."https://${SDK_DEPLOY_TOKEN_USERNAME}:${SDK_DEPLOY_TOKEN}@gitlab.frefins.link/".insteadOf "https://gitlab.frefins.link/"
   script:
     - go version
     - go vet ./...

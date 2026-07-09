@@ -20,8 +20,6 @@ arm64/amd64 바이너리를 모두 `dist/`에 빌드하고, 현재 실행 중인
 
 우선순위: `CLI 플래그 > GITLAB_CLI_* 환경변수 > config.yaml`
 
-`--assignee`/`--group`으로 지정하는 담당자·그룹은 조회한 ID를 `~/.gitlab-cli/cache.json`에 24시간 캐시한다(호스트별로 분리 저장). 최신 값을 강제로 다시 조회하려면 이 파일을 지우면 된다.
-
 ## 사용법
 
 ```bash
@@ -53,14 +51,12 @@ gitlab-cli --help
 | `comment list <mr-iid>` | MR 댓글 목록 조회 |
 | `comment create <mr-iid>` | 댓글 작성 (`--body` 없으면 `$EDITOR`) |
 | `comment update <mr-iid> <note-id>` | 댓글 수정 |
-| `comment delete <mr-iid> <note-id>` | 댓글 삭제 (확인 프롬프트) |
 | `discussion list <mr-iid>` | 인라인 코드리뷰 댓글 목록 (해결 여부 포함) |
 | `discussion create <mr-iid>` | diff의 특정 파일·줄에 인라인 댓글 게시 |
-| `discussion delete <mr-iid> <discussion-id>` | 인라인 댓글 삭제 (확인 프롬프트) |
 | `discussion resolve <mr-iid> <discussion-id>` | 인라인 댓글 해결/`--unresolve`로 취소 |
 | `file get <path>` | 저장소 파일 전체 내용 조회 (`--ref`로 브랜치·SHA 지정) |
 
-각 커맨드의 전체 플래그는 `gitlab-cli <커맨드> --help`로 확인한다. 삭제 관련 커맨드의 위험도는 아래 "삭제 기능 안내"를 반드시 읽고 사용한다.
+각 커맨드의 전체 플래그는 `gitlab-cli <커맨드> --help`로 확인한다. 삭제 관련 커맨드의 위험도는 아래 "삭제·수정 제약 안내"를 반드시 읽고 사용한다.
 
 ### 예시
 
@@ -95,11 +91,10 @@ gitlab-cli mr diff --project my-org/my-service 42
 gitlab-cli file get --project my-org/my-service src/Foo.tsx
 gitlab-cli file get --project my-org/my-service src/Foo.tsx --ref abc1234
 
-# 댓글 조회/생성/수정/삭제
+# 댓글 조회/생성/수정
 gitlab-cli comment list --project my-org/my-service 42
 gitlab-cli comment create --project my-org/my-service 42 -b "LGTM"
 gitlab-cli comment update --project my-org/my-service 42 <note-id> -b "수정된 내용"
-gitlab-cli comment delete --project my-org/my-service 42 <note-id>
 
 # MR 인라인 코드리뷰 댓글 목록 조회 (해결 여부 포함)
 gitlab-cli discussion list --project my-org/my-service 42
@@ -109,29 +104,26 @@ gitlab-cli discussion create --project my-org/my-service 42 \
   --file src/main/java/com/example/Foo.java --line 87 \
   -b "에러 처리가 없습니다"
 
-# 인라인 댓글 해결 처리 / 취소 / 삭제
+# 인라인 댓글 해결 처리 / 취소
 gitlab-cli discussion resolve --project my-org/my-service 42 <discussion-id>
 gitlab-cli discussion resolve --project my-org/my-service 42 <discussion-id> --unresolve
-gitlab-cli discussion delete --project my-org/my-service 42 <discussion-id>
 ```
 
-## ⚠️ 삭제 기능 안내
+## ⚠️ 삭제·수정 제약 안내
 
-`gitlab-cli`에는 되돌릴 수 없는 작업과 되돌릴 수 있는 작업이 섞여 있다. 실행 전 반드시 아래 표로 위험도를 확인한다.
+`gitlab-cli`는 삭제(Delete) 기능을 제공하지 않는다 — 내부적으로 사용하는 `go-integrations-sdk/pkg/gitlab`이 삭제 미제공 정책을 따르기 때문이다. 댓글(`comment delete`)·인라인 댓글(`discussion delete`) 삭제 커맨드는 커맨드 자체가 존재하지 않는다(과거에는 확인 프롬프트와 함께 제공했으나 완전히 제거했다).
+
+`mr delete`/`project delete`/`group delete`는 SDK와 무관하게 애초에 항상 거부하도록 설계됐다(저장소·MR이 통째로 사라지는 되돌릴 수 없는 작업이라 이 CLI에서 의도적으로 막아둔 것). 실행 전 반드시 아래 표로 위험도를 확인한다.
 
 | 커맨드 | 되돌릴 수 있는가 | 확인 프롬프트 | 위험 범위 |
 |---|---|---|---|
 | `mr close` | ✅ 가능 (다시 열 수 있음) | 없음 | 삭제가 아니라 상태 변경일 뿐 |
 | `discussion resolve` / `--unresolve` | ✅ 가능 | 없음 | 삭제가 아니라 해결 상태 토글일 뿐 |
-| `comment delete` | ❌ **불가능** | 있음 (`--yes`로 생략 가능) | 댓글 1건만 삭제 |
-| `discussion delete` | ❌ **불가능** | 있음 (`--yes`로 생략 가능) | 인라인 댓글 스레드(모든 답글 포함) 삭제 |
 | `mr delete` | — | 해당 없음 | **커맨드 자체가 항상 거부한다.** 대부분의 경우 목적은 `mr close`(닫기, 다시 열 수 있음)로 충분하다. 정말 삭제가 필요하면 GitLab 웹 UI에서 직접 삭제해야 한다 |
 | `project delete` | — | 해당 없음 | **커맨드 자체가 항상 거부한다.** 저장소·이슈·위키·CI 설정이 통째로 사라지는 작업이라 이 CLI에서 실행 자체를 막아뒀다. GitLab 웹 UI(Settings > General > Advanced)에서 직접 삭제해야 한다 |
 | `group delete` | — | 해당 없음 | **커맨드 자체가 항상 거부한다.** 그룹에 속한 모든 프로젝트·하위 그룹이 함께 사라지는 작업이라 이 CLI에서 실행 자체를 막아뒀다. GitLab 웹 UI(Settings > General > Advanced)에서 직접 삭제해야 한다 |
 
-**`--agent` 모드에서는 확인 프롬프트가 자동으로 생략된다.** `comment delete`/`discussion delete`를 에이전트 모드로 호출하면 `--yes` 없이도 즉시 실행된다 — 자동화 스크립트나 AI 에이전트가 이 커맨드들을 호출하도록 만들 때는 호출 전 로직에서 한 번 더 확인하는 절차를 두는 것을 권장한다. `mr delete`/`project delete`/`group delete`는 에이전트 모드 여부와 무관하게 항상 거부된다.
-
-`project delete`/`group delete`는 위 표에 나온 대로 에이전트 모드에서도 동일하게 항상 거부되며, 이 동작은 플래그로 바꿀 수 없다.
+`mr delete`/`project delete`/`group delete`는 에이전트 모드 여부와 무관하게 항상 거부되며, 이 동작은 플래그로 바꿀 수 없다.
 
 ## 출력 형식
 

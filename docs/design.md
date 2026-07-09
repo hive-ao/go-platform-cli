@@ -34,18 +34,18 @@
 | `internal/cli/project` | GitLab 프로젝트 조회/생성/수정(그룹 이동 포함)/삭제(거부) 커맨드 | 완료 |
 | `internal/cli/group` | GitLab 그룹 조회/생성/수정/삭제(거부) 커맨드 | 완료 |
 | `internal/cli/mr` | MR 조회/생성/수정/종료/삭제/diff 커맨드 | 완료 |
-| `internal/cli/comment` | MR 댓글 조회/생성/수정/삭제 커맨드 | 완료 |
-| `internal/cli/discussion` | MR 인라인 코드리뷰 댓글 목록/게시/삭제/해결 커맨드 | 완료 |
+| `internal/cli/comment` | MR 댓글 조회/생성/수정 커맨드 | 완료 (delete 없음 — SDK 삭제 미제공) |
+| `internal/cli/discussion` | MR 인라인 코드리뷰 댓글 목록/게시/해결 커맨드 | 완료 (delete 없음 — SDK 삭제 미제공) |
 | `internal/cli/file` | 저장소 파일 전체 내용 조회 커맨드 | 완료 |
 | `internal/cli/cliutil` | project/mr/comment가 공유하는 플래그 헬퍼, `--project` 해석, 확인 프롬프트, 에이전트 모드 JSON 래핑·exit code | 완료 |
 | `internal/config` | config.yaml 로드 + 우선순위 병합(Flag > Env > config.yaml) | 완료 |
-| `internal/cache` | username/그룹 경로 → ID 조회 결과의 host-scoped 로컬 JSON 캐시 (TTL 24시간) | 완료 |
-| `internal/api` | GitLab HTTP 클라이언트 생성 + Project/Group/MR/User/Comment/Discussion/File API 래퍼 | 완료 |
 | `internal/output` | human/json/yaml 출력 포매터 | 완료 (포맷터만, 도메인별 `Tabler` 구현체는 Phase 3+) |
 
 ## 디렉토리 구조
 
-Go 공통 지침의 "전역 설치형" 패턴을 따른다. `cmd/`는 진입점만 두고, Cobra 커맨드 트리(플래그 파싱 + `internal/api`·`internal/output` 위임)는 `internal/cli/`에 둔다 — `cmd/`에 비즈니스 로직을 두지 않는다는 Go 공통 지침 원칙에 따른 것이다.
+Go 공통 지침의 "전역 설치형" 패턴을 따른다. `cmd/`는 진입점만 두고, Cobra 커맨드 트리(플래그 파싱 + GitLab API 호출·`internal/output` 위임)는 `internal/cli/`에 둔다 — `cmd/`에 비즈니스 로직을 두지 않는다는 Go 공통 지침 원칙에 따른 것이다.
+
+`internal/api`(GitLab HTTP 클라이언트 + Project/Group/MR/User/Comment/Discussion/File API 래퍼)는 2026-07-09부로 외부 SDK `gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/gitlab`(`api` 별칭으로 import)로 전환했다. 함수 시그니처는 이관 전과 동일하다(SDK가 이 저장소의 `internal/api` 코드를 그대로 이관해 만들어졌기 때문). 단 두 가지가 달라졌다: (1) SDK는 삭제 기능을 제공하지 않는 정책이라 `DeleteComment`/`DeleteDiscussion`이 없고, 이를 호출하던 `comment delete`/`discussion delete` 커맨드는 완전히 제거했다(스텁 아님). (2) SDK의 `ResolveUserID`/`resolveGroupID`(그룹 ID 조회)는 `CreateMergeRequest`/`CreateProject` 등 복합 함수 내부에서만 호출되고 별도로 노출되지 않아, 이 저장소가 캐시 결과를 가로챌 지점이 없어졌다 — 그 결과 `internal/cache`(호스트 스코프 ID 캐시)도 함께 제거했다. 자세한 배경은 "비자명한 설계 결정" 참고.
 
 ```
 go-gitlab-cli/
@@ -82,38 +82,22 @@ go-gitlab-cli/
 │   │   │   ├── create.go
 │   │   │   ├── update.go
 │   │   │   └── state.go      mr close / mr delete
-│   │   ├── comment/
+│   │   ├── comment/           (delete 없음 — SDK 삭제 미제공)
 │   │   │   ├── comment.go
 │   │   │   ├── list.go
 │   │   │   ├── create.go
-│   │   │   ├── update.go
-│   │   │   └── delete.go
+│   │   │   └── update.go
 │   │   ├── discussion/
 │   │   │   ├── discussion.go  discussion 서브커맨드 진입점
 │   │   │   ├── list.go        discussion list — 인라인 댓글 목록 + 해결 여부
 │   │   │   ├── create.go      discussion create — 인라인 코드리뷰 댓글 게시
-│   │   │   ├── delete.go      discussion delete — 인라인 댓글 삭제
-│   │   │   └── resolve.go     discussion resolve — 인라인 댓글 해결 처리
+│   │   │   └── resolve.go     discussion resolve — 인라인 댓글 해결 처리 (delete 없음 — SDK 삭제 미제공)
 │   │   └── file/
 │   │       ├── file.go        file 서브커맨드 진입점
 │   │       └── get.go         file get — 저장소 파일 전체 내용 조회
 │   ├── config/
 │   │   ├── config.go         config 구조체, 로드/저장
 │   │   └── resolve.go        우선순위 병합 로직
-│   ├── cache/
-│   │   ├── cache.go          Get/SetUser, Get/SetGroup — host-scoped ID 캐시 (TTL 24시간)
-│   │   └── store.go          ~/.gitlab-cli/cache.json 로드/저장 (best-effort, 항상 성공)
-│   ├── api/
-│   │   ├── client.go         GitLab HTTP 클라이언트
-│   │   ├── project.go        Project API 래퍼 (MoveProject 포함 — 그룹 이동)
-│   │   ├── group.go          Group API 래퍼 (list/create/update)
-│   │   ├── mr.go              MR API 래퍼 (DiffRefs/MRDiff 타입, ListGroupMergeRequests 포함)
-│   │   ├── user.go            ResolveUserID — username → user ID 변환 (internal/cache 조회 후 미스 시 API)
-│   │   ├── protected_branch.go ApplyProtectedBranches — 브랜치 보호 규칙 적용
-│   │   ├── webhook.go         ApplyWebhooks — webhook 등록
-│   │   ├── comment.go        Comment(Note) API 래퍼 (list/get/create/update/delete)
-│   │   ├── discussion.go     Discussion API 래퍼 (list/create/delete/resolve)
-│   │   └── file.go           File API 래퍼 (GetFileContent — raw 파일 조회)
 │   └── output/
 │       ├── formatter.go      human / json / yaml 출력
 │       └── table.go          테이블 렌더러
@@ -215,14 +199,14 @@ agent:
   우선순위: Flag > Env(GITLAB_CLI_*) > config.yaml
       │
       ▼
-[API Client]  internal/api/client.go
+[API Client]  gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/gitlab (외부 SDK, `api` 별칭)
   - HTTP 클라이언트(타임아웃, retry 2회)
   - PRIVATE-TOKEN 헤더 자동 주입
   - Rate limit 핸들링
       │
-      ├── internal/api/project.go   GitLab Project API 래퍼
-      ├── internal/api/mr.go        GitLab MR API 래퍼
-      └── internal/api/comment.go   GitLab Note API 래퍼
+      ├── pkg/gitlab/project.go   GitLab Project API 래퍼
+      ├── pkg/gitlab/mr.go        GitLab MR API 래퍼
+      └── pkg/gitlab/comment.go   GitLab Note API 래퍼
       │
       ▼
 [Output Formatter]  internal/output/formatter.go
@@ -274,14 +258,13 @@ agent:
 
 ### comment
 
-- `comment list` / `comment create` / `comment update` / `comment delete`
+- `comment list` / `comment create` / `comment update` — delete는 제공하지 않는다(SDK 삭제 미제공 정책, 아래 "삭제 관련 커맨드의 위험도" 참고).
 
 ### discussion
 
 - `discussion list <iid>` — MR의 인라인 코드리뷰 댓글 목록을 조회한다. 시스템 노트(자동 생성)는 제외하고 사람이 작성한 댓글만 반환한다. 각 항목에 discussion ID, 파일, 줄, 해결 여부(`✓`/`✗`/`-`), 작성자, 본문 요약이 포함된다.
 - `discussion create <iid>` — MR diff의 특정 파일·줄에 인라인 코드리뷰 댓글을 게시한다. `--file`(필수), `--line`(필수), `--body`(필수), `--old-file`(파일명 변경 시), `--old-line`(삭제 줄 지정 시) 플래그를 받는다. `diff_refs`(base_sha/head_sha/start_sha)는 MR을 내부에서 한 번 더 조회해 자동으로 채운다.
-- `discussion delete <iid> <discussion-id>` — 인라인 댓글을 삭제한다. discussion의 첫 번째 note ID를 자동 조회해 삭제하며, note가 하나뿐이면 discussion 자체가 삭제된다.
-- `discussion resolve <iid> <discussion-id>` — 인라인 댓글을 해결(resolve) 처리한다. `--unresolve` 플래그로 해결을 취소할 수 있다.
+- `discussion resolve <iid> <discussion-id>` — 인라인 댓글을 해결(resolve) 처리한다. `--unresolve` 플래그로 해결을 취소할 수 있다. delete는 제공하지 않는다(SDK 삭제 미제공 정책).
 
 ### file
 
@@ -293,13 +276,13 @@ agent:
 |---|---|---|---|
 | `mr close` | 가능 (다시 열 수 있음) | 없음 | 상태 변경일 뿐, 삭제 아님 |
 | `discussion resolve`/`--unresolve` | 가능 | 없음 | 상태 토글일 뿐, 삭제 아님 |
-| `comment delete` | 불가능 | 있음(`--yes`로 생략) | 댓글 1건 |
-| `discussion delete` | 불가능 | 있음(`--yes`로 생략) | 인라인 댓글 스레드(답글 포함) |
 | `mr delete` | — | 해당 없음 | **커맨드 자체가 항상 거부** — 대신 `mr close`를 안내 |
 | `project delete` | — | 해당 없음 | **커맨드 자체가 항상 거부** (저장소 전체) |
 | `group delete` | — | 해당 없음 | **커맨드 자체가 항상 거부** (그룹 내 전체 프로젝트·하위 그룹) |
 
-`--agent` 모드는 확인 프롬프트를 자동으로 생략한다(`cfg.Agent.Enabled` 체크, `--yes` 불필요). 되돌릴 수 없는 삭제 계열 커맨드를 에이전트/자동화가 호출하도록 만들 때는 호출 이전 단계에서 한 번 더 확인하는 절차를 두는 것이 좋다. `mr delete`/`project delete`/`group delete`는 에이전트 모드 여부와 무관하게 항상 거부되며 플래그로 바꿀 수 없다.
+`--agent` 모드는 확인 프롬프트를 자동으로 생략한다(`cfg.Agent.Enabled` 체크, `--yes` 불필요). `mr delete`/`project delete`/`group delete`는 에이전트 모드 여부와 무관하게 항상 거부되며 플래그로 바꿀 수 없다.
+
+`comment delete`/`discussion delete`는 2026-07-09부로 커맨드 자체를 완전히 제거했다(과거에는 확인 프롬프트가 있는 되돌릴 수 없는 삭제 커맨드로 존재했음). GitLab API 자체는 이 삭제를 지원하지만, `internal/api`를 대체한 외부 SDK(`go-integrations-sdk/pkg/gitlab`)가 삭제 기능을 정책적으로 제공하지 않아 컴파일이 깨지는 상황에서, "API가 없어 항상 거부"하는 위 표의 스텁 패턴과는 성격이 달라(이쪽은 API 자체는 있음) 스텁으로 남기지 않고 커맨드를 지우기로 결정했다. 자세한 배경은 아래 "비자명한 설계 결정" 참고.
 
 ## AI 에이전트 모드
 
@@ -355,7 +338,7 @@ agent:
 
 - 프로젝트별 개별 설정(레포마다 다른 토큰 등)이 필요해지는 경우 현재 스키마로는 지원하지 않는다.
 - MR 승인 규칙(`approval_rule`), CI/CD 변수 관리는 범위 밖이다(`protected_branches`/`webhooks`는 `project create`/`update`에서 지원함).
-- `internal/cache`의 `~/.gitlab-cli/cache.json`은 파일 잠금이 없다. 동시에 여러 `gitlab-cli` 프로세스가 캐시에 쓰면 경쟁이 발생할 수 있지만, 캐시는 순수 성능 최적화이고 TTL(24시간)로 자연스럽게 회복되므로 감수하기로 했다.
+- `--assignee`/`--group`으로 지정하는 username·그룹 경로 → ID 조회는 더 이상 로컬 캐시되지 않는다(과거 `internal/cache`가 담당했으나 제거함). `mr create`/`update`/`list --group`, `project create` 등을 매번 실행할 때마다 API 호출이 1회씩 추가된다 — 자세한 배경은 아래 "비자명한 설계 결정" 참고.
 
 ## 비자명한 설계 결정
 
@@ -377,8 +360,8 @@ agent:
 - **루트 커맨드에 `SilenceUsage`/`SilenceErrors` 설정**: 기본값(false)이면 `RunE`가 에러를 반환할 때마다 Cobra가 전체 Usage를 함께 출력하고, `cmd/main.go`가 에러를 다시 출력해 두 번 찍힌다. 런타임 에러(예: GitLab API 실패)에는 Usage가 필요 없고 에러도 한 번만 보여야 하므로 루트 커맨드에서 둘 다 켠다.
 - **`mr update`의 라벨은 전체 교체가 아니라 추가/제거**: `--label`(추가)/`--unlabel`(제거) 플래그가 go-gitlab의 `AddLabels`/`RemoveLabels`에 대응한다. `project`의 `settings`처럼 전체 값을 통째로 바꾸는 방식(`Labels` 필드로 교체)은 라벨처럼 "지금 있는 값을 모르고 지정"하는 경우가 많은 필드에는 위험해서 채택하지 않았다.
 - **assignee는 username → user ID로 변환 후 사용**: go-gitlab의 MR 생성/수정/목록 옵션은 담당자를 정수 ID로만 받는다(`AssigneeID`). CLI 사용자는 username으로 입력하므로 `internal/api/user.go`의 `ResolveUserID()`가 `Users.ListUsers(Username: ...)`로 조회해 ID를 얻는다.
-- **username/그룹 경로 → ID 조회는 로컬에 host-scoped로 캐시**: `--assignee`를 쓰는 모든 `mr` 커맨드, `--group`을 쓰는 `project create`가 매번 API 호출 1회를 추가로 냈는데 이 매핑은 거의 안 바뀐다. `internal/cache`(`GetUser`/`SetUser`/`GetGroup`/`SetGroup`, flat 함수)가 `~/.gitlab-cli/cache.json`에 TTL 24시간으로 저장한다. **host로 반드시 스코프를 나눠야 하는 이유**: `--host`로 다른 GitLab 인스턴스를 가리키면 같은 username이 다른 사람일 수 있어서, 스코프 없이 캐시하면 엉뚱한 사람이 담당자로 지정되는 실제 버그가 생긴다. `client.BaseURL().Host`(go-gitlab이 제공하는 복사본, 부작용 없음)로 스코프를 나눠 `ResolveUserID`/`resolveGroupID`의 시그니처는 하나도 안 바꿨다. 캐시는 순수 최적화라 **항상 best-effort**다 — `load()`/`save()`는 에러를 반환하지 않고, 파일이 없거나 깨져도 빈 캐시로 취급해 커맨드 실행에 절대 영향을 주지 않는다. `internal/api`가 `internal/config`를 참조하지 않는다는 기존 레이어링 규칙을 지키기 위해, 캐시는 `internal/config`가 아니라 별도의 형제 패키지 `internal/cache`로 분리했다.
-- **파괴적 작업(`mr close`/`delete`, `comment delete`)은 기본적으로 확인 프롬프트를 띄움**: `--yes`가 없으면 `cliutil.Confirm()`이 stdin에서 y/N을 읽는다. `--agent`(또는 `agent.enabled`)일 때는 `cfg.Agent.Enabled` 체크로 프롬프트를 자동 skip한다 — design.md의 에이전트 모드 표(확인 프롬프트: 자동 skip)와 일치.
+- **username/그룹 경로 → ID 조회 캐시는 2026-07-09 제거함 (과거 기록)**: 원래는 `internal/cache`(`GetUser`/`SetUser`/`GetGroup`/`SetGroup`)가 `~/.gitlab-cli/cache.json`에 host-scoped로 TTL 24시간 캐시해, `--assignee`를 쓰는 `mr` 커맨드나 `--group`을 쓰는 `project create`가 매번 내던 API 호출 1회를 줄였다. `internal/api`를 외부 SDK(`go-integrations-sdk/pkg/gitlab`)로 전환하면서 이 캐시가 더 이상 성립하지 않게 됐다: SDK의 `ResolveUserID`는 `CreateMergeRequestInput.Assignee` 같은 문자열 필드를 받는 `CreateMergeRequest`/`CreateProject` 등 복합 함수 **내부에서만** 호출되고, `resolveGroupID`는 아예 비공개(unexported)라 이 저장소가 캐시로 가로챌 지점이 없다. SDK를 우회해 직접 xanzy/go-gitlab을 호출하며 캐시를 유지하는 방안도 검토했으나, SDK 이관 취지(중복 로직 제거)와 반대 방향이라 캐시 제거를 택했다(사용자 확인). CLI는 보통 1회성 실행이라 매 실행마다 API 호출 1회가 추가되는 비용은 감수할 만하다고 판단했다.
+- **파괴적 작업(`mr close`)은 기본적으로 확인 프롬프트를 띄움**: `--yes`가 없으면 `cliutil.Confirm()`이 stdin에서 y/N을 읽는다. `--agent`(또는 `agent.enabled`)일 때는 `cfg.Agent.Enabled` 체크로 프롬프트를 자동 skip한다 — design.md의 에이전트 모드 표(확인 프롬프트: 자동 skip)와 일치. `comment delete`/`discussion delete`도 과거엔 동일한 방식으로 확인 프롬프트를 띄웠으나 커맨드 자체를 제거해(아래 SDK 전환 기록 참고) 더 이상 해당하지 않는다.
 - **`agent.output_format`/`suppress_prompts`/`exit_on_error`를 제거함**: 초기 설계(참고안)에는 이 세 필드가 있었으나, 실제로는 코드 어디에서도 값을 읽지 않는 죽은 필드였다. `output_format`은 `cfg.Output.Format`에 대입되긴 했지만 `cliutil.WriteResult`/`PrintAgentError`가 에이전트 모드에서 그 값을 아예 참조하지 않고 무조건 JSON을 인코딩해 실질적으로 무의미했고, `suppress_prompts`는 실제 프롬프트 스킵 로직이 `cfg.Agent.Enabled`만 검사해 독립 제어가 불가능했으며, `exit_on_error`는 참조하는 코드가 전혀 없었다. 사용자가 `config.yaml`을 보고 "이 옵션 바꾸면 동작이 달라지나?"라고 물었을 때 아니라고 답할 수밖에 없는 필드는 혼란만 준다고 판단해 전부 제거했다. `Agent`는 이제 `Enabled` 하나뿐이다.
 - **`comment create`/`update`의 `$EDITOR` 실행도 에이전트 모드에서 비활성화**: `--body` 없이 에이전트 모드로 실행하면 에디터를 열지 않고 즉시 에러를 반환한다(`--body` 필수). 비대화형 자동화 환경에서 에디터가 열리면 멈춰버리기 때문이다.
 - **`internal/cli/cliutil` 신설**: `project` 패키지에 있던 override/optional 플래그 헬퍼가 `mr`/`comment`에서도 그대로 필요해져 공용 패키지로 옮겼다. 확인 프롬프트(`Confirm`)도 `mr`과 `comment`가 중복 구현했다가 동일하게 이동했다. `cmd/`와 이름이 겹치지 않도록 `internal/cli/` 아래에 두어 project/mr/comment가 순환 참조 없이 가져다 쓸 수 있게 했다(루트 `cli` 패키지를 참조하면 순환 참조가 생긴다).
@@ -387,7 +370,7 @@ agent:
 - **에이전트 모드는 RunE 진입 전에 한 번 더 가볍게 판별**(`cliutil.ResolveAgentMode`): 에러 발생 시 어떤 포맷으로 출력할지 결정하려면 에이전트 모드 여부를 알아야 하는데, 실패한 커맨드의 `RunE`가 이미 로드한 `cfg`는 에러 경로에서 항상 살아있다고 보장할 수 없다(예: `config.Load()` 자체가 실패한 경우). 그래서 `--agent`/`--config`/`--host`/`--token` 4개 전역 플래그만 다루는 별도 `pflag.FlagSet`으로 `config.Load()`를 한 번 더 호출해 미리 판별해둔다. 비용은 작은 YAML 파일 재읽기 정도라 무시할 만하다.
 - **`WriteResult()`로 성공 출력 경로를 통일**: 모든 커맨드의 마지막 줄이 `output.Write(...)` 대신 `cliutil.WriteResult(w, cfg, data, meta)`를 호출하도록 통일했다. 에이전트 모드면 `{"status":"success","data":...,"meta":...}`로 감싸 JSON으로, 아니면 기존처럼 `cfg.Output.Format`을 따른다. `meta`는 목록 커맨드(`mr list`, `comment list`)에서만 `*gitlab.Response`의 페이지네이션 정보로 채우고, 단일 결과 커맨드는 `nil`을 넘긴다.
 - **`build.sh`가 `~/.local/bin`까지 자동 복사**: Go 공통 지침의 "전역 설치형" 기본 템플릿은 `dist/`에 두 아키텍처를 빌드만 하고 설치 명령을 안내(echo)만 하는데, 사용자 요청으로 `uname -m`으로 현재 아키텍처를 감지해 해당 바이너리를 자동 `cp`하도록 변경했다. 처음에는 `/usr/local/bin`을 대상으로 했으나 이 디렉터리가 `root:wheel` 소유라 매번 `sudo`가 필요해, 사용자 소유 디렉터리인 `~/.local/bin`(이미 `PATH`에 등록되어 있었음)으로 바꿨다. 참고 프로젝트(`go-gitlab-clone`, `go-devopsman`)의 "프로젝트 로컬형" 패턴처럼 현재 아치만 골라 자동 복사하되, 복사 대상만 레포 루트 대신 `~/.local/bin`으로 바꾼 형태다.
-- **`mr delete`/`comment delete`도 `deleteResult` 구조체로 감쌈**: 기존에는 `fmt.Fprintf`로 성공 메시지를 바로 찍었는데, 에이전트 모드에서는 이 메시지도 JSON `data`에 들어가야 하므로 `String()`만 구현한 작은 구조체로 바꿔 `WriteResult()`를 그대로 태울 수 있게 했다.
+- **(과거 기록) `mr delete`/`comment delete`도 `deleteResult` 구조체로 감쌌었다**: 에이전트 모드에서는 성공 메시지도 JSON `data`에 들어가야 하므로 `String()`만 구현한 작은 구조체로 `WriteResult()`에 태웠다. `mr delete`는 이후 향상 거부로 전환되며 이 구조체 사용이 사라졌고(아래 참고), `comment delete`는 2026-07-09 커맨드 자체가 제거됐다. `discussion` 패키지의 `deleteResult`는 `discussion resolve`가 계속 사용해 남아 있다.
 - **`project delete`는 구현이 아니라 "존재하되 항상 거부"로 만듦**: `mr`/`comment` 삭제는 확인 프롬프트로 실수를 어느 정도 막을 수 있지만, 프로젝트 삭제는 저장소 전체(커밋 이력·이슈·위키·CI 설정)가 사라지는 훨씬 무거운 작업이다. 커맨드를 아예 안 만들면 사용자가 "왜 없지?"라고 헷갈리므로, `--help`에는 노출하되 `RunE`가 GitLab API를 호출하기 전에 무조건 에러를 반환하도록 만들어 "있지만 의도적으로 막혀있다"를 명확히 했다.
 - **모든 JSON 인코더에 `SetEscapeHTML(false)`**: Go의 `encoding/json.Encoder`는 기본적으로 `<`, `>`, `&`를 `<` 등으로 이스케이프한다(HTML 삽입 대비 안전장치). CLI 출력은 HTML에 들어갈 일이 없고 사람이 raw JSON을 눈으로 볼 일이 많아(`--json`, 에이전트 모드 에러 메시지 등), `internal/output/formatter.go`·`internal/cli/cliutil/agent.go`·`error.go`의 인코더 3곳 모두 이스케이프를 껐다.
 - **`discussion create`는 `$EDITOR`를 지원하지 않고 `--body` 필수**: `comment create`와 달리 에이전트 모드 여부와 무관하게 항상 `--body`를 요구한다. 인라인 댓글은 파일·줄 번호와 함께 구조화된 입력이 필요해 에디터 흐름이 자연스럽지 않고, 코드리뷰 자동화(에이전트)가 주 사용 시나리오이기 때문이다.
@@ -405,4 +388,4 @@ agent:
 
 - 저자 블록, 에러 처리, 테스트 방식 등은 `~/.claude/guidelines/go.md`의 Go 공통 지침을 따른다.
 - 빌드 스크립트는 Go 공통 지침의 "전역 설치형" 패턴(arm64/amd64 각각 빌드 후 `dist/`에 저장)을 기본으로 하되, `/usr/local/bin` 자동 복사 단계를 추가했다(아래 비자명한 설계 결정 참고).
-- GitLab API 클라이언트는 `github.com/xanzy/go-gitlab v0.108.0`을 사용한다 — `go-gitlab-clone`에서 동일 버전으로 GitLab v18.10.3 호환을 이미 검증했다.
+- GitLab API 클라이언트는 `github.com/xanzy/go-gitlab v0.108.0`을 사용한다 — `go-gitlab-clone`에서 동일 버전으로 GitLab v18.10.3 호환을 이미 검증했다. 이 저장소는 이 라이브러리를 직접 의존하지 않고, `internal/api`를 이관해 만든 외부 SDK(`gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/gitlab`)를 통해 간접 사용한다(위 "디렉토리 구조" 참고). 단 `internal/cli` 레이어 곳곳에서 `*gitlab.Project`/`*gitlab.MergeRequest` 등 xanzy의 타입을 결과 뷰(`projectResult`, `mrResult` 등) 생성에 직접 참조하므로 `github.com/xanzy/go-gitlab`도 go.mod의 직접 의존성으로 유지한다.

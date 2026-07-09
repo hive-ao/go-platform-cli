@@ -5,7 +5,7 @@ package mr
 import (
 	"github.com/spf13/cobra"
 
-	"go-gitlab-cli/internal/api"
+	api "gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/gitlab"
 	"go-gitlab-cli/internal/cli/cliutil"
 	"go-gitlab-cli/internal/config"
 )
