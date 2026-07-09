@@ -9,7 +9,7 @@ import (
 
 	"github.com/syaku/go-dooray-cli/internal/cli/cliutil"
 	"github.com/syaku/go-dooray-cli/internal/config"
-	"github.com/syaku/go-dooray-cli/internal/dooray"
+	"gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/dooray"
 )
 
 // getResult is the human/JSON/YAML view of a single tag's detail.

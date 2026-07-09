@@ -1,0 +1,25 @@
+stages:
+  - build
+
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      variables:
+        TAGS: "frefins"
+        BUILD_IMAGE: "385651921348.dkr.ecr.ap-northeast-2.amazonaws.com/gitlab-runner-base:1.0.0"
+    - when: never
+
+build:
+  stage: build
+  image:
+    name: "${BUILD_IMAGE}"
+  tags:
+    - "$TAGS"
+  before_script:
+    - go env -w GOPRIVATE=gitlab.frefins.link/*
+    - git config --global url."https://${SDK_DEPLOY_TOKEN_USERNAME}:${SDK_DEPLOY_TOKEN}@gitlab.frefins.link/".insteadOf "https://gitlab.frefins.link/"
+  script:
+    - go version
+    - go vet ./...
+    - go test ./...
+    - go build ./...

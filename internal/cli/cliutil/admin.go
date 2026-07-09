@@ -6,7 +6,7 @@ import (
 	"fmt"
 
 	"github.com/syaku/go-dooray-cli/internal/config"
-	"github.com/syaku/go-dooray-cli/internal/dooray"
+	"gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/dooray"
 )
 
 // defaultAdminHost is Dooray's private-cloud Admin API host, used when

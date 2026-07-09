@@ -9,7 +9,7 @@ import (
 
 	"github.com/syaku/go-dooray-cli/internal/cli/cliutil"
 	"github.com/syaku/go-dooray-cli/internal/config"
-	"github.com/syaku/go-dooray-cli/internal/dooray"
+	"gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/dooray"
 	"github.com/syaku/go-dooray-cli/internal/mdparse"
 	"github.com/syaku/go-dooray-cli/internal/registry"
 )

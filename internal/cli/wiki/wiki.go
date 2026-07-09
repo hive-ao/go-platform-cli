@@ -9,14 +9,14 @@ import (
 )
 
 // NewCommand returns the `wiki` command with its list/get/create/update/
-// delete/comment subcommands.
+// comment subcommands.
 func NewCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "wiki",
-		Short: "두레이 위키 페이지를 조회·등록·수정·삭제한다",
+		Short: "두레이 위키 페이지를 조회·등록·수정한다",
 	}
 
-	cmd.AddCommand(newListCmd(), newGetCmd(), newCreateCmd(), newUpdateCmd(), newDeleteCmd(), comment.NewCommand())
+	cmd.AddCommand(newListCmd(), newGetCmd(), newCreateCmd(), newUpdateCmd(), comment.NewCommand())
 
 	return cmd
 }

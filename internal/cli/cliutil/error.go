@@ -9,7 +9,7 @@ import (
 	"net/http"
 	"net/url"
 
-	"github.com/syaku/go-dooray-cli/internal/dooray"
+	"gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/dooray"
 )
 
 type errorEnvelope struct {

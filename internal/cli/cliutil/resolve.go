@@ -9,7 +9,7 @@ import (
 
 	"github.com/syaku/go-dooray-cli/internal/cache"
 	"github.com/syaku/go-dooray-cli/internal/config"
-	"github.com/syaku/go-dooray-cli/internal/dooray"
+	"gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/dooray"
 )
 
 // CachePath resolves the cache file path: cache.path config value, falling

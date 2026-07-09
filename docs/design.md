@@ -46,9 +46,9 @@ go-dooray-cli/
 │   │   ├── project/                  project list/get/create/update(stub)
 │   │   ├── tag/                      tag list/get/create/update(stub)/delete(stub)/group update
 │   │   ├── post/                     post list/get/create/update/delete(stub)/tag set/workflow/done
-│   │   │   └── comment/              post comment list/get/create/update/delete
-│   │   ├── wiki/                     wiki list/get/create/update/delete
-│   │   │   └── comment/              wiki comment list/get/create/update/delete (--project 불필요)
+│   │   │   └── comment/              post comment list/get/create/update (delete 없음 — SDK 삭제 미제공)
+│   │   ├── wiki/                     wiki list/get/create/update (delete 없음 — SDK 삭제 미제공)
+│   │   │   └── comment/              wiki comment list/get/create/update (--project 불필요, delete 없음)
 │   │   ├── messenger/                messenger send/dm
 │   │   │   └── channel/              messenger channel list/members
 │   │   ├── member/                   member me/list/get
@@ -57,18 +57,6 @@ go-dooray-cli/
 │   ├── config/
 │   │   ├── config.go                 Config 구조체 (mapstructure 태그), defaultConfig()
 │   │   └── resolve.go                Load(flags) — viper 기반 병합 (Flag > Env > yaml)
-│   ├── dooray/
-│   │   ├── client.go                 일반 API HTTP 클라이언트 (Client), doHTTP() 공용 응답 처리
-│   │   ├── error.go                  APIError 타입 — HTTP status + Dooray resultCode/Message 파싱
-│   │   ├── admin.go                  Admin API 클라이언트 (AdminClient) — 별도 host/token
-│   │   ├── project.go                프로젝트 목록/상세/생성
-│   │   ├── task.go                   업무 등록/수정/조회 + FindProject/ResolvePost + 태그/워크플로/완료
-│   │   ├── post_comment.go           업무 댓글 CRUD
-│   │   ├── tag.go                    태그 목록/상세/생성, 태그그룹 수정
-│   │   ├── wiki.go                   위키 페이지 CRUD (+ 홈페이지 ID 조회)
-│   │   ├── wiki_comment.go           위키 댓글 CRUD
-│   │   ├── messenger.go              메신저 채널 목록/메시지 전송/DM
-│   │   └── member.go                 내 정보 조회 (GetMe, 일반 토큰)
 │   ├── cache/
 │   │   └── cache.go                  임시 TTL 캐시 (project/wiki 조회 결과)
 │   ├── registry/
@@ -91,7 +79,9 @@ go-dooray-cli/
 
 ### 폴더별 역할 원칙
 
-Go 공통 지침(`~/.claude/guidelines/go.md`)을 따른다: `cmd/`는 진입점만, `internal/dooray/`는 Dooray API 클라이언트(도메인 로직 없음), `internal/cli/`는 플래그 파싱 + `internal/dooray`·`internal/output` 위임. 도메인 하나당 패키지 하나(`project`, `tag`, `post`, `wiki`, `messenger`, `member`, `organization`, `cache`) + 공용 헬퍼를 모은 `cliutil`.
+Go 공통 지침(`~/.claude/guidelines/go.md`)을 따른다: `cmd/`는 진입점만, `internal/cli/`는 플래그 파싱 + Dooray API 클라이언트·`internal/output` 위임. 도메인 하나당 패키지 하나(`project`, `tag`, `post`, `wiki`, `messenger`, `member`, `organization`, `cache`) + 공용 헬퍼를 모은 `cliutil`.
+
+Dooray API 클라이언트는 더 이상 이 저장소 안에 없다 — `gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/dooray`(외부 SDK)를 사용한다(2026-07-09 전환). 기존 `internal/dooray/`가 제공하던 `Client`/`AdminClient`와 프로젝트·태그·업무·댓글·위키·메신저·회원 메서드는 이름 그대로 SDK에 있다. 단, SDK는 삭제(Delete) 기능을 정책상 제공하지 않아 `post comment delete`/`wiki delete`/`wiki comment delete` 3개 커맨드는 이 전환과 함께 완전히 제거했다(스텁으로 남기지 않음 — 사용자 확인, 2026-07-09). SDK의 API 상세는 `go-integrations-sdk` 저장소의 `pkg/dooray/README.md`를 참고한다.
 
 ---
 
@@ -105,15 +95,14 @@ Go 공통 지침(`~/.claude/guidelines/go.md`)을 따른다: `cmd/`는 진입점
 | `internal/cli/project` | 프로젝트 목록/상세/생성 | 완료 (수정은 API 미지원 stub) |
 | `internal/cli/tag` | 태그 목록/상세/생성, 태그그룹 수정 | 완료 (수정·삭제는 API 미지원 stub) |
 | `internal/cli/post` | 업무 목록/상세/등록/수정, 태그 지정, 워크플로 변경, 완료 처리 | 완료 (삭제는 API 미지원 stub) |
-| `internal/cli/post/comment` | 업무 댓글 CRUD | 완료 (delete는 확인 프롬프트) |
-| `internal/cli/wiki` | 위키 페이지 목록/상세/등록/수정/삭제 | 완료 (delete는 확인 프롬프트) |
-| `internal/cli/wiki/comment` | 위키 댓글 CRUD | 완료 (delete는 확인 프롬프트) |
+| `internal/cli/post/comment` | 업무 댓글 목록/상세/등록/수정 | 완료 (delete 없음 — SDK 삭제 미제공) |
+| `internal/cli/wiki` | 위키 페이지 목록/상세/등록/수정 | 완료 (delete 없음 — SDK 삭제 미제공) |
+| `internal/cli/wiki/comment` | 위키 댓글 목록/상세/등록/수정 | 완료 (delete 없음 — SDK 삭제 미제공) |
 | `internal/cli/messenger` | 채널 메시지 전송, DM, 채널 목록/참여자 조회 | 완료 |
 | `internal/cli/member` | 내 정보, 조직 전체 회원 목록/상세(Admin API) | 완료 |
 | `internal/cli/organization` | 테넌트 하위 조직 목록(Admin API) | 완료 |
 | `internal/cli/cache` | 캐시 초기화 | 완료 |
 | `internal/config` | YAML 로드 + viper 우선순위 병합 | 완료 |
-| `internal/dooray` | 일반/Admin API HTTP 클라이언트 + 도메인별 메서드 | 완료 |
 | `internal/cache` | 임시 TTL 캐시 | 완료 |
 | `internal/registry` | 영구 등록 이력 JSON 저장·조회 | 완료 (스키마 변경 없음) |
 | `internal/mdparse` | MD 파일 → subject + body 추출 | 완료 |
@@ -182,9 +171,9 @@ Admin API(`adminHost`/`adminToken`)는 환경변수/전용 플래그 없이 conf
   TTL 만료/--refresh 시에만 API 재조회
       │
       ▼
-[API Client]
-  internal/dooray.Client (일반 API, dooray.host/token)
-  internal/dooray.AdminClient (Admin API, dooray.adminHost/adminToken)
+[API Client]  (외부 SDK: gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/dooray)
+  dooray.Client (일반 API, dooray.host/token)
+  dooray.AdminClient (Admin API, dooray.adminHost/adminToken)
       │
       ▼
 [Output Formatter]  internal/output
@@ -267,7 +256,7 @@ Admin API(`adminHost`/`adminToken`)는 환경변수/전용 플래그 없이 conf
 
 ### 확인 프롬프트와 에이전트 모드
 
-실제 데이터를 삭제하는 커맨드(`post comment delete`, `wiki delete`, `wiki comment delete`)는 기본적으로 y/N 확인 프롬프트를 띄운다. `--yes` 플래그 또는 `cfg.Agent.Enabled`(에이전트 모드)일 때는 프롬프트를 자동 skip한다 — 자동화 환경에서 인터랙티브 입력을 기다리며 멈추는 것을 방지하기 위함이다.
+(과거 기록) `post comment delete`/`wiki delete`/`wiki comment delete`는 실제 데이터를 영구 삭제하는 커맨드라 y/N 확인 프롬프트(`--yes`/에이전트 모드 시 자동 skip)를 뒀었다. go-integrations-sdk 전환(2026-07-09)으로 SDK가 삭제 기능을 제공하지 않게 되면서 이 3개 커맨드와 확인 프롬프트 헬퍼(`cliutil.Confirm`)를 함께 제거했다 — 아래 "삭제·수정 제약" 참고.
 
 ---
 
@@ -283,6 +272,14 @@ Admin API(`adminHost`/`adminToken`)는 환경변수/전용 플래그 없이 conf
 | `organization get` | 커맨드 자체를 두지 않음 — Admin API에 단일 조직 상세 조회 API가 없음 |
 
 근거는 `/Volumes/Develop/workspace/devtools/docs/apis/dooray-api-reference.md`를 참고한다.
+
+위 표는 **Dooray REST API 자체에 엔드포인트가 없는** 경우다. 아래는 이와 달리 **Dooray API는 지원하지만 SDK(go-integrations-sdk)가 정책상 감싸지 않는** 경우다 — 성격이 달라 별도 표로 둔다.
+
+| 커맨드 | 상태 |
+|---|---|
+| `post comment delete` | 커맨드 자체를 두지 않음(2026-07-09 SDK 전환 시 완전 제거, 스텁 아님) — Dooray API는 삭제를 지원하지만 SDK가 삭제 기능을 제공하지 않음 |
+| `wiki delete` | 위와 동일 |
+| `wiki comment delete` | 위와 동일 |
 
 ---
 
@@ -300,6 +297,7 @@ Admin API(`adminHost`/`adminToken`)는 환경변수/전용 플래그 없이 conf
 
 - **stdlib `flag` → Cobra + viper 전환**: 기존 4개 명령(`post`/`put`/`wiki-post`/`wiki-put`)짜리 도구를 프로젝트/태그/업무/댓글/위키/메신저/회원/조직을 아우르는 다중 도메인 CLI로 확장하면서, `go-gitlab-cli`가 이미 검증한 AI 에이전트 UX 패턴(`--agent`, JSON 봉투, exit code 분류)을 그대로 재사용하기 위해 Cobra 서브커맨드 트리로 전환했다. 기존 명령어는 `post create`/`post update`/`wiki create`/`wiki update`로 breaking rename됐다(사용자 동의).
 - **API가 지원하지 않는 기능은 "존재하되 항상 거부" stub으로 통일**: `project update`/`tag update`/`tag delete`/`post delete`는 `--help`에 노출하되 `RunE`가 네트워크 호출 전에 이유를 설명하며 즉시 거부한다. `go-gitlab-cli`의 `project delete` stub(API는 있지만 안전을 위해 호출하지 않음)과 동기는 다르지만(Dooray는 API 자체가 없음), "왜 없지?"라는 혼란을 없애는 효과는 동일하다.
+- **SDK가 삭제를 미제공하는 경우는 stub이 아니라 완전 제거**: `post comment delete`/`wiki delete`/`wiki comment delete`는 위 stub들과 달리 Dooray API 자체는 삭제를 지원한다 — 다만 go-integrations-sdk가 정책상 삭제 메서드를 두지 않기로 했다. "API가 없어서 항상 거부"와 "API는 있는데 SDK가 안 감싸서 항상 거부"를 같은 stub 패턴으로 섞으면 사용자가 "정말 안 되는 건지, CLI가 아직 안 만든 건지" 구분할 수 없다고 판단해, 후자는 커맨드 자체를 지워 `--help`에서도 사라지게 했다(사용자 확인, 2026-07-09). 이 판단에 쓰인 `cliutil.Confirm`(y/N 프롬프트) 헬퍼도 다른 호출처가 없어 함께 제거했다.
 - **레지스트리와 캐시를 분리**: 레지스트리(영구, 사용자가 등록한 것의 기록)와 캐시(임시, API 호출 절약용)는 무효화 시맨틱이 반대라서 같은 저장소를 공유하면 안 된다고 판단했다. 실패해도 절대 명령을 실패시키지 않는 캐시의 성질(`cache.Load`가 에러를 반환하지 않고 항상 빈 캐시로 폴백)이 이 분리의 핵심이다.
 - **`project`는 위치 인자, 나머지는 `--project` 플래그**: `project get <code>`처럼 프로젝트 자체가 명령의 주어인 경우와, `post`/`tag`/`wiki`가 프로젝트를 부차적으로 참조하는 경우를 구분했다. `go-gitlab-cli`의 `project view <group/project>`(위치 인자) vs `mr`/`comment`의 `--project` 플래그와 동일한 구분 기준이다.
 - **`wiki get`/`wiki comment *`는 `--project`가 필요 없음**: Dooray가 `GET /wiki/v1/pages/{page-id}`(wiki-id 없이 조회)를 별도로 제공하기 때문이다. `wiki comment` 계열은 이 엔드포인트로 페이지 상세를 한 번 조회해 `wikiId`를 얻은 뒤 댓글 API를 호출한다 — API 호출이 하나 늘지만 `--project` 플래그를 요구하지 않아도 되는 이점이 크다고 판단했다.
@@ -312,7 +310,7 @@ Admin API(`adminHost`/`adminToken`)는 환경변수/전용 플래그 없이 conf
 - **exit code에 7(충돌)·8(rate limit)을 추가**: `go-gitlab-cli`의 6단계 체계(0~6)를 그대로 쓰지 않고 확장했다. Dooray는 409(태그/프로젝트 코드 중복 등)와 429(rate limit)를 문서에 명시적으로 나열하는데, 이 둘은 에이전트가 다르게 반응해야 하는 실패 모드(429는 재시도 가능, 409는 재시도 무의미)라서 별도 코드로 분리하는 것이 GitLab CLI와의 1:1 일치보다 실익이 크다고 판단했다.
 - **`net.Error` 대신 `*url.Error`로 네트워크 오류 판별**: `errors.As(err, &netErr)`(`net.Error` 인터페이스)로 네트워크 오류를 분류하려 했으나, `syscall.Errno`(로컬 파일 no-such-file 에러 등)가 우연히 `Timeout() bool`을 구현해 `net.Error`를 만족시키는 Go의 알려진 함정에 걸려, mdparse의 로컬 파일 에러가 exit 6(네트워크 오류)으로 오분류됐다. `net/http`가 실제 네트워크 실패를 감싸는 구체 타입 `*url.Error`로 좁혀 수정했다.
 - **`--project`/`project get`은 code와 id를 함께 받는다**: Dooray 프로젝트는 사람이 정하는 짧은 `code`(예: `DEV`)와 Dooray가 부여하는 긴 snowflake-style `id`(예: `4352576494051391146`)를 모두 갖는데, 실제 웹 URL·업무 상세 조회 등은 `id` 기반이라 사용자가 code 대신 id를 그대로 붙여 넣는 경우가 흔하다. `dooray.FindProject`가 프로젝트 목록을 훑을 때 `r.Code == code`뿐 아니라 `r.ID == code`도 함께 비교하도록 해, 이미 응답에 포함된 `id` 필드로 별도 API 호출 없이 매칭한다. `post get <number|id>`가 taskNumber와 postId를 함께 받는 것(`ResolvePost`, 15자 이상이면 id로 판단)과 동일한 동기다.
-- **메신저 send/dm 응답의 `id`는 문자열/숫자를 모두 받는다(`flexID`)**: `POST /messenger/v1/channels/{id}/logs`, `POST /messenger/v1/channels/direct-send`가 `result.id`를 JSON 숫자로 내려주는 걸 실사용 중 발견했다 — 다른 대부분의 Dooray 엔드포인트가 같은 snowflake-style id를 문자열로 quote해서 주는 것과 다르다. `SendChannelMessage`/`SendDirectMessage`가 `string` 필드로 직접 파싱하다 `json: cannot unmarshal number into Go struct field` 오류로 실패했었고(메시지 자체는 서버에 정상 전송된 상태), `internal/dooray/messenger.go`의 `flexID`(문자열/숫자 모두 받는 커스텀 `UnmarshalJSON`) 타입으로 두 함수 모두 고쳤다. 실제 DM 전송으로 재현·검증했다.
+- **메신저 send/dm 응답의 `id`는 문자열/숫자를 모두 받는다(`flexID`)**: `POST /messenger/v1/channels/{id}/logs`, `POST /messenger/v1/channels/direct-send`가 `result.id`를 JSON 숫자로 내려주는 걸 실사용 중 발견했다 — 다른 대부분의 Dooray 엔드포인트가 같은 snowflake-style id를 문자열로 quote해서 주는 것과 다르다. `SendChannelMessage`/`SendDirectMessage`가 `string` 필드로 직접 파싱하다 `json: cannot unmarshal number into Go struct field` 오류로 실패했었고(메시지 자체는 서버에 정상 전송된 상태), `flexID`(문자열/숫자 모두 받는 커스텀 `UnmarshalJSON`) 타입으로 두 함수 모두 고쳤다. 실제 DM 전송으로 재현·검증했다 — 이 수정은 go-integrations-sdk 전환(2026-07-09) 때 `pkg/dooray/messenger.go`로 그대로 이관됐다.
 
 ## 공유 표준
 

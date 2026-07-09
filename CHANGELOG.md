@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-07-09
+
+- `internal/dooray`를 제거하고 외부 SDK(`go-integrations-sdk/pkg/dooray`)로 전환
+- SDK 삭제 미제공 정책에 따라 `post comment delete`/`wiki delete`/`wiki comment delete` 커맨드 제거
+- `.gitlab-ci.yml` 신규 작성 (private module 인증 포함)
+
 ## 2026-07-08
 
 - `--project`/`project get`이 프로젝트 code뿐 아니라 실제 project id도 받도록 수정 (`dooray.FindProject`)

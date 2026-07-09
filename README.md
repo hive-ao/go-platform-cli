@@ -85,17 +85,14 @@ dooray-cli --help
 | `post comment get <number\|id> <log-id>` | 업무 댓글 상세 조회 (`--project`) |
 | `post comment create <number\|id>` | 업무 댓글 등록 (`--project`, `--body`(필수)) |
 | `post comment update <number\|id> <log-id>` | 업무 댓글 수정 (`--project`, `--body`(필수)) |
-| `post comment delete <number\|id> <log-id>` | 업무 댓글 삭제 — **되돌릴 수 없음** (`--project`, `--yes`로 확인 프롬프트 생략) |
 | `wiki list` | 위키 페이지 목록 조회 (`--project`, `--parent` 생략 시 최상위 페이지) |
 | `wiki get <page-id>` | 위키 페이지 상세 조회 (`--project` 불필요 — page-id만으로 조회 가능) |
 | `wiki create <md-file>` | 위키 페이지 등록 (`--project`, `--parent` 생략 시 루트에 생성) |
 | `wiki update <md-file>` | 위키 페이지 수정 (`--project`, `--id` 생략 시 레지스트리에서 자동 조회) |
-| `wiki delete <page-id>` | 위키 페이지 삭제 — **되돌릴 수 없음** (`--project`, `--yes`로 확인 프롬프트 생략) |
 | `wiki comment list <page-id>` | 위키 댓글 목록 조회 (`--project` 불필요, `--page`, `--size`) |
 | `wiki comment get <page-id> <comment-id>` | 위키 댓글 상세 조회 (`--project` 불필요) |
 | `wiki comment create <page-id>` | 위키 댓글 등록 (`--project` 불필요, `--body`(필수)) |
 | `wiki comment update <page-id> <comment-id>` | 위키 댓글 수정 (`--project` 불필요, `--body`(필수)) |
-| `wiki comment delete <page-id> <comment-id>` | 위키 댓글 삭제 — **되돌릴 수 없음** (`--project` 불필요, `--yes`로 확인 프롬프트 생략) |
 | `messenger send` | 메신저 채널에 메시지 전송 (`--channel`(필수), `--text`(필수)) |
 | `messenger dm` | 메신저로 1:1 다이렉트 메시지 전송 (`--to`(필수, organizationMemberId), `--text`(필수)) |
 | `messenger channel list` | 내가 속한 메신저 채널 목록 조회 |
@@ -134,26 +131,23 @@ dooray-cli post tag set 42 --project DEV --tag 4353063638110408375 --tag 4360022
 dooray-cli post workflow 42 --project DEV --workflow-id 4352576494391748705
 dooray-cli post done 42 --project DEV
 
-# 업무 댓글 조회/등록/수정/삭제
+# 업무 댓글 조회/등록/수정
 dooray-cli post comment list 42 --project DEV
 dooray-cli post comment create 42 --project DEV --body "확인했습니다"
 dooray-cli post comment update 42 --project DEV <log-id> --body "수정된 내용"
-dooray-cli post comment delete 42 --project DEV <log-id>          # 확인 프롬프트, --yes로 생략 가능
 
-# 위키 조회/등록/수정/삭제
+# 위키 조회/등록/수정
 dooray-cli wiki list --project DEV                                # 최상위 페이지 목록
 dooray-cli wiki list --project DEV --parent 4352577218056445721   # 특정 페이지의 하위 목록
 dooray-cli wiki get 4352577218056445721                           # --project 불필요
 dooray-cli wiki create --project DEV docs/feat-login.md
 dooray-cli wiki create --project DEV --parent 3521165468947041024 docs/feat-login.md
 dooray-cli wiki update --project DEV docs/feat-login.md          # --id 생략: 레지스트리 자동 조회
-dooray-cli wiki delete 4352577218056445721 --project DEV          # 확인 프롬프트, --yes로 생략 가능
 
-# 위키 댓글 조회/등록/수정/삭제 (--project 불필요)
+# 위키 댓글 조회/등록/수정 (--project 불필요)
 dooray-cli wiki comment list 4352577218056445721
 dooray-cli wiki comment create 4352577218056445721 --body "확인했습니다"
 dooray-cli wiki comment update 4352577218056445721 <comment-id> --body "수정된 내용"
-dooray-cli wiki comment delete 4352577218056445721 <comment-id>   # 확인 프롬프트, --yes로 생략 가능
 
 # 메신저 채널/DM 전송, 채널 조회
 dooray-cli messenger send --channel <channel-id> --text "배포 완료했습니다"
@@ -171,25 +165,20 @@ dooray-cli organization list                       # Admin API 토큰 필요
 dooray-cli cache clear
 ```
 
-## ⚠️ 삭제 기능 안내
+## ⚠️ 삭제·수정 제약 안내
 
-`dooray-cli`에는 되돌릴 수 없는 작업과, 이름은 `delete`/`update`지만 실제로는 아무것도 바꾸지 않는 작업이 섞여 있다. 실행 전 반드시 아래 표로 위험도를 확인한다.
+`dooray-cli`는 삭제(comment/wiki 등) 기능을 제공하지 않는다 — 내부적으로 쓰는 [`go-integrations-sdk`](https://gitlab.frefins.link/sk.choi/go-integrations-sdk)가 정책상 삭제 API를 감싸지 않기 때문이다(과거엔 `post comment delete`/`wiki delete`/`wiki comment delete`가 확인 프롬프트와 함께 존재했으나 2026-07-09 SDK 전환 시 완전히 제거했다). 이름은 `delete`/`update`지만 Dooray REST API 자체에 엔드포인트가 없어 실행 전에 항상 거부되는 stub 커맨드도 별도로 있다. 실행 전 아래 표로 확인한다.
 
-| 커맨드 | 되돌릴 수 있는가 | 확인 프롬프트 | 위험 범위 |
-|---|---|---|---|
-| `post done` | ✅ 가능 (`post workflow`로 다른 상태로 되돌릴 수 있음) | 없음 | 삭제가 아니라 상태 변경일 뿐 |
-| `post tag set` | ✅ 가능 (다시 `post tag set`으로 재지정) | 없음 | 태그가 아니라 전체 목록을 교체하는 것 — 기존 태그를 빠짐없이 다시 나열해야 유지됨 |
-| `post comment delete` | ❌ **불가능** | 있음 (`--yes`로 생략 가능) | 댓글 1건만 영구 삭제. Dooray API에 복구(휴지통) 기능이 없다 |
-| `wiki delete` | ❌ **불가능** | 있음 (`--yes`로 생략 가능) | 위키 페이지 1건 전체(본문·첨부파일 포함) 영구 삭제. Dooray API에 복구(휴지통) 기능이 없다 |
-| `wiki comment delete` | ❌ **불가능** | 있음 (`--yes`로 생략 가능) | 위키 댓글 1건만 영구 삭제. Dooray API에 복구(휴지통) 기능이 없다 |
-| `project update` | — | 해당 없음 | **커맨드 자체가 항상 거부한다.** Dooray REST API에 프로젝트 수정 엔드포인트가 없다 — 코드/설명/카테고리 변경은 두레이 웹 UI에서 직접 해야 한다 |
-| `tag update` | — | 해당 없음 | **커맨드 자체가 항상 거부한다.** Dooray REST API에 태그 이름·색상 수정 엔드포인트가 없다 (`tag group update`로 태그 그룹의 mandatory/selectOne만 변경 가능) |
-| `tag delete` | — | 해당 없음 | **커맨드 자체가 항상 거부한다.** Dooray REST API에 태그 삭제 엔드포인트가 없다 |
-| `post delete` | — | 해당 없음 | **커맨드 자체가 항상 거부한다.** Dooray REST API에 업무 삭제 엔드포인트가 없다 (`post done`으로 완료 처리만 가능) |
+| 커맨드 | 상태 | 비고 |
+|---|---|---|
+| `post done` | 정상 동작 | 삭제가 아니라 상태 변경일 뿐. `post workflow`로 다른 상태로 되돌릴 수 있음 |
+| `post tag set` | 정상 동작 | 태그가 아니라 전체 목록을 교체하는 것 — 기존 태그를 빠짐없이 다시 나열해야 유지됨 |
+| `project update` | **항상 거부** | Dooray REST API에 프로젝트 수정 엔드포인트가 없다 — 코드/설명/카테고리 변경은 두레이 웹 UI에서 직접 해야 한다 |
+| `tag update` | **항상 거부** | Dooray REST API에 태그 이름·색상 수정 엔드포인트가 없다 (`tag group update`로 태그 그룹의 mandatory/selectOne만 변경 가능) |
+| `tag delete` | **항상 거부** | Dooray REST API에 태그 삭제 엔드포인트가 없다 |
+| `post delete` | **항상 거부** | Dooray REST API에 업무 삭제 엔드포인트가 없다 (`post done`으로 완료 처리만 가능) |
 
-**`--agent` 모드에서는 확인 프롬프트가 자동으로 생략된다.** `post comment delete`/`wiki delete`/`wiki comment delete`를 에이전트 모드로 호출하면 `--yes` 없이도 즉시 실행된다 — 자동화 스크립트나 AI 에이전트가 이 커맨드들을 호출하도록 만들 때는 호출 전 로직에서 한 번 더 확인하는 절차를 두는 것을 권장한다.
-
-`project update`/`tag update`/`tag delete`/`post delete`는 위 표에 나온 대로 에이전트 모드에서도 동일하게 항상 거부되며, 이 동작은 플래그로 바꿀 수 없다.
+`project update`/`tag update`/`tag delete`/`post delete`는 에이전트 모드 여부와 무관하게 항상 거부되며, 이 동작은 플래그로 바꿀 수 없다.
 
 `dooray-cli cache clear`는 위 기능들과 무관하게 로컬 캐시 파일(`~/.config/dooray-cli/cache.json`)만 초기화한다 — Dooray 서버 데이터는 건드리지 않는다.
 
