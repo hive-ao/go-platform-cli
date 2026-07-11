@@ -1,0 +1,101 @@
+// @author Seok Kyun. Choi.
+// @since 2026-07-11
+package issue
+
+import (
+	"fmt"
+
+	"github.com/spf13/cobra"
+	"github.com/xanzy/go-gitlab"
+
+	api "gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/gitlab"
+	"go-gitlab-cli/internal/cli/cliutil"
+	"go-gitlab-cli/internal/config"
+)
+
+func newListCmd() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "list",
+		Short: "이슈 목록을 조회한다 (--project: 프로젝트 하나, --group: 그룹 전체)",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			cfg, err := config.Load(cmd.Flags())
+			if err != nil {
+				return err
+			}
+
+			flags := cmd.Flags()
+			state, _ := flags.GetString("state")
+			assignee, _ := flags.GetString("assignee")
+			labels, _ := flags.GetStringSlice("label")
+			milestone, _ := flags.GetString("milestone")
+			search, _ := flags.GetString("search")
+			author, _ := flags.GetString("author")
+			page, _ := flags.GetInt("page")
+			perPage, _ := flags.GetInt("per-page")
+			orderBy, _ := flags.GetString("order-by")
+			sort, _ := flags.GetString("sort")
+
+			client, err := api.NewClient(cfg.Default.Host, cfg.Default.Token, cfg.Default.Timeout)
+			if err != nil {
+				return err
+			}
+
+			var issues []*gitlab.Issue
+			var resp *gitlab.Response
+
+			if project, perr := cliutil.ProjectPath(flags); perr == nil {
+				issues, resp, err = api.ListIssues(client, api.ListIssuesInput{
+					ProjectPath: project,
+					State:       state,
+					Labels:      labels,
+					Milestone:   milestone,
+					Search:      search,
+					Author:      author,
+					Assignee:    assignee,
+					Page:        page,
+					PerPage:     perPage,
+					OrderBy:     orderBy,
+					Sort:        sort,
+				})
+			} else {
+				group := cliutil.OverrideString(flags, "group", cfg.Project.DefaultGroup)
+				if group == "" {
+					return fmt.Errorf("대상을 지정해야 합니다 (--project/GITLAB_CLI_PROJECT 또는 --group/config의 project.default_group)")
+				}
+				issues, resp, err = api.ListGroupIssues(client, api.ListGroupIssuesInput{
+					Group:     group,
+					State:     state,
+					Labels:    labels,
+					Milestone: milestone,
+					Search:    search,
+					Author:    author,
+					Assignee:  assignee,
+					Page:      page,
+					PerPage:   perPage,
+					OrderBy:   orderBy,
+					Sort:      sort,
+				})
+			}
+			if err != nil {
+				return err
+			}
+
+			meta := &cliutil.Meta{Total: resp.TotalItems, Page: resp.CurrentPage, PerPage: resp.ItemsPerPage}
+			return cliutil.WriteResult(cmd.OutOrStdout(), cfg, newIssueListResult(issues, cfg.Output.DateFormat), meta)
+		},
+	}
+
+	cmd.Flags().String("group", "", "그룹 전체 이슈 조회 (--project 생략 시 사용, 기본값: config의 project.default_group)")
+	cmd.Flags().StringP("state", "s", "opened", "이슈 상태 (opened|closed|all)")
+	cmd.Flags().StringP("assignee", "a", "", "담당자 username")
+	cmd.Flags().StringSliceP("label", "l", nil, "라벨 필터 (쉼표 구분, 복수 가능)")
+	cmd.Flags().String("milestone", "", "마일스톤 필터")
+	cmd.Flags().String("search", "", "제목/설명 검색어")
+	cmd.Flags().String("author", "", "작성자 username")
+	cmd.Flags().IntP("page", "p", 1, "페이지 번호")
+	cmd.Flags().IntP("per-page", "P", 20, "페이지당 항목 수 (최대 100)")
+	cmd.Flags().String("order-by", "created_at", "정렬 기준 (created_at|updated_at)")
+	cmd.Flags().String("sort", "desc", "정렬 방향 (asc|desc)")
+
+	return cmd
+}

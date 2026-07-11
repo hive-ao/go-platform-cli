@@ -51,7 +51,7 @@ func newUpdateCmd() *cobra.Command {
 					return err
 				}
 
-				body, err = bodyFromEditor(existing.Body)
+				body, err = cliutil.BodyFromEditor(existing.Body)
 				if err != nil {
 					return err
 				}

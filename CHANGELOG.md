@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## 2026-07-11
+
+- `issue list`/`view`/`create`/`update`/`close`/`reopen` 커맨드 신설 (`mr`와 동일한 구조)
+- `issue comment list`/`create`/`update` 서브커맨드 신설 (이 저장소 첫 2단계 중첩 커맨드)
+- `comment` 패키지의 `bodyFromEditor()`를 `cliutil.BodyFromEditor()`로 공용화
+- SDK 의존성을 `v0.1.0` → `v0.3.0`으로 갱신 (이슈 API 추가분 반영)
+
 ## 2026-07-09
 
 - `internal/api`를 제거하고 외부 SDK(`go-integrations-sdk/pkg/gitlab`)로 전환

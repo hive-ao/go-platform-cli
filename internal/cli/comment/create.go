@@ -36,7 +36,7 @@ func newCreateCmd() *cobra.Command {
 				if cfg.Agent.Enabled {
 					return fmt.Errorf("에이전트 모드에서는 --body가 필수입니다")
 				}
-				body, err = bodyFromEditor("")
+				body, err = cliutil.BodyFromEditor("")
 				if err != nil {
 					return err
 				}

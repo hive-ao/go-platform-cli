@@ -2,7 +2,7 @@
 
 ## 개요
 
-`go-gitlab-cli`는 GitLab REST API v4를 기반으로 터미널에서 프로젝트(레포) 생성, MR(Merge Request), 댓글을 관리하는 CLI 도구다. 사람이 직접 사용하는 대화형 모드와 AI 에이전트(n8n, Claude Code 등)가 자동화 워크플로우에서 호출하는 비대화형 모드를 모두 지원한다.
+`go-gitlab-cli`는 GitLab REST API v4를 기반으로 터미널에서 프로젝트(레포) 생성, MR(Merge Request), 이슈, 댓글을 관리하는 CLI 도구다. 사람이 직접 사용하는 대화형 모드와 AI 에이전트(n8n, Claude Code 등)가 자동화 워크플로우에서 호출하는 비대화형 모드를 모두 지원한다.
 
 ## 프로젝트 기본 정보
 
@@ -34,6 +34,7 @@
 | `internal/cli/project` | GitLab 프로젝트 조회/생성/수정(그룹 이동 포함)/삭제(거부) 커맨드 | 완료 |
 | `internal/cli/group` | GitLab 그룹 조회/생성/수정/삭제(거부) 커맨드 | 완료 |
 | `internal/cli/mr` | MR 조회/생성/수정/종료/삭제/diff 커맨드 | 완료 |
+| `internal/cli/issue` | 이슈 조회/생성/수정/종료/재오픈, `issue comment` 조회/생성/수정 커맨드 | 완료 (delete 없음 — SDK 미제공) |
 | `internal/cli/comment` | MR 댓글 조회/생성/수정 커맨드 | 완료 (delete 없음 — SDK 삭제 미제공) |
 | `internal/cli/discussion` | MR 인라인 코드리뷰 댓글 목록/게시/해결 커맨드 | 완료 (delete 없음 — SDK 삭제 미제공) |
 | `internal/cli/file` | 저장소 파일 전체 내용 조회 커맨드 | 완료 |
@@ -82,6 +83,17 @@ go-gitlab-cli/
 │   │   │   ├── create.go
 │   │   │   ├── update.go
 │   │   │   └── state.go      mr close / mr delete
+│   │   ├── issue/              (delete 없음 — SDK 미제공)
+│   │   │   ├── issue.go        issue 서브커맨드 진입점, issueResult/issueListResult
+│   │   │   ├── list.go
+│   │   │   ├── view.go
+│   │   │   ├── create.go
+│   │   │   ├── update.go
+│   │   │   ├── state.go        issue close / issue reopen
+│   │   │   ├── comment.go      issue comment 부모 커맨드 + commentResult
+│   │   │   ├── comment_list.go
+│   │   │   ├── comment_create.go
+│   │   │   └── comment_update.go
 │   │   ├── comment/           (delete 없음 — SDK 삭제 미제공)
 │   │   │   ├── comment.go
 │   │   │   ├── list.go
@@ -192,7 +204,7 @@ agent:
 ## 컴포넌트 간 데이터 흐름
 
 ```
-[CLI Layer]  internal/cli/project, internal/cli/mr, internal/cli/comment
+[CLI Layer]  internal/cli/project, internal/cli/mr, internal/cli/issue, internal/cli/comment
       │  (파싱된 플래그 구조체)
       ▼
 [Config Resolver]  internal/config/resolve.go
@@ -204,9 +216,11 @@ agent:
   - PRIVATE-TOKEN 헤더 자동 주입
   - Rate limit 핸들링
       │
-      ├── pkg/gitlab/project.go   GitLab Project API 래퍼
-      ├── pkg/gitlab/mr.go        GitLab MR API 래퍼
-      └── pkg/gitlab/comment.go   GitLab Note API 래퍼
+      ├── pkg/gitlab/project.go        GitLab Project API 래퍼
+      ├── pkg/gitlab/mr.go             GitLab MR API 래퍼
+      ├── pkg/gitlab/issue.go          GitLab Issue API 래퍼
+      ├── pkg/gitlab/issue_comment.go  GitLab Issue Note API 래퍼
+      └── pkg/gitlab/comment.go        GitLab MR Note API 래퍼
       │
       ▼
 [Output Formatter]  internal/output/formatter.go
@@ -256,6 +270,13 @@ agent:
 - `mr diff <iid>` — MR 변경 파일·diff 조회. human 모드는 unified diff 텍스트, JSON/에이전트 모드는 `diff_refs`(sha 3개) + `changes` 배열 구조화 출력. `diff_refs`는 `discussion create`의 인라인 댓글 위치 계산에 필요한 값이며, 에이전트가 자동으로 활용한다.
 - 대상 브랜치·담당자·라벨 등은 config 기본값 없이 매번 플래그로 전달한다.
 
+### issue
+
+- `issue list` / `issue view` / `issue create` / `issue update` / `issue close` / `issue reopen` — `mr`과 동일한 구조(단일 프로젝트/그룹 전체 조회 분기, `pflag.Changed()` 기반 optional 업데이트).
+- `issue close`/`issue reopen`은 둘 다 되돌릴 수 있는 상태 전환이라 확인 프롬프트가 없다(`mr close`와 동일 기준). **`issue delete`는 없다** — SDK가 `DeleteIssue` 자체를 제공하지 않아 `mr delete`처럼 "존재하되 거부"하는 스텁도 만들지 않았다.
+- `issue create`/`issue update`의 담당자(`--assignee`)는 MR과 달리 **복수 지정이 가능**하다(`[]string`, GitLab 이슈는 다중 담당자를 기본 지원). `issue update`는 `--assignee` 플래그가 지정된 경우에만 전체를 교체한다(라벨의 추가/제거 방식과 달리, 담당자 목록은 통째로 교체).
+- `issue comment list/create/update <issue-iid>` — 이슈 댓글 조회/생성/수정. `comment` 패키지(MR 전용)를 확장하지 않고 `issue` 패키지 안의 중첩 서브커맨드로 별도 구현했다(아래 "비자명한 설계 결정" 참고). `--body` 생략 시 `$EDITOR` 실행, 에이전트 모드에서는 `--body` 필수 — `comment create`/`update`와 동일한 규칙.
+
 ### comment
 
 - `comment list` / `comment create` / `comment update` — delete는 제공하지 않는다(SDK 삭제 미제공 정책, 아래 "삭제 관련 커맨드의 위험도" 참고).
@@ -275,6 +296,7 @@ agent:
 | 커맨드 | 되돌릴 수 있는가 | 확인 프롬프트 | 위험 범위 |
 |---|---|---|---|
 | `mr close` | 가능 (다시 열 수 있음) | 없음 | 상태 변경일 뿐, 삭제 아님 |
+| `issue close`/`issue reopen` | 가능 (서로 되돌릴 수 있음) | 없음 | 상태 변경일 뿐, 삭제 아님 |
 | `discussion resolve`/`--unresolve` | 가능 | 없음 | 상태 토글일 뿐, 삭제 아님 |
 | `mr delete` | — | 해당 없음 | **커맨드 자체가 항상 거부** — 대신 `mr close`를 안내 |
 | `project delete` | — | 해당 없음 | **커맨드 자체가 항상 거부** (저장소 전체) |
@@ -383,6 +405,10 @@ agent:
 - **`group delete`도 `project delete`와 동일하게 항상 거부**: 그룹 삭제는 그 안의 모든 프로젝트·하위 그룹이 통째로 사라지는, 프로젝트 삭제보다도 파급 범위가 큰 작업이다. `project delete`에서 이미 검증한 "커맨드는 노출하되 `RunE`가 API 호출 전에 거부"하는 패턴을 그대로 재사용했다.
 - **`mr delete`도 항상 거부로 전환**: 원래는 확인 프롬프트(`cliutil.Confirm`)로 실수를 완화하는 방식이었으나, `mr close`가 사실상 같은 목적(더 이상 병합 대상이 아니게 함)을 되돌릴 수 있는 방식으로 이미 제공하고 있어 비가역적인 삭제를 남겨둘 이유가 없다고 판단해 `project delete`/`group delete`와 동일한 "항상 거부 + 대안 안내" 패턴으로 바꿨다. `internal/api/mr.go`의 `DeleteMergeRequest()`(더 이상 어디서도 호출되지 않음)와 `internal/cli/mr/mr.go`의 `deleteResult` 타입(전용 사용처가 사라짐)도 함께 제거했다 — `project delete`/`group delete`도 API 레이어에 삭제 함수를 아예 만들지 않은 것과 일관성을 맞춘 것이다.
 - **`build.sh`의 최초 설정 생성은 `config.yaml.example` 전체를 복사하지 않고 `default`(host/token/timeout)만 만듦**: `config.yaml.example`에는 `project.protected_branches`/`project.webhooks` 같은 예시값(가짜 webhook URL, `main`/`develop` 브랜치 보호 규칙)이 실제로 동작하는 형태로 들어 있다. 이걸 그대로 복사하면 사용자가 의도하지 않았는데도 첫 `project create`/`update` 실행 시 예시 webhook 등록·브랜치 보호가 적용되는 사고로 이어질 수 있어, "필수 정보(호스트·토큰)만 입력받는다"는 요청을 최소 설정 생성으로 해석했다. `[ -t 0 ]`로 비대화형 실행(CI 등)을 감지해 그 경우엔 생성을 건너뛰고 안내만 출력한다. 토큰 입력은 `read -s`로 화면에 노출하지 않고, 생성된 파일은 `chmod 600`으로 보호한다.
+- **`issue comment`는 `comment` 패키지를 확장하지 않고 `issue` 패키지 안의 중첩 서브커맨드로 신설**: `comment`(MR 전용)에 `--target mr|issue` 플래그를 추가해 통합하는 방안도 검토했으나, `discussion`이 이미 `mr`과 분리된 최상위 패키지로 존재하는 것처럼 리소스별로 커맨드 트리를 분리하는 편이 기존 관례와 더 맞아 `issue comment list/create/update`를 택했다(사용자 확인). 이 저장소에서 커맨드가 2단계로 중첩되는 첫 사례다 — `mr`/`project`/`group`/`comment`/`discussion`/`file`은 모두 루트 아래 1단계 서브커맨드만 가진다.
+- **`bodyFromEditor`를 `comment` 패키지에서 `cliutil.BodyFromEditor()`로 이동**: 원래 `comment` 패키지 전용 비공개 함수였으나, `issue comment create`/`update`도 동일한 "`--body` 생략 시 `$EDITOR` 실행" 로직이 필요해져 두 번째 소비자가 생긴 시점에 `internal/cli/cliutil/editor.go`로 옮겨 공용화했다.
+- **`issue`의 담당자(`--assignee`)는 MR과 달리 복수 문자열 슬라이스**: SDK의 `CreateIssueInput.Assignees`/`UpdateIssueInput.Assignees`가 `[]string`/`*[]string`인 것은 GitLab 이슈가 다중 담당자를 기본 기능으로 지원하기 때문이다(`mr`의 `Assignee`는 단일 `*string`). `issue update`는 `--assignee`가 지정된 경우 전체를 새 슬라이스로 교체하는 방식을 택했다 — 라벨처럼 "현재 값을 모른 채 추가/제거"하는 시나리오보다 "담당자 전원을 다시 지정"하는 시나리오가 자연스럽다고 판단했다.
+- **이슈 API 추가에 맞춰 SDK 의존성을 `v0.1.0` → `v0.3.0`으로 갱신**: SDK 저장소(`go-integrations-sdk`)에 이슈 기능 커밋이 먼저 생겼으나 해당 시점에 push/태그가 안 된 상태였다. `go get`은 태그된 버전만 받아올 수 있어, SDK 저장소에서 push 후 `pkg/gitlab/v0.3.0` 태그를 새로 만들고 나서야 `go-gitlab-cli`에서 `go get .../pkg/gitlab@v0.3.0`으로 갱신할 수 있었다(사용자 확인 후 진행 — 다른 저장소로의 push는 공유 상태를 바꾸는 작업이라 매번 확인이 필요하다).
 
 ## 공유 표준
 
