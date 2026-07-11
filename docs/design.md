@@ -34,7 +34,7 @@
 | `internal/cli/project` | GitLab 프로젝트 조회/생성/수정(그룹 이동 포함)/삭제(거부) 커맨드 | 완료 |
 | `internal/cli/group` | GitLab 그룹 조회/생성/수정/삭제(거부) 커맨드 | 완료 |
 | `internal/cli/mr` | MR 조회/생성/수정/종료/삭제/diff 커맨드 | 완료 |
-| `internal/cli/issue` | 이슈 조회/생성/수정/종료/재오픈, `issue comment` 조회/생성/수정 커맨드 | 완료 (delete 없음 — SDK 미제공) |
+| `internal/cli/issue` | 이슈 조회/생성/수정/종료/재오픈, `issue comment` 조회/생성/수정 커맨드 | 완료 (delete 없음 — SDK 미제공). 순수 로직 함수 단위 테스트 포함 |
 | `internal/cli/comment` | MR 댓글 조회/생성/수정 커맨드 | 완료 (delete 없음 — SDK 삭제 미제공) |
 | `internal/cli/discussion` | MR 인라인 코드리뷰 댓글 목록/게시/해결 커맨드 | 완료 (delete 없음 — SDK 삭제 미제공) |
 | `internal/cli/file` | 저장소 파일 전체 내용 조회 커맨드 | 완료 |
@@ -408,6 +408,7 @@ agent:
 - **`issue comment`는 `comment` 패키지를 확장하지 않고 `issue` 패키지 안의 중첩 서브커맨드로 신설**: `comment`(MR 전용)에 `--target mr|issue` 플래그를 추가해 통합하는 방안도 검토했으나, `discussion`이 이미 `mr`과 분리된 최상위 패키지로 존재하는 것처럼 리소스별로 커맨드 트리를 분리하는 편이 기존 관례와 더 맞아 `issue comment list/create/update`를 택했다(사용자 확인). 이 저장소에서 커맨드가 2단계로 중첩되는 첫 사례다 — `mr`/`project`/`group`/`comment`/`discussion`/`file`은 모두 루트 아래 1단계 서브커맨드만 가진다.
 - **`bodyFromEditor`를 `comment` 패키지에서 `cliutil.BodyFromEditor()`로 이동**: 원래 `comment` 패키지 전용 비공개 함수였으나, `issue comment create`/`update`도 동일한 "`--body` 생략 시 `$EDITOR` 실행" 로직이 필요해져 두 번째 소비자가 생긴 시점에 `internal/cli/cliutil/editor.go`로 옮겨 공용화했다.
 - **`issue`의 담당자(`--assignee`)는 MR과 달리 복수 문자열 슬라이스**: SDK의 `CreateIssueInput.Assignees`/`UpdateIssueInput.Assignees`가 `[]string`/`*[]string`인 것은 GitLab 이슈가 다중 담당자를 기본 기능으로 지원하기 때문이다(`mr`의 `Assignee`는 단일 `*string`). `issue update`는 `--assignee`가 지정된 경우 전체를 새 슬라이스로 교체하는 방식을 택했다 — 라벨처럼 "현재 값을 모른 채 추가/제거"하는 시나리오보다 "담당자 전원을 다시 지정"하는 시나리오가 자연스럽다고 판단했다.
+- **`internal/cli/issue`에만 순수 로직 단위 테스트를 추가함**: `mr`/`comment`/`project`/`group` 등 다른 `internal/cli/*` 패키지는 GitLab API를 호출하는 `RunE`가 대부분이라 테스트가 없다. `issue`도 마찬가지로 `RunE`는 테스트하지 않되, `parseIID`/`parseInt`/`projectPathFromIssue`/`newIssueResult`/`newCommentResult`/`summarize`/`issueListResult`·`commentListResult`의 `Header()`/`Rows()`처럼 입출력이 고정된 순수 함수만 테이블 드리븐으로 테스트했다(사용자 요청). 다른 패키지에 동일한 테스트를 소급 추가하지는 않았다 — 이번 요청 범위가 아니었다.
 - **이슈 API 추가에 맞춰 SDK 의존성을 `v0.1.0` → `v0.3.0`으로 갱신**: SDK 저장소(`go-integrations-sdk`)에 이슈 기능 커밋이 먼저 생겼으나 해당 시점에 push/태그가 안 된 상태였다. `go get`은 태그된 버전만 받아올 수 있어, SDK 저장소에서 push 후 `pkg/gitlab/v0.3.0` 태그를 새로 만들고 나서야 `go-gitlab-cli`에서 `go get .../pkg/gitlab@v0.3.0`으로 갱신할 수 있었다(사용자 확인 후 진행 — 다른 저장소로의 push는 공유 상태를 바꾸는 작업이라 매번 확인이 필요하다).
 
 ## 공유 표준

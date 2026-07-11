@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 2026-07-12
+
+- `internal/cli/issue`의 순수 로직 함수(`parseIID`/`projectPathFromIssue`/`newIssueResult`/`newCommentResult`/`summarize` 등) 단위 테스트 추가
+
 ## 2026-07-11
 
 - `issue list`/`view`/`create`/`update`/`close`/`reopen` 커맨드 신설 (`mr`와 동일한 구조)
