@@ -1,6 +1,6 @@
 # go-gitlab-cli
 
-Self-hosted GitLab(REST API v4, v18.10.3 기준)을 대상으로 프로젝트 생성·수정, Merge Request, 이슈, 댓글을 터미널에서 관리하는 CLI다. 사람이 직접 쓰는 대화형 모드와, n8n·Claude Code 같은 자동화 도구가 호출하는 AI 에이전트 모드(`--agent`)를 함께 지원한다.
+Self-hosted GitLab(REST API v4, v18.10.3 기준)을 대상으로 프로젝트 생성·수정, Merge Request, 이슈, 라벨, 댓글을 터미널에서 관리하는 CLI다. 사람이 직접 쓰는 대화형 모드와, n8n·Claude Code 같은 자동화 도구가 호출하는 AI 에이전트 모드(`--agent`)를 함께 지원한다.
 
 자세한 설계는 [`docs/design.md`](docs/design.md)를 참고한다.
 
@@ -54,6 +54,11 @@ gitlab-cli --help
 | `issue update <iid>` | 이슈 수정 (제목/설명/담당자/라벨/마일스톤 등) |
 | `issue close <iid>` / `issue reopen <iid>` | 이슈 닫기/다시 열기 |
 | `issue comment list/create/update <issue-iid>` | 이슈 댓글 조회/생성/수정 (`--body` 없으면 `$EDITOR`) |
+| `label list` | 라벨 목록 조회. `--project` 하나 또는 `--group`으로 그룹 전체 |
+| `label view <name>` | 라벨 상세 조회 |
+| `label create` | 라벨 생성 (`--name`/`--color` 필수) |
+| `label update <name>` | 라벨 수정 (이름/색상/설명/우선순위) |
+| `label delete` | 커맨드는 있지만 **항상 거부**함 — 아래 참고 |
 | `comment list <mr-iid>` | MR 댓글 목록 조회 |
 | `comment create <mr-iid>` | 댓글 작성 (`--body` 없으면 `$EDITOR`) |
 | `comment update <mr-iid> <note-id>` | 댓글 수정 |
@@ -105,6 +110,12 @@ gitlab-cli issue comment list --project my-org/my-service 7
 gitlab-cli issue comment create --project my-org/my-service 7 -b "확인했습니다"
 gitlab-cli issue comment update --project my-org/my-service 7 <note-id> -b "수정된 내용"
 
+# 라벨 조회/생성/수정 (--project 또는 --group 중 하나, 삭제는 지원하지 않음)
+gitlab-cli label list --project my-org/my-service
+gitlab-cli label list --group my-org
+gitlab-cli label create --project my-org/my-service -n bug -c "#FF0000" -d "버그"
+gitlab-cli label update --project my-org/my-service bug --color "#CC0000"
+
 # 저장소 파일 전체 내용 조회 (브랜치 또는 커밋 SHA 기준)
 gitlab-cli file get --project my-org/my-service src/Foo.tsx
 gitlab-cli file get --project my-org/my-service src/Foo.tsx --ref abc1234
@@ -139,6 +150,7 @@ gitlab-cli discussion resolve --project my-org/my-service 42 <discussion-id> --u
 | `issue close` / `issue reopen` | ✅ 가능 (서로 되돌릴 수 있음) | 없음 | 삭제가 아니라 상태 변경일 뿐 |
 | `discussion resolve` / `--unresolve` | ✅ 가능 | 없음 | 삭제가 아니라 해결 상태 토글일 뿐 |
 | `mr delete` | — | 해당 없음 | **커맨드 자체가 항상 거부한다.** 대부분의 경우 목적은 `mr close`(닫기, 다시 열 수 있음)로 충분하다. 정말 삭제가 필요하면 GitLab 웹 UI에서 직접 삭제해야 한다 |
+| `label delete` | — | 해당 없음 | **커맨드 자체가 항상 거부한다.** 그 라벨이 붙어 있던 모든 이슈·MR에서 연결이 되돌릴 수 없이 사라지는 작업이라 이 CLI에서 실행 자체를 막아뒀다. GitLab 웹 UI에서 직접 삭제해야 한다 |
 | `project delete` | — | 해당 없음 | **커맨드 자체가 항상 거부한다.** 저장소·이슈·위키·CI 설정이 통째로 사라지는 작업이라 이 CLI에서 실행 자체를 막아뒀다. GitLab 웹 UI(Settings > General > Advanced)에서 직접 삭제해야 한다 |
 | `group delete` | — | 해당 없음 | **커맨드 자체가 항상 거부한다.** 그룹에 속한 모든 프로젝트·하위 그룹이 함께 사라지는 작업이라 이 CLI에서 실행 자체를 막아뒀다. GitLab 웹 UI(Settings > General > Advanced)에서 직접 삭제해야 한다 |
 

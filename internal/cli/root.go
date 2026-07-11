@@ -14,6 +14,7 @@ import (
 	"go-gitlab-cli/internal/cli/file"
 	"go-gitlab-cli/internal/cli/group"
 	"go-gitlab-cli/internal/cli/issue"
+	"go-gitlab-cli/internal/cli/label"
 	"go-gitlab-cli/internal/cli/mr"
 	"go-gitlab-cli/internal/cli/project"
 )
@@ -72,6 +73,7 @@ n8n, Claude Code 같은 자동화 도구에서 호출하기 적합하다.`,
 	cmd.AddCommand(project.NewCommand())
 	cmd.AddCommand(mr.NewCommand())
 	cmd.AddCommand(issue.NewCommand())
+	cmd.AddCommand(label.NewCommand())
 	cmd.AddCommand(comment.NewCommand())
 	cmd.AddCommand(discussion.NewCommand())
 	cmd.AddCommand(file.NewCommand())

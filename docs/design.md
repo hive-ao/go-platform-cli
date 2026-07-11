@@ -2,7 +2,7 @@
 
 ## 개요
 
-`go-gitlab-cli`는 GitLab REST API v4를 기반으로 터미널에서 프로젝트(레포) 생성, MR(Merge Request), 이슈, 댓글을 관리하는 CLI 도구다. 사람이 직접 사용하는 대화형 모드와 AI 에이전트(n8n, Claude Code 등)가 자동화 워크플로우에서 호출하는 비대화형 모드를 모두 지원한다.
+`go-gitlab-cli`는 GitLab REST API v4를 기반으로 터미널에서 프로젝트(레포) 생성, MR(Merge Request), 이슈, 라벨, 댓글을 관리하는 CLI 도구다. 사람이 직접 사용하는 대화형 모드와 AI 에이전트(n8n, Claude Code 등)가 자동화 워크플로우에서 호출하는 비대화형 모드를 모두 지원한다.
 
 ## 프로젝트 기본 정보
 
@@ -35,6 +35,7 @@
 | `internal/cli/group` | GitLab 그룹 조회/생성/수정/삭제(거부) 커맨드 | 완료 |
 | `internal/cli/mr` | MR 조회/생성/수정/종료/삭제/diff 커맨드 | 완료 |
 | `internal/cli/issue` | 이슈 조회/생성/수정/종료/재오픈, `issue comment` 조회/생성/수정 커맨드 | 완료 (delete 없음 — SDK 미제공). 순수 로직 함수 단위 테스트 포함 |
+| `internal/cli/label` | 라벨(프로젝트/그룹) 조회/생성/수정 커맨드 | 완료 (delete는 항상 거부). 순수 로직 함수 단위 테스트 포함 |
 | `internal/cli/comment` | MR 댓글 조회/생성/수정 커맨드 | 완료 (delete 없음 — SDK 삭제 미제공) |
 | `internal/cli/discussion` | MR 인라인 코드리뷰 댓글 목록/게시/해결 커맨드 | 완료 (delete 없음 — SDK 삭제 미제공) |
 | `internal/cli/file` | 저장소 파일 전체 내용 조회 커맨드 | 완료 |
@@ -94,6 +95,13 @@ go-gitlab-cli/
 │   │   │   ├── comment_list.go
 │   │   │   ├── comment_create.go
 │   │   │   └── comment_update.go
+│   │   ├── label/              (delete는 항상 거부)
+│   │   │   ├── label.go        label 서브커맨드 진입점, scope/labelResult/labelListResult
+│   │   │   ├── list.go
+│   │   │   ├── view.go
+│   │   │   ├── create.go
+│   │   │   ├── update.go
+│   │   │   └── delete.go       항상 거부 (project delete와 동일 패턴)
 │   │   ├── comment/           (delete 없음 — SDK 삭제 미제공)
 │   │   │   ├── comment.go
 │   │   │   ├── list.go
@@ -220,6 +228,7 @@ agent:
       ├── pkg/gitlab/mr.go             GitLab MR API 래퍼
       ├── pkg/gitlab/issue.go          GitLab Issue API 래퍼
       ├── pkg/gitlab/issue_comment.go  GitLab Issue Note API 래퍼
+      ├── pkg/gitlab/label.go          GitLab Label API 래퍼 (프로젝트/그룹)
       └── pkg/gitlab/comment.go        GitLab MR Note API 래퍼
       │
       ▼
@@ -277,6 +286,16 @@ agent:
 - `issue create`/`issue update`의 담당자(`--assignee`)는 MR과 달리 **복수 지정이 가능**하다(`[]string`, GitLab 이슈는 다중 담당자를 기본 지원). `issue update`는 `--assignee` 플래그가 지정된 경우에만 전체를 교체한다(라벨의 추가/제거 방식과 달리, 담당자 목록은 통째로 교체).
 - `issue comment list/create/update <issue-iid>` — 이슈 댓글 조회/생성/수정. `comment` 패키지(MR 전용)를 확장하지 않고 `issue` 패키지 안의 중첩 서브커맨드로 별도 구현했다(아래 "비자명한 설계 결정" 참고). `--body` 생략 시 `$EDITOR` 실행, 에이전트 모드에서는 `--body` 필수 — `comment create`/`update`와 동일한 규칙.
 
+### label
+
+GitLab 라벨(이름·색상·설명·priority) 자체를 프로젝트/그룹 스코프로 조회·생성·수정한다 — 이슈/MR에 기존 라벨을 붙이는 것(`--label`/`--unlabel`)과는 다른 리소스다.
+
+- `label list` / `label view <name>` / `label create` / `label update <name>` — 5개 서브커맨드 모두 `--project` 또는 `--group` 중 **정확히 하나**를 요구한다(`internal/cli/label/label.go`의 `resolveScope()`). `mr`/`issue`의 `list`만 project/group을 분기하는 것과 달리, 라벨은 GitLab이 두 스코프 모두에서 생성 가능한 리소스라 모든 서브커맨드가 이 분기를 갖는다. `--project`(또는 `GITLAB_CLI_PROJECT`)가 없으면 `--group`(또는 config의 `project.default_group`)으로 대체하고, 둘 다 없으면 에러.
+- `label create` — `--name`/`--color`(둘 다 필수)/`--description`/`--priority`.
+- `label update <name>` — `--new-name`/`--color`/`--description`/`--priority` (지정한 것만 변경, `pflag.Changed()` 기반).
+- `label delete <name>` — **항상 거부한다.** `project delete`와 동일한 패턴 — 라벨을 삭제하면 그 라벨이 붙어 있던 모든 이슈/MR에서 연결이 되돌릴 수 없이 사라지는 작업이라 의도적으로 막았다(사용자 확인). SDK도 `DeleteLabel`/`DeleteGroupLabel`을 감싸지 않아, `RunE`가 GitLab API를 호출하기 전에 무조건 에러를 반환한다.
+- `xanzy/go-gitlab`의 `Label`(프로젝트)과 `GroupLabel`(그룹, `type GroupLabel Label`로 정의됨)은 필드가 동일해 `labelResult` 하나로 통일하고, `newLabelResultFromProject`/`newLabelResultFromGroup` 두 컨버터만 둔다.
+
 ### comment
 
 - `comment list` / `comment create` / `comment update` — delete는 제공하지 않는다(SDK 삭제 미제공 정책, 아래 "삭제 관련 커맨드의 위험도" 참고).
@@ -301,6 +320,7 @@ agent:
 | `mr delete` | — | 해당 없음 | **커맨드 자체가 항상 거부** — 대신 `mr close`를 안내 |
 | `project delete` | — | 해당 없음 | **커맨드 자체가 항상 거부** (저장소 전체) |
 | `group delete` | — | 해당 없음 | **커맨드 자체가 항상 거부** (그룹 내 전체 프로젝트·하위 그룹) |
+| `label delete` | — | 해당 없음 | **커맨드 자체가 항상 거부** (그 라벨이 붙은 모든 이슈/MR 연결이 사라짐). SDK도 삭제 함수를 제공하지 않음 |
 
 `--agent` 모드는 확인 프롬프트를 자동으로 생략한다(`cfg.Agent.Enabled` 체크, `--yes` 불필요). `mr delete`/`project delete`/`group delete`는 에이전트 모드 여부와 무관하게 항상 거부되며 플래그로 바꿀 수 없다.
 
@@ -408,8 +428,11 @@ agent:
 - **`issue comment`는 `comment` 패키지를 확장하지 않고 `issue` 패키지 안의 중첩 서브커맨드로 신설**: `comment`(MR 전용)에 `--target mr|issue` 플래그를 추가해 통합하는 방안도 검토했으나, `discussion`이 이미 `mr`과 분리된 최상위 패키지로 존재하는 것처럼 리소스별로 커맨드 트리를 분리하는 편이 기존 관례와 더 맞아 `issue comment list/create/update`를 택했다(사용자 확인). 이 저장소에서 커맨드가 2단계로 중첩되는 첫 사례다 — `mr`/`project`/`group`/`comment`/`discussion`/`file`은 모두 루트 아래 1단계 서브커맨드만 가진다.
 - **`bodyFromEditor`를 `comment` 패키지에서 `cliutil.BodyFromEditor()`로 이동**: 원래 `comment` 패키지 전용 비공개 함수였으나, `issue comment create`/`update`도 동일한 "`--body` 생략 시 `$EDITOR` 실행" 로직이 필요해져 두 번째 소비자가 생긴 시점에 `internal/cli/cliutil/editor.go`로 옮겨 공용화했다.
 - **`issue`의 담당자(`--assignee`)는 MR과 달리 복수 문자열 슬라이스**: SDK의 `CreateIssueInput.Assignees`/`UpdateIssueInput.Assignees`가 `[]string`/`*[]string`인 것은 GitLab 이슈가 다중 담당자를 기본 기능으로 지원하기 때문이다(`mr`의 `Assignee`는 단일 `*string`). `issue update`는 `--assignee`가 지정된 경우 전체를 새 슬라이스로 교체하는 방식을 택했다 — 라벨처럼 "현재 값을 모른 채 추가/제거"하는 시나리오보다 "담당자 전원을 다시 지정"하는 시나리오가 자연스럽다고 판단했다.
-- **`internal/cli/issue`에만 순수 로직 단위 테스트를 추가함**: `mr`/`comment`/`project`/`group` 등 다른 `internal/cli/*` 패키지는 GitLab API를 호출하는 `RunE`가 대부분이라 테스트가 없다. `issue`도 마찬가지로 `RunE`는 테스트하지 않되, `parseIID`/`parseInt`/`projectPathFromIssue`/`newIssueResult`/`newCommentResult`/`summarize`/`issueListResult`·`commentListResult`의 `Header()`/`Rows()`처럼 입출력이 고정된 순수 함수만 테이블 드리븐으로 테스트했다(사용자 요청). 다른 패키지에 동일한 테스트를 소급 추가하지는 않았다 — 이번 요청 범위가 아니었다.
+- **`internal/cli/issue`·`internal/cli/label`에만 순수 로직 단위 테스트를 추가함**: `mr`/`comment`/`project`/`group` 등 다른 `internal/cli/*` 패키지는 GitLab API를 호출하는 `RunE`가 대부분이라 테스트가 없다. `issue`/`label`도 마찬가지로 `RunE`는 테스트하지 않되, `parseIID`/`resolveScope`/`newIssueResult`/`newLabelResultFromProject`·`FromGroup`/`issueListResult`·`labelListResult`의 `Header()`/`Rows()`처럼 입출력이 고정된 순수 함수만 테이블 드리븐으로 테스트했다(사용자 요청). 다른 패키지에 동일한 테스트를 소급 추가하지는 않았다 — 이번 요청 범위가 아니었다.
 - **이슈 API 추가에 맞춰 SDK 의존성을 `v0.1.0` → `v0.3.0`으로 갱신**: SDK 저장소(`go-integrations-sdk`)에 이슈 기능 커밋이 먼저 생겼으나 해당 시점에 push/태그가 안 된 상태였다. `go get`은 태그된 버전만 받아올 수 있어, SDK 저장소에서 push 후 `pkg/gitlab/v0.3.0` 태그를 새로 만들고 나서야 `go-gitlab-cli`에서 `go get .../pkg/gitlab@v0.3.0`으로 갱신할 수 있었다(사용자 확인 후 진행 — 다른 저장소로의 push는 공유 상태를 바꾸는 작업이라 매번 확인이 필요하다).
+- **`label delete`는 지원하지 않기로 결정(사용자 확인)**: `xanzy/go-gitlab`은 `DeleteLabel`/`DeleteGroupLabel`을 실제로 제공하지만(`comment`/`discussion`/`issue`처럼 SDK가 의도적으로 뺀 게 아님), `project delete`/`group delete`/`mr delete`와 동일한 "존재하되 항상 거부" 패턴을 택했다 — 라벨 삭제는 그 라벨이 붙어 있던 모든 이슈·MR에서 연결이 되돌릴 수 없이 사라지는 파급 효과가 있어서다. SDK(`pkg/gitlab/label.go`)에도 삭제 함수를 아예 추가하지 않아, `project`/`group`/`mr` delete와 마찬가지로 API 레이어에 삭제 함수가 없는 상태로 일관성을 맞췄다.
+- **`label`의 모든 서브커맨드가 `--project`/`--group` 분기를 가짐**: `mr`/`issue`는 `list`만 프로젝트/그룹을 분기하고 `view`/`create`/`update`/`close`는 항상 단일 프로젝트를 가리킨다(MR·이슈가 프로젝트에만 존재하는 리소스라서). 라벨은 GitLab이 프로젝트 라벨과 그룹 라벨(하위 프로젝트에 상속) 둘 다 지원하는 리소스라서(사용자 질문으로 확인), `create`/`update`/`view`도 그룹 스코프가 의미가 있어 `resolveScope()`라는 공용 헬퍼로 5개 서브커맨드 전부에 적용했다.
+- **SDK 의존성을 `v0.3.0` → `v0.4.0`으로 갱신 (라벨 API 추가분)**: `pkg/gitlab/label.go` 추가 후 SDK 저장소에서 push + `pkg/gitlab/v0.4.0` 태그를 새로 만들고 `go get`으로 갱신했다 — 이슈 API 때와 동일한 절차(사용자 확인).
 
 ## 공유 표준
 

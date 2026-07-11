@@ -7,7 +7,7 @@ require (
 	github.com/spf13/pflag v1.0.10
 	github.com/spf13/viper v1.21.0
 	github.com/xanzy/go-gitlab v0.108.0
-	gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/gitlab v0.3.0
+	gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/gitlab v0.4.0
 	gopkg.in/yaml.v3 v3.0.1
 )
 

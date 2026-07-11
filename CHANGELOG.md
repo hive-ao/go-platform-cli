@@ -3,6 +3,8 @@
 ## 2026-07-12
 
 - `internal/cli/issue`의 순수 로직 함수(`parseIID`/`projectPathFromIssue`/`newIssueResult`/`newCommentResult`/`summarize` 등) 단위 테스트 추가
+- `label list`/`view`/`create`/`update` 커맨드 신설 (프로젝트 라벨 + 그룹 라벨). `label delete`는 항상 거부
+- SDK(`pkg/gitlab/label.go`) 의존성을 `v0.3.0` → `v0.4.0`으로 갱신
 
 ## 2026-07-11
 
