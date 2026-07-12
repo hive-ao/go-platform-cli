@@ -1,0 +1,10 @@
+# CHANGELOG
+
+## 2026-07-12
+
+- 프로젝트 초기 세팅: `go.mod`, `cmd/main.go` + `internal/cli/root.go`(글로벌 플래그), `build.sh`, `.gitlab-ci.yml`, `.gitmessage.txt`, `config.yaml.example`
+- 설정/출력 기반: `internal/config`(우선순위 병합), `internal/output`(human/json/yaml 포매터) 구현 및 테스트 추가. SDK(`pkg/github`) 태그 발행 전까지 로컬 `go.work` 오버레이로 개발
+- `repo list`/`view`/`create` 커맨드 구현. `repo delete`는 항상 거부
+- `issue list`/`view`/`create`/`update`/`close`/`reopen` 커맨드 구현
+- `issue comment list`/`create`/`update` 서브커맨드 구현
+- `internal/cli/cliutil` 신설 — `WriteResult`/`Meta`, override/optional 플래그 헬퍼, `RepoRef()`, `BodyFromEditor()`

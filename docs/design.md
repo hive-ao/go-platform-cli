@@ -1,0 +1,324 @@
+# go-github-cli 설계 문서
+
+## 개요
+
+`go-github-cli`는 공개 GitHub(github.com)를 대상으로 터미널에서 저장소·이슈·PR(Pull Request)·라벨·댓글·코드리뷰를 관리하는 CLI 도구다. `go-gitlab-cli`(`/Volumes/Develop/workspace/devtools/go-gitlab-cli`)의 구조·관례를 표준 참고 프로젝트로 삼아 그대로 따르되, GitHub API와 기반 SDK(`pkg/github`)의 실제 차이를 반영해 커맨드 구성을 다시 설계했다. 사람이 직접 쓰는 대화형 모드와 AI 에이전트(n8n, Claude Code 등)가 호출하는 비대화형 모드(`--agent`)를 모두 지원한다.
+
+이 문서 작성 시점(2026-07-12)에는 코드가 전혀 없다 — `docs/design.md`만 먼저 작성해 아키텍처를 확정하고, 구현은 별도 작업으로 진행한다.
+
+## 프로젝트 기본 정보
+
+| 항목 | 값 |
+|---|---|
+| 모듈명(레포) | `go-github-cli` |
+| 설치 바이너리명 | `github-cli` |
+| 언어 | Go |
+| GitHub API | REST API v3(공식 SDK `google/go-github/v69`), 공개 github.com 전용 |
+| 설정 파일 | `~/.github-cli/config.yaml` |
+| 지원 GitHub | github.com(SaaS)만 지원. GitHub Enterprise(자체 호스팅)는 대상 아님 |
+| 출력 형식 | human-readable(기본), JSON(`--json`), YAML(`--yaml`) |
+
+## 운영 환경·제약
+
+- 전역 설치형 CLI 도구다. `go-gitlab-cli`의 `build.sh`(arm64/amd64 빌드 → `dist/` → 현재 아키텍처 바이너리를 `~/.local/bin/github-cli`로 자동 복사, 최초 실행 시 대화형이면 토큰만 물어 최소 설정 생성)를 그대로 이식한다. 서버에 배포되지 않는다.
+- GitLab CI는 **build 스테이지만** 정의한다 — `go-gitlab-cli`와 동일한 이유(배포 대상 서버 없음).
+- 설정 파일 경로는 Go CLI 공통 지침의 기본값(`~/.config/<앱명>/config.yaml`)이 아니라 `~/.github-cli/config.yaml`을 쓴다 — `go-gitlab-cli`가 전역 설치형이라는 이유로 예외를 둔 것과 동일한 근거(`~/.claude/guidelines/go-cli.md`의 "설정 파일" 절 참고)이며, 두 CLI의 관례를 맞추는 의미도 있다.
+- **GitHub Enterprise(자체 호스팅)는 지원하지 않는다** — 기반 SDK(`pkg/github`)가 공개 github.com 전용으로 단순화되어 있어(baseURL 파라미터 없음), CLI도 동일하게 단순화한다. `go-gitlab-cli`가 self-hosted 전용이라 `host`가 필수값이었던 것과 반대로, 이 CLI는 host 개념 자체가 없다 — `default.token`만 있으면 된다.
+- 기반 라이브러리는 `google/go-github/v69 v69.2.0`(SDK가 이미 고정한 버전)을 그대로 따른다.
+
+## 컴포넌트 역할과 현재 상태
+
+| 컴포넌트 | 역할 | 상태 |
+|---|---|---|
+| `cmd/main` | 진입점. `internal/cli.Execute()` 호출만 담당 | 완료 |
+| `internal/cli/root` | 루트 커맨드, 글로벌 플래그 파싱 | 완료(에이전트 모드 사전 판별은 Phase 8에서 추가 예정) |
+| `internal/cli/repo` | GitHub 저장소 조회/생성/삭제(거부) 커맨드 | 완료 |
+| `internal/cli/issue` | 이슈 조회/생성/수정/종료/재오픈, `issue comment` 조회/생성/수정 커맨드 | 완료 |
+| `internal/cli/pr` | PR 조회/생성/수정/종료, `pr comment` 조회/생성/수정, `pr review` 조회/생성 커맨드 | 미착수 |
+| `internal/cli/label` | 라벨(저장소 단위) 조회/생성/수정/삭제(거부) 커맨드 | 미착수 |
+| `internal/cli/webhook` | 저장소 웹훅 선언적 등록(`webhook apply`) 커맨드 | 미착수 |
+| `internal/cli/cliutil` | 공유 플래그 헬퍼, `--repo` 해석, 확인 프롬프트, 에이전트 모드 JSON 래핑·exit code | 부분 완료(`WriteResult`/`Meta`/override·optional 헬퍼/`RepoRef`/`BodyFromEditor`. `Confirm`/`PrintAgentError`/`ExitCode`/`ResolveAgentMode`는 Phase 8) |
+| `internal/config` | config.yaml 로드 + 우선순위 병합(Flag > Env > config.yaml) | 완료 |
+| `internal/output` | human/json/yaml 출력 포매터 | 완료 |
+
+## 디렉토리 구조
+
+`go-gitlab-cli`와 동일한 레이아웃 원칙을 따른다: `cmd/`는 진입점만, Cobra 커맨드 트리(플래그 파싱 + SDK 호출 + `internal/output` 위임)는 `internal/cli/`에 둔다.
+
+API 클라이언트는 처음부터 외부 SDK `gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/github`(`api` 별칭으로 import)를 사용한다 — `go-gitlab-cli`처럼 `internal/api`를 자체 구현했다가 나중에 SDK로 이관하는 과정 없이, SDK가 이미 완성되어 있는 상태에서 시작한다.
+
+```
+go-github-cli/
+├── cmd/
+│   └── main.go               진입점. internal/cli.Execute() 호출만
+├── internal/
+│   ├── cli/
+│   │   ├── root.go           루트 커맨드, 글로벌 플래그
+│   │   ├── cliutil/
+│   │   │   ├── flag.go       override/optional 플래그 헬퍼
+│   │   │   ├── repo.go       RepoRef() — --repo 플래그/GITHUB_CLI_REPO 해석("owner/repo" 파싱)
+│   │   │   ├── confirm.go    Confirm() — y/N 확인 프롬프트
+│   │   │   ├── agent.go      WriteResult() — 에이전트 모드 JSON 성공 래핑, Meta(페이지네이션)
+│   │   │   ├── error.go      PrintAgentError()/ExitCode() — JSON 오류 래핑 + exit code 분류
+│   │   │   ├── editor.go     BodyFromEditor() — --body 생략 시 $EDITOR
+│   │   │   └── detect.go     ResolveAgentMode() — RunE 진입 전 에이전트 모드 사전 판별
+│   │   ├── repo/
+│   │   │   ├── repo.go       repo 서브커맨드 진입점, repoResult/repoListResult
+│   │   │   ├── list.go       repo list (--org/--user)
+│   │   │   ├── view.go       repo view <owner/repo>
+│   │   │   ├── create.go     repo create (webhook 함께 적용, 아래 "웹훅" 절 참고)
+│   │   │   └── delete.go     repo delete (항상 거부)
+│   │   ├── issue/              (delete 없음 — SDK 미제공, GitHub REST에도 이슈 삭제 API 없음)
+│   │   │   ├── issue.go        issue 서브커맨드 진입점, issueResult/issueListResult
+│   │   │   ├── list.go
+│   │   │   ├── view.go
+│   │   │   ├── create.go
+│   │   │   ├── update.go
+│   │   │   ├── state.go        issue close / issue reopen
+│   │   │   ├── comment.go      issue comment 부모 커맨드 + commentResult
+│   │   │   ├── comment_list.go
+│   │   │   ├── comment_create.go
+│   │   │   └── comment_update.go
+│   │   ├── pr/                 (delete 없음 — GitHub는 애초에 PR 삭제 API 자체가 없음, close만 가능)
+│   │   │   ├── pr.go            pr 서브커맨드 진입점, prResult/prListResult
+│   │   │   ├── list.go
+│   │   │   ├── view.go
+│   │   │   ├── create.go
+│   │   │   ├── update.go
+│   │   │   ├── state.go         pr close (reopen 없음 — mr.go와 동일하게 SDK가 제공 안 함)
+│   │   │   ├── comment.go       pr comment 부모 커맨드 (issue comment와 별개 트리, 아래 참고)
+│   │   │   ├── comment_list.go
+│   │   │   ├── comment_create.go
+│   │   │   ├── comment_update.go
+│   │   │   ├── review.go        pr review 부모 커맨드 + reviewResult
+│   │   │   ├── review_list.go   pr review list — 인라인 diff 댓글 목록
+│   │   │   └── review_create.go pr review create — 리뷰 제출(+ 인라인 댓글)
+│   │   ├── label/               (delete는 항상 거부, 저장소 단위만 — group 스코프 없음)
+│   │   │   ├── label.go         label 서브커맨드 진입점, labelResult/labelListResult
+│   │   │   ├── list.go
+│   │   │   ├── view.go
+│   │   │   ├── create.go
+│   │   │   ├── update.go
+│   │   │   └── delete.go        항상 거부 (repo delete와 동일 패턴)
+│   │   └── webhook/
+│   │       ├── webhook.go       webhook 서브커맨드 진입점
+│   │       └── apply.go         webhook apply — 저장소 웹훅 선언적 등록
+│   ├── config/
+│   │   ├── config.go         config 구조체, 로드/저장
+│   │   └── resolve.go        우선순위 병합 로직
+│   └── output/
+│       ├── formatter.go      human / json / yaml 출력
+│       └── table.go          테이블 렌더러
+├── docs/
+│   └── design.md
+├── changelog/
+├── dist/                     빌드 산출물 (커밋 금지)
+├── config.yaml.example
+├── go.mod
+├── go.sum
+├── build.sh
+├── README.md
+└── CHANGELOG.md
+```
+
+## 설정 (`~/.github-cli/config.yaml`)
+
+3단계 우선순위로 병합한다.
+
+```
+CLI 플래그 옵션 > 환경변수 > config.yaml
+```
+
+`go-gitlab-cli`와 동일하게 저장소별 개별 설정은 두지 않는다. 실행 시점에 `--repo`(`owner/repo` 형식)로 대상 저장소를 지정한다.
+
+### config.yaml 전체 스키마
+
+```yaml
+# ~/.github-cli/config.yaml
+
+# 기본 연결 설정
+default:
+  token: "ghp_xxxxxxxxxxxx"            # Personal Access Token
+  timeout: 30                          # HTTP 요청 타임아웃(초)
+
+# 출력 설정
+output:
+  format: "human"                      # human | json | yaml
+  color: true
+  pager: true
+  date_format: "2006-01-02 15:04"
+
+# 저장소 생성 시 사용할 기본값
+repo:
+  default_org: "my-org"                # repo create 시 기본 조직. 비우면 인증된 사용자 소유로 생성
+  visibility: "private"                # public | private (SDK의 Private bool로 변환)
+
+  webhooks:                            # repo create 및 webhook apply가 공유하는 스키마 (URL 기준 중복 스킵)
+    - url: "https://example.com/webhook"
+      secret: "..."                    # 비우면 서명 없이 등록
+      content_type: "json"             # json | form
+      events: ["push", "pull_request"]
+
+# AI 에이전트 모드 설정
+agent:
+  enabled: false
+```
+
+`repo` 섹션의 값은 `repo create` 실행 시 기본값으로 채워지고, 플래그로 덮어쓸 수 있다. **`repo update`는 없다** — SDK(`pkg/github/repo.go`)가 `UpdateRepo`를 제공하지 않아, 생성 이후 설정 변경(visibility, description 등)은 GitHub 웹 UI에서 해야 한다(아래 "현재 구현 한계" 참고). `protected_branches`는 스키마에 없다 — SDK가 브랜치 보호 API를 감싸지 않는다(`pkg/github` README의 "범위 밖" 항목).
+
+### 환경변수 매핑
+
+| 환경변수 | 설명 | config.yaml 대응 |
+|---|---|---|
+| `GITHUB_CLI_TOKEN` | Personal Access Token | `default.token` |
+| `GITHUB_CLI_REPO` | 대상 저장소(`owner/repo`) | 실행 시 저장소 선택(저장값 아님) |
+| `GITHUB_CLI_OUTPUT` | 출력 형식 | `output.format` |
+| `GITHUB_CLI_AGENT_MODE` | AI 에이전트 모드 활성화 | `agent.enabled` |
+
+`go-gitlab-cli`의 `GITLAB_CLI_HOST`에 대응하는 것은 없다 — host 개념 자체가 없기 때문이다.
+
+## 컴포넌트 간 데이터 흐름
+
+```
+[CLI Layer]  internal/cli/repo, internal/cli/issue, internal/cli/pr, internal/cli/label, internal/cli/webhook
+      │  (파싱된 플래그 구조체)
+      ▼
+[Config Resolver]  internal/config/resolve.go
+  우선순위: Flag > Env(GITHUB_CLI_*) > config.yaml
+      │
+      ▼
+[API Client]  gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/github (외부 SDK, `api` 별칭)
+  - go-github *github.Client (토큰 인증, 타임아웃)
+      │
+      ├── pkg/github/repo.go          저장소 API 래퍼
+      ├── pkg/github/issue.go         이슈 API 래퍼
+      ├── pkg/github/issue_comment.go 이슈/PR 댓글 API 래퍼
+      ├── pkg/github/pr.go            PR API 래퍼
+      ├── pkg/github/pr_comment.go    PR 대화형 댓글 API 래퍼 (issue_comment.go 위임)
+      ├── pkg/github/pr_review.go     PR 인라인 리뷰 댓글 API 래퍼
+      ├── pkg/github/label.go         라벨 API 래퍼
+      └── pkg/github/webhook.go       웹훅 선언적 등록 API 래퍼
+      │
+      ▼
+[Output Formatter]  internal/output/formatter.go
+  human / json / yaml 분기 출력
+```
+
+`pkg/github`는 모든 함수가 `ctx context.Context`를 첫 인자로 받는다(`pkg/gitlab`과 반대 순서 — SDK README 참고). 따라서 이 CLI의 모든 `RunE`는 `client.XxxRepo/Issue/...` 호출 전에 `ctx := cmd.Context()`를 넘긴다.
+
+## 커맨드 개요 (외부 인터페이스)
+
+### 글로벌 플래그
+
+```
+--config string       설정 파일 경로 (기본값: ~/.github-cli/config.yaml)
+--token string        Personal Access Token (config 오버라이드)
+--repo string          저장소(owner/repo 형식, issue/pr/label/webhook 커맨드에서 사용)
+--json / --yaml         출력 형식 지정
+--no-color              컬러 출력 비활성화
+--agent                 AI 에이전트 모드 (프롬프트 없음, JSON 출력)
+--debug                 HTTP 요청/응답 디버그 출력
+```
+
+`go-gitlab-cli`의 `--host` 플래그는 없다 — GitHub Enterprise를 지원하지 않아 host가 고정(`api.github.com`)이기 때문이다.
+
+### repo
+
+- `repo list` — `--org`(조직) 또는 `--user`(사용자) 저장소 목록 조회. 둘 다 생략하면 인증된 사용자 자신의 저장소를 조회한다(`pkg/github.ListRepos`가 세 갈래 모두 지원).
+- `repo view <owner/repo>` — 저장소 상세 조회.
+- `repo create` — GitHub 저장소 생성. `--org`, `--visibility`, `--description` 등으로 config의 `repo` 기본값을 덮어쓴다. 생성 직후 config의 `repo.webhooks`가 있으면 `api.ApplyWebhooks`로 함께 적용한다(`webhook apply`와 동일 로직 재사용).
+- `repo delete <owner/repo>` — **항상 거부한다.** `project delete`와 동일한 패턴 — 저장소 전체(이슈·PR·Actions·Release 포함)가 되돌릴 수 없이 사라지는 작업이라 SDK도 `DeleteRepo`를 감싸지 않는다. GitHub 웹 UI(Settings > Danger Zone)로 안내한다.
+- **`repo update`는 커맨드 자체가 없다** — SDK 미제공(아래 "현재 구현 한계" 참고). `issue delete`와 같은 "API가 없어 커맨드를 만들지 않는" 케이스이지 "거부 스텁"이 아니다.
+
+### issue
+
+- `issue list` / `issue view` / `issue create` / `issue update` / `issue close` / `issue reopen` — 항상 단일 저장소(`--repo`) 대상이다. `pkg/github`에 그룹/조직 전체 이슈 조회 API가 없어 `go-gitlab-cli`의 `mr list --group` 같은 분기가 없다.
+- `issue close`/`issue reopen`은 되돌릴 수 있는 상태 전환이라 확인 프롬프트가 없다. **`issue delete`는 없다** — GitHub REST API 자체에 일반 사용자가 쓸 수 있는 이슈 삭제 엔드포인트가 없어(GraphQL 전용, 저장소 관리자 권한 필요), SDK도 처음부터 감싸지 않았다.
+- `issue create`/`issue update`의 담당자(`--assignee`)는 복수 지정 가능(`[]string`) — GitHub 이슈가 다중 담당자를 기본 지원한다. `go-gitlab-cli`와 동일하게 지정 시 전체 교체 방식.
+- `issue comment list/create/update <issue-number>` — 이슈 댓글. `--body` 생략 시 `$EDITOR`, 에이전트 모드는 `--body` 필수.
+
+### pr
+
+- `pr list` / `pr view` / `pr create` / `pr update` / `pr close` — 항상 단일 저장소 대상. **`pr reopen`은 없다** — `pkg/github/pr.go`가 `mr.go`와 대칭을 맞추느라 Close만 제공하고 Reopen을 만들지 않았다(사용자 확인, 2026-07-11, SDK 설계 당시).
+- **`pr delete`는 커맨드 자체가 없다** — `go-gitlab-cli`의 `mr delete`(거부 스텁)와 다르다. GitLab은 MR 삭제 API가 실제로 존재해서 "있지만 의도적으로 막음" 스텁이 성립했지만, **GitHub는 애초에 PR을 삭제하는 API 자체가 없다**(PR은 항상 close만 가능) — 존재하지 않는 개념을 스텁으로 만들 이유가 없다.
+- `pr comment list/create/update <pr-number>` — PR 대화형 댓글. `issue comment`와 별개 명령 트리이지만 내부적으로는 `pkg/github/pr_comment.go`(issue_comment.go 위임)를 호출한다 — 같은 GitHub 엔드포인트를 `gh` CLI 관례(`gh issue comment` / `gh pr comment`)에 맞춰 두 리소스로 노출한다(아래 "비자명한 설계 결정" 참고).
+- `pr review list <pr-number>` — 인라인 diff 코드리뷰 댓글 목록.
+- `pr review create <pr-number>` — 리뷰 제출. `--event`(APPROVE/REQUEST_CHANGES/COMMENT, 필수), `--body`, 인라인 댓글은 `--comment file:line:body` 형식을 반복 지정하는 방식을 검토한다(구현 단계에서 확정).
+- **`discussion resolve`에 대응하는 것이 없다** — GitHub의 리뷰 스레드 해결(resolve conversation)은 REST가 아니라 GraphQL API 전용이라 `go-github`(REST 클라이언트) 기반의 `pkg/github`가 감싸지 않았다. `pr review`는 목록·생성만 가능하다(아래 "현재 구현 한계" 참고).
+
+### label
+
+GitHub 라벨(이름·색상·설명)은 **저장소 단위로만** 존재한다 — `go-gitlab-cli`의 `label`처럼 `--project`/`--group` 분기를 두지 않는다. 모든 서브커맨드가 `--repo` 하나만 받는다.
+
+- `label list` / `label view <name>` / `label create` / `label update <name>`.
+- `label create` — `--name`/`--color`(둘 다 필수)/`--description`.
+- `label update <name>` — `--new-name`/`--color`/`--description`(지정한 것만 변경).
+- `label delete <name>` — **항상 거부한다.** `repo delete`와 동일한 이유(라벨이 붙어 있던 모든 이슈/PR 연결이 되돌릴 수 없이 사라짐). SDK도 `DeleteLabel`을 감싸지 않는다.
+- `priority`에 대응하는 필드가 없다 — GitLab 라벨의 이슈보드 정렬용 필드로, GitHub 라벨 API에는 대응 개념이 없다.
+
+### webhook
+
+- `webhook apply` — `--repo` 대상 저장소에 config의 `repo.webhooks`(또는 플래그로 지정한 단일 webhook)를 선언적으로 등록한다. URL 기준으로 이미 있으면 스킵한다(`pkg/github.ApplyWebhooks` 그대로 사용).
+- `go-gitlab-cli`는 `webhook`을 독립 커맨드로 노출하지 않고 `project create`/`update` 내부에서만 적용한다 — 저장소 설정을 한 번에 관리하는 `project update`가 있기 때문이다. **이 CLI는 `repo update` 자체가 없어** webhook을 다시 적용할 방법이 `repo create` 시점 말고는 없다. 그래서 `webhook apply`를 독립 커맨드로 노출하기로 했다(설계 결정, 아래 "비자명한 설계 결정" 참고) — 저장소 생성 이후에도 webhook 설정을 변경/재적용할 수 있어야 하기 때문이다.
+- 수신 웹훅 페이로드 검증·파싱(`pkg/github.ValidateAndParseWebhook`)에 대응하는 CLI 커맨드는 없다 — 이 CLI는 HTTP 서버를 두지 않는다(`go-gitlab-cli`도 동일 원칙). 그 함수는 웹훅을 수신하는 별도 서버 프로젝트(예: go-dooray-hub 성격의 소비자)가 직접 호출하는 용도다.
+
+### 삭제 관련 커맨드의 위험도
+
+| 커맨드 | 되돌릴 수 있는가 | 확인 프롬프트 | 위험 범위 |
+|---|---|---|---|
+| `issue close`/`issue reopen` | 가능 (서로 되돌릴 수 있음) | 없음 | 상태 변경일 뿐, 삭제 아님 |
+| `pr close` | 가능 (GitHub 웹 UI에서 재오픈 가능하나 CLI 커맨드는 없음) | 없음 | 상태 변경일 뿐, 삭제 아님 |
+| `repo delete` | — | 해당 없음 | **커맨드 자체가 항상 거부** (저장소 전체) |
+| `label delete` | — | 해당 없음 | **커맨드 자체가 항상 거부** (그 라벨이 붙은 모든 이슈/PR 연결이 사라짐) |
+| `issue delete` | — | — | **커맨드가 존재하지 않음** — GitHub REST API 자체에 없음(GraphQL 전용) |
+| `pr delete` | — | — | **커맨드가 존재하지 않음** — GitHub API 자체에 PR 삭제 개념이 없음 |
+| `issue comment delete` / `pr comment delete` | — | — | **커맨드가 존재하지 않음** — SDK 미제공(`go-gitlab-cli`의 `comment delete` 제거와 동일한 정책) |
+
+`--agent` 모드는 확인 프롬프트를 자동으로 생략한다. `repo delete`/`label delete`는 에이전트 모드 여부와 무관하게 항상 거부되며 플래그로 바꿀 수 없다.
+
+## AI 에이전트 모드
+
+`go-gitlab-cli`와 동일한 설계를 그대로 채택한다 — 활성화 우선순위(`--agent` > `GITHUB_CLI_AGENT_MODE` > `agent.enabled`), 일반 모드 대비 동작 차이(출력 형식/확인 프롬프트/오류 형식/`$EDITOR`), JSON 성공·오류 envelope 구조까지 동일하다. 차이는 환경변수 접두사(`GITHUB_CLI_`)와 exit code의 오류 코드 출처뿐이다.
+
+### Exit Code
+
+```
+0   성공
+1   일반 오류
+2   인증 오류 (401)
+3   권한 없음 (403)
+4   리소스 없음 (404)
+5   입력 오류 (422)
+6   네트워크/타임아웃 오류
+```
+
+`error.code`는 go-github의 `*github.ErrorResponse.Response.StatusCode`에서 추출한다(`gitlab.ErrorResponse`의 자리를 대신한다). SDK까지 가지 못한 자체 검증 오류(예: `--repo` 미지정)는 `1`로 채운다.
+
+## 현재 구현 한계
+
+이 문서 작성 시점 기준, SDK(`pkg/github`)가 아직 감싸지 않아 이 CLI도 지원할 수 없는 것들이다. 필요해지면 SDK에 먼저 함수를 추가한 뒤(별도 작업, `go-integrations-sdk` 저장소) 이 CLI에서 커맨드를 만든다.
+
+- **`repo update`가 없다** — `pkg/github/repo.go`에 `UpdateRepo`가 없다. 저장소 생성 이후 visibility/description 등을 바꾸려면 GitHub 웹 UI를 써야 한다.
+- **`pr diff`(변경 파일/diff 조회)가 없다** — `pkg/github/pr.go`에 `ListPullRequestFiles`류 래퍼가 없다. `go-gitlab-cli`의 `mr diff`가 AI 코드리뷰 워크플로우(diff 조회 → 인라인 댓글)의 시작점이었던 것과 달리, 이 CLI는 현재 `pr review create`에 필요한 `path`/`line`을 사용자가 직접 알아내 입력해야 한다.
+- **`file get`(저장소 파일 내용 조회)가 없다** — `pkg/github`에 `file.go`(또는 대응 기능)가 없다. `mr diff` + `file get` 조합으로 완성되는 AI 코드리뷰 워크플로우를 이 CLI는 아직 재현할 수 없다.
+- **`pr review resolve`(리뷰 스레드 해결)가 없다** — GitHub는 REST가 아닌 GraphQL로만 지원해 `pkg/github`(REST 기반)가 감싸지 않았다.
+- 이 세 가지(`pr diff`/`file get`/`pr review resolve`)는 `go-gitlab-cli`의 AI 코드리뷰 자동화(README의 예시 워크플로우)에 대응하는 기능이 이 CLI에는 아직 없다는 뜻이다 — 필요성이 확인되면 SDK 확장을 먼저 계획한다.
+- ~~`pkg/github`에 버전 태그가 없다~~ — 구현 착수 당시(2026-07-12)에는 미태그 상태라 로컬 `go.work` 오버레이로 개발을 시작했으나, 작업 도중 `pkg/github/v0.1.0` 태그가 발행돼 `go.mod`가 태그 버전을 `require`하게 됐다(오버레이 자체는 계속 유지 — SDK 쪽 변경을 로컬에서 바로 반영하기 위함).
+- 브랜치 보호, GitHub Actions, Release, Organization/Team 관리는 SDK README에 명시된 범위 밖이라 이 CLI도 다루지 않는다.
+
+## 비자명한 설계 결정
+
+- **커맨드 명명은 GitLab 용어(`project`/`mr`)가 아니라 GitHub 고유 용어(`repo`/`pr`)를 따른다**: `go-gitlab-cli`와 명령어를 억지로 맞추기보다, GitHub 사용자에게 익숙한 공식 CLI(`gh`)의 명명 체계(`gh repo`, `gh pr`, `gh issue`)를 따르는 것이 사용성 면에서 낫다고 판단했다. 내부 구조(디렉토리 레이아웃, config 우선순위, 에이전트 모드, 출력 포매터)는 `go-gitlab-cli`를 그대로 따르지만, 사용자가 직접 타이핑하는 커맨드 이름은 GitHub 생태계 관례를 우선했다.
+- **`--project`/`--group` 이중 스코프 분기가 전혀 없다**: `pkg/github`에 조직(org) 전체 이슈/PR을 한 번에 조회하는 API도, 그룹 라벨 개념도 없다. 모든 리소스가 `--repo`(단일 저장소) 하나로만 스코프된다 — `go-gitlab-cli`의 `resolveScope()`/`mr list`의 project-or-group 분기에 대응하는 로직 자체를 만들지 않는다.
+- **`issue comment`와 `pr comment`를 별개 커맨드 트리로 둔다(단일 `comment` 패키지로 통합하지 않음)**: GitHub 내부적으로는 PR 대화형 댓글이 이슈 댓글과 완전히 같은 API(`pkg/github/pr_comment.go`가 `issue_comment.go`에 위임)이지만, `gh issue comment`/`gh pr comment`처럼 사용자에게는 서로 다른 리소스로 보여주는 편이 직관적이라고 판단했다. `go-gitlab-cli`가 `comment`(MR 전용, 최상위)와 `issue comment`(중첩)를 역사적 이유로 비대칭하게 뒀던 것과 달리, 이 프로젝트는 처음부터 만드는 것이므로 `issue comment`/`pr comment` 둘 다 중첩 서브커맨드로 대칭을 맞췄다.
+- **`discussion`이 아니라 `pr review`**: `go-gitlab-cli`의 `discussion`(최상위 패키지)에 대응하지만, GitHub API 자체가 이 기능을 Pull Request 리소스 하위(`PullRequestsService.ListComments/CreateReview`)에 두고 있어 `pr` 아래 중첩 서브커맨드로 배치했다. `resolve`가 없는 이유는 위 "현재 구현 한계" 참고.
+- **`webhook apply`를 독립 커맨드로 노출한다**: `go-gitlab-cli`는 `webhook`을 노출하지 않고 `project create`/`update` 내부에서만 적용했다 — `project update`가 있어 언제든 재적용할 방법이 있었기 때문이다. 이 CLI는 `repo update`가 SDK 미제공으로 없으므로, 저장소 생성 이후에 webhook을 추가/재적용할 유일한 방법으로 `webhook apply`를 독립 커맨드로 뒀다(사용자 확인 필요 — 구현 단계에서 재확인).
+- **`pr delete`/`issue delete`는 "거부 스텁"이 아니라 "커맨드 자체가 없음"으로 처리한다**: `go-gitlab-cli`는 GitLab API에 실제로 존재하는 삭제 엔드포인트를 SDK가 의도적으로 빼서 "있지만 항상 거부"하는 스텁(`project delete`/`group delete`/`mr delete`/`label delete`)과, API 자체가 없어서 커맨드를 만들지 않은 경우(`comment delete`/`issue delete`)를 구분했다. 이 프로젝트도 동일한 구분을 따른다: `repo delete`/`label delete`는 GitHub API에 실제로 존재하므로(SDK가 정책상 뺌) 거부 스텁으로 노출하고, `pr delete`(GitHub API 자체에 없음)/`issue delete`(REST에 없음)/`comment delete`(SDK 미제공)는 커맨드 자체를 만들지 않는다.
+- **`pr review create`의 인라인 댓글 입력 형식은 구현 단계에서 확정한다**: `pkg/github.CreateReviewInput.Comments`는 `[]ReviewCommentInput{Path, Line, Body}` 구조라 CLI 플래그로 여러 개를 반복 입력받아야 한다. `--comment path:line:body` 같은 구분자 파싱과 `--comment-file`(JSON/YAML 파일로 일괄 지정) 두 방식을 후보로 두고, 실제 사용 패턴(에이전트가 여러 인라인 댓글을 한 번에 넣는 경우가 많을지)을 보고 구현 시점에 정한다.
+
+## 공유 표준
+
+- 저자 블록, 에러 처리, 테스트 방식 등은 `~/.claude/guidelines/go.md`/`~/.claude/guidelines/go-cli.md`의 공통 지침을 따른다.
+- CLI 프레임워크는 `go-gitlab-cli`와 동일하게 `cobra`+`pflag`+`viper` 고정.
+- GitHub API 클라이언트는 `github.com/google/go-github/v69`를 사용한다 — `internal/cli` 레이어가 결과 뷰(`repoResult`, `issueResult`, `prResult` 등) 생성에 go-github의 타입(`*github.Repository`, `*github.Issue`, `*github.PullRequest` 등)을 직접 참조하므로, SDK를 통한 간접 사용과 별개로 go.mod의 직접 의존성으로도 유지한다(`go-gitlab-cli`가 `xanzy/go-gitlab`을 동일하게 직접 의존하는 것과 같은 이유).
+- 빌드 스크립트·CI(`build.sh`, `.gitlab-ci.yml`, `.gitmessage.txt`)는 `go-gitlab-cli`의 것을 거의 그대로 이식한다(바이너리명·환경변수 접두사만 치환).

@@ -1,0 +1,59 @@
+// @author Seok Kyun. Choi.
+// @since 2026-07-12
+package cli
+
+import (
+	"fmt"
+	"os"
+
+	"github.com/spf13/cobra"
+
+	"go-github-cli/internal/cli/issue"
+	"go-github-cli/internal/cli/repo"
+)
+
+// Execute runs the root command and returns the process exit code.
+func Execute() int {
+	err := newRootCmd().Execute()
+	if err == nil {
+		return 0
+	}
+
+	fmt.Fprintln(os.Stderr, err)
+
+	return 1
+}
+
+func newRootCmd() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:           "github-cli",
+		SilenceUsage:  true,
+		SilenceErrors: true,
+		Short:         "공개 GitHub 저장소·이슈·PR·라벨을 관리하는 CLI",
+		Long: `github-cli는 공개 GitHub(github.com)를 대상으로 저장소, 이슈, Pull Request,
+라벨, 댓글, 코드리뷰를 터미널에서 관리하는 CLI다.
+
+설정은 --config 플래그로 지정하거나 기본값 ~/.github-cli/config.yaml을 사용하며,
+CLI 플래그 > 환경변수(GITHUB_CLI_*) > config.yaml 순으로 병합된다.
+
+--agent 플래그를 주면 확인 프롬프트 없이 JSON으로 결과를 출력해
+n8n, Claude Code 같은 자동화 도구에서 호출하기 적합하다.`,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return cmd.Help()
+		},
+	}
+
+	cmd.PersistentFlags().String("config", "", "설정 파일 경로 (기본값: ~/.github-cli/config.yaml)")
+	cmd.PersistentFlags().String("token", "", "Personal Access Token (config 오버라이드)")
+	cmd.PersistentFlags().String("repo", "", "저장소(owner/repo 형식, issue/pr/label/webhook 커맨드에서 사용)")
+	cmd.PersistentFlags().Bool("json", false, "JSON 형식으로 출력")
+	cmd.PersistentFlags().Bool("yaml", false, "YAML 형식으로 출력")
+	cmd.PersistentFlags().Bool("no-color", false, "컬러 출력 비활성화")
+	cmd.PersistentFlags().Bool("agent", false, "AI 에이전트 모드 (프롬프트 없음, JSON 출력)")
+	cmd.PersistentFlags().Bool("debug", false, "HTTP 요청/응답 디버그 출력")
+
+	cmd.AddCommand(repo.NewCommand())
+	cmd.AddCommand(issue.NewCommand())
+
+	return cmd
+}

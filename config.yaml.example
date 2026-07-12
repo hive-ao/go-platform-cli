@@ -1,0 +1,30 @@
+# ~/.github-cli/config.yaml
+
+# 기본 연결 설정
+default:
+  token: "ghp_xxxxxxxxxxxx"            # Personal Access Token
+  timeout: 30                          # HTTP 요청 타임아웃(초)
+
+# 출력 설정 (--agent 사용 시에는 이 설정과 무관하게 항상 JSON으로 고정됨)
+output:
+  format: "human"                      # human | json | yaml
+  color: true
+  pager: true
+  date_format: "2006-01-02 15:04"      # Go time format
+
+# 저장소 생성 시 사용할 기본값
+repo:
+  default_org: "my-org"                # repo create 시 기본 조직. 비우면 인증된 사용자 소유로 생성
+  visibility: "private"                # public | private
+
+  webhooks:                            # repo create 및 webhook apply가 공유하는 스키마 (URL 기준 중복 스킵) — 생략 가능
+    - url: "https://example.com/webhook"
+      secret: "..."                    # 비우면 서명 없이 등록
+      content_type: "json"             # json | form
+      events: ["push", "pull_request"]
+
+# AI 에이전트 모드 설정
+# enabled: true (또는 --agent 플래그, GITHUB_CLI_AGENT_MODE=true)면
+# 확인 프롬프트 없이 항상 JSON으로만 출력한다. 다른 옵션 없음.
+agent:
+  enabled: false
