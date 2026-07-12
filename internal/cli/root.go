@@ -8,6 +8,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"go-github-cli/internal/cli/cliutil"
 	"go-github-cli/internal/cli/issue"
 	"go-github-cli/internal/cli/label"
 	"go-github-cli/internal/cli/pr"
@@ -15,16 +16,25 @@ import (
 	"go-github-cli/internal/cli/webhook"
 )
 
-// Execute runs the root command and returns the process exit code.
+// Execute runs the root command and returns the process exit code. On
+// error it prints the JSON error envelope (AI 에이전트 모드) or plain text,
+// matching whichever agent-mode resolution the failed command itself would
+// have used — see cliutil.ResolveAgentMode.
 func Execute() int {
+	agentMode := cliutil.ResolveAgentMode(os.Args[1:])
+
 	err := newRootCmd().Execute()
 	if err == nil {
 		return 0
 	}
 
-	fmt.Fprintln(os.Stderr, err)
+	if agentMode {
+		cliutil.PrintAgentError(os.Stderr, err)
+	} else {
+		fmt.Fprintln(os.Stderr, err)
+	}
 
-	return 1
+	return cliutil.ExitCode(err)
 }
 
 func newRootCmd() *cobra.Command {

@@ -12,3 +12,4 @@
 - `pr comment list`/`create`/`update`, `pr review list`/`create` 서브커맨드 구현. 인라인 댓글 입력은 `--comment path:line:body` 반복 지정으로 확정
 - `label list`/`view`/`create`/`update` 커맨드 구현. `label delete`는 항상 거부
 - `webhook apply` 커맨드 구현 — config의 `repo.webhooks` 또는 `--url`로 지정한 단일 webhook을 선언적으로 등록
+- AI 에이전트 모드 완성: `cliutil.ResolveAgentMode`/`PrintAgentError`/`ExitCode`, `root.go`의 `Execute()`가 이를 사용하도록 갱신

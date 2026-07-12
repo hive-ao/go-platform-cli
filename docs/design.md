@@ -31,13 +31,13 @@
 | 컴포넌트 | 역할 | 상태 |
 |---|---|---|
 | `cmd/main` | 진입점. `internal/cli.Execute()` 호출만 담당 | 완료 |
-| `internal/cli/root` | 루트 커맨드, 글로벌 플래그 파싱 | 완료(에이전트 모드 사전 판별은 Phase 8에서 추가 예정) |
+| `internal/cli/root` | 루트 커맨드, 글로벌 플래그 파싱 | 완료(에이전트 모드 사전 판별 포함) |
 | `internal/cli/repo` | GitHub 저장소 조회/생성/삭제(거부) 커맨드 | 완료 |
 | `internal/cli/issue` | 이슈 조회/생성/수정/종료/재오픈, `issue comment` 조회/생성/수정 커맨드 | 완료 |
 | `internal/cli/pr` | PR 조회/생성/수정/종료, `pr comment` 조회/생성/수정, `pr review` 조회/생성 커맨드 | 미착수 |
 | `internal/cli/label` | 라벨(저장소 단위) 조회/생성/수정/삭제(거부) 커맨드 | 완료 |
 | `internal/cli/webhook` | 저장소 웹훅 선언적 등록(`webhook apply`) 커맨드 | 완료 |
-| `internal/cli/cliutil` | 공유 플래그 헬퍼, `--repo` 해석, 확인 프롬프트, 에이전트 모드 JSON 래핑·exit code | 부분 완료(`WriteResult`/`Meta`/override·optional 헬퍼/`RepoRef`/`BodyFromEditor`. `Confirm`/`PrintAgentError`/`ExitCode`/`ResolveAgentMode`는 Phase 8) |
+| `internal/cli/cliutil` | 공유 플래그 헬퍼, `--repo` 해석, 확인 프롬프트, 에이전트 모드 JSON 래핑·exit code | 부분 완료(`WriteResult`/`Meta`/override·optional 헬퍼/`RepoRef`/`BodyFromEditor`/`ResolveAgentMode`/`PrintAgentError`/`ExitCode`. `Confirm`은 미작성 — 현재 커맨드 중 확인 프롬프트가 필요한 것이 없어서, 필요해지면 추가) |
 | `internal/config` | config.yaml 로드 + 우선순위 병합(Flag > Env > config.yaml) | 완료 |
 | `internal/output` | human/json/yaml 출력 포매터 | 완료 |
 
