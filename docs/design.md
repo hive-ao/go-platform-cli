@@ -35,8 +35,8 @@
 | `internal/cli/repo` | GitHub 저장소 조회/생성/삭제(거부) 커맨드 | 완료 |
 | `internal/cli/issue` | 이슈 조회/생성/수정/종료/재오픈, `issue comment` 조회/생성/수정 커맨드 | 완료 |
 | `internal/cli/pr` | PR 조회/생성/수정/종료, `pr comment` 조회/생성/수정, `pr review` 조회/생성 커맨드 | 미착수 |
-| `internal/cli/label` | 라벨(저장소 단위) 조회/생성/수정/삭제(거부) 커맨드 | 미착수 |
-| `internal/cli/webhook` | 저장소 웹훅 선언적 등록(`webhook apply`) 커맨드 | 미착수 |
+| `internal/cli/label` | 라벨(저장소 단위) 조회/생성/수정/삭제(거부) 커맨드 | 완료 |
+| `internal/cli/webhook` | 저장소 웹훅 선언적 등록(`webhook apply`) 커맨드 | 완료 |
 | `internal/cli/cliutil` | 공유 플래그 헬퍼, `--repo` 해석, 확인 프롬프트, 에이전트 모드 JSON 래핑·exit code | 부분 완료(`WriteResult`/`Meta`/override·optional 헬퍼/`RepoRef`/`BodyFromEditor`. `Confirm`/`PrintAgentError`/`ExitCode`/`ResolveAgentMode`는 Phase 8) |
 | `internal/config` | config.yaml 로드 + 우선순위 병합(Flag > Env > config.yaml) | 완료 |
 | `internal/output` | human/json/yaml 출력 포매터 | 완료 |

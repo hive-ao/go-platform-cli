@@ -9,8 +9,10 @@ import (
 	"github.com/spf13/cobra"
 
 	"go-github-cli/internal/cli/issue"
+	"go-github-cli/internal/cli/label"
 	"go-github-cli/internal/cli/pr"
 	"go-github-cli/internal/cli/repo"
+	"go-github-cli/internal/cli/webhook"
 )
 
 // Execute runs the root command and returns the process exit code.
@@ -56,6 +58,8 @@ n8n, Claude Code 같은 자동화 도구에서 호출하기 적합하다.`,
 	cmd.AddCommand(repo.NewCommand())
 	cmd.AddCommand(issue.NewCommand())
 	cmd.AddCommand(pr.NewCommand())
+	cmd.AddCommand(label.NewCommand())
+	cmd.AddCommand(webhook.NewCommand())
 
 	return cmd
 }
