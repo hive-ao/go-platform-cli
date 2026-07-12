@@ -8,3 +8,5 @@
 - `issue list`/`view`/`create`/`update`/`close`/`reopen` 커맨드 구현
 - `issue comment list`/`create`/`update` 서브커맨드 구현
 - `internal/cli/cliutil` 신설 — `WriteResult`/`Meta`, override/optional 플래그 헬퍼, `RepoRef()`, `BodyFromEditor()`
+- `pr list`/`view`/`create`/`update`/`close` 커맨드 구현(reopen 없음 — SDK 미제공)
+- `pr comment list`/`create`/`update`, `pr review list`/`create` 서브커맨드 구현. 인라인 댓글 입력은 `--comment path:line:body` 반복 지정으로 확정

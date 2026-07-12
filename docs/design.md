@@ -243,7 +243,7 @@ agent:
 - **`pr delete`는 커맨드 자체가 없다** — `go-gitlab-cli`의 `mr delete`(거부 스텁)와 다르다. GitLab은 MR 삭제 API가 실제로 존재해서 "있지만 의도적으로 막음" 스텁이 성립했지만, **GitHub는 애초에 PR을 삭제하는 API 자체가 없다**(PR은 항상 close만 가능) — 존재하지 않는 개념을 스텁으로 만들 이유가 없다.
 - `pr comment list/create/update <pr-number>` — PR 대화형 댓글. `issue comment`와 별개 명령 트리이지만 내부적으로는 `pkg/github/pr_comment.go`(issue_comment.go 위임)를 호출한다 — 같은 GitHub 엔드포인트를 `gh` CLI 관례(`gh issue comment` / `gh pr comment`)에 맞춰 두 리소스로 노출한다(아래 "비자명한 설계 결정" 참고).
 - `pr review list <pr-number>` — 인라인 diff 코드리뷰 댓글 목록.
-- `pr review create <pr-number>` — 리뷰 제출. `--event`(APPROVE/REQUEST_CHANGES/COMMENT, 필수), `--body`, 인라인 댓글은 `--comment file:line:body` 형식을 반복 지정하는 방식을 검토한다(구현 단계에서 확정).
+- `pr review create <pr-number>` — 리뷰 제출. `--event`(APPROVE/REQUEST_CHANGES/COMMENT, 필수), `--body`, 인라인 댓글은 `--comment path:line:body` 형식을 반복 지정(`StringArray`)한다. `body`에 콜론이 포함될 수 있어 `strings.SplitN(s, ":", 3)`으로 앞 두 개만 구분자로 쓴다.
 - **`discussion resolve`에 대응하는 것이 없다** — GitHub의 리뷰 스레드 해결(resolve conversation)은 REST가 아니라 GraphQL API 전용이라 `go-github`(REST 클라이언트) 기반의 `pkg/github`가 감싸지 않았다. `pr review`는 목록·생성만 가능하다(아래 "현재 구현 한계" 참고).
 
 ### label
@@ -314,7 +314,7 @@ GitHub 라벨(이름·색상·설명)은 **저장소 단위로만** 존재한다
 - **`discussion`이 아니라 `pr review`**: `go-gitlab-cli`의 `discussion`(최상위 패키지)에 대응하지만, GitHub API 자체가 이 기능을 Pull Request 리소스 하위(`PullRequestsService.ListComments/CreateReview`)에 두고 있어 `pr` 아래 중첩 서브커맨드로 배치했다. `resolve`가 없는 이유는 위 "현재 구현 한계" 참고.
 - **`webhook apply`를 독립 커맨드로 노출한다**: `go-gitlab-cli`는 `webhook`을 노출하지 않고 `project create`/`update` 내부에서만 적용했다 — `project update`가 있어 언제든 재적용할 방법이 있었기 때문이다. 이 CLI는 `repo update`가 SDK 미제공으로 없으므로, 저장소 생성 이후에 webhook을 추가/재적용할 유일한 방법으로 `webhook apply`를 독립 커맨드로 뒀다(사용자 확인 필요 — 구현 단계에서 재확인).
 - **`pr delete`/`issue delete`는 "거부 스텁"이 아니라 "커맨드 자체가 없음"으로 처리한다**: `go-gitlab-cli`는 GitLab API에 실제로 존재하는 삭제 엔드포인트를 SDK가 의도적으로 빼서 "있지만 항상 거부"하는 스텁(`project delete`/`group delete`/`mr delete`/`label delete`)과, API 자체가 없어서 커맨드를 만들지 않은 경우(`comment delete`/`issue delete`)를 구분했다. 이 프로젝트도 동일한 구분을 따른다: `repo delete`/`label delete`는 GitHub API에 실제로 존재하므로(SDK가 정책상 뺌) 거부 스텁으로 노출하고, `pr delete`(GitHub API 자체에 없음)/`issue delete`(REST에 없음)/`comment delete`(SDK 미제공)는 커맨드 자체를 만들지 않는다.
-- **`pr review create`의 인라인 댓글 입력 형식은 구현 단계에서 확정한다**: `pkg/github.CreateReviewInput.Comments`는 `[]ReviewCommentInput{Path, Line, Body}` 구조라 CLI 플래그로 여러 개를 반복 입력받아야 한다. `--comment path:line:body` 같은 구분자 파싱과 `--comment-file`(JSON/YAML 파일로 일괄 지정) 두 방식을 후보로 두고, 실제 사용 패턴(에이전트가 여러 인라인 댓글을 한 번에 넣는 경우가 많을지)을 보고 구현 시점에 정한다.
+- **`pr review create`의 인라인 댓글 입력 형식은 `--comment path:line:body` 반복 지정으로 확정했다**: `pkg/github.CreateReviewInput.Comments`는 `[]ReviewCommentInput{Path, Line, Body}` 구조라 CLI 플래그로 여러 개를 반복 입력받아야 한다. `--comment-file`(JSON/YAML 파일로 일괄 지정) 방식도 후보였으나, 구현을 단순하게 유지하기 위해 반복 플래그(`pflag.StringArray`)만 우선 지원한다 — 파일 기반 입력이 실제로 필요해지면 별도로 추가한다.
 
 ## 공유 표준
 

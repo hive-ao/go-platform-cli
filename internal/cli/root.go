@@ -9,6 +9,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"go-github-cli/internal/cli/issue"
+	"go-github-cli/internal/cli/pr"
 	"go-github-cli/internal/cli/repo"
 )
 
@@ -54,6 +55,7 @@ n8n, Claude Code 같은 자동화 도구에서 호출하기 적합하다.`,
 
 	cmd.AddCommand(repo.NewCommand())
 	cmd.AddCommand(issue.NewCommand())
+	cmd.AddCommand(pr.NewCommand())
 
 	return cmd
 }

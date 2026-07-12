@@ -1,0 +1,62 @@
+// @author Seok Kyun. Choi.
+// @since 2026-07-12
+package pr
+
+import (
+	"github.com/spf13/cobra"
+
+	api "gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/github"
+
+	"go-github-cli/internal/cli/cliutil"
+	"go-github-cli/internal/config"
+)
+
+func newCommentListCmd() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "list <pr-number>",
+		Short: "PR 대화형 댓글 목록을 조회한다",
+		Args:  cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			cfg, err := config.Load(cmd.Flags())
+			if err != nil {
+				return err
+			}
+			owner, name, err := cliutil.RepoRef(cmd.Flags())
+			if err != nil {
+				return err
+			}
+			number, err := parseNumber("PR 번호", args[0])
+			if err != nil {
+				return err
+			}
+
+			flags := cmd.Flags()
+			page, _ := flags.GetInt("page")
+			perPage, _ := flags.GetInt("per-page")
+
+			client, err := api.NewClient(cfg.Default.Token, cfg.Default.Timeout)
+			if err != nil {
+				return err
+			}
+
+			comments, resp, err := api.ListPullRequestComments(cmd.Context(), client, api.ListPullRequestCommentsInput{
+				Owner:   owner,
+				Repo:    name,
+				Number:  number,
+				Page:    page,
+				PerPage: perPage,
+			})
+			if err != nil {
+				return err
+			}
+
+			meta := &cliutil.Meta{Page: resp.NextPage, PerPage: perPage}
+			return cliutil.WriteResult(cmd.OutOrStdout(), cfg, newCommentListResult(comments, cfg.Output.DateFormat), meta)
+		},
+	}
+
+	cmd.Flags().IntP("page", "p", 1, "페이지 번호")
+	cmd.Flags().IntP("per-page", "P", 50, "페이지당 항목 수")
+
+	return cmd
+}
