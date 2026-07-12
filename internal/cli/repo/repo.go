@@ -3,23 +3,68 @@
 package repo
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/google/go-github/v69/github"
 	"github.com/spf13/cobra"
+
+	api "gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/github"
+
+	"go-github-cli/internal/config"
 )
 
-// NewCommand returns the `repo` command with its list/view/create/delete
-// subcommands.
+// NewCommand returns the `repo` command with its list/view/create/update/
+// delete subcommands.
 func NewCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "repo",
-		Short: "GitHub 저장소를 조회·생성한다",
+		Short: "GitHub 저장소를 조회·생성·수정한다",
 	}
 
-	cmd.AddCommand(newListCmd(), newViewCmd(), newCreateCmd(), newDeleteCmd())
+	cmd.AddCommand(newListCmd(), newViewCmd(), newCreateCmd(), newUpdateCmd(), newDeleteCmd())
 
 	return cmd
+}
+
+// applyExtras applies the webhooks and branch protection rules configured
+// under repo.webhooks/repo.protected_branches, run after both `repo create`
+// and `repo update` so config drift is reconciled on every call.
+func applyExtras(ctx context.Context, client *github.Client, owner, name string, cfg *config.Config) error {
+	if len(cfg.Repo.Webhooks) > 0 {
+		hooks := make([]api.WebhookInput, len(cfg.Repo.Webhooks))
+		for i, h := range cfg.Repo.Webhooks {
+			hooks[i] = api.WebhookInput{
+				URL:         h.URL,
+				SecretToken: h.Secret,
+				ContentType: h.ContentType,
+				Events:      h.Events,
+				Active:      true,
+			}
+		}
+		if err := api.ApplyWebhooks(ctx, client, owner, name, hooks); err != nil {
+			return err
+		}
+	}
+
+	if len(cfg.Repo.ProtectedBranches) > 0 {
+		branches := make([]api.ProtectedBranchInput, len(cfg.Repo.ProtectedBranches))
+		for i, pb := range cfg.Repo.ProtectedBranches {
+			branches[i] = api.ProtectedBranchInput{
+				Name:                   pb.Name,
+				RequirePullRequest:     pb.RequirePullRequest,
+				RequiredApprovingCount: pb.RequiredApprovingCount,
+				EnforceAdmins:          pb.EnforceAdmins,
+				AllowForcePushes:       pb.AllowForcePushes,
+				AllowDeletions:         pb.AllowDeletions,
+			}
+		}
+		if err := api.ApplyProtectedBranches(ctx, client, owner, name, branches); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
 
 // repoResult is the human/JSON/YAML view of a single repository.

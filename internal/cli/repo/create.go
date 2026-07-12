@@ -43,20 +43,8 @@ func newCreateCmd() *cobra.Command {
 				return err
 			}
 
-			if len(cfg.Repo.Webhooks) > 0 {
-				hooks := make([]api.WebhookInput, len(cfg.Repo.Webhooks))
-				for i, h := range cfg.Repo.Webhooks {
-					hooks[i] = api.WebhookInput{
-						URL:         h.URL,
-						SecretToken: h.Secret,
-						ContentType: h.ContentType,
-						Events:      h.Events,
-						Active:      true,
-					}
-				}
-				if err := api.ApplyWebhooks(ctx, client, created.GetOwner().GetLogin(), created.GetName(), hooks); err != nil {
-					return err
-				}
+			if err := applyExtras(ctx, client, created.GetOwner().GetLogin(), created.GetName(), cfg); err != nil {
+				return err
 			}
 
 			return cliutil.WriteResult(cmd.OutOrStdout(), cfg, newRepoResult(created), nil)

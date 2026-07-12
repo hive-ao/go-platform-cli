@@ -32,7 +32,7 @@
 |---|---|---|
 | `cmd/main` | 진입점. `internal/cli.Execute()` 호출만 담당 | 완료 |
 | `internal/cli/root` | 루트 커맨드, 글로벌 플래그 파싱 | 완료(에이전트 모드 사전 판별 포함) |
-| `internal/cli/repo` | GitHub 저장소 조회/생성/삭제(거부) 커맨드 | 완료 |
+| `internal/cli/repo` | GitHub 저장소 조회/생성/수정/삭제(거부) 커맨드. `applyExtras`로 webhook/브랜치 보호를 create·update 공통 재적용 | 완료 |
 | `internal/cli/issue` | 이슈 조회/생성/수정/종료/재오픈, `issue comment` 조회/생성/수정 커맨드 | 완료 |
 | `internal/cli/pr` | PR 조회/생성/수정/종료/`diff`, `pr comment` 조회/생성/수정, `pr review` 조회/생성 커맨드 | 완료 |
 | `internal/cli/label` | 라벨(저장소 단위) 조회/생성/수정/삭제(거부) 커맨드 | 완료 |
@@ -64,10 +64,11 @@ go-github-cli/
 │   │   │   ├── editor.go     BodyFromEditor() — --body 생략 시 $EDITOR
 │   │   │   └── detect.go     ResolveAgentMode() — RunE 진입 전 에이전트 모드 사전 판별
 │   │   ├── repo/
-│   │   │   ├── repo.go       repo 서브커맨드 진입점, repoResult/repoListResult
+│   │   │   ├── repo.go       repo 서브커맨드 진입점, repoResult/repoListResult, applyExtras(webhook/브랜치 보호 공통 재적용)
 │   │   │   ├── list.go       repo list (--org/--user)
 │   │   │   ├── view.go       repo view <owner/repo>
-│   │   │   ├── create.go     repo create (webhook 함께 적용, 아래 "웹훅" 절 참고)
+│   │   │   ├── create.go     repo create (applyExtras 호출)
+│   │   │   ├── update.go     repo update <owner/repo> (--name/--description/--visibility/--default-branch, applyExtras 호출)
 │   │   │   └── delete.go     repo delete (항상 거부)
 │   │   ├── issue/              (delete 없음 — SDK 미제공, GitHub REST에도 이슈 삭제 API 없음)
 │   │   │   ├── issue.go        issue 서브커맨드 진입점, issueResult/issueListResult
@@ -153,23 +154,31 @@ output:
   pager: true
   date_format: "2006-01-02 15:04"
 
-# 저장소 생성 시 사용할 기본값
+# 저장소 생성/수정 시 사용할 기본값
 repo:
   default_org: "my-org"                # repo create 시 기본 조직. 비우면 인증된 사용자 소유로 생성
   visibility: "private"                # public | private (SDK의 Private bool로 변환)
 
-  webhooks:                            # repo create 및 webhook apply가 공유하는 스키마 (URL 기준 중복 스킵)
+  webhooks:                            # repo create/update 및 webhook apply가 공유하는 스키마 (URL 기준 중복 스킵)
     - url: "https://example.com/webhook"
       secret: "..."                    # 비우면 서명 없이 등록
       content_type: "json"             # json | form
       events: ["push", "pull_request"]
+
+  protected_branches:                  # repo create/update가 공유하는 브랜치 보호 스키마 (idempotent 재적용)
+    - name: "main"
+      require_pull_request: true
+      required_approving_count: 1
+      enforce_admins: false
+      allow_force_pushes: false
+      allow_deletions: false
 
 # AI 에이전트 모드 설정
 agent:
   enabled: false
 ```
 
-`repo` 섹션의 값은 `repo create` 실행 시 기본값으로 채워지고, 플래그로 덮어쓸 수 있다. **`repo update`는 없다** — SDK(`pkg/github/repo.go`)가 `UpdateRepo`를 제공하지 않아, 생성 이후 설정 변경(visibility, description 등)은 GitHub 웹 UI에서 해야 한다(아래 "현재 구현 한계" 참고). `protected_branches`는 스키마에 없다 — SDK가 브랜치 보호 API를 감싸지 않는다(`pkg/github` README의 "범위 밖" 항목).
+`repo` 섹션의 값은 `repo create`/`repo update` 실행 시 기본값으로 채워지고, 플래그로 덮어쓸 수 있다. `webhooks`/`protected_branches`는 두 커맨드 모두에서 공유하며, 실행할 때마다 config와 실제 GitHub 설정 간의 차이(drift)를 재적용해 교정한다(`applyExtras`, go-gitlab-cli의 `project.applyExtras`와 동일한 패턴). SDK(`pkg/github/v0.2.0`)에 `UpdateRepo`/`ApplyProtectedBranches`가 추가되며 지원됐다 — v0.1.0 시점엔 둘 다 없었다.
 
 ### 환경변수 매핑
 
@@ -233,7 +242,7 @@ agent:
 - `repo view <owner/repo>` — 저장소 상세 조회.
 - `repo create` — GitHub 저장소 생성. `--org`, `--visibility`, `--description` 등으로 config의 `repo` 기본값을 덮어쓴다. 생성 직후 config의 `repo.webhooks`가 있으면 `api.ApplyWebhooks`로 함께 적용한다(`webhook apply`와 동일 로직 재사용).
 - `repo delete <owner/repo>` — **항상 거부한다.** `project delete`와 동일한 패턴 — 저장소 전체(이슈·PR·Actions·Release 포함)가 되돌릴 수 없이 사라지는 작업이라 SDK도 `DeleteRepo`를 감싸지 않는다. GitHub 웹 UI(Settings > Danger Zone)로 안내한다.
-- **`repo update`는 커맨드 자체가 없다** — SDK 미제공(아래 "현재 구현 한계" 참고). `issue delete`와 같은 "API가 없어 커맨드를 만들지 않는" 케이스이지 "거부 스텁"이 아니다.
+- `repo update <owner/repo>` — `--name`/`--description`/`--visibility`/`--default-branch`(전부 생략 가능, `cliutil.Optional*`로 지정한 것만 변경, 나머지는 GitHub에 저장된 기존 값 유지) 수정 후 config의 `repo.webhooks`/`repo.protected_branches`를 `applyExtras`로 재적용한다(`repo create`와 로직 공유). SDK가 `pkg/github/v0.2.0`에서 `UpdateRepo`를 추가하며 지원됐다(v0.1.0 시점엔 없어 커맨드 자체가 없었다).
 
 ### issue
 
@@ -265,7 +274,7 @@ GitHub 라벨(이름·색상·설명)은 **저장소 단위로만** 존재한다
 ### webhook
 
 - `webhook apply` — `--repo` 대상 저장소에 config의 `repo.webhooks`(또는 플래그로 지정한 단일 webhook)를 선언적으로 등록한다. URL 기준으로 이미 있으면 스킵한다(`pkg/github.ApplyWebhooks` 그대로 사용).
-- `go-gitlab-cli`는 `webhook`을 독립 커맨드로 노출하지 않고 `project create`/`update` 내부에서만 적용한다 — 저장소 설정을 한 번에 관리하는 `project update`가 있기 때문이다. **이 CLI는 `repo update` 자체가 없어** webhook을 다시 적용할 방법이 `repo create` 시점 말고는 없다. 그래서 `webhook apply`를 독립 커맨드로 노출하기로 했다(설계 결정, 아래 "비자명한 설계 결정" 참고) — 저장소 생성 이후에도 webhook 설정을 변경/재적용할 수 있어야 하기 때문이다.
+- `go-gitlab-cli`는 `webhook`을 독립 커맨드로 노출하지 않고 `project create`/`update` 내부에서만 적용한다. 이 CLI도 이제 `repo create`/`repo update` 양쪽에서 `applyExtras`로 webhook을 재적용하지만, **`webhook apply` 독립 커맨드는 그대로 유지한다** — `repo update`(이름/설명/visibility/기본 브랜치 변경 목적)를 거치지 않고 webhook만 즉시 재적용하고 싶은 경우(예: config의 webhook 목록만 바꾸고 다른 필드는 그대로 둘 때) 더 가벼운 경로가 되기 때문이다(사용자 확인, 2026-07-12: "둘 다 하면 될 것 같다").
 - 수신 웹훅 페이로드 검증·파싱(`pkg/github.ValidateAndParseWebhook`)에 대응하는 CLI 커맨드는 없다 — 이 CLI는 HTTP 서버를 두지 않는다(`go-gitlab-cli`도 동일 원칙). 그 함수는 웹훅을 수신하는 별도 서버 프로젝트(예: go-dooray-hub 성격의 소비자)가 직접 호출하는 용도다.
 
 ### file
@@ -309,12 +318,13 @@ GitHub 라벨(이름·색상·설명)은 **저장소 단위로만** 존재한다
 
 이 문서 작성 시점 기준, SDK(`pkg/github`)가 아직 감싸지 않아 이 CLI도 지원할 수 없는 것들이다. 필요해지면 SDK에 먼저 함수를 추가한 뒤(별도 작업, `go-integrations-sdk` 저장소) 이 CLI에서 커맨드를 만든다.
 
-- **`repo update`가 없다** — `pkg/github/repo.go`에 `UpdateRepo`가 없다. 저장소 생성 이후 visibility/description 등을 바꾸려면 GitHub 웹 UI를 써야 한다.
+- ~~`repo update`가 없다~~ — `pkg/github/repo.go`에 `UpdateRepo`가 추가돼(`pkg/github/v0.2.0`) `repo update <owner/repo>` 커맨드로 구현 완료.
+- ~~`protected_branches`가 스키마에 없다~~ — `pkg/github/protected_branch.go`(`ApplyProtectedBranches`)가 추가돼(`pkg/github/v0.2.0`) `repo.protected_branches` config와 `repo create`/`repo update`의 재적용 로직으로 구현 완료.
 - ~~`pr diff`(변경 파일/diff 조회)가 없다~~ — `pkg/github/pr_diff.go`(`ListPullRequestFiles`)가 추가돼 `pr diff <number>` 커맨드로 구현 완료. `go-gitlab-cli`의 `mr diff`와 달리 `CommitFile.Patch`가 파일별 unified diff를 이미 포함해 별도 `diff_refs` 조회가 필요 없다.
 - ~~`file get`(저장소 파일 내용 조회)가 없다~~ — `pkg/github/file.go`(`GetFileContent`)가 추가돼 `file get <path>` 커맨드로 구현 완료.
 - **`pr review resolve`(리뷰 스레드 해결)가 없다** — GitHub는 REST가 아닌 GraphQL로만 지원해 `pkg/github`(REST 기반)가 감싸지 않았다. `pr diff` + `file get` + `pr review create`로 AI 코드리뷰 워크플로우(diff 조회 → 인라인 댓글)는 완성됐지만, 리뷰 스레드 해결만은 아직 대응하지 못한다.
-- ~~`pkg/github`에 버전 태그가 없다~~ — 구현 착수 당시(2026-07-12)에는 미태그 상태라 로컬 `go.work` 오버레이로 개발을 시작했으나, 작업 도중 `pkg/github/v0.1.0` 태그가 발행돼 `go.mod`가 태그 버전을 `require`하게 됐다(오버레이 자체는 계속 유지 — SDK 쪽 변경을 로컬에서 바로 반영하기 위함).
-- 브랜치 보호, GitHub Actions, Release, Organization/Team 관리는 SDK README에 명시된 범위 밖이라 이 CLI도 다루지 않는다.
+- ~~`pkg/github`에 버전 태그가 없다~~ — 구현 착수 당시(2026-07-12)에는 미태그 상태라 로컬 `go.work` 오버레이로 개발을 시작했으나, 작업 도중 `pkg/github/v0.1.0` 태그가 발행됐고 이후 `UpdateRepo`/`ApplyProtectedBranches` 추가와 함께 `pkg/github/v0.2.0`으로 다시 태그됐다(`go.mod`가 그때마다 태그 버전을 `require`. 오버레이 자체는 계속 유지 — SDK 쪽 변경을 로컬에서 바로 반영하기 위함).
+- GitHub Actions, Release, Organization/Team 관리는 SDK README에 명시된 범위 밖이라 이 CLI도 다루지 않는다.
 
 ## 비자명한 설계 결정
 
