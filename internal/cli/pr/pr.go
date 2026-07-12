@@ -18,7 +18,7 @@ func NewCommand() *cobra.Command {
 		Short: "GitHub Pull Request를 조회·생성·수정한다",
 	}
 
-	cmd.AddCommand(newListCmd(), newViewCmd(), newCreateCmd(), newUpdateCmd(), newCloseCmd(), newCommentCmd(), newReviewCmd())
+	cmd.AddCommand(newListCmd(), newViewCmd(), newCreateCmd(), newUpdateCmd(), newCloseCmd(), newDiffCmd(), newCommentCmd(), newReviewCmd())
 
 	return cmd
 }

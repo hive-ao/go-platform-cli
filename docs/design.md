@@ -34,9 +34,10 @@
 | `internal/cli/root` | 루트 커맨드, 글로벌 플래그 파싱 | 완료(에이전트 모드 사전 판별 포함) |
 | `internal/cli/repo` | GitHub 저장소 조회/생성/삭제(거부) 커맨드 | 완료 |
 | `internal/cli/issue` | 이슈 조회/생성/수정/종료/재오픈, `issue comment` 조회/생성/수정 커맨드 | 완료 |
-| `internal/cli/pr` | PR 조회/생성/수정/종료, `pr comment` 조회/생성/수정, `pr review` 조회/생성 커맨드 | 미착수 |
+| `internal/cli/pr` | PR 조회/생성/수정/종료/`diff`, `pr comment` 조회/생성/수정, `pr review` 조회/생성 커맨드 | 완료 |
 | `internal/cli/label` | 라벨(저장소 단위) 조회/생성/수정/삭제(거부) 커맨드 | 완료 |
 | `internal/cli/webhook` | 저장소 웹훅 선언적 등록(`webhook apply`) 커맨드 | 완료 |
+| `internal/cli/file` | 저장소 파일 내용 조회(`file get`) 커맨드 | 완료 |
 | `internal/cli/cliutil` | 공유 플래그 헬퍼, `--repo` 해석, 확인 프롬프트, 에이전트 모드 JSON 래핑·exit code | 부분 완료(`WriteResult`/`Meta`/override·optional 헬퍼/`RepoRef`/`BodyFromEditor`/`ResolveAgentMode`/`PrintAgentError`/`ExitCode`. `Confirm`은 미작성 — 현재 커맨드 중 확인 프롬프트가 필요한 것이 없어서, 필요해지면 추가) |
 | `internal/config` | config.yaml 로드 + 우선순위 병합(Flag > Env > config.yaml) | 완료 |
 | `internal/output` | human/json/yaml 출력 포매터 | 완료 |
@@ -86,6 +87,7 @@ go-github-cli/
 │   │   │   ├── create.go
 │   │   │   ├── update.go
 │   │   │   ├── state.go         pr close (reopen 없음 — mr.go와 동일하게 SDK가 제공 안 함)
+│   │   │   ├── diff.go          pr diff — 변경 파일·unified diff 조회 (CommitFile.Patch 그대로 사용)
 │   │   │   ├── comment.go       pr comment 부모 커맨드 (issue comment와 별개 트리, 아래 참고)
 │   │   │   ├── comment_list.go
 │   │   │   ├── comment_create.go
@@ -100,9 +102,12 @@ go-github-cli/
 │   │   │   ├── create.go
 │   │   │   ├── update.go
 │   │   │   └── delete.go        항상 거부 (repo delete와 동일 패턴)
-│   │   └── webhook/
-│   │       ├── webhook.go       webhook 서브커맨드 진입점
-│   │       └── apply.go         webhook apply — 저장소 웹훅 선언적 등록
+│   │   ├── webhook/
+│   │   │   ├── webhook.go       webhook 서브커맨드 진입점
+│   │   │   └── apply.go         webhook apply — 저장소 웹훅 선언적 등록
+│   │   └── file/
+│   │       ├── file.go          file 서브커맨드 진입점, fileResult
+│   │       └── get.go           file get — 저장소 파일 전체 내용 조회 (--ref)
 │   ├── config/
 │   │   ├── config.go         config 구조체, 로드/저장
 │   │   └── resolve.go        우선순위 병합 로직
@@ -241,6 +246,7 @@ agent:
 
 - `pr list` / `pr view` / `pr create` / `pr update` / `pr close` — 항상 단일 저장소 대상. **`pr reopen`은 없다** — `pkg/github/pr.go`가 `mr.go`와 대칭을 맞추느라 Close만 제공하고 Reopen을 만들지 않았다(사용자 확인, 2026-07-11, SDK 설계 당시).
 - **`pr delete`는 커맨드 자체가 없다** — `go-gitlab-cli`의 `mr delete`(거부 스텁)와 다르다. GitLab은 MR 삭제 API가 실제로 존재해서 "있지만 의도적으로 막음" 스텁이 성립했지만, **GitHub는 애초에 PR을 삭제하는 API 자체가 없다**(PR은 항상 close만 가능) — 존재하지 않는 개념을 스텁으로 만들 이유가 없다.
+- `pr diff <pr-number>` — 변경 파일과 unified diff를 조회한다. `pkg/github/pr_diff.go`의 `ListPullRequestFiles`가 반환하는 `CommitFile.Patch`를 그대로 노출 — `go-gitlab-cli`의 `mr diff`처럼 `diff_refs`를 별도로 계산할 필요가 없다(아래 "현재 구현 한계" 참고).
 - `pr comment list/create/update <pr-number>` — PR 대화형 댓글. `issue comment`와 별개 명령 트리이지만 내부적으로는 `pkg/github/pr_comment.go`(issue_comment.go 위임)를 호출한다 — 같은 GitHub 엔드포인트를 `gh` CLI 관례(`gh issue comment` / `gh pr comment`)에 맞춰 두 리소스로 노출한다(아래 "비자명한 설계 결정" 참고).
 - `pr review list <pr-number>` — 인라인 diff 코드리뷰 댓글 목록.
 - `pr review create <pr-number>` — 리뷰 제출. `--event`(APPROVE/REQUEST_CHANGES/COMMENT, 필수), `--body`, 인라인 댓글은 `--comment path:line:body` 형식을 반복 지정(`StringArray`)한다. `body`에 콜론이 포함될 수 있어 `strings.SplitN(s, ":", 3)`으로 앞 두 개만 구분자로 쓴다.
@@ -261,6 +267,11 @@ GitHub 라벨(이름·색상·설명)은 **저장소 단위로만** 존재한다
 - `webhook apply` — `--repo` 대상 저장소에 config의 `repo.webhooks`(또는 플래그로 지정한 단일 webhook)를 선언적으로 등록한다. URL 기준으로 이미 있으면 스킵한다(`pkg/github.ApplyWebhooks` 그대로 사용).
 - `go-gitlab-cli`는 `webhook`을 독립 커맨드로 노출하지 않고 `project create`/`update` 내부에서만 적용한다 — 저장소 설정을 한 번에 관리하는 `project update`가 있기 때문이다. **이 CLI는 `repo update` 자체가 없어** webhook을 다시 적용할 방법이 `repo create` 시점 말고는 없다. 그래서 `webhook apply`를 독립 커맨드로 노출하기로 했다(설계 결정, 아래 "비자명한 설계 결정" 참고) — 저장소 생성 이후에도 webhook 설정을 변경/재적용할 수 있어야 하기 때문이다.
 - 수신 웹훅 페이로드 검증·파싱(`pkg/github.ValidateAndParseWebhook`)에 대응하는 CLI 커맨드는 없다 — 이 CLI는 HTTP 서버를 두지 않는다(`go-gitlab-cli`도 동일 원칙). 그 함수는 웹훅을 수신하는 별도 서버 프로젝트(예: go-dooray-hub 성격의 소비자)가 직접 호출하는 용도다.
+
+### file
+
+- `file get <path>` — `--repo` 대상 저장소의 파일 전체 내용을 조회한다. `--ref`(브랜치/태그/커밋 SHA)를 생략하면 저장소 기본 브랜치를 사용한다(`pkg/github.GetFileContent`).
+- `pr diff` + `file get` 조합으로 AI 코드리뷰 워크플로우(diff 조회 → 필요 시 파일 전체 문맥 확인 → `pr review create --comment`로 인라인 댓글 게시)를 완성한다 — `go-gitlab-cli`의 `mr diff` + `file get` 조합과 동일한 역할.
 
 ### 삭제 관련 커맨드의 위험도
 
@@ -299,10 +310,9 @@ GitHub 라벨(이름·색상·설명)은 **저장소 단위로만** 존재한다
 이 문서 작성 시점 기준, SDK(`pkg/github`)가 아직 감싸지 않아 이 CLI도 지원할 수 없는 것들이다. 필요해지면 SDK에 먼저 함수를 추가한 뒤(별도 작업, `go-integrations-sdk` 저장소) 이 CLI에서 커맨드를 만든다.
 
 - **`repo update`가 없다** — `pkg/github/repo.go`에 `UpdateRepo`가 없다. 저장소 생성 이후 visibility/description 등을 바꾸려면 GitHub 웹 UI를 써야 한다.
-- **`pr diff`(변경 파일/diff 조회)가 없다** — `pkg/github/pr.go`에 `ListPullRequestFiles`류 래퍼가 없다. `go-gitlab-cli`의 `mr diff`가 AI 코드리뷰 워크플로우(diff 조회 → 인라인 댓글)의 시작점이었던 것과 달리, 이 CLI는 현재 `pr review create`에 필요한 `path`/`line`을 사용자가 직접 알아내 입력해야 한다.
-- **`file get`(저장소 파일 내용 조회)가 없다** — `pkg/github`에 `file.go`(또는 대응 기능)가 없다. `mr diff` + `file get` 조합으로 완성되는 AI 코드리뷰 워크플로우를 이 CLI는 아직 재현할 수 없다.
-- **`pr review resolve`(리뷰 스레드 해결)가 없다** — GitHub는 REST가 아닌 GraphQL로만 지원해 `pkg/github`(REST 기반)가 감싸지 않았다.
-- 이 세 가지(`pr diff`/`file get`/`pr review resolve`)는 `go-gitlab-cli`의 AI 코드리뷰 자동화(README의 예시 워크플로우)에 대응하는 기능이 이 CLI에는 아직 없다는 뜻이다 — 필요성이 확인되면 SDK 확장을 먼저 계획한다.
+- ~~`pr diff`(변경 파일/diff 조회)가 없다~~ — `pkg/github/pr_diff.go`(`ListPullRequestFiles`)가 추가돼 `pr diff <number>` 커맨드로 구현 완료. `go-gitlab-cli`의 `mr diff`와 달리 `CommitFile.Patch`가 파일별 unified diff를 이미 포함해 별도 `diff_refs` 조회가 필요 없다.
+- ~~`file get`(저장소 파일 내용 조회)가 없다~~ — `pkg/github/file.go`(`GetFileContent`)가 추가돼 `file get <path>` 커맨드로 구현 완료.
+- **`pr review resolve`(리뷰 스레드 해결)가 없다** — GitHub는 REST가 아닌 GraphQL로만 지원해 `pkg/github`(REST 기반)가 감싸지 않았다. `pr diff` + `file get` + `pr review create`로 AI 코드리뷰 워크플로우(diff 조회 → 인라인 댓글)는 완성됐지만, 리뷰 스레드 해결만은 아직 대응하지 못한다.
 - ~~`pkg/github`에 버전 태그가 없다~~ — 구현 착수 당시(2026-07-12)에는 미태그 상태라 로컬 `go.work` 오버레이로 개발을 시작했으나, 작업 도중 `pkg/github/v0.1.0` 태그가 발행돼 `go.mod`가 태그 버전을 `require`하게 됐다(오버레이 자체는 계속 유지 — SDK 쪽 변경을 로컬에서 바로 반영하기 위함).
 - 브랜치 보호, GitHub Actions, Release, Organization/Team 관리는 SDK README에 명시된 범위 밖이라 이 CLI도 다루지 않는다.
 
