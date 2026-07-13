@@ -41,6 +41,11 @@ func RunAll(repos []string, args []string, protectedBranches []string) bool {
 			ok = false
 			continue
 		}
+		if blocked, branch := blockedByLocalGuard(repo, args, protected); blocked {
+			fmt.Fprintf(os.Stderr, "\n>>> %s (차단됨: %s 브랜치를 대상으로 한 위험한 로컬 명령(reset --hard/clean -f/branch -D)은 git-cli로 실행할 수 없습니다 — 해당 저장소에서 직접 git을 실행하세요)\n", lbl, branch)
+			ok = false
+			continue
+		}
 		fmt.Printf("\n>>> %s\n", lbl)
 		if !runGit(repo, args) {
 			ok = false

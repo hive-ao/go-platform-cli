@@ -21,7 +21,7 @@
 | `internal/cli` | Cobra 루트 커맨드 + `clone` 서브커맨드. 플래그 정의, 에러/종료 코드 처리 | 완료 |
 | `internal/discover` | `--baseDir`(절대/상대/glob) 하위에서 git 저장소 자동 탐색 | 완료 |
 | `internal/config` | `clone` 전용 YAML 설정 파일 파싱, 그룹 정규화, 그룹 필터링, 보호 브랜치 목록 로드 | 완료 |
-| `internal/runner` | git 명령 실행(pass-through), clone 실행, 보호 브랜치 강제/삭제 push 차단 | 완료 |
+| `internal/runner` | git 명령 실행(pass-through), clone 실행, 보호 브랜치 강제/삭제 push 및 위험한 로컬 명령 차단 | 완료 |
 
 ## 데이터 흐름
 
@@ -42,7 +42,8 @@ internal/cli (root RunE)
     └── internal/runner.RunAll(repos, args, protectedBranches)
               │
               ▼
-        저장소별로 force/delete push 여부 + 대상 브랜치를 확인해
+        저장소별로 force/delete push 여부 + 대상 브랜치,
+        위험한 로컬 명령(reset --hard/clean -f/branch -D) 여부 + 대상 브랜치를 확인해
         보호 브랜치면 그 저장소만 건너뛰고 차단 메시지 출력,
         아니면 git <args> 순차 실행
         출력: ">>> <repo 상대경로>\n" + stdout/stderr
@@ -75,14 +76,27 @@ internal/cli (clone RunE)
   - 아니면 바로 아래 하위 폴더만 순회해 `.git`이 있는 폴더를 대상으로 추가한다. 더 깊이 재귀하지 않는다.
 - 결과 목록은 중복 제거 후 경로순으로 정렬한다. 하나도 찾지 못하면 에러로 종료한다.
 
-## 보호 브랜치 강제/삭제 push 차단 (`internal/runner/pushguard.go`)
+## 보호 브랜치 강제/삭제 push 및 위험한 로컬 명령 차단 (`internal/runner/pushguard.go`, `internal/runner/localguard.go`)
 
-pass-through는 임의의 git 명령을 그대로 실행하지만, 딱 하나 예외가 있다: `main`/`master`/`develop`(기본값, `protected_branches`로 추가 가능)을 대상으로 한 `push --force`(`-f`, `--force-with-lease`)와 `push --delete`(`-d`, `:<branch>` 삭제 구문)는 실행 자체를 거부한다. 확인 프롬프트가 아니라 완전 차단이며, `clone`처럼 예외적으로 하나 더 특별 취급하는 명령이다.
+pass-through는 임의의 git 명령을 그대로 실행하지만, 예외가 있다: `main`/`master`/`develop`(기본값, `protected_branches`로 추가 가능)을 대상으로 한 다음 명령은 실행 자체를 거부한다. 확인 프롬프트가 아니라 완전 차단이며, `clone`처럼 예외적으로 특별 취급하는 명령이다.
 
-- 대상 브랜치 판별(`pushTargetBranches`): `push` 뒤의 비-플래그 토큰을 remote/refspec으로 분리한다. refspec이 있으면(`origin main`, `origin --delete main`, `origin :main`, `origin +main`) 그 안에서 브랜치명을 뽑아낸다(`src:dst`는 `dst`, `:dst`는 `dst`, `+branch`는 `branch`). refspec이 없으면(`git-cli push --force`, `git-cli push origin --force`) 저장소별 **현재 브랜치**(`git rev-parse --abbrev-ref HEAD`)로 대체한다.
-- 판별은 저장소마다 따로 이뤄진다. 여러 저장소를 한 번에 force-push해도 실제로 `main`에 체크아웃된 저장소만 차단되고 나머지는 정상 실행된다(`runner.RunAll`이 저장소 루프 안에서 확인).
-- 이 파서는 흔한 호출 형태만 정확히 처리한다(위 예시들). 애매해서 확신할 수 없는 경우는 차단하지 않고 통과시킨다 — 잘못 차단해 정상적인 pass-through 사용성을 해치는 것보다, 판별 가능한 위험한 경우만 확실히 막는 쪽을 택했다.
-- 이 차단은 git-cli를 거쳤을 때만 적용된다. 저장소에서 직접 `git push --force`를 실행하면 적용되지 않는다 — 서버 단에서 강제하려면 GitLab Protected Branches를 함께 써야 한다.
+- `push --force`(`-f`, `--force-with-lease`), `push --delete`(`-d`, `:<branch>` 삭제 구문) — `pushguard.go`
+- `reset --hard` — `localguard.go`
+- `clean -f`(`-fd`, `-fdx`, `--force` 등 force 플래그를 포함한 모든 조합) — `localguard.go`
+- `branch -D`(`--delete --force`와 동일) — `localguard.go`
+
+### 대상 브랜치 판별
+
+- **push**(`pushTargetBranches`): `push` 뒤의 비-플래그 토큰을 remote/refspec으로 분리한다. refspec이 있으면(`origin main`, `origin --delete main`, `origin :main`, `origin +main`) 그 안에서 브랜치명을 뽑아낸다(`src:dst`는 `dst`, `:dst`는 `dst`, `+branch`는 `branch`). refspec이 없으면(`git-cli push --force`, `git-cli push origin --force`) 저장소별 **현재 브랜치**(`git rev-parse --abbrev-ref HEAD`)로 대체한다.
+- **reset --hard / clean -f**: 두 명령 모두 브랜치명을 인자로 받지 않으므로, 저장소별 **현재 브랜치**를 그대로 대상으로 삼는다.
+- **branch -D**: `push`/`reset`/`clean`과 달리 **인자로 주어진 브랜치명**(`branchDeleteTargets`)이 대상이다 — 현재 체크아웃된 브랜치 자체는 git이 이미 삭제를 거부하므로, 이 가드가 실제로 막는 상황은 "다른 브랜치에서 protected 브랜치를 `-D`로 지우는" 경우다.
+
+### 공통 원칙
+
+- 판별은 저장소마다 따로 이뤄진다. 여러 저장소를 한 번에 force-push하거나 `reset --hard`해도 실제로 대상 브랜치가 보호 브랜치인 저장소만 차단되고 나머지는 정상 실행된다(`runner.RunAll`이 저장소 루프 안에서 확인).
+- 파서는 흔한 호출 형태만 정확히 처리한다(위 예시들). 애매해서 확신할 수 없는 경우는 차단하지 않고 통과시킨다 — 잘못 차단해 정상적인 pass-through 사용성을 해치는 것보다, 판별 가능한 위험한 경우만 확실히 막는 쪽을 택했다.
+- `clean`은 `clean.requireForce`(기본 true)로 git 자체가 force 플래그 없는 호출을 이미 거부하고, `branch -d`(소문자)는 merge 안 된 브랜치 삭제를 git이 이미 거부한다 — 이 가드는 각각 force 플래그가 있을 때만 개입한다.
+- 이 차단은 git-cli를 거쳤을 때만 적용된다. 저장소에서 직접 `git push --force`/`git reset --hard`를 실행하면 적용되지 않는다 — 원격 기준으로 강제하려면 GitLab Protected Branches를 함께 써야 한다.
 
 ## `config.yaml` 구조
 
@@ -143,5 +157,5 @@ projects:
 - **`-g` 미일치 시 에러**: 조용히 전체 실행하거나 무시하면 사용자가 오타를 알아채기 어렵다. 그룹을 찾지 못하면 즉시 에러로 종료한다.
 - **`internal/output` 포맷터 미도입**: pass-through 결과는 git stdout을 그대로 스트리밍하는 구조라 표/JSON 포맷팅 대상이 아니다. 필요해지면 그때 추가한다.
 - **git 실행 파일 존재 여부를 실행 전에 확인**: `exec.Command("git", ...)`는 실행 파일이 없으면 `Start()` 단계에서 실패하는데, `runGit`은 그 에러를 버리고 성공/실패 `bool`만 반환한다. 이 확인 없이는 git이 설치되지 않은 환경에서 저장소마다 `>>> repo` 헤더만 찍히고 이유 없이 조용히 실패하는 것처럼 보인다. `runner.EnsureGitAvailable()`로 pass-through/clone 실행 전에 한 번 확인해, 설치 안내가 포함된 에러 메시지 하나로 즉시 종료한다.
-- **보호 브랜치 강제/삭제 push는 확인 프롬프트 없이 완전 차단**: 로컬 전용 파괴적 명령(`reset --hard`, `clean -fd` 등)은 blast radius가 실행한 사람의 로컬 작업 폴더로 국한되고 커밋된 것은 reflog로도 어느 정도 복구 가능하다. 반면 보호 브랜치로의 force/delete push는 이미 다른 사람이 pull해간 원격 히스토리를 되돌리기 어렵게 만든다 — "공유 상태에 영향을 주는, 되돌리기 어려운 작업"에 해당해 y/N 확인이 아니라 아예 실행을 거부하는 쪽을 택했다. 반대로 로컬 전용 파괴적 명령에는 별도 가드를 두지 않았다: 사용자 판단으로 남기고, 여러 저장소를 대상으로 하는 pass-through 도구의 핵심 목적(무엇이든 그대로 통과)을 해치지 않기 위해서다.
+- **보호 브랜치 강제/삭제 push 및 위험한 로컬 명령은 확인 프롬프트 없이 완전 차단**: 처음에는 로컬 전용 파괴적 명령(`reset --hard`, `clean -f` 등)의 blast radius가 실행한 사람의 로컬 작업 폴더로 국한되고 커밋된 것은 reflog로도 어느 정도 복구 가능하다는 이유로 push 차단만 두고 로컬 명령에는 별도 가드를 두지 않았다. 이후 재검토해 로컬 명령도 동일하게 차단하기로 했다(사용자 결정, 2026-07-13) — git-cli의 핵심 목적 자체가 **여러 저장소에 동일 명령을 한 번에 실행**하는 것이라, `--baseDir`로 수십 개 저장소를 대상으로 `reset --hard`를 잘못 실행하면 그중 보호 브랜치가 체크아웃된 저장소마다 로컬 미커밋 변경이 한꺼번에 날아간다 — 저장소 하나에서 직접 실행할 때보다 실수의 파급력이 크다는 점에서는 원격 force/delete push와 같은 성격이라고 판단했다. `branch -D`도 로컬 브랜치 참조 자체를 되돌리기 어렵게 지운다는 점에서 같은 범주로 묶었다.
 - **보호 브랜치 목록은 기본값에 추가만 가능, 대체 불가**: `main`/`master`/`develop`은 설정 파일에 `protected_branches`를 비워도 항상 보호 대상이다. 실수로 설정 파일을 비우거나 오타를 냈을 때 보호가 조용히 풀리는 것을 막기 위함이다.
