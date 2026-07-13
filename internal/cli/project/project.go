@@ -142,5 +142,21 @@ func applyExtras(client *gitlab.Client, projectID int, cfg *config.Config) error
 		}
 	}
 
+	if len(cfg.Project.Variables) > 0 {
+		vars := make([]api.VariableInput, len(cfg.Project.Variables))
+		for i, v := range cfg.Project.Variables {
+			vars[i] = api.VariableInput{
+				Key:          v.Key,
+				Value:        v.Value,
+				Protected:    v.Protected,
+				Masked:       v.Masked,
+				VariableType: v.VariableType,
+			}
+		}
+		if err := api.ApplyVariables(client, projectID, vars); err != nil {
+			return err
+		}
+	}
+
 	return nil
 }

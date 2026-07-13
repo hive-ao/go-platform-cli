@@ -201,6 +201,11 @@ project:
         push: true
         merge_requests: true
 
+  variables:                            # CI/CD 변수 (생략 가능, 기존 값과 다를 때만 갱신)
+    - key: "SDK_DEPLOY_TOKEN"
+      value: "xxxx"
+      masked: true
+
 # AI 에이전트 모드 설정 — enabled 외 다른 옵션 없음(아래 "비자명한 설계 결정" 참고)
 agent:
   enabled: false
@@ -266,9 +271,9 @@ agent:
 
 - `project list [group]` — 그룹(하위 그룹 포함, 기본값)의 프로젝트 목록 조회. `group` 인수를 생략하면 config의 `project.default_group`을 사용한다.
 - `project view <group/project>` — 프로젝트 상세 조회.
-- `project create` — GitLab 프로젝트(레포) 생성. `--group`, `--visibility`, `--default-branch`, `--wiki`, `--issues`, `--merge-requests`, `--merge-method`, `--approvals-before-merge`, `--remove-source-branch-after-merge` 등으로 config의 `project` 기본값을 덮어쓸 수 있다. 생성 직후 config의 `project.protected_branches`/`project.webhooks`가 있으면 함께 적용한다(아래 참고).
-- `project update` — 기존 프로젝트 설정 변경. 동일한 기본값·플래그 세트를 참조한다(생략한 플래그는 config 기본값이 아니라 GitLab에 저장된 기존 값을 유지). `project create`와 마찬가지로 `protected_branches`/`webhooks`를 재적용해 config와의 drift를 매번 교정한다. `--group`을 주면 GitLab의 `TransferProject` API로 프로젝트를 다른 그룹으로 이동한 뒤, 나머지 플래그로 설정을 이어서 변경한다(별도의 `project move` 커맨드를 만들지 않고 `update`에 통합).
-- **`protected_branches`/`webhooks`는 config로만 설정한다(플래그 없음)** — `project.protected_branches`(브랜치 보호 규칙 목록)와 `project.webhooks`(webhook 목록)는 `go-gitlab-clone`과 동일한 스키마다. 브랜치 보호는 기존 설정과 다를 때만 해제 후 재설정(idempotent), webhook은 URL 기준으로 이미 있으면 스킵한다(업데이트는 지원 안 함).
+- `project create` — GitLab 프로젝트(레포) 생성. `--group`, `--visibility`, `--default-branch`, `--wiki`, `--issues`, `--merge-requests`, `--merge-method`, `--approvals-before-merge`, `--remove-source-branch-after-merge` 등으로 config의 `project` 기본값을 덮어쓸 수 있다. 생성 직후 config의 `project.protected_branches`/`project.webhooks`/`project.variables`가 있으면 함께 적용한다(아래 참고).
+- `project update` — 기존 프로젝트 설정 변경. 동일한 기본값·플래그 세트를 참조한다(생략한 플래그는 config 기본값이 아니라 GitLab에 저장된 기존 값을 유지). `project create`와 마찬가지로 `protected_branches`/`webhooks`/`variables`를 재적용해 config와의 drift를 매번 교정한다. `--group`을 주면 GitLab의 `TransferProject` API로 프로젝트를 다른 그룹으로 이동한 뒤, 나머지 플래그로 설정을 이어서 변경한다(별도의 `project move` 커맨드를 만들지 않고 `update`에 통합).
+- **`protected_branches`/`webhooks`/`variables`는 config로만 설정한다(플래그 없음)** — `project.protected_branches`(브랜치 보호 규칙 목록)·`project.webhooks`(webhook 목록)는 `go-gitlab-clone`과 동일한 스키마다. `project.variables`(CI/CD 변수 목록, 2026-07-13 신설)는 `Key`로 매칭해 기존 값과 `Value`/`Protected`/`Masked`/`VariableType`이 모두 같으면 건너뛴다. 브랜치 보호는 기존 설정과 다를 때만 해제 후 재설정(idempotent), webhook은 URL 기준으로 이미 있으면 스킵한다(업데이트는 지원 안 함).
 - `approval_rule`(MR 승인 규칙)과 CI/CD 변수는 여전히 범위 밖이다 — 여러 프로젝트를 일괄 온보딩하는 `go-gitlab-clone`의 `setup` 영역이며, 필요해지면 별도로 추가한다.
 - `project delete <group/project>` — **항상 거부한다.** `--help`에는 나오지만 `RunE`가 GitLab API를 호출하지 않고 바로 에러를 반환한다. 저장소·이슈·위키·CI 설정이 통째로 사라지는 되돌릴 수 없는 작업이라, `mr`/`comment`의 삭제(확인 프롬프트로 완화 가능한 수준)와 달리 이 CLI에서는 지원하지 않기로 결정했다. 프로젝트 삭제는 GitLab 웹 UI(Settings > General > Advanced)에서 직접 하도록 안내한다.
 
@@ -402,7 +407,7 @@ GitLab 라벨(이름·색상·설명·priority) 자체를 프로젝트/그룹 �
 ## 현재 구현 한계
 
 - 프로젝트별 개별 설정(레포마다 다른 토큰 등)이 필요해지는 경우 현재 스키마로는 지원하지 않는다.
-- MR 승인 규칙(`approval_rule`), CI/CD 변수 관리는 범위 밖이다(`protected_branches`/`webhooks`는 `project create`/`update`에서 지원함).
+- MR 승인 규칙(`approval_rule`)은 범위 밖이다(`protected_branches`/`webhooks`/`variables`는 `project create`/`update`에서 지원함).
 - `--assignee`/`--group`으로 지정하는 username·그룹 경로 → ID 조회는 더 이상 로컬 캐시되지 않는다(과거 `internal/cache`가 담당했으나 제거함). `mr create`/`update`/`list --group`, `project create` 등을 매번 실행할 때마다 API 호출이 1회씩 추가된다 — 자세한 배경은 아래 "비자명한 설계 결정" 참고.
 
 ## 비자명한 설계 결정
@@ -413,8 +418,9 @@ GitLab 라벨(이름·색상·설명·priority) 자체를 프로젝트/그룹 �
 - **설정 파일 경로가 Go 공통 지침과 다름**: 일반 규칙은 `~/.config/<앱명>/config.yaml`이지만, 이 프로젝트는 `~/.gitlab-cli/config.yaml`을 사용하기로 명시적으로 결정했다.
 - **환경변수 접두사를 `GITLAB_CLI_`로 통일**: 설치 바이너리명(`gitlab-cli`)과 일치시켜 혼동을 줄인다.
 - **`project.settings`는 EditProject 수준 필드만 포함**: `go-gitlab-clone`의 `setup.gitlab.settings`와 동일한 필드(wiki, issues, merge_requests, merge_method, approvals_before_merge 등)를 그대로 참고했다.
-- **`protected_branches`/`webhooks`는 뒤늦게 범위에 포함시킴**: 처음에는 여러 프로젝트 일괄 적용을 전제로 한 `go-gitlab-clone`의 `setup` 영역이라 보고 제외했으나, 사용자가 실제로 그 설정을 그대로 쓰고 싶다고 요청해 포함시켰다. `internal/api/protected_branch.go`/`webhook.go`는 `go-gitlab-clone`의 `step5.go`/`step3.go` 로직(idempotent 재적용, URL 기준 webhook 중복 스킵)을 그대로 이식했다. `approval_rule`(승인 규칙)과 CI/CD 변수는 요청받지 않아 계속 범위 밖으로 남겨뒀다.
-- **config 타입(`internal/config.ProtectedBranch`/`Webhook`)과 API 타입(`internal/api.ProtectedBranchInput`/`WebhookInput`)을 분리**: `internal/api`가 `internal/config`에 의존하지 않는 기존 레이어링(다른 `XxxInput` 타입들과 동일)을 유지하기 위해, 필드가 1:1로 겹쳐도 두 패키지에 각각 정의하고 `internal/cli/project/project.go`의 `applyExtras()`에서 변환한다.
+- **`protected_branches`/`webhooks`는 뒤늦게 범위에 포함시킴**: 처음에는 여러 프로젝트 일괄 적용을 전제로 한 `go-gitlab-clone`의 `setup` 영역이라 보고 제외했으나, 사용자가 실제로 그 설정을 그대로 쓰고 싶다고 요청해 포함시켰다. `pkg/gitlab`(SDK)의 `protected_branch.go`/`webhook.go`는 `go-gitlab-clone`의 `step5.go`/`step3.go` 로직(idempotent 재적용, URL 기준 webhook 중복 스킵)을 그대로 이식했다. `approval_rule`(승인 규칙)은 요청받지 않아 계속 범위 밖으로 남겨뒀다.
+- **CI/CD 변수(`variables`)를 뒤늦게 추가한 이유(2026-07-13)**: `sk.choi/go-github-cli` 프로젝트를 GitLab에 처음 push했을 때 CI/CD 변수(`SDK_DEPLOY_TOKEN_*`)가 없어 파이프라인이 실패한 것을 계기로, `protected_branches`/`webhooks`와 동일한 선언적 적용 패턴을 CI/CD 변수에도 확장했다(사용자 확인). SDK의 `ApplyVariables`(`pkg/gitlab/variable.go`, `pkg/gitlab/v0.8.0`)를 그대로 호출한다.
+- **config 타입(`internal/config.ProtectedBranch`/`Webhook`/`Variable`)과 API 타입(SDK의 `ProtectedBranchInput`/`WebhookInput`/`VariableInput`)을 분리**: `internal/config`가 SDK에 의존하지 않는 기존 레이어링(다른 `XxxInput` 타입들과 동일)을 유지하기 위해, 필드가 1:1로 겹쳐도 두 패키지에 각각 정의하고 `internal/cli/project/project.go`의 `applyExtras()`에서 변환한다.
 
 - **환경변수는 viper의 자동 변환 대신 명시적 매핑을 사용**: viper의 `AutomaticEnv`는 키의 `.`을 `_`로 바꿔 `GITLAB_CLI_DEFAULT_HOST`처럼 매핑하지만, design.md가 정의한 실제 환경변수명은 `GITLAB_CLI_HOST`(플랫)이다. 이 불일치 때문에 `internal/config/resolve.go`의 `bindEnv()`에서 `viper.BindEnv(key, envName)`으로 키마다 직접 매핑한다.
 - **`--json`/`--yaml`은 `viper.BindPFlag`로 연결하지 않음**: `output.format` 하나의 설정 키에 대응하는 플래그가 없고 불리언 플래그 2개이므로, `Load()`가 config를 구성한 뒤 `applyOutputFlags()`에서 수동으로 덮어쓴다.

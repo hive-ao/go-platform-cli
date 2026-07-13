@@ -5,6 +5,7 @@
 - `mr reopen`/`mr approve`/`mr merge` 커맨드 신설 — 이 저장소가 원래부터 갖고 있지 않던 공백을 SDK가 먼저 채운 뒤(v0.7.0) 대응 커맨드로 반영. `mr merge`는 되돌릴 수 없어 `mr close`와 동일한 확인 프롬프트 패턴(`--yes`) 적용
 - `pipeline` 패키지 신설 — `list`/`view`/`jobs`/`job` 조회 전용 커맨드(트리거/재시도/취소 없음)
 - SDK(`pkg/gitlab`) 의존성을 `v0.4.0` → `v0.7.0`으로 갱신
+- `project.variables` config 신설 — `project create`/`update`가 CI/CD 변수를 `protected_branches`/`webhooks`처럼 선언적으로 적용(SDK `pkg/gitlab v0.8.0`의 `ApplyVariables` 반영). 새 프로젝트에 CI/CD 배포 토큰 등록을 깜빡해 파이프라인이 실패하는 문제를 막기 위해 추가
 
 ## 2026-07-12
 

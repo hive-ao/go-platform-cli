@@ -34,7 +34,7 @@ gitlab-cli --help
 |---|---|
 | `project list [group]` | 그룹(하위 그룹 포함)의 프로젝트 목록 조회. 생략 시 config의 `project.default_group` 사용 |
 | `project view <group/project>` | 프로젝트 상세 조회 |
-| `project create <name>` | 프로젝트 생성 (`config.yaml`의 `project.*` 기본값 + `protected_branches`/`webhooks` 함께 적용) |
+| `project create <name>` | 프로젝트 생성 (`config.yaml`의 `project.*` 기본값 + `protected_branches`/`webhooks`/`variables` 함께 적용) |
 | `project update <group/project>` | 프로젝트 설정 변경 (지정한 플래그만 반영, 나머지는 기존 값 유지). `--group`으로 다른 그룹으로 이동 |
 | `project delete` | 커맨드는 있지만 **항상 거부**함 — 아래 참고 |
 | `group list` | 접근 가능한 그룹 목록 조회 (`--search`) |
@@ -81,6 +81,10 @@ gitlab-cli --help
 GitLab webhook은 프로젝트에서 push, MR, 이슈, 파이프라인 같은 이벤트가 발생할 때마다 GitLab이 지정된 URL로 HTTP POST를 보내주는 기능이다. `gitlab-cli`는 이 이벤트를 직접 받는 서버가 아니라, GitLab API로 **프로젝트에 webhook을 등록**해주는 역할만 한다 — 실제로 이벤트를 받아 처리하는 건 URL로 지정한 외부 서버(n8n 등, 위에서 언급한 자동화 도구) 몫이다.
 
 `config.yaml`의 `project.webhooks`에 URL·시크릿 토큰·감지할 이벤트 종류(push, merge_requests, pipeline 등, [`config.yaml.example`](config.yaml.example) 참고)를 정의해두면 `project create`/`project update` 실행 시 자동으로 등록된다. 같은 URL이 이미 등록돼 있으면 건너뛰고(중복 방지), 등록된 webhook의 이벤트 구성을 바꾸는 기능은 없다 — GitLab 웹 UI에서 직접 수정한다.
+
+### CI/CD 변수
+
+`config.yaml`의 `project.variables`에 key/value(및 `protected`/`masked`/`variable_type`)를 정의해두면 `project create`/`project update` 실행 시 프로젝트 CI/CD 변수로 자동 등록·갱신된다([`config.yaml.example`](config.yaml.example) 참고). 기존 값과 완전히 같으면 건너뛰고, 다르면 갱신, 없으면 새로 만든다 — webhook과 달리 값 변경도 감지해 반영한다. 사설 GitLab에 새 프로젝트를 만들 때 CI 파이프라인이 참조하는 배포 토큰(`SDK_DEPLOY_TOKEN_USERNAME`/`SDK_DEPLOY_TOKEN` 등)을 프로젝트별로 매번 수동 등록하지 않아도 되게 하려고 추가했다.
 
 ### 예시
 

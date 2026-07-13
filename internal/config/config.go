@@ -35,6 +35,19 @@ type Project struct {
 	Settings             ProjectSettings   `mapstructure:"settings"`
 	ProtectedBranches    []ProtectedBranch `mapstructure:"protected_branches"`
 	Webhooks             []Webhook         `mapstructure:"webhooks"`
+	Variables            []Variable        `mapstructure:"variables"`
+}
+
+// Variable describes a GitLab project CI/CD variable applied by `project
+// create`/`project update`. Matched by Key; existing variables whose value
+// and flags already match are left untouched. VariableType is one of
+// env_var (default, empty string) or file.
+type Variable struct {
+	Key          string `mapstructure:"key"`
+	Value        string `mapstructure:"value"`
+	Protected    bool   `mapstructure:"protected"`
+	Masked       bool   `mapstructure:"masked"`
+	VariableType string `mapstructure:"variable_type"`
 }
 
 // ProtectedBranch describes a branch protection rule applied by

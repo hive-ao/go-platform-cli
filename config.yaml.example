@@ -61,6 +61,17 @@ project:
         resource_access_token: false
         # 미지원 (go-gitlab v0.108.0): feature_flag, milestone, emoji
 
+  variables:                            # CI/CD 변수 (기존 값과 다를 때만 갱신, 없으면 생성) — 생략 가능
+    - key: "SDK_DEPLOY_TOKEN_USERNAME"
+      value: "gitlab+deploy-token-xxx"
+      protected: false
+      masked: false
+    - key: "SDK_DEPLOY_TOKEN"
+      value: "xxxxxxxxxxxxxxxxxxxx"
+      protected: false
+      masked: true                      # 값에 특수문자·개행이 있으면 masked 등록이 거부될 수 있음 (GitLab 마스킹 규칙)
+      variable_type: "env_var"          # env_var(기본) | file
+
 # AI 에이전트 모드 설정
 # enabled: true (또는 --agent 플래그, GITLAB_CLI_AGENT_MODE=true)면
 # 확인 프롬프트·$EDITOR 없이 항상 JSON으로만 출력한다. 다른 옵션 없음.

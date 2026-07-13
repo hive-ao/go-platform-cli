@@ -73,6 +73,8 @@ gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/gitlab v0.4.0 h1:Qq3Jz0XKFOY
 gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/gitlab v0.4.0/go.mod h1:BbnIEpWosSewxSJdAg5mTl8vZ7Jq+tUO77xEjibTW6A=
 gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/gitlab v0.7.0 h1:6L4H1E/b0VW0GhLgKqKdpkfthryu/6AfkP5vSp9lKP4=
 gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/gitlab v0.7.0/go.mod h1:BbnIEpWosSewxSJdAg5mTl8vZ7Jq+tUO77xEjibTW6A=
+gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/gitlab v0.8.0 h1:6sRKaWktOjO1utf+VLeKSgkYCvm5QYzwt5dOOgoaeVQ=
+gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/gitlab v0.8.0/go.mod h1:BbnIEpWosSewxSJdAg5mTl8vZ7Jq+tUO77xEjibTW6A=
 go.yaml.in/yaml/v3 v3.0.4 h1:tfq32ie2Jv2UxXFdLJdh3jXuOzWiL1fo0bu/FbuKpbc=
 go.yaml.in/yaml/v3 v3.0.4/go.mod h1:DhzuOOF2ATzADvBadXxruRBLzYTpT36CKvDb3+aBEFg=
 golang.org/x/crypto v0.0.0-20190308221718-c2843e01d9a2/go.mod h1:djNgcEr1/C05ACkg1iLfiJU5Ep61QUkGW8qpdssI0+w=
