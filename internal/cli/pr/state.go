@@ -11,8 +11,6 @@ import (
 	"go-github-cli/internal/config"
 )
 
-// newCloseCmd registers `pr close`. There is no `pr reopen` — pkg/github's
-// pr.go only wraps Close, not Reopen (see docs/design.md).
 func newCloseCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "close <number>",
@@ -43,6 +41,40 @@ func newCloseCmd() *cobra.Command {
 			}
 
 			return cliutil.WriteResult(cmd.OutOrStdout(), cfg, newPRResult(closed, owner+"/"+name, cfg.Output.DateFormat), nil)
+		},
+	}
+}
+
+func newReopenCmd() *cobra.Command {
+	return &cobra.Command{
+		Use:   "reopen <number>",
+		Short: "닫힌 Pull Request를 다시 연다",
+		Args:  cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			cfg, err := config.Load(cmd.Flags())
+			if err != nil {
+				return err
+			}
+			owner, name, err := cliutil.RepoRef(cmd.Flags())
+			if err != nil {
+				return err
+			}
+			number, err := parseNumber("PR 번호", args[0])
+			if err != nil {
+				return err
+			}
+
+			client, err := api.NewClient(cfg.Default.Token, cfg.Default.Timeout)
+			if err != nil {
+				return err
+			}
+
+			reopened, err := api.ReopenPullRequest(cmd.Context(), client, owner, name, number)
+			if err != nil {
+				return err
+			}
+
+			return cliutil.WriteResult(cmd.OutOrStdout(), cfg, newPRResult(reopened, owner+"/"+name, cfg.Output.DateFormat), nil)
 		},
 	}
 }

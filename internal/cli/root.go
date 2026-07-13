@@ -14,7 +14,9 @@ import (
 	"go-github-cli/internal/cli/label"
 	"go-github-cli/internal/cli/pr"
 	"go-github-cli/internal/cli/repo"
+	"go-github-cli/internal/cli/run"
 	"go-github-cli/internal/cli/webhook"
+	"go-github-cli/internal/cli/workflow"
 )
 
 // Execute runs the root command and returns the process exit code. On
@@ -72,6 +74,8 @@ n8n, Claude Code 같은 자동화 도구에서 호출하기 적합하다.`,
 	cmd.AddCommand(label.NewCommand())
 	cmd.AddCommand(webhook.NewCommand())
 	cmd.AddCommand(file.NewCommand())
+	cmd.AddCommand(workflow.NewCommand())
+	cmd.AddCommand(run.NewCommand())
 
 	return cmd
 }

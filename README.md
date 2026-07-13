@@ -50,10 +50,17 @@ github-cli --help
 | `pr diff <number>` | PR 변경 파일과 unified diff 조회 — AI 코드리뷰용 |
 | `pr create` | PR 생성 |
 | `pr update <number>` | PR 수정 (제목/본문/대상 브랜치) |
-| `pr close <number>` | PR 닫기 (병합 없이, reopen 없음) |
+| `pr close <number>` | PR 닫기 (병합 없이) |
+| `pr reopen <number>` | 닫힌 PR을 다시 열기 |
+| `pr merge <number>` | PR 병합 실행 (**되돌릴 수 없음** — `--merge-method`로 merge/squash/rebase 지정) |
 | `pr comment list/create/update <pr-number>` | PR 대화형 댓글 조회/생성/수정 |
 | `pr review list <pr-number>` | 인라인 diff 코드리뷰 댓글 목록 |
 | `pr review create <pr-number>` | 리뷰 제출 (`--event` 필수, `--comment path:line:body` 반복 지정으로 인라인 댓글 포함) |
+| `workflow list` | 레포의 워크플로우 정의 목록 조회 |
+| `run list` | 레포 전체 워크플로우 실행 이력 조회 (`--status`/`--branch`/`--event`/`--actor` 필터) |
+| `run view <id>` | 워크플로우 실행 상세 조회 |
+| `run jobs <id>` | 실행 내 job 목록 조회 |
+| `run job <job-id>` | job 상세 조회 |
 | `label list` | 라벨 목록 조회 (저장소 단위만) |
 | `label view <name>` | 라벨 상세 조회 |
 | `label create` | 라벨 생성 (`--name`/`--color` 필수) |
@@ -85,14 +92,25 @@ github-cli issue comment list --repo my-org/my-service 7
 github-cli issue comment create --repo my-org/my-service 7 -b "확인했습니다"
 github-cli issue comment update --repo my-org/my-service 7 <comment-id> -b "수정된 내용"
 
-# PR 조회/생성/수정/종료 (삭제 자체가 GitHub API에 없음)
+# PR 조회/생성/수정/종료/재오픈 (삭제 자체가 GitHub API에 없음)
 github-cli pr list --repo my-org/my-service
 github-cli pr create --repo my-org/my-service -t "feat: 기능 추가" --head feature/x --base main
 github-cli pr update --repo my-org/my-service 42 --title "새 제목"
 github-cli pr close --repo my-org/my-service 42
+github-cli pr reopen --repo my-org/my-service 42
+
+# PR 병합 (되돌릴 수 없음 — 확인 프롬프트, --yes로 skip)
+github-cli pr merge --repo my-org/my-service 42 --merge-method squash
 
 # PR 변경 파일·diff 조회 (AI 코드리뷰용)
 github-cli pr diff --repo my-org/my-service 42
+
+# 워크플로우/실행/job 조회 (조회 전용)
+github-cli workflow list --repo my-org/my-service
+github-cli run list --repo my-org/my-service --status failure
+github-cli run view --repo my-org/my-service 123456789
+github-cli run jobs --repo my-org/my-service 123456789
+github-cli run job --repo my-org/my-service 987654321
 
 # PR 대화형 댓글 조회/생성/수정
 github-cli pr comment list --repo my-org/my-service 42
@@ -130,7 +148,8 @@ github-cli file get --repo my-org/my-service src/Foo.tsx --ref abc1234
 | 커맨드 | 되돌릴 수 있는가 | 확인 프롬프트 | 위험 범위 |
 |---|---|---|---|
 | `issue close` / `issue reopen` | ✅ 가능 (서로 되돌릴 수 있음) | 없음 | 삭제가 아니라 상태 변경일 뿐 |
-| `pr close` | ✅ 가능 (GitHub 웹 UI에서 재오픈 가능하나 CLI 커맨드는 없음) | 없음 | 삭제가 아니라 상태 변경일 뿐 |
+| `pr close` / `pr reopen` | ✅ 가능 (서로 되돌릴 수 있음) | 없음 | 삭제가 아니라 상태 변경일 뿐 |
+| `pr merge` | ❌ **불가능** — GitHub에 병합 취소 API가 없음 | **있음**(`--yes`로 skip) | 이 표의 다른 항목과 달리 되돌릴 수 없는 유일한 PR 커맨드 |
 | `repo delete` | — | 해당 없음 | **커맨드 자체가 항상 거부한다.** 저장소·이슈·PR·Actions·Release가 통째로 사라지는 작업이라 이 CLI에서 실행 자체를 막아뒀다. GitHub 웹 UI(Settings > Danger Zone)에서 직접 삭제해야 한다 |
 | `label delete` | — | 해당 없음 | **커맨드 자체가 항상 거부한다.** 그 라벨이 붙어 있던 모든 이슈·PR에서 연결이 되돌릴 수 없이 사라지는 작업이라 이 CLI에서 실행 자체를 막아뒀다. GitHub 웹 UI(Issues > Labels)에서 직접 삭제해야 한다 |
 

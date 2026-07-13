@@ -34,11 +34,13 @@
 | `internal/cli/root` | 루트 커맨드, 글로벌 플래그 파싱 | 완료(에이전트 모드 사전 판별 포함) |
 | `internal/cli/repo` | GitHub 저장소 조회/생성/수정/삭제(거부) 커맨드. `applyExtras`로 webhook/브랜치 보호를 create·update 공통 재적용 | 완료 |
 | `internal/cli/issue` | 이슈 조회/생성/수정/종료/재오픈, `issue comment` 조회/생성/수정 커맨드 | 완료 |
-| `internal/cli/pr` | PR 조회/생성/수정/종료/`diff`, `pr comment` 조회/생성/수정, `pr review` 조회/생성 커맨드 | 완료 |
+| `internal/cli/pr` | PR 조회/생성/수정/종료/재오픈/병합/`diff`, `pr comment` 조회/생성/수정, `pr review` 조회/생성 커맨드 | 완료 |
 | `internal/cli/label` | 라벨(저장소 단위) 조회/생성/수정/삭제(거부) 커맨드 | 완료 |
 | `internal/cli/webhook` | 저장소 웹훅 선언적 등록(`webhook apply`) 커맨드 | 완료 |
 | `internal/cli/file` | 저장소 파일 내용 조회(`file get`) 커맨드 | 완료 |
-| `internal/cli/cliutil` | 공유 플래그 헬퍼, `--repo` 해석, 확인 프롬프트, 에이전트 모드 JSON 래핑·exit code | 부분 완료(`WriteResult`/`Meta`/override·optional 헬퍼/`RepoRef`/`BodyFromEditor`/`ResolveAgentMode`/`PrintAgentError`/`ExitCode`. `Confirm`은 미작성 — 현재 커맨드 중 확인 프롬프트가 필요한 것이 없어서, 필요해지면 추가) |
+| `internal/cli/workflow` | GitHub Actions 워크플로우 정의 목록 조회(`workflow list`) 커맨드 | 완료 (조회 전용) |
+| `internal/cli/run` | 워크플로우 실행/job 조회(`run list`/`view`/`jobs`/`job`) 커맨드 | 완료 (조회 전용) |
+| `internal/cli/cliutil` | 공유 플래그 헬퍼, `--repo` 해석, 확인 프롬프트, 에이전트 모드 JSON 래핑·exit code | 완료(`WriteResult`/`Meta`/override·optional 헬퍼/`RepoRef`/`BodyFromEditor`/`ResolveAgentMode`/`PrintAgentError`/`ExitCode`/`Confirm`. `Confirm`은 2026-07-13 `pr merge` 추가로 이 저장소 첫 확인 프롬프트 사용처가 되며 신설) |
 | `internal/config` | config.yaml 로드 + 우선순위 병합(Flag > Env > config.yaml) | 완료 |
 | `internal/output` | human/json/yaml 출력 포매터 | 완료 |
 
@@ -58,7 +60,7 @@ go-github-cli/
 │   │   ├── cliutil/
 │   │   │   ├── flag.go       override/optional 플래그 헬퍼
 │   │   │   ├── repo.go       RepoRef() — --repo 플래그/GITHUB_CLI_REPO 해석("owner/repo" 파싱)
-│   │   │   ├── confirm.go    Confirm() — y/N 확인 프롬프트
+│   │   │   ├── confirm.go    Confirm() — y/N 확인 프롬프트 (pr merge에서 사용, 2026-07-13)
 │   │   │   ├── agent.go      WriteResult() — 에이전트 모드 JSON 성공 래핑, Meta(페이지네이션)
 │   │   │   ├── error.go      PrintAgentError()/ExitCode() — JSON 오류 래핑 + exit code 분류
 │   │   │   ├── editor.go     BodyFromEditor() — --body 생략 시 $EDITOR
@@ -87,7 +89,8 @@ go-github-cli/
 │   │   │   ├── view.go
 │   │   │   ├── create.go
 │   │   │   ├── update.go
-│   │   │   ├── state.go         pr close (reopen 없음 — mr.go와 동일하게 SDK가 제공 안 함)
+│   │   │   ├── state.go         pr close / pr reopen
+│   │   │   ├── merge.go         pr merge (되돌릴 수 없음, 확인 프롬프트)
 │   │   │   ├── diff.go          pr diff — 변경 파일·unified diff 조회 (CommitFile.Patch 그대로 사용)
 │   │   │   ├── comment.go       pr comment 부모 커맨드 (issue comment와 별개 트리, 아래 참고)
 │   │   │   ├── comment_list.go
@@ -106,9 +109,18 @@ go-github-cli/
 │   │   ├── webhook/
 │   │   │   ├── webhook.go       webhook 서브커맨드 진입점
 │   │   │   └── apply.go         webhook apply — 저장소 웹훅 선언적 등록
-│   │   └── file/
-│   │       ├── file.go          file 서브커맨드 진입점, fileResult
-│   │       └── get.go           file get — 저장소 파일 전체 내용 조회 (--ref)
+│   │   ├── file/
+│   │   │   ├── file.go          file 서브커맨드 진입점, fileResult
+│   │   │   └── get.go           file get — 저장소 파일 전체 내용 조회 (--ref)
+│   │   ├── workflow/            (조회 전용 — SDK 자체가 조회만 제공)
+│   │   │   ├── workflow.go      workflow 서브커맨드 진입점, workflowResult/workflowListResult
+│   │   │   └── list.go          workflow list — 워크플로우 정의 목록
+│   │   └── run/                 (조회 전용)
+│   │       ├── run.go           run 서브커맨드 진입점, runResult/runListResult/jobResult/jobListResult
+│   │       ├── list.go          run list — 레포 전체 실행 이력
+│   │       ├── view.go          run view — 실행 단건 상세
+│   │       ├── jobs.go          run jobs — 특정 run의 job 목록
+│   │       └── job.go           run job — job 단건 상세
 │   ├── config/
 │   │   ├── config.go         config 구조체, 로드/저장
 │   │   └── resolve.go        우선순위 병합 로직
@@ -253,13 +265,26 @@ agent:
 
 ### pr
 
-- `pr list` / `pr view` / `pr create` / `pr update` / `pr close` — 항상 단일 저장소 대상. **`pr reopen`은 없다** — `pkg/github/pr.go`가 `mr.go`와 대칭을 맞추느라 Close만 제공하고 Reopen을 만들지 않았다(사용자 확인, 2026-07-11, SDK 설계 당시).
+- `pr list` / `pr view` / `pr create` / `pr update` / `pr close` / `pr reopen` / `pr merge` — 항상 단일 저장소 대상.
+- `pr reopen` — 닫힌 PR을 다시 연다. `issue reopen`과 동일하게 되돌릴 수 있는 상태 전환이라 확인 프롬프트가 없다. 원래는 `pkg/github/pr.go`가 `mr.go`와 "대칭"을 맞추느라 없었으나(2026-07-11), 그 대칭의 근거 자체가 SDK 쪽 근거 없는 공백이었음이 드러나 2026-07-13 채워졌다(아래 "비자명한 설계 결정" 참고).
+- `pr merge` — PR을 병합한다(`--merge-method`: merge/squash/rebase). **되돌릴 수 없는 작업**이라 이 저장소에서 처음으로 확인 프롬프트(`cliutil.Confirm`, `--yes`로 skip)를 도입했다.
 - **`pr delete`는 커맨드 자체가 없다** — `go-gitlab-cli`의 `mr delete`(거부 스텁)와 다르다. GitLab은 MR 삭제 API가 실제로 존재해서 "있지만 의도적으로 막음" 스텁이 성립했지만, **GitHub는 애초에 PR을 삭제하는 API 자체가 없다**(PR은 항상 close만 가능) — 존재하지 않는 개념을 스텁으로 만들 이유가 없다.
 - `pr diff <pr-number>` — 변경 파일과 unified diff를 조회한다. `pkg/github/pr_diff.go`의 `ListPullRequestFiles`가 반환하는 `CommitFile.Patch`를 그대로 노출 — `go-gitlab-cli`의 `mr diff`처럼 `diff_refs`를 별도로 계산할 필요가 없다(아래 "현재 구현 한계" 참고).
 - `pr comment list/create/update <pr-number>` — PR 대화형 댓글. `issue comment`와 별개 명령 트리이지만 내부적으로는 `pkg/github/pr_comment.go`(issue_comment.go 위임)를 호출한다 — 같은 GitHub 엔드포인트를 `gh` CLI 관례(`gh issue comment` / `gh pr comment`)에 맞춰 두 리소스로 노출한다(아래 "비자명한 설계 결정" 참고).
 - `pr review list <pr-number>` — 인라인 diff 코드리뷰 댓글 목록.
 - `pr review create <pr-number>` — 리뷰 제출. `--event`(APPROVE/REQUEST_CHANGES/COMMENT, 필수), `--body`, 인라인 댓글은 `--comment path:line:body` 형식을 반복 지정(`StringArray`)한다. `body`에 콜론이 포함될 수 있어 `strings.SplitN(s, ":", 3)`으로 앞 두 개만 구분자로 쓴다.
 - **`discussion resolve`에 대응하는 것이 없다** — GitHub의 리뷰 스레드 해결(resolve conversation)은 REST가 아니라 GraphQL API 전용이라 `go-github`(REST 클라이언트) 기반의 `pkg/github`가 감싸지 않았다. `pr review`는 목록·생성만 가능하다(아래 "현재 구현 한계" 참고).
+
+### workflow / run
+
+GitHub Actions 조회 전용 커맨드다(2026-07-13 신설). `gh` CLI가 `gh workflow`(정의)와 `gh run`(실행)을 별개 최상위 커맨드로 노출하는 것과 동일하게 두 패키지로 나눴다("비자명한 설계 결정" 참고).
+
+- `workflow list` — 레포의 워크플로우 정의(`.github/workflows/*.yml`) 목록 조회. SDK에 단건 조회(`GetWorkflow`)가 없어 `list` 하나만 있다.
+- `run list` — 레포 전체 워크플로우 실행 이력 조회(`--status`/`--branch`/`--event`/`--actor` 필터, 워크플로우 무관).
+- `run view <id>` — 실행(run) 단건 상세 조회.
+- `run jobs <id>` — 특정 run 내 job 목록 조회.
+- `run job <job-id>` — job 단건 상세 조회(어느 step에서 실패했는지 확인용).
+- **조회 전용이다** — 트리거·재시도·취소, 아티팩트·로그 다운로드 커맨드는 없다. SDK(`pkg/github/workflow.go`) 자체가 조회 API만 감싸고 있어서다.
 
 ### label
 
@@ -287,7 +312,8 @@ GitHub 라벨(이름·색상·설명)은 **저장소 단위로만** 존재한다
 | 커맨드 | 되돌릴 수 있는가 | 확인 프롬프트 | 위험 범위 |
 |---|---|---|---|
 | `issue close`/`issue reopen` | 가능 (서로 되돌릴 수 있음) | 없음 | 상태 변경일 뿐, 삭제 아님 |
-| `pr close` | 가능 (GitHub 웹 UI에서 재오픈 가능하나 CLI 커맨드는 없음) | 없음 | 상태 변경일 뿐, 삭제 아님 |
+| `pr close`/`pr reopen` | 가능 (서로 되돌릴 수 있음) | 없음 | 상태 변경일 뿐, 삭제 아님 |
+| `pr merge` | ❌ **불가능** — GitHub에 병합 취소 API가 없음 | **있음**(`--yes`로 skip) | 이 표의 다른 항목과 달리 되돌릴 수 없는 유일한 PR 커맨드 |
 | `repo delete` | — | 해당 없음 | **커맨드 자체가 항상 거부** (저장소 전체) |
 | `label delete` | — | 해당 없음 | **커맨드 자체가 항상 거부** (그 라벨이 붙은 모든 이슈/PR 연결이 사라짐) |
 | `issue delete` | — | — | **커맨드가 존재하지 않음** — GitHub REST API 자체에 없음(GraphQL 전용) |
@@ -324,7 +350,9 @@ GitHub 라벨(이름·색상·설명)은 **저장소 단위로만** 존재한다
 - ~~`file get`(저장소 파일 내용 조회)가 없다~~ — `pkg/github/file.go`(`GetFileContent`)가 추가돼 `file get <path>` 커맨드로 구현 완료.
 - **`pr review resolve`(리뷰 스레드 해결)가 없다** — GitHub는 REST가 아닌 GraphQL로만 지원해 `pkg/github`(REST 기반)가 감싸지 않았다. `pr diff` + `file get` + `pr review create`로 AI 코드리뷰 워크플로우(diff 조회 → 인라인 댓글)는 완성됐지만, 리뷰 스레드 해결만은 아직 대응하지 못한다.
 - ~~`pkg/github`에 버전 태그가 없다~~ — 구현 착수 당시(2026-07-12)에는 미태그 상태라 로컬 `go.work` 오버레이로 개발을 시작했으나, 작업 도중 `pkg/github/v0.1.0` 태그가 발행됐고 이후 `UpdateRepo`/`ApplyProtectedBranches` 추가와 함께 `pkg/github/v0.2.0`으로 다시 태그됐다(`go.mod`가 그때마다 태그 버전을 `require`. 오버레이 자체는 계속 유지 — SDK 쪽 변경을 로컬에서 바로 반영하기 위함).
-- GitHub Actions, Release, Organization/Team 관리는 SDK README에 명시된 범위 밖이라 이 CLI도 다루지 않는다.
+- ~~`pr reopen`이 없다~~ — SDK가 `ReopenPullRequest`를 추가하며(`pkg/github/v0.4.0`) `pr reopen <number>` 커맨드로 구현 완료.
+- ~~PR 병합 실행이 없다~~ — SDK가 `MergePullRequest`를 추가하며(`pkg/github/v0.4.0`) `pr merge <number>` 커맨드로 구현 완료.
+- ~~GitHub Actions 조회가 없다~~ — SDK가 `workflow.go`를 추가하며(`pkg/github/v0.3.0`) `workflow list`/`run list`/`run view`/`run jobs`/`run job` 커맨드로 구현 완료(조회 전용). 트리거/재시도/취소, Release, Organization/Team 관리는 여전히 SDK README에 명시된 범위 밖이라 다루지 않는다.
 
 ## 비자명한 설계 결정
 
@@ -335,6 +363,9 @@ GitHub 라벨(이름·색상·설명)은 **저장소 단위로만** 존재한다
 - **`webhook apply`를 독립 커맨드로 노출한다**: `go-gitlab-cli`는 `webhook`을 노출하지 않고 `project create`/`update` 내부에서만 적용했다 — `project update`가 있어 언제든 재적용할 방법이 있었기 때문이다. 이 CLI는 `repo update`가 SDK 미제공으로 없으므로, 저장소 생성 이후에 webhook을 추가/재적용할 유일한 방법으로 `webhook apply`를 독립 커맨드로 뒀다(사용자 확인 필요 — 구현 단계에서 재확인).
 - **`pr delete`/`issue delete`는 "거부 스텁"이 아니라 "커맨드 자체가 없음"으로 처리한다**: `go-gitlab-cli`는 GitLab API에 실제로 존재하는 삭제 엔드포인트를 SDK가 의도적으로 빼서 "있지만 항상 거부"하는 스텁(`project delete`/`group delete`/`mr delete`/`label delete`)과, API 자체가 없어서 커맨드를 만들지 않은 경우(`comment delete`/`issue delete`)를 구분했다. 이 프로젝트도 동일한 구분을 따른다: `repo delete`/`label delete`는 GitHub API에 실제로 존재하므로(SDK가 정책상 뺌) 거부 스텁으로 노출하고, `pr delete`(GitHub API 자체에 없음)/`issue delete`(REST에 없음)/`comment delete`(SDK 미제공)는 커맨드 자체를 만들지 않는다.
 - **`pr review create`의 인라인 댓글 입력 형식은 `--comment path:line:body` 반복 지정으로 확정했다**: `pkg/github.CreateReviewInput.Comments`는 `[]ReviewCommentInput{Path, Line, Body}` 구조라 CLI 플래그로 여러 개를 반복 입력받아야 한다. `--comment-file`(JSON/YAML 파일로 일괄 지정) 방식도 후보였으나, 구현을 단순하게 유지하기 위해 반복 플래그(`pflag.StringArray`)만 우선 지원한다 — 파일 기반 입력이 실제로 필요해지면 별도로 추가한다.
+- **`pr reopen`이 원래 없었던 이유(2026-07-13 추적)**: "`pr.go`가 `mr.go`와 대칭을 맞추느라 Reopen을 만들지 않았다"고 적혀 있었지만, 그 "대칭"의 원출처를 추적하니 `go-gitlab-cli`가 처음부터 `mr merge`/`mr reopen`을 구현한 적이 없었던 근거 없는 공백이 SDK 이관 때 유지된 뒤 `pkg/github`에 "대칭 유지" 명분으로 재생산된 것이었다(SDK `docs/design.md`의 "비자명한 설계 결정" 참고, `go-gitlab-cli`도 2026-07-13 동일한 이유로 `mr reopen`/`mr merge`를 추가함). 즉 삭제 미제공처럼 의도적인 정책이 아니라 답습된 공백이었다 — SDK가 `ReopenPullRequest`/`MergePullRequest`를 채운 뒤 이 저장소도 `pr reopen`/`pr merge`로 채웠다.
+- **`pr merge`가 이 저장소 최초의 확인 프롬프트 사용처가 된 이유**: `cliutil.Confirm`이 지금까지 없었던 것은 "필요한 곳이 없어서"였지 설계 원칙이 아니었다(`docs/design.md`의 컴포넌트 표에 명시). PR 병합은 GitHub에 취소 API가 없어 되돌릴 수 없는 유일한 커맨드라, `go-gitlab-cli`의 `mr close`/`mr merge` 확인 프롬프트 패턴(`--yes`로 skip, `--agent`면 자동 skip)을 그대로 이식했다.
+- **`workflow`/`run` 두 최상위 커맨드로 분리한 이유**: 이 저장소는 "커맨드 명명은 GitHub 고유 용어를 따른다"는 원칙을 처음부터 갖고 있었다(위 참고). 공식 `gh` CLI가 워크플로우 정의(`gh workflow`)와 실행(`gh run`)을 서로 다른 최상위 커맨드로 노출하는 것이 정확히 이 구분과 일치해, 하나의 `workflow` 패키지 아래 몰아넣지 않고 그대로 따랐다. `go-gitlab-cli`의 `pipeline`(파이프라인+job을 한 패키지에 몰아 넣음)과 다른 이유는 GitLab에는 "워크플로우 정의"에 해당하는 개념 자체가 없어(파이프라인=실행 하나뿐) 나눌 대상이 없었기 때문이다.
 
 ## 공유 표준
 

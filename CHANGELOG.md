@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 2026-07-13
+
+- `pr reopen`/`pr merge` 커맨드 신설 — "SDK가 대칭 맞추느라 안 만들었다"던 근거가 실제론 근거 없는 공백이었음을 SDK 쪽에서 추적 후 채움(v0.4.0). `pr merge`는 되돌릴 수 없어 이 저장소 최초로 확인 프롬프트(`cliutil.Confirm` 신설) 적용
+- `workflow`/`run` 패키지 신설 — `workflow list`, `run list`/`view`/`jobs`/`job` 조회 전용 커맨드(`gh` CLI의 workflow/run 분리 관례를 따름)
+- SDK(`pkg/github`) 의존성을 `v0.2.0` → `v0.4.0`으로 갱신
+
 ## 2026-07-12
 
 - 프로젝트 초기 세팅: `go.mod`, `cmd/main.go` + `internal/cli/root.go`(글로벌 플래그), `build.sh`, `.gitlab-ci.yml`, `.gitmessage.txt`, `config.yaml.example`

@@ -11,14 +11,14 @@ import (
 )
 
 // NewCommand returns the `pr` command with its list/view/create/update/
-// close/comment/review subcommands.
+// close/reopen/merge/comment/review subcommands.
 func NewCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "pr",
 		Short: "GitHub Pull Request를 조회·생성·수정한다",
 	}
 
-	cmd.AddCommand(newListCmd(), newViewCmd(), newCreateCmd(), newUpdateCmd(), newCloseCmd(), newDiffCmd(), newCommentCmd(), newReviewCmd())
+	cmd.AddCommand(newListCmd(), newViewCmd(), newCreateCmd(), newUpdateCmd(), newCloseCmd(), newReopenCmd(), newMergeCmd(), newDiffCmd(), newCommentCmd(), newReviewCmd())
 
 	return cmd
 }

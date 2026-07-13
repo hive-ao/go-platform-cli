@@ -1,0 +1,46 @@
+// @author Seok Kyun. Choi.
+// @since 2026-07-13
+package run
+
+import (
+	"github.com/spf13/cobra"
+
+	api "gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/github"
+
+	"go-github-cli/internal/cli/cliutil"
+	"go-github-cli/internal/config"
+)
+
+func newViewCmd() *cobra.Command {
+	return &cobra.Command{
+		Use:   "view <id>",
+		Short: "워크플로우 실행 상세 정보를 조회한다",
+		Args:  cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			cfg, err := config.Load(cmd.Flags())
+			if err != nil {
+				return err
+			}
+			owner, name, err := cliutil.RepoRef(cmd.Flags())
+			if err != nil {
+				return err
+			}
+			runID, err := parseID("실행 ID", args[0])
+			if err != nil {
+				return err
+			}
+
+			client, err := api.NewClient(cfg.Default.Token, cfg.Default.Timeout)
+			if err != nil {
+				return err
+			}
+
+			r, err := api.GetWorkflowRun(cmd.Context(), client, owner, name, runID)
+			if err != nil {
+				return err
+			}
+
+			return cliutil.WriteResult(cmd.OutOrStdout(), cfg, newRunResult(r), nil)
+		},
+	}
+}
