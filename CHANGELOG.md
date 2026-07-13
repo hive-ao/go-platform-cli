@@ -6,6 +6,7 @@
 - `workflow`/`run` 패키지 신설 — `workflow list`, `run list`/`view`/`jobs`/`job` 조회 전용 커맨드(`gh` CLI의 workflow/run 분리 관례를 따름)
 - SDK(`pkg/github`) 의존성을 `v0.2.0` → `v0.4.0`으로 갱신
 - git tag(`v*`) push 시 GitLab Package Registry에 바이너리를 올리는 `publish` CI 스테이지 추가 — `github-mcp`가 소스 체크아웃 없이 바이너리만 받아 쓸 수 있도록
+- `repo.secrets` config 신설 — `repo create`/`update`가 GitHub Actions Secret을 `webhooks`/`protected_branches`처럼 선언적으로 적용(SDK `pkg/github v0.5.0`의 `ApplySecrets` 반영, `golang.org/x/crypto/nacl/box` 암호화). 값 비교가 불가능해 매번 덮어쓴다
 
 ## 2026-07-12
 

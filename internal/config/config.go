@@ -32,6 +32,16 @@ type Repo struct {
 	Visibility        string            `mapstructure:"visibility"`
 	Webhooks          []Webhook         `mapstructure:"webhooks"`
 	ProtectedBranches []ProtectedBranch `mapstructure:"protected_branches"`
+	Secrets           []Secret          `mapstructure:"secrets"`
+}
+
+// Secret describes a GitHub Actions repository secret applied by `repo
+// create`/`repo update`. Unlike Webhook/ProtectedBranch this is always
+// overwritten — GitHub never returns a secret's plaintext value, so there is
+// no existing value to compare against.
+type Secret struct {
+	Name  string `mapstructure:"name"`
+	Value string `mapstructure:"value"`
 }
 
 // Webhook describes a GitHub repository webhook applied by `repo create`/

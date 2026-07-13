@@ -64,6 +64,19 @@ func applyExtras(ctx context.Context, client *github.Client, owner, name string,
 		}
 	}
 
+	if len(cfg.Repo.Secrets) > 0 {
+		secrets := make([]api.SecretInput, len(cfg.Repo.Secrets))
+		for i, s := range cfg.Repo.Secrets {
+			secrets[i] = api.SecretInput{
+				Name:  s.Name,
+				Value: s.Value,
+			}
+		}
+		if err := api.ApplySecrets(ctx, client, owner, name, secrets); err != nil {
+			return err
+		}
+	}
+
 	return nil
 }
 

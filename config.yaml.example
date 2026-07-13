@@ -31,6 +31,12 @@ repo:
       allow_force_pushes: false
       allow_deletions: false
 
+  secrets:                              # repo create/update가 적용하는 Actions Secret (항상 덮어씀 — 값 비교 불가) — 생략 가능
+    - name: "SDK_DEPLOY_TOKEN_USERNAME"
+      value: "gitlab+deploy-token-xxx"
+    - name: "SDK_DEPLOY_TOKEN"
+      value: "xxxxxxxxxxxxxxxxxxxx"
+
 # AI 에이전트 모드 설정
 # enabled: true (또는 --agent 플래그, GITHUB_CLI_AGENT_MODE=true)면
 # 확인 프롬프트 없이 항상 JSON으로만 출력한다. 다른 옵션 없음.

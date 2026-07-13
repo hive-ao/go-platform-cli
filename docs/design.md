@@ -32,7 +32,7 @@
 |---|---|---|
 | `cmd/main` | 진입점. `internal/cli.Execute()` 호출만 담당 | 완료 |
 | `internal/cli/root` | 루트 커맨드, 글로벌 플래그 파싱 | 완료(에이전트 모드 사전 판별 포함) |
-| `internal/cli/repo` | GitHub 저장소 조회/생성/수정/삭제(거부) 커맨드. `applyExtras`로 webhook/브랜치 보호를 create·update 공통 재적용 | 완료 |
+| `internal/cli/repo` | GitHub 저장소 조회/생성/수정/삭제(거부) 커맨드. `applyExtras`로 webhook/브랜치 보호/Actions Secret을 create·update 공통 재적용 | 완료 |
 | `internal/cli/issue` | 이슈 조회/생성/수정/종료/재오픈, `issue comment` 조회/생성/수정 커맨드 | 완료 |
 | `internal/cli/pr` | PR 조회/생성/수정/종료/재오픈/병합/`diff`, `pr comment` 조회/생성/수정, `pr review` 조회/생성 커맨드 | 완료 |
 | `internal/cli/label` | 라벨(저장소 단위) 조회/생성/수정/삭제(거부) 커맨드 | 완료 |
@@ -185,6 +185,10 @@ repo:
       allow_force_pushes: false
       allow_deletions: false
 
+  secrets:                              # repo create/update가 적용하는 Actions Secret (항상 덮어씀)
+    - name: "SDK_DEPLOY_TOKEN"
+      value: "xxxx"
+
 # AI 에이전트 모드 설정
 agent:
   enabled: false
@@ -252,9 +256,10 @@ agent:
 
 - `repo list` — `--org`(조직) 또는 `--user`(사용자) 저장소 목록 조회. 둘 다 생략하면 인증된 사용자 자신의 저장소를 조회한다(`pkg/github.ListRepos`가 세 갈래 모두 지원).
 - `repo view <owner/repo>` — 저장소 상세 조회.
-- `repo create` — GitHub 저장소 생성. `--org`, `--visibility`, `--description` 등으로 config의 `repo` 기본값을 덮어쓴다. 생성 직후 config의 `repo.webhooks`가 있으면 `api.ApplyWebhooks`로 함께 적용한다(`webhook apply`와 동일 로직 재사용).
+- `repo create` — GitHub 저장소 생성. `--org`, `--visibility`, `--description` 등으로 config의 `repo` 기본값을 덮어쓴다. 생성 직후 config의 `repo.webhooks`/`repo.protected_branches`/`repo.secrets`가 있으면 `applyExtras`로 함께 적용한다(`webhook apply`와 동일 로직 재사용).
 - `repo delete <owner/repo>` — **항상 거부한다.** `project delete`와 동일한 패턴 — 저장소 전체(이슈·PR·Actions·Release 포함)가 되돌릴 수 없이 사라지는 작업이라 SDK도 `DeleteRepo`를 감싸지 않는다. GitHub 웹 UI(Settings > Danger Zone)로 안내한다.
-- `repo update <owner/repo>` — `--name`/`--description`/`--visibility`/`--default-branch`(전부 생략 가능, `cliutil.Optional*`로 지정한 것만 변경, 나머지는 GitHub에 저장된 기존 값 유지) 수정 후 config의 `repo.webhooks`/`repo.protected_branches`를 `applyExtras`로 재적용한다(`repo create`와 로직 공유). SDK가 `pkg/github/v0.2.0`에서 `UpdateRepo`를 추가하며 지원됐다(v0.1.0 시점엔 없어 커맨드 자체가 없었다).
+- `repo update <owner/repo>` — `--name`/`--description`/`--visibility`/`--default-branch`(전부 생략 가능, `cliutil.Optional*`로 지정한 것만 변경, 나머지는 GitHub에 저장된 기존 값 유지) 수정 후 config의 `repo.webhooks`/`repo.protected_branches`/`repo.secrets`를 `applyExtras`로 재적용한다(`repo create`와 로직 공유). SDK가 `pkg/github/v0.2.0`에서 `UpdateRepo`를 추가하며 지원됐다(v0.1.0 시점엔 없어 커맨드 자체가 없었다).
+- **`repo.secrets`(2026-07-13 신설)**: GitHub Actions Secret을 선언적으로 적용한다(`api.ApplySecrets`, `pkg/github/v0.5.0`). `webhooks`/`protected_branches`는 기존 상태와 비교해 다를 때만 갱신하지만, GitHub Secrets API는 값을 절대 평문으로 돌려주지 않아 비교가 불가능하다 — `repo create`/`update`를 실행할 때마다 매번 재암호화해 덮어쓴다(결과 상태는 여전히 idempotent). `sk.choi/go-github-cli` 프로젝트를 GitLab에 처음 push했을 때 CI/CD 변수 누락으로 파이프라인이 실패한 것을 계기로, `go-gitlab-cli`의 `project.variables`(같은 날 신설)와 짝을 맞춰 추가했다.
 
 ### issue
 
