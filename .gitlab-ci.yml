@@ -1,5 +1,6 @@
 stages:
   - build
+  - publish
 
 workflow:
   rules:
@@ -23,3 +24,25 @@ build:
     - go vet ./...
     - go test ./...
     - go build ./...
+
+publish:
+  stage: publish
+  image:
+    name: "${BUILD_IMAGE}"
+  tags:
+    - "$TAGS"
+  rules:
+    - if: '$CI_COMMIT_TAG'
+  before_script:
+    - go env -w GOPRIVATE=gitlab.frefins.link/*
+    - git config --global url."https://${SDK_DEPLOY_TOKEN_USERNAME}:${SDK_DEPLOY_TOKEN}@gitlab.frefins.link/".insteadOf "https://gitlab.frefins.link/"
+  script:
+    - go version
+    - GOOS=darwin GOARCH=arm64 go build -ldflags="-s -w" -o dooray-cli-darwin-arm64 ./cmd/
+    - GOOS=darwin GOARCH=amd64 go build -ldflags="-s -w" -o dooray-cli-darwin-amd64 ./cmd/
+    - |
+      curl --fail --header "JOB-TOKEN: ${CI_JOB_TOKEN}" --upload-file dooray-cli-darwin-arm64 \
+        "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/dooray-cli/${CI_COMMIT_TAG}/dooray-cli-darwin-arm64"
+    - |
+      curl --fail --header "JOB-TOKEN: ${CI_JOB_TOKEN}" --upload-file dooray-cli-darwin-amd64 \
+        "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/dooray-cli/${CI_COMMIT_TAG}/dooray-cli-darwin-amd64"

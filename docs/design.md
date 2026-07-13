@@ -22,6 +22,7 @@
 - Dooray REST API 호출 후 결과를 stdout에 출력 (일반 모드: human/JSON/YAML, 에이전트 모드: JSON 고정)
 - Dooray REST API 자체의 한계(프로젝트 수정 불가, 태그 수정·삭제 불가, 업무 삭제 불가, 조직 전체 회원 자유조회 불가 등)가 커맨드 설계에 직접 반영된다 — 자세한 내용은 `/Volumes/Develop/workspace/devtools/docs/apis/dooray-api-reference.md` 참고
 - 회원/조직 전체 조회(`member list`/`get`, `organization list`)만 별도의 **Admin API**(다른 호스트·토큰 체계)를 사용한다
+- GitLab CI(`.gitlab-ci.yml`)는 기존 build 스테이지에 더해 2026-07-13부터 **publish 스테이지**를 둔다 — 태그(`v*`) push 시에만 동작해 darwin arm64/amd64 바이너리를 GitLab Package Registry(Generic package `dooray-cli`)에 올린다. `go-mcp-server`의 `dooray-mcp`가 이 저장소 소스를 체크아웃하지 않고 바이너리만 받아 쓸 수 있도록 하기 위해서다(`go-github-cli`에 먼저 적용한 패턴과 동일).
 
 ---
 

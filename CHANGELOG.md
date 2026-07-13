@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-07-13
+
+- GitLab CI에 `publish` 스테이지 추가 — 태그 push 시 GitLab Package Registry에 바이너리를 발행해 `dooray-mcp`가 소스 체크아웃 없이 받아 쓸 수 있게 함(`go-github-cli`에 먼저 적용한 패턴과 동일)
+
 ## 2026-07-09
 
 - `internal/dooray`를 제거하고 외부 SDK(`go-integrations-sdk/pkg/dooray`)로 전환

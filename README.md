@@ -12,6 +12,10 @@ Dooray REST API를 대상으로 프로젝트·태그·업무(포스트)·위키�
 
 arm64/amd64 바이너리를 모두 `dist/`에 빌드한다. 현재 아키텍처에 맞는 바이너리를 `~/.local/bin/dooray-cli`로 자동 설치한다(`sudo` 불필요). `~/.local/bin`이 `PATH`에 없다면 셸 설정에 추가해야 한다.
 
+## 릴리스 (GitLab Package Registry)
+
+`git tag v*`를 push하면 GitLab CI가 darwin arm64/amd64 바이너리를 빌드해 이 프로젝트의 GitLab Package Registry(Generic package `dooray-cli`)에 올린다. `go-mcp-server`의 `dooray-mcp`처럼 이 CLI 소스를 체크아웃하지 않고 컴파일된 바이너리만 받아 쓰려는 쪽은 해당 프로젝트 문서를 참고한다. main push만으로는 발행되지 않는다.
+
 ## 설정
 
 설정 파일 기본 경로는 `~/.config/dooray-cli/config.yaml`이며, `--config` 플래그로 다른 경로를 지정할 수 있다. [`config.yaml.example`](config.yaml.example)을 복사해 사용한다.
