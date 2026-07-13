@@ -23,6 +23,7 @@
 - Dooray REST API 자체의 한계(프로젝트 수정 불가, 태그 수정·삭제 불가, 업무 삭제 불가, 조직 전체 회원 자유조회 불가 등)가 커맨드 설계에 직접 반영된다 — 자세한 내용은 `/Volumes/Develop/workspace/devtools/docs/apis/dooray-api-reference.md` 참고
 - 회원/조직 전체 조회(`member list`/`get`, `organization list`)만 별도의 **Admin API**(다른 호스트·토큰 체계)를 사용한다
 - GitLab CI(`.gitlab-ci.yml`)는 기존 build 스테이지에 더해 2026-07-13부터 **publish 스테이지**를 둔다 — 태그(`v*`) push 시에만 동작해 darwin arm64/amd64 바이너리를 GitLab Package Registry(Generic package `dooray-cli`)에 올린다. `go-mcp-server`의 `dooray-mcp`가 이 저장소 소스를 체크아웃하지 않고 바이너리만 받아 쓸 수 있도록 하기 위해서다(`go-github-cli`에 먼저 적용한 패턴과 동일).
+- **`SDK_DEPLOY_TOKEN_*`는 `frefins` 그룹 레벨 CI/CD 변수다(Protected 해제됨, 2026-07-13)**: 첫 태그 파이프라인이 그룹 변수의 Protected 설정 때문에 `HTTP Basic: Access denied`로 실패했다 — protected branch(`main`)에는 전달되지만 protected 지정이 없는 새 태그엔 변수 자체가 전달되지 않아서다. push 권한자가 소수 신뢰된 인원뿐이고 토큰 권한도 좁아 실질 위험이 낮다고 보고, protected tag 등록 대신 변수의 Protected를 해제했다(사용자 확인, 2026-07-13. `go-gitlab-cli`도 같은 이유로 동일하게 처리).
 
 ---
 
