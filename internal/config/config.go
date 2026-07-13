@@ -11,7 +11,7 @@ import (
 )
 
 // Group is a normalized, ready-to-use set of projects sharing
-// base_url, workspace, and disable_push.
+// base_url, workspace, and disable_push. Used by the clone command.
 type Group struct {
 	Name        string
 	BaseURL     string
@@ -36,26 +36,14 @@ type yamlConfig struct {
 	Groups    []yamlGroup `yaml:"groups"`
 }
 
-const configFilename = "mgit.yaml"
-
-// Find returns the path to the config file.
-// Search order: ./mgit.yaml → ~/.config/mgit/config.yaml
-func Find() (string, error) {
-	if _, err := os.Stat(configFilename); err == nil {
-		return configFilename, nil
-	}
-
+// DefaultPath returns the default config file path, ~/.git-cli/config.yaml.
+// Used by the clone command when --config is not given.
+func DefaultPath() (string, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
-		return "", fmt.Errorf("cannot determine home directory: %w", err)
+		return "", fmt.Errorf("홈 디렉터리를 확인할 수 없습니다: %w", err)
 	}
-
-	global := filepath.Join(home, ".config", "mgit", "config.yaml")
-	if _, err := os.Stat(global); err == nil {
-		return global, nil
-	}
-
-	return "", fmt.Errorf("config file not found: tried %s and ~/.config/mgit/config.yaml", configFilename)
+	return filepath.Join(home, ".git-cli", "config.yaml"), nil
 }
 
 // Load reads and parses the YAML config file at path, returning a
@@ -71,12 +59,12 @@ func Find() (string, error) {
 func Load(path string) ([]Group, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return nil, fmt.Errorf("cannot read config: %w", err)
+		return nil, fmt.Errorf("설정 파일을 읽을 수 없습니다: %w", err)
 	}
 
 	var raw yamlConfig
 	if err := yaml.Unmarshal(data, &raw); err != nil {
-		return nil, fmt.Errorf("cannot parse config: %w", err)
+		return nil, fmt.Errorf("설정 파일을 해석할 수 없습니다: %w", err)
 	}
 
 	src := raw.Groups
@@ -103,7 +91,7 @@ func Filter(groups []Group, name string) ([]Group, error) {
 			return []Group{g}, nil
 		}
 	}
-	return nil, fmt.Errorf("group not found: %s", name)
+	return nil, fmt.Errorf("그룹을 찾을 수 없습니다: %s", name)
 }
 
 func normalize(g yamlGroup) (Group, error) {
@@ -114,7 +102,7 @@ func normalize(g yamlGroup) (Group, error) {
 	if !filepath.IsAbs(workspace) {
 		wd, err := os.Getwd()
 		if err != nil {
-			return Group{}, fmt.Errorf("cannot determine working directory: %w", err)
+			return Group{}, fmt.Errorf("현재 작업 디렉터리를 확인할 수 없습니다: %w", err)
 		}
 		workspace = filepath.Join(wd, workspace)
 	}

@@ -1,33 +1,63 @@
-# mgit — Multi Git
+# git-cli
 
-여러 git 프로젝트에 동일한 git 명령을 일괄 실행하는 CLI 도구.
+여러 git 저장소에 동일한 git 명령을 일괄 실행하는 CLI 도구.
 
 ## 기능
 
-- **pass-through**: 실제 git 명령을 그대로 입력하면 설정된 모든 프로젝트에 실행
-- **일괄 clone**: 설정 파일의 `base_url` 기반으로 전체 프로젝트 clone
+- **pass-through**: 실제 git 명령을 그대로 입력하면 `--baseDir` 하위에서 찾은 모든 저장소에 실행
+- **자동 탐색**: 설정 파일 없이 `--baseDir`(절대/상대/glob 경로) 하위의 `.git` 저장소를 그때그때 찾아서 실행 대상으로 삼는다
+- **일괄 clone**: 아직 로컬에 없는 저장소는 자동 탐색이 불가능하므로, 설정 파일의 `base_url` 기반으로 clone
 - **push 자동 차단**: `disable_push: true` 설정 시 clone 후 push 자동 차단
 
 ## 설치
 
 ```bash
-# 빌드
 ./build.sh
-
-# Apple Silicon
-cp dist/mgit-darwin-arm64 /usr/local/bin/mgit
-chmod +x /usr/local/bin/mgit
-
-# Intel
-cp dist/mgit-darwin-amd64 /usr/local/bin/mgit
-chmod +x /usr/local/bin/mgit
 ```
 
-> Gatekeeper 경고 시: `xattr -dr com.apple.quarantine /usr/local/bin/mgit`
+arm64/amd64 바이너리를 모두 `dist/`에 빌드하고, 현재 실행 중인 아키텍처에 맞는 바이너리를 `~/.local/bin/git-cli`로 자동 설치한다(`sudo` 불필요). `~/.local/bin`이 `PATH`에 없다면 셸 설정에 추가해야 한다.
 
-## 설정 파일
+> Gatekeeper 경고 시: `xattr -dr com.apple.quarantine ~/.local/bin/git-cli`
 
-`mgit.yaml` (프로젝트 로컬) 또는 `~/.config/mgit/config.yaml` (전역)
+## 사용법 — pass-through (baseDir 자동 탐색)
+
+설정 파일이 필요 없다. `--baseDir` 하위에서 `.git` 저장소를 찾아 그대로 git 명령을 실행한다.
+
+```bash
+git-cli pull                                       # 현재 폴더(.) 기준
+git-cli --baseDir ~/workspace/frontend pull         # 다른 경로 기준
+git-cli --baseDir "~/workspace/*/frontend" status   # glob 패턴
+git-cli log --oneline -5
+git-cli checkout main
+git-cli reset --hard
+git-cli clean -fd
+git-cli remote set-url --push origin no_push
+```
+
+### `--baseDir` 탐색 규칙
+
+- 절대경로, 상대경로, glob 패턴(`*`, `?` 등) 모두 지원한다. 기본값은 `.`(현재 디렉터리).
+- glob이 여러 경로에 매칭되면 매칭된 각 경로마다 아래 규칙을 적용한다.
+- 매칭된 경로 자체가 git 저장소(`.git` 존재)면 그 경로 자체가 실행 대상이다.
+- 아니라면 그 바로 아래 하위 폴더들 중 `.git`이 있는 폴더들을 실행 대상으로 삼는다(더 깊이 재귀하지 않는다).
+
+```
+git-cli --baseDir .                       # . 자체가 저장소면 단일 대상, 아니면 . 바로 아래 하위 폴더들
+git-cli --baseDir ~/workspace/frontend    # frontend 바로 아래 저장소들
+git-cli --baseDir "~/workspace/*/frontend"  # glob으로 전개된 각 frontend 폴더마다 위 규칙 적용
+```
+
+## 사용법 — clone (설정 파일 필요)
+
+`git clone`은 저장소가 로컬에 없는 상태에서 URL이 필요하므로 `--baseDir` 자동 탐색으로 대체할 수 없다. `clone`만 설정 파일을 사용하는 유일한 명령이다.
+
+```bash
+git-cli clone                        # ~/.git-cli/config.yaml 사용
+git-cli --config ./git-cli.yaml clone
+git-cli -g fe clone                  # groups[].name이 "fe"인 그룹만 clone
+```
+
+설정 파일 탐색: `--config <path>` 지정 → 없으면 `~/.git-cli/config.yaml`.
 
 서로 다른 `base_url`/`workspace`를 가진 프로젝트 묶음을 `groups` 배열로 관리한다:
 
@@ -48,7 +78,7 @@ groups:
       - service-a
 ```
 
-`name`은 `-g <name>` 옵션으로 특정 그룹만 실행할 때 사용한다.
+`name`은 `-g <name>` 옵션으로 특정 그룹만 clone할 때 사용한다.
 
 ### 단일 그룹 형식 (간단한 경우)
 
@@ -63,8 +93,6 @@ projects:
   - project-b
 ```
 
-설정 파일 탐색 순서: `-c <path>` 플래그 → `./mgit.yaml` → `~/.config/mgit/config.yaml`
-
 ## push 차단 / 해제
 
 `disable_push: true`로 clone하면 `git remote set-url --push origin no_push`가 적용되어 push가 차단된다.
@@ -72,37 +100,12 @@ projects:
 차단을 해제하려면 `pushurl` 설정을 제거한다. 제거하면 fetch URL(`origin`)을 push에도 그대로 사용하므로, 프로젝트마다 URL이 달라도 동일 명령으로 일괄 적용 가능:
 
 ```bash
-mgit config --unset remote.origin.pushurl
+git-cli config --unset remote.origin.pushurl
 ```
 
 이미 차단되지 않은 프로젝트는 `error: no such key` 메시지가 출력되지만 무시해도 된다.
 
 > **특정 브랜치만 차단하고 싶다면** (예: `main`, `develop`): git 로컬 설정으로는 강제할 수 없다. GitLab Protected Branches(서버 설정)를 사용한다.
-
-## 사용법
-
-```bash
-# git 명령 pass-through (모든 프로젝트에 동일하게 실행)
-mgit pull
-mgit fetch origin
-mgit status
-mgit log --oneline -5
-mgit checkout main
-mgit reset --hard
-mgit clean -fd
-mgit remote set-url --push origin no_push
-
-# 내장 명령
-mgit clone                      # base_url 기반으로 전체 프로젝트 clone
-
-# 설정 파일 명시
-mgit -c /path/to/mgit.yaml pull
-mgit -c ./config-fe.yaml clone
-
-# 특정 그룹만 실행 (groups[].name 기준)
-mgit -g fe pull
-mgit -g be clone
-```
 
 ## 출력 예시
 
@@ -116,13 +119,6 @@ From https://gitlab.example.com/mygroup/project-b
 Updating abc1234..def5678
 Fast-forward
 ```
-
-## 설정 파일 경로
-
-| 경로 | 설명 |
-|------|------|
-| `./mgit.yaml` | 프로젝트 로컬 설정 (우선순위 높음) |
-| `~/.config/mgit/config.yaml` | 전역 설정 |
 
 ## 소스에서 빌드
 

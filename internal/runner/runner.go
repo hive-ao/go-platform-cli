@@ -9,47 +9,42 @@ import (
 	"path/filepath"
 
 	"github.com/syaku/go-git-cli/internal/config"
+	"github.com/syaku/go-git-cli/internal/discover"
 )
 
-// Runner executes git commands across all configured projects.
-type Runner struct {
-	groups []config.Group
+// EnsureGitAvailable reports an error when the git executable is not on
+// PATH. exec.Command only surfaces that failure per-invocation (and runGit
+// discards it, returning just a bool), so without this check a missing git
+// looks like every repo silently failing instead of one clear message.
+func EnsureGitAvailable() error {
+	if _, err := exec.LookPath("git"); err != nil {
+		return fmt.Errorf("git 실행 파일을 찾을 수 없습니다: https://git-scm.com/downloads 에서 설치한 뒤 PATH에 추가하세요")
+	}
+	return nil
 }
 
-// New creates a Runner from groups.
-func New(groups []config.Group) *Runner {
-	return &Runner{groups: groups}
-}
-
-// RunAll executes git <args> in each project directory sequentially.
-// Returns true if all projects succeeded.
-func (r *Runner) RunAll(args []string) bool {
+// RunAll executes git <args> in each of the given repository directories
+// sequentially. Returns true if all repositories succeeded.
+func RunAll(repos []string, args []string) bool {
 	ok := true
-	for _, g := range r.groups {
-		for _, project := range g.Projects {
-			dir := filepath.Join(g.Workspace, project)
-			if !isGitRepo(dir) {
-				fmt.Fprintf(os.Stderr, "\n>>> %s (not a git repo, skip)\n", project)
-				ok = false
-				continue
-			}
-			fmt.Printf("\n>>> %s\n", project)
-			if !runGit(dir, args) {
-				ok = false
-			}
+	cwd, _ := os.Getwd()
+	for _, repo := range repos {
+		fmt.Printf("\n>>> %s\n", label(cwd, repo))
+		if !runGit(repo, args) {
+			ok = false
 		}
 	}
 	return ok
 }
 
-// Clone clones all projects using base_url + project + ".git".
-// If disable_push is true, push is blocked after each clone.
-func (r *Runner) Clone() bool {
+// Clone clones all projects in groups using base_url + project + ".git".
+// If a group's disable_push is true, push is blocked after each clone.
+func Clone(groups []config.Group) bool {
 	ok := true
-	for _, g := range r.groups {
+	for _, g := range groups {
 		for _, project := range g.Projects {
 			dir := filepath.Join(g.Workspace, project)
-			if isGitRepo(dir) {
+			if discover.IsGitRepo(dir) {
 				fmt.Printf(">>> %s (already exists, skip)\n", project)
 				continue
 			}
@@ -68,9 +63,15 @@ func (r *Runner) Clone() bool {
 	return ok
 }
 
-func isGitRepo(dir string) bool {
-	info, err := os.Stat(filepath.Join(dir, ".git"))
-	return err == nil && info.IsDir()
+// label returns a path to display for repo, relative to cwd when possible.
+func label(cwd, repo string) string {
+	if cwd == "" {
+		return repo
+	}
+	if rel, err := filepath.Rel(cwd, repo); err == nil {
+		return rel
+	}
+	return repo
 }
 
 // runGit runs git <args> in dir, wiring stdout/stderr to the terminal.
