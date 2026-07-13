@@ -10,7 +10,7 @@ Dooray REST API를 대상으로 프로젝트·태그·업무(포스트)·위키�
 ./build.sh
 ```
 
-arm64/amd64 바이너리를 모두 `dist/`에 빌드한다. 현재 아키텍처에 맞는 바이너리를 `/usr/local/bin/dooray-cli`에 직접 복사해 설치한다.
+arm64/amd64 바이너리를 모두 `dist/`에 빌드한다. 현재 아키텍처에 맞는 바이너리를 `~/.local/bin/dooray-cli`로 자동 설치한다(`sudo` 불필요). `~/.local/bin`이 `PATH`에 없다면 셸 설정에 추가해야 한다.
 
 ## 설정
 
