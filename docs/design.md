@@ -20,7 +20,7 @@
 
 - 전역 설치형 CLI 도구다. `build.sh`가 arm64/amd64를 모두 빌드해 `dist/`에 저장하고, 현재 실행 중인 아키텍처에 맞는 바이너리를 `~/.local/bin/gitlab-cli`로 자동 복사한다. 서버에 배포되지 않는다.
 - `build.sh`는 설치 직후 `~/.gitlab-cli/config.yaml`이 없고 대화형 터미널(`[ -t 0 ]`)이면 GitLab 호스트·토큰만 물어 최소 설정 파일을 생성한다. 비대화형(CI 등)이면 건너뛴다.
-- 이 제약 때문에 GitLab CI는 **build 스테이지만** 정의한다. publish/deploy 스테이지(S3, CodeDeploy)는 두지 않는다 — 배포 대상 서버가 없기 때문이다.
+- 이 제약 때문에 GitLab CI는 기존엔 **build 스테이지만** 정의했다. S3/CodeDeploy용 publish/deploy 스테이지는 두지 않는다 — 배포 대상 서버가 없기 때문이다. 다만 2026-07-13부터 **publish 스테이지**를 하나 더 둔다 — 배포 대상 서버는 여전히 없지만, `go-mcp-server`의 `gitlab-mcp`가 이 CLI 소스를 체크아웃하지 않고도 컴파일된 바이너리만 받아 쓸 수 있도록 태그(`v*`) push 시 GitLab Package Registry(Generic package)에 darwin arm64/amd64 바이너리를 올린다. main push마다는 올리지 않는다(`$CI_COMMIT_TAG` 조건). `go-github-cli`에 먼저 적용한 것과 동일한 패턴이다.
 - 설정 파일 경로는 Go 공통 지침의 기본값(`~/.config/<앱명>/config.yaml`)이 아닌 `~/.gitlab-cli/config.yaml`을 명시적으로 사용한다(사용자 요청에 따른 예외).
 - GitLab.com(SaaS)은 지원 대상이 아니다. Self-hosted 인스턴스만 대상으로 하므로 `host`는 사용자가 매번 설정해야 하는 필수값이다.
 - 대상 GitLab 버전은 v18.10.3 기준으로 검증한다. GitLab API Go 클라이언트 라이브러리 버전 선택 시 이 버전과의 호환성을 우선 확인한다.
