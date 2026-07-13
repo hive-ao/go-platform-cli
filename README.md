@@ -47,7 +47,14 @@ gitlab-cli --help
 | `mr create` | MR 생성 |
 | `mr update <iid>` | MR 수정 (제목/설명/대상 브랜치/담당자/라벨 등) |
 | `mr close <iid>` | MR 닫기 (삭제 아님) |
+| `mr reopen <iid>` | 닫힌 MR을 다시 열기 |
+| `mr approve <iid>` | MR 승인 (`--sha`로 승인 대상 커밋 고정 가능) |
+| `mr merge <iid>` | MR 병합 실행 (**되돌릴 수 없음** — `--squash`/`--remove-source-branch`/`--when-pipeline-succeeds` 등 지원) |
 | `mr delete` | 커맨드는 있지만 **항상 거부**함 — 대신 `mr close`를 사용 |
+| `pipeline list` | 프로젝트 파이프라인 목록 조회 (`--status`/`--ref`/`--sha`/`--source` 필터) |
+| `pipeline view <id>` | 파이프라인 상세 조회 |
+| `pipeline jobs <id>` | 파이프라인 내 job 목록 조회 |
+| `pipeline job <job-id>` | job 상세 조회 |
 | `issue list` | 이슈 목록 조회. `--project` 하나 또는 `--group`으로 그룹 전체 |
 | `issue view <iid>` | 이슈 상세 조회 |
 | `issue create` | 이슈 생성 |
@@ -68,6 +75,12 @@ gitlab-cli --help
 | `file get <path>` | 저장소 파일 전체 내용 조회 (`--ref`로 브랜치·SHA 지정) |
 
 각 커맨드의 전체 플래그는 `gitlab-cli <커맨드> --help`로 확인한다. 삭제 관련 커맨드의 위험도는 아래 "삭제·수정 제약 안내"를 반드시 읽고 사용한다.
+
+### Webhook
+
+GitLab webhook은 프로젝트에서 push, MR, 이슈, 파이프라인 같은 이벤트가 발생할 때마다 GitLab이 지정된 URL로 HTTP POST를 보내주는 기능이다. `gitlab-cli`는 이 이벤트를 직접 받는 서버가 아니라, GitLab API로 **프로젝트에 webhook을 등록**해주는 역할만 한다 — 실제로 이벤트를 받아 처리하는 건 URL로 지정한 외부 서버(n8n 등, 위에서 언급한 자동화 도구) 몫이다.
+
+`config.yaml`의 `project.webhooks`에 URL·시크릿 토큰·감지할 이벤트 종류(push, merge_requests, pipeline 등, [`config.yaml.example`](config.yaml.example) 참고)를 정의해두면 `project create`/`project update` 실행 시 자동으로 등록된다. 같은 URL이 이미 등록돼 있으면 건너뛰고(중복 방지), 등록된 webhook의 이벤트 구성을 바꾸는 기능은 없다 — GitLab 웹 UI에서 직접 수정한다.
 
 ### 예시
 
@@ -90,13 +103,24 @@ gitlab-cli mr list --project my-org/my-service
 gitlab-cli mr list --group my-org --state all        # 그룹 내 여러 프로젝트를 한 번에, PROJECT 컬럼으로 구분
 gitlab-cli mr view --project my-org/my-service 42
 
-# MR 생성/수정/종료 (삭제는 지원하지 않음 — mr close 사용)
+# MR 생성/수정/종료/재오픈 (삭제는 지원하지 않음 — mr close 사용)
 gitlab-cli mr create --project my-org/my-service -t "feat: 기능 추가" -s feature/x -b main
 gitlab-cli mr update --project my-org/my-service 42 --title "새 제목"
 gitlab-cli mr close --project my-org/my-service 42
+gitlab-cli mr reopen --project my-org/my-service 42
+
+# MR 승인 / 병합 (병합은 되돌릴 수 없음 — 확인 프롬프트, --yes로 skip)
+gitlab-cli mr approve --project my-org/my-service 42
+gitlab-cli mr merge --project my-org/my-service 42 --squash --remove-source-branch
 
 # MR 변경 코드 조회 (AI 코드리뷰용)
 gitlab-cli mr diff --project my-org/my-service 42
+
+# 파이프라인/job 조회 (조회 전용 — 트리거/재시도/취소는 지원하지 않음)
+gitlab-cli pipeline list --project my-org/my-service --status failed
+gitlab-cli pipeline view --project my-org/my-service 12345
+gitlab-cli pipeline jobs --project my-org/my-service 12345
+gitlab-cli pipeline job --project my-org/my-service 67890
 
 # 이슈 조회/생성/수정/종료 (삭제는 지원하지 않음)
 gitlab-cli issue list --project my-org/my-service
@@ -146,7 +170,9 @@ gitlab-cli discussion resolve --project my-org/my-service 42 <discussion-id> --u
 
 | 커맨드 | 되돌릴 수 있는가 | 확인 프롬프트 | 위험 범위 |
 |---|---|---|---|
-| `mr close` | ✅ 가능 (다시 열 수 있음) | 없음 | 삭제가 아니라 상태 변경일 뿐 |
+| `mr close` / `mr reopen` | ✅ 가능 (서로 되돌릴 수 있음) | 없음 | 삭제가 아니라 상태 변경일 뿐 |
+| `mr approve` | 해당 없음(승인 취소는 SDK 미제공) | 없음 | 파괴적이지 않은 긍정적 액션 |
+| `mr merge` | ❌ **불가능** — GitLab에 병합 취소 API가 없음 | **있음**(`--yes`로 skip) | 이 표의 다른 항목과 달리 되돌릴 수 없는 유일한 MR 커맨드 |
 | `issue close` / `issue reopen` | ✅ 가능 (서로 되돌릴 수 있음) | 없음 | 삭제가 아니라 상태 변경일 뿐 |
 | `discussion resolve` / `--unresolve` | ✅ 가능 | 없음 | 삭제가 아니라 해결 상태 토글일 뿐 |
 | `mr delete` | — | 해당 없음 | **커맨드 자체가 항상 거부한다.** 대부분의 경우 목적은 `mr close`(닫기, 다시 열 수 있음)로 충분하다. 정말 삭제가 필요하면 GitLab 웹 UI에서 직접 삭제해야 한다 |

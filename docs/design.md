@@ -33,7 +33,8 @@
 | `internal/cli/root` | 루트 커맨드, 글로벌 플래그 파싱 | 부분 완료 (플래그·`--help`만, `config.Load()` 연결은 서브커맨드 붙는 Phase 3+에서) |
 | `internal/cli/project` | GitLab 프로젝트 조회/생성/수정(그룹 이동 포함)/삭제(거부) 커맨드 | 완료 |
 | `internal/cli/group` | GitLab 그룹 조회/생성/수정/삭제(거부) 커맨드 | 완료 |
-| `internal/cli/mr` | MR 조회/생성/수정/종료/삭제/diff 커맨드 | 완료 |
+| `internal/cli/mr` | MR 조회/생성/수정/종료/재오픈/승인/병합/삭제/diff 커맨드 | 완료 |
+| `internal/cli/pipeline` | 파이프라인/job 조회 커맨드 | 완료 (조회 전용 — 트리거/재시도/취소 없음, SDK 자체가 미제공) |
 | `internal/cli/issue` | 이슈 조회/생성/수정/종료/재오픈, `issue comment` 조회/생성/수정 커맨드 | 완료 (delete 없음 — SDK 미제공). 순수 로직 함수 단위 테스트 포함 |
 | `internal/cli/label` | 라벨(프로젝트/그룹) 조회/생성/수정 커맨드 | 완료 (delete는 항상 거부). 순수 로직 함수 단위 테스트 포함 |
 | `internal/cli/comment` | MR 댓글 조회/생성/수정 커맨드 | 완료 (delete 없음 — SDK 삭제 미제공) |
@@ -83,7 +84,15 @@ go-gitlab-cli/
 │   │   │   ├── diff.go       mr diff — MR 변경 코드 조회
 │   │   │   ├── create.go
 │   │   │   ├── update.go
-│   │   │   └── state.go      mr close / mr delete
+│   │   │   ├── state.go      mr close / mr reopen / mr delete
+│   │   │   ├── approve.go    mr approve
+│   │   │   └── merge.go      mr merge (되돌릴 수 없음, 확인 프롬프트)
+│   │   ├── pipeline/
+│   │   │   ├── pipeline.go   pipeline 서브커맨드 진입점, 결과 타입
+│   │   │   ├── list.go       pipeline list
+│   │   │   ├── view.go       pipeline view
+│   │   │   ├── jobs.go       pipeline jobs — 파이프라인 내 job 목록
+│   │   │   └── job.go        pipeline job — job 단건 조회
 │   │   ├── issue/              (delete 없음 — SDK 미제공)
 │   │   │   ├── issue.go        issue 서브커맨드 진입점, issueResult/issueListResult
 │   │   │   ├── list.go
@@ -274,10 +283,22 @@ agent:
 
 - `mr list` / `mr view` / `mr create` / `mr update` / `mr close`
 - `mr delete <iid>` — **항상 거부한다.** `--help`에는 나오지만 `RunE`가 GitLab API를 호출하지 않고 바로 에러를 반환하며, 대신 `mr close`를 쓰라고 안내한다. `project delete`/`group delete`와 동일한 패턴이다 — MR 삭제는 되돌릴 수 없지만 `close`로 사실상 같은 목적(더 이상 병합 대상이 아님을 표시)을 되돌릴 수 있게 달성할 수 있어서, 굳이 비가역적인 삭제를 남겨둘 이유가 없다고 판단했다.
+- `mr reopen <iid>` — 닫힌 MR을 다시 연다. `issue reopen`과 동일하게 되돌릴 수 있는 상태 전환이라 확인 프롬프트가 없다.
+- `mr approve <iid>` — MR을 승인한다(`--sha`로 승인 대상 커밋 고정 가능). 파괴적이지 않은 긍정적 액션이라 확인 프롬프트가 없다.
+- `mr merge <iid>` — MR을 병합한다. `--squash`/`--remove-source-branch`/`--merge-commit-message`/`--squash-commit-message`/`--sha`/`--when-pipeline-succeeds`를 지원한다. **되돌릴 수 없는 작업**이라 `mr close`와 마찬가지로 `--yes` 없으면 확인 프롬프트, `--agent`면 자동 skip.
 - `mr list`는 두 가지 범위를 지원한다. `--project`(또는 `GITLAB_CLI_PROJECT`)가 있으면 단일 프로젝트, 없으면 `--group`(또는 config의 `project.default_group`)으로 **그룹 전체**(하위 그룹 포함) MR을 조회한다 — `go-gitlab.ListGroupMergeRequests` 사용. 둘 다 없으면 에러.
 - 목록/단일 조회 결과에는 `PROJECT` 필드(예: `frefins/my-service`)가 항상 포함된다. `gitlab.MergeRequest.References.Full`(`group/project!42` 형식)에서 IID를 잘라내 얻는다 — 그룹 전체 조회 시 어느 프로젝트의 MR인지 구분하기 위해 필요하고, 단일 프로젝트 조회에서도 동일한 필드를 재사용해 코드를 하나로 유지한다.
 - `mr diff <iid>` — MR 변경 파일·diff 조회. human 모드는 unified diff 텍스트, JSON/에이전트 모드는 `diff_refs`(sha 3개) + `changes` 배열 구조화 출력. `diff_refs`는 `discussion create`의 인라인 댓글 위치 계산에 필요한 값이며, 에이전트가 자동으로 활용한다.
 - 대상 브랜치·담당자·라벨 등은 config 기본값 없이 매번 플래그로 전달한다.
+
+### pipeline
+
+- `pipeline list` — 프로젝트 파이프라인 목록 조회(`--status`/`--ref`/`--sha`/`--source`/`--order-by`/`--sort` 필터).
+- `pipeline view <id>` — 파이프라인 단건 상세(status/duration/web URL 등).
+- `pipeline jobs <id>` — 파이프라인 내 job 목록 조회(스테이지별 확인용).
+- `pipeline job <job-id>` — job 단건 상세 조회.
+- **조회 전용이다** — 트리거·재시도·취소는 커맨드가 없다. SDK(`pkg/gitlab/pipeline.go`) 자체가 조회 API만 감싸고 있어서다(SDK `docs/design.md` 참고).
+- `mr`과 달리 그룹 전체 조회를 지원하지 않는다 — GitLab 파이프라인 API 자체가 프로젝트 스코프로만 존재한다.
 
 ### issue
 
@@ -314,7 +335,9 @@ GitLab 라벨(이름·색상·설명·priority) 자체를 프로젝트/그룹 �
 
 | 커맨드 | 되돌릴 수 있는가 | 확인 프롬프트 | 위험 범위 |
 |---|---|---|---|
-| `mr close` | 가능 (다시 열 수 있음) | 없음 | 상태 변경일 뿐, 삭제 아님 |
+| `mr close`/`mr reopen` | 가능 (서로 되돌릴 수 있음) | 없음 | 상태 변경일 뿐, 삭제 아님 |
+| `mr approve` | 해당 없음(승인 취소 API 자체를 SDK가 미제공) | 없음 | 파괴적이지 않은 긍정적 액션 |
+| `mr merge` | **불가능** — GitLab에 병합 취소 API가 없음 | **있음** (`--yes`로 skip) | `mr close`류보다 위험도가 높은 유일한 MR 커맨드. 파이프라인/job은 조회만 가능해 이 표에 해당 없음 |
 | `issue close`/`issue reopen` | 가능 (서로 되돌릴 수 있음) | 없음 | 상태 변경일 뿐, 삭제 아님 |
 | `discussion resolve`/`--unresolve` | 가능 | 없음 | 상태 토글일 뿐, 삭제 아님 |
 | `mr delete` | — | 해당 없음 | **커맨드 자체가 항상 거부** — 대신 `mr close`를 안내 |
@@ -433,6 +456,12 @@ GitLab 라벨(이름·색상·설명·priority) 자체를 프로젝트/그룹 �
 - **`label delete`는 지원하지 않기로 결정(사용자 확인)**: `xanzy/go-gitlab`은 `DeleteLabel`/`DeleteGroupLabel`을 실제로 제공하지만(`comment`/`discussion`/`issue`처럼 SDK가 의도적으로 뺀 게 아님), `project delete`/`group delete`/`mr delete`와 동일한 "존재하되 항상 거부" 패턴을 택했다 — 라벨 삭제는 그 라벨이 붙어 있던 모든 이슈·MR에서 연결이 되돌릴 수 없이 사라지는 파급 효과가 있어서다. SDK(`pkg/gitlab/label.go`)에도 삭제 함수를 아예 추가하지 않아, `project`/`group`/`mr` delete와 마찬가지로 API 레이어에 삭제 함수가 없는 상태로 일관성을 맞췄다.
 - **`label`의 모든 서브커맨드가 `--project`/`--group` 분기를 가짐**: `mr`/`issue`는 `list`만 프로젝트/그룹을 분기하고 `view`/`create`/`update`/`close`는 항상 단일 프로젝트를 가리킨다(MR·이슈가 프로젝트에만 존재하는 리소스라서). 라벨은 GitLab이 프로젝트 라벨과 그룹 라벨(하위 프로젝트에 상속) 둘 다 지원하는 리소스라서(사용자 질문으로 확인), `create`/`update`/`view`도 그룹 스코프가 의미가 있어 `resolveScope()`라는 공용 헬퍼로 5개 서브커맨드 전부에 적용했다.
 - **SDK 의존성을 `v0.3.0` → `v0.4.0`으로 갱신 (라벨 API 추가분)**: `pkg/gitlab/label.go` 추가 후 SDK 저장소에서 push + `pkg/gitlab/v0.4.0` 태그를 새로 만들고 `go get`으로 갱신했다 — 이슈 API 때와 동일한 절차(사용자 확인).
+- **`mr merge` 커맨드가 원래 없었던 이유(2026-07-13 추적)**: 이 저장소는 처음부터 `mr merge`를 만든 적이 없었다(`mr delete`를 막은 이유는 상세히 남겼지만 `merge` 미구현 이유는 어디에도 없었음). SDK 쪽에서 사용자가 "왜 병합 실행이 의도적으로 제외됐는지, 삭제도 아닌데"라고 재확인을 요청해 추적한 결과, 이 저장소의 공백이 SDK 이관 때 그대로 유지된 뒤 `pkg/github`에도 "대칭 유지" 명분으로 재생산된 것임이 드러났다 — 즉 삭제 미제공 정책처럼 의도적인 정책이 아니라 근거 없이 답습된 공백이었다(자세한 경위는 SDK `docs/design.md`의 "비자명한 설계 결정" 참고). SDK가 `ReopenMergeRequest`/`ApproveMergeRequest`/`MergeMergeRequest`를 채운 뒤, 이 저장소도 대응 커맨드(`mr reopen`/`mr approve`/`mr merge`)를 추가해 채웠다.
+- **SDK 의존성을 `v0.4.0` → `v0.7.0`으로 갱신 (파이프라인 조회 + MR 승인/병합/재오픈)**: SDK 저장소에서 `pkg/gitlab/v0.6.0`(파이프라인)·`v0.7.0`(MR 승인/병합/재오픈) 태그가 순서대로 발행된 뒤 `go get`으로 최신 태그까지 한 번에 갱신했다 — 중간 태그(`v0.6.0`)를 거치지 않고 바로 `v0.7.0`을 받은 것은 이전 갱신들과 달리 두 기능이 이 저장소 작업 시점엔 이미 SDK에 함께 존재했기 때문이다.
+- **`mr merge`는 `mr close`보다 위험도가 높은 유일한 MR 커맨드로 취급**: `mr close`는 되돌릴 수 있지만(`mr reopen`), GitLab에는 병합을 취소하는 API 자체가 없다. 그래서 `mr close`와 동일한 확인 프롬프트(`--yes`로 skip, `--agent`면 자동 skip) 패턴을 그대로 재사용하되, 위험도 표에서는 별도 행으로 구분해 "되돌릴 수 없음"을 명시했다.
+- **`mr approve`/`pipeline` 계열 커맨드는 확인 프롬프트를 두지 않음**: 승인은 파괴적이지 않은 긍정적 액션이고(승인 취소 API도 SDK에 없어 애초에 프롬프트로 막을 대상이 아님), 파이프라인/job 조회는 읽기 전용이라 `mr close`/`mr merge`류의 확인 프롬프트 패턴을 적용할 이유가 없다.
+- **`pipeline`은 `mr`/`issue`와 달리 그룹 전체 조회 분기가 없음**: GitLab 파이프라인 API(`GET /projects/:id/pipelines`)는 프로젝트 스코프로만 존재하고 `ListGroupMergeRequests` 같은 그룹 전체 조회 엔드포인트가 없다 — SDK(`pkg/gitlab/pipeline.go`)도 프로젝트 단위 함수만 제공해 그대로 반영했다.
+- **`pipeline list`/`pipeline view`가 서로 다른 결과 타입을 가짐**: xanzy의 `ListProjectPipelines`는 가벼운 `PipelineInfo`(duration 없음)를, `GetPipeline`은 상세 `Pipeline`(duration 포함)을 반환해 SDK 반환 타입 자체가 다르다. `mr`(목록/단건 모두 `*gitlab.MergeRequest`라 `mrResult` 하나로 통일 가능)과 달리 `pipeline`은 `pipelineListItem`/`pipelineResult` 두 타입을 따로 둬야 했다.
 
 ## 공유 표준
 

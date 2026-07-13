@@ -61,6 +61,40 @@ func newCloseCmd() *cobra.Command {
 	return cmd
 }
 
+func newReopenCmd() *cobra.Command {
+	return &cobra.Command{
+		Use:   "reopen <iid>",
+		Short: "닫힌 MR을 다시 연다",
+		Args:  cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			cfg, err := config.Load(cmd.Flags())
+			if err != nil {
+				return err
+			}
+			project, err := cliutil.ProjectPath(cmd.Flags())
+			if err != nil {
+				return err
+			}
+			iid, err := parseIID(args[0])
+			if err != nil {
+				return err
+			}
+
+			client, err := api.NewClient(cfg.Default.Host, cfg.Default.Token, cfg.Default.Timeout)
+			if err != nil {
+				return err
+			}
+
+			reopened, err := api.ReopenMergeRequest(client, project, iid)
+			if err != nil {
+				return err
+			}
+
+			return cliutil.WriteResult(cmd.OutOrStdout(), cfg, newMRResult(reopened, cfg.Output.DateFormat), nil)
+		},
+	}
+}
+
 // newDeleteCmd registers `mr delete` for discoverability but always
 // refuses to run it — mirrors `project delete`/`group delete` (see
 // docs/design.md). Guides the user to `mr close` instead.
