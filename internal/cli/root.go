@@ -9,6 +9,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/syaku/go-git-cli/internal/config"
 	"github.com/syaku/go-git-cli/internal/discover"
 	"github.com/syaku/go-git-cli/internal/runner"
 )
@@ -66,7 +67,16 @@ git 명령을 그대로 각 저장소에 실행하는 pass-through 도구다.
 				return err
 			}
 
-			if !runner.RunAll(repos, rest) {
+			cfgPath, err := config.DefaultPath()
+			if err != nil {
+				return err
+			}
+			protectedBranches, err := config.LoadProtectedBranches(cfgPath)
+			if err != nil {
+				return err
+			}
+
+			if !runner.RunAll(repos, rest, protectedBranches) {
 				return fmt.Errorf("일부 저장소에서 명령이 실패했습니다")
 			}
 			return nil

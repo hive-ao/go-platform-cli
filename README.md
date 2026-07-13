@@ -8,6 +8,7 @@
 - **자동 탐색**: 설정 파일 없이 `--baseDir`(절대/상대/glob 경로) 하위의 `.git` 저장소를 그때그때 찾아서 실행 대상으로 삼는다
 - **일괄 clone**: 아직 로컬에 없는 저장소는 자동 탐색이 불가능하므로, 설정 파일의 `base_url` 기반으로 clone
 - **push 자동 차단**: `disable_push: true` 설정 시 clone 후 push 자동 차단
+- **보호 브랜치 강제/삭제 push 차단**: `main`/`master`/`develop`(기본값, 설정으로 추가 가능) 브랜치로의 `push --force`/`push --delete`는 git-cli에서 아예 실행할 수 없다
 
 ## 설치
 
@@ -33,6 +34,8 @@ git-cli reset --hard
 git-cli clean -fd
 git-cli remote set-url --push origin no_push
 ```
+
+> `push --force`/`push --delete`가 `main`/`master`/`develop`(또는 설정에 추가한 브랜치)을 대상으로 하면 실행 자체가 차단된다. 자세한 내용은 아래 "보호 브랜치" 참고.
 
 ### `--baseDir` 탐색 규칙
 
@@ -105,7 +108,21 @@ git-cli config --unset remote.origin.pushurl
 
 이미 차단되지 않은 프로젝트는 `error: no such key` 메시지가 출력되지만 무시해도 된다.
 
-> **특정 브랜치만 차단하고 싶다면** (예: `main`, `develop`): git 로컬 설정으로는 강제할 수 없다. GitLab Protected Branches(서버 설정)를 사용한다.
+> **특정 브랜치만 push를 완전히 막고 싶다면**: git 로컬 설정(`pushurl`)으로는 브랜치 단위 제어가 불가능하다. 서버에서 강제하려면 GitLab Protected Branches(서버 설정)를 사용한다. git-cli 자체의 보호 브랜치 강제/삭제 push 차단은 아래 참고 — 단, git-cli를 거치지 않고 직접 `git push`를 실행하면 이 차단은 적용되지 않는다.
+
+## 보호 브랜치 (강제/삭제 push 차단)
+
+`main`/`master`/`develop`을 대상으로 한 `push --force`(`-f`, `--force-with-lease`)와 `push --delete`(`-d`, `:<branch>` 삭제 구문 포함)는 git-cli에서 아예 실행할 수 없다. 확인 프롬프트가 아니라 완전 차단이다 — 여러 저장소에 한 번에 실행되는 pass-through 특성상, 실수로 공유 브랜치를 강제로 덮어쓰거나 지우면 다른 사람이 이미 pull한 히스토리까지 되돌리기 어렵게 망가지기 때문이다. 정말 필요하면 해당 저장소에서 git을 직접 실행한다.
+
+브랜치 이름을 명시하지 않은 `git-cli push --force`처럼 대상이 암묵적인 경우, 저장소별 **현재 브랜치**를 확인해 판단한다 — 즉 여러 저장소를 한 번에 force-push해도 그중 `main`에 체크아웃된 저장소만 차단되고 나머지는 정상 실행된다.
+
+기본 보호 브랜치(`main`/`master`/`develop`)에 브랜치를 추가하려면 `~/.git-cli/config.yaml`에 `protected_branches`를 적는다(기본값을 대체하지 않고 추가된다). pass-through에서는 이 경로가 고정이며 `--config`로 바꿀 수 없다(`--config`는 `clone` 전용):
+
+```yaml
+protected_branches:
+  - release
+  - hotfix
+```
 
 ## 출력 예시
 

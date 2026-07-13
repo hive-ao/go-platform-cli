@@ -32,9 +32,15 @@ type yamlGroup struct {
 
 // yamlConfig mirrors the top-level YAML structure.
 type yamlConfig struct {
-	yamlGroup `yaml:",inline"`
-	Groups    []yamlGroup `yaml:"groups"`
+	yamlGroup         `yaml:",inline"`
+	Groups            []yamlGroup `yaml:"groups"`
+	ProtectedBranches []string    `yaml:"protected_branches"`
 }
+
+// DefaultProtectedBranches are always protected, with or without a config
+// file. The config file's protected_branches list adds to this set, it
+// does not replace it.
+var DefaultProtectedBranches = []string{"main", "master", "develop"}
 
 // DefaultPath returns the default config file path, ~/.git-cli/config.yaml.
 // Used by the clone command when --config is not given.
@@ -82,6 +88,30 @@ func Load(path string) ([]Group, error) {
 	}
 
 	return groups, nil
+}
+
+// LoadProtectedBranches reads the top-level protected_branches list from
+// the YAML config file at path and merges it with
+// DefaultProtectedBranches. A missing config file is not an error — only
+// the defaults apply, since pass-through commands don't require a config
+// file to exist.
+func LoadProtectedBranches(path string) ([]string, error) {
+	data, err := os.ReadFile(path)
+	if os.IsNotExist(err) {
+		return DefaultProtectedBranches, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("설정 파일을 읽을 수 없습니다: %w", err)
+	}
+
+	var raw yamlConfig
+	if err := yaml.Unmarshal(data, &raw); err != nil {
+		return nil, fmt.Errorf("설정 파일을 해석할 수 없습니다: %w", err)
+	}
+
+	branches := append([]string{}, DefaultProtectedBranches...)
+	branches = append(branches, raw.ProtectedBranches...)
+	return branches, nil
 }
 
 // Filter returns the group whose Name matches name.

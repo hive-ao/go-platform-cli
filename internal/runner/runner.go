@@ -25,16 +25,36 @@ func EnsureGitAvailable() error {
 
 // RunAll executes git <args> in each of the given repository directories
 // sequentially. Returns true if all repositories succeeded.
-func RunAll(repos []string, args []string) bool {
+//
+// If args is a force/delete push (see isForceOrDeletePush), each repo is
+// checked against protectedBranches first; a repo whose push target is
+// protected is skipped and reported as blocked instead of being run —
+// use git directly against that one repo when it's really intended.
+func RunAll(repos []string, args []string, protectedBranches []string) bool {
 	ok := true
 	cwd, _ := os.Getwd()
+	protected := toSet(protectedBranches)
 	for _, repo := range repos {
-		fmt.Printf("\n>>> %s\n", label(cwd, repo))
+		lbl := label(cwd, repo)
+		if blocked, branch := blockedByPushGuard(repo, args, protected); blocked {
+			fmt.Fprintf(os.Stderr, "\n>>> %s (차단됨: %s 브랜치로의 강제/삭제 push는 git-cli로 실행할 수 없습니다 — 해당 저장소에서 직접 git을 실행하세요)\n", lbl, branch)
+			ok = false
+			continue
+		}
+		fmt.Printf("\n>>> %s\n", lbl)
 		if !runGit(repo, args) {
 			ok = false
 		}
 	}
 	return ok
+}
+
+func toSet(list []string) map[string]bool {
+	m := make(map[string]bool, len(list))
+	for _, b := range list {
+		m[b] = true
+	}
+	return m
 }
 
 // Clone clones all projects in groups using base_url + project + ".git".
