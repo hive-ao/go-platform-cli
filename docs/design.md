@@ -18,10 +18,11 @@
 | 컴포넌트 | 역할 | 상태 |
 |----------|------|------|
 | `cmd/main.go` | 진입점. `cli.Execute()` 위임 | 완료 |
-| `internal/cli` | Cobra 루트 커맨드 + `clone` 서브커맨드. 플래그 정의, 에러/종료 코드 처리 | 완료 |
+| `internal/cli` | Cobra 루트 커맨드 + `clone` 서브커맨드. 플래그 정의, 에러/종료 코드 처리, `--agent` 모드 분기 | 완료 |
+| `internal/cli/cliutil` | 에이전트 모드 JSON 봉투 인코딩(`WriteAgentSuccess`/`PrintAgentError`) | 완료 |
 | `internal/discover` | `--baseDir`(절대/상대/glob) 하위에서 git 저장소 자동 탐색 | 완료 |
 | `internal/config` | `clone` 전용 YAML 설정 파일 파싱, 그룹 정규화, 그룹 필터링, 보호 브랜치 목록 로드 | 완료 |
-| `internal/runner` | git 명령 실행(pass-through), clone 실행, 보호 브랜치 강제/삭제 push 및 위험한 로컬 명령 차단 | 완료 |
+| `internal/runner` | git 명령 실행(pass-through), clone 실행, 보호 브랜치 강제/삭제 push 및 위험한 로컬 명령 차단, 에이전트 모드용 결과 캡처 | 완료 |
 
 ## 데이터 흐름
 
@@ -46,7 +47,8 @@ internal/cli (root RunE)
         위험한 로컬 명령(reset --hard/clean -f/branch -D) 여부 + 대상 브랜치를 확인해
         보호 브랜치면 그 저장소만 건너뛰고 차단 메시지 출력,
         아니면 git <args> 순차 실행
-        출력: ">>> <repo 상대경로>\n" + stdout/stderr
+        --agent 없음: 출력 ">>> <repo 상대경로>\n" + stdout/stderr (터미널 스트리밍)
+        --agent 있음: RunAllAgent가 저장소별 결과를 모아 JSON 봉투로 stdout에 출력(스트리밍 없음)
 ```
 
 ### clone (설정 파일 필요, 유일한 내장 서브커맨드)
@@ -65,6 +67,8 @@ internal/cli (clone RunE)
         선택된 각 그룹의 각 프로젝트를
         base_url + project + ".git" 으로 clone
         disable_push: true면 clone 직후 push 차단
+        --agent 없음: ">>> <project>\n" 출력(터미널 스트리밍)
+        --agent 있음: CloneAgent가 프로젝트별 결과를 모아 JSON 봉투로 출력
 ```
 
 ## `--baseDir` 자동 탐색 (`internal/discover`)
@@ -97,6 +101,55 @@ pass-through는 임의의 git 명령을 그대로 실행하지만, 예외가 있
 - 파서는 흔한 호출 형태만 정확히 처리한다(위 예시들). 애매해서 확신할 수 없는 경우는 차단하지 않고 통과시킨다 — 잘못 차단해 정상적인 pass-through 사용성을 해치는 것보다, 판별 가능한 위험한 경우만 확실히 막는 쪽을 택했다.
 - `clean`은 `clean.requireForce`(기본 true)로 git 자체가 force 플래그 없는 호출을 이미 거부하고, `branch -d`(소문자)는 merge 안 된 브랜치 삭제를 git이 이미 거부한다 — 이 가드는 각각 force 플래그가 있을 때만 개입한다.
 - 이 차단은 git-cli를 거쳤을 때만 적용된다. 저장소에서 직접 `git push --force`/`git reset --hard`를 실행하면 적용되지 않는다 — 원격 기준으로 강제하려면 GitLab Protected Branches를 함께 써야 한다.
+
+## AI 에이전트 모드 (`--agent`, `internal/cli/cliutil`)
+
+`--agent`(동반 `--json`은 별도 동작 없음 — 에이전트 모드는 항상 JSON을 출력하므로 존재만 소비)를 주면 확인 프롬프트 없이 JSON 봉투로 결과를 출력한다. `gitlab-cli`/`dooray-cli`가 이미 쓰는 것과 동일한 규약이다 — `go-mcp-server`의 `pkg/climcp.Run()`이 이 규약을 전제로 CLI를 서브프로세스 실행하므로, `git-mcp`에서 재사용하려면 git-cli도 규약을 맞춰야 했다(`go-mcp-server/docs/mcp-design.md`, 이 저장소의 `docs/work-20260713-2.md` 참고).
+
+- 성공: `{"status":"success","data":...,"meta":{"total":N}}`
+- 실패(명령 자체를 실행할 수 없음): `{"status":"error","error":{"code":"command_failed","message":"..."}}`
+
+### envelope의 성공/실패 기준 — "명령 실행 가능 여부"와 "저장소별 결과"를 분리
+
+git-cli는 한 번의 호출로 여러 저장소에 git 명령을 실행하므로, 일부 저장소만 실패하는 경우(네트워크 문제, 보호 브랜치 차단 등)가 흔하다. envelope의 `status`는 **명령 자체가 실행됐는지**만 나타낸다 — `--baseDir`에 해당하는 저장소를 못 찾음, git 미설치, config 파싱 실패 같은 경우에만 `status:"error"`. **저장소별 성공/실패는 `data` 배열 안의 각 항목**(`success`/`blocked` 필드)으로 표현하고, 일부 저장소가 실패해도 전체 envelope은 `status:"success"`로 반환한다. 이렇게 분리하지 않으면 `pkg/climcp.Run()`이 `status:"error"`일 때 `data`를 버리고 `AgentError`만 반환하므로, 저장소 일부만 실패해도 성공한 저장소의 결과까지 통째로 사라진다.
+
+`RunAllAgent`가 반환하는 `RepoResult`:
+
+```go
+type RepoResult struct {
+    Repo          string `json:"repo"`
+    Success       bool   `json:"success"`
+    Blocked       bool   `json:"blocked,omitempty"`
+    BlockedBranch string `json:"blocked_branch,omitempty"`
+    Stdout        string `json:"stdout,omitempty"`
+    Stderr        string `json:"stderr,omitempty"`
+}
+```
+
+`CloneAgent`가 반환하는 `CloneResult`:
+
+```go
+type CloneResult struct {
+    Group        string `json:"group,omitempty"`
+    Project      string `json:"project"`
+    Cloned       bool   `json:"cloned"`
+    Skipped      bool   `json:"skipped,omitempty"`
+    PushDisabled bool   `json:"push_disabled,omitempty"`
+    Stderr       string `json:"stderr,omitempty"`
+}
+```
+
+두 함수 모두 `runGitCaptured`(기존 `runGit`과 나란히 추가, stdout/stderr를 터미널 대신 버퍼로 캡처)를 사용한다. 기존 `RunAll`/`Clone`(터미널 스트리밍 버전)은 그대로 유지된다 — 사람이 터미널에서 쓰는 기본 경로는 바뀌지 않는다.
+
+### `--agent`/`--json` 플래그와 pass-through 인자 분리 (`splitAgentFlags`)
+
+루트 커맨드는 `DisableFlagParsing: true`라서 pflag가 `--agent`/`--json`을 자동으로 소비하지 않는다. `pkg/climcp.Run()`은 호출자가 넘긴 args 뒤에 항상 `--agent --json`을 append하므로(예: `git-cli status --agent --json`), 이 두 토큰이 그대로 `git`에 전달되면 알 수 없는 플래그로 실패한다. `splitBaseDir` 다음 단계로 `splitAgentFlags`가 args 전체를 스캔해 `--agent`/`--json`을 제거하고 나머지를 실제 git 명령으로 넘긴다 — climcp가 항상 끝에 붙이지만 사용자가 앞쪽에 직접 쓸 수도 있어(`git-cli --agent status`) 위치 무관하게 스캔한다. 현재 git 최상위 명령에는 이 두 플래그가 없어 충돌 위험은 없다.
+
+`clone` 서브커맨드는 `DisableFlagParsing`이 없어 pflag가 정상 동작하므로, 루트에 등록한 persistent flag(`--agent`)를 그대로 상속받아 `cmd.Flags().GetBool("agent")`로 읽는다.
+
+### 명령 자체가 실패했을 때 (`cliutil.PrintAgentError`)
+
+`--baseDir` 매칭 실패, git 미설치, config 파싱 실패처럼 개별 저장소 단위가 아니라 명령 실행 자체가 불가능한 경우, `cli.Execute()`가 에러 envelope을 stderr에 출력하고 exit 1로 종료한다. agent 모드 여부는 `resolveAgentMode()`가 `os.Args`에서 `--agent` 토큰 존재 여부를 미리 스캔해 판단한다 — Cobra가 최종적으로 pass-through(`DisableFlagParsing`)로 가든 `clone`(일반 파싱)으로 가든 `Execute()` 진입 시점에 한 번만 판단해 동일하게 적용하기 위해서다.
 
 ## `config.yaml` 구조
 
@@ -159,3 +212,4 @@ projects:
 - **git 실행 파일 존재 여부를 실행 전에 확인**: `exec.Command("git", ...)`는 실행 파일이 없으면 `Start()` 단계에서 실패하는데, `runGit`은 그 에러를 버리고 성공/실패 `bool`만 반환한다. 이 확인 없이는 git이 설치되지 않은 환경에서 저장소마다 `>>> repo` 헤더만 찍히고 이유 없이 조용히 실패하는 것처럼 보인다. `runner.EnsureGitAvailable()`로 pass-through/clone 실행 전에 한 번 확인해, 설치 안내가 포함된 에러 메시지 하나로 즉시 종료한다.
 - **보호 브랜치 강제/삭제 push 및 위험한 로컬 명령은 확인 프롬프트 없이 완전 차단**: 처음에는 로컬 전용 파괴적 명령(`reset --hard`, `clean -f` 등)의 blast radius가 실행한 사람의 로컬 작업 폴더로 국한되고 커밋된 것은 reflog로도 어느 정도 복구 가능하다는 이유로 push 차단만 두고 로컬 명령에는 별도 가드를 두지 않았다. 이후 재검토해 로컬 명령도 동일하게 차단하기로 했다(사용자 결정, 2026-07-13) — git-cli의 핵심 목적 자체가 **여러 저장소에 동일 명령을 한 번에 실행**하는 것이라, `--baseDir`로 수십 개 저장소를 대상으로 `reset --hard`를 잘못 실행하면 그중 보호 브랜치가 체크아웃된 저장소마다 로컬 미커밋 변경이 한꺼번에 날아간다 — 저장소 하나에서 직접 실행할 때보다 실수의 파급력이 크다는 점에서는 원격 force/delete push와 같은 성격이라고 판단했다. `branch -D`도 로컬 브랜치 참조 자체를 되돌리기 어렵게 지운다는 점에서 같은 범주로 묶었다.
 - **보호 브랜치 목록은 기본값에 추가만 가능, 대체 불가**: `main`/`master`/`develop`은 설정 파일에 `protected_branches`를 비워도 항상 보호 대상이다. 실수로 설정 파일을 비우거나 오타를 냈을 때 보호가 조용히 풀리는 것을 막기 위함이다.
+- **에이전트 모드 envelope의 `status`는 명령 실행 가능 여부만 나타낸다**: 저장소별 성공/실패는 `data` 배열 안에 담는다(위 "AI 에이전트 모드" 참고). 하나로 합쳐 일부 저장소 실패 시 `status:"error"`로 보고하면, `pkg/climcp.Run()`이 그 순간 `data`를 통째로 버려 성공한 저장소 결과까지 호출자에게 전달되지 않는다 — 여러 저장소를 한 번에 다루는 도구의 특성상 부분 실패가 예외가 아니라 흔한 상황이라는 점을 반영했다.

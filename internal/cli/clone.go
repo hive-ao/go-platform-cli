@@ -4,9 +4,11 @@ package cli
 
 import (
 	"fmt"
+	"os"
 
 	"github.com/spf13/cobra"
 
+	"github.com/syaku/go-git-cli/internal/cli/cliutil"
 	"github.com/syaku/go-git-cli/internal/config"
 	"github.com/syaku/go-git-cli/internal/runner"
 )
@@ -40,6 +42,12 @@ func newCloneCmd() *cobra.Command {
 				if err != nil {
 					return err
 				}
+			}
+
+			agent, _ := cmd.Flags().GetBool("agent")
+			if agent {
+				results := runner.CloneAgent(groups)
+				return cliutil.WriteAgentSuccess(os.Stdout, results, &cliutil.Meta{Total: len(results)})
 			}
 
 			if !runner.Clone(groups) {

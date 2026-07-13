@@ -9,6 +9,7 @@
 - **일괄 clone**: 아직 로컬에 없는 저장소는 자동 탐색이 불가능하므로, 설정 파일의 `base_url` 기반으로 clone
 - **push 자동 차단**: `disable_push: true` 설정 시 clone 후 push 자동 차단
 - **보호 브랜치 위험 명령 차단**: `main`/`master`/`develop`(기본값, 설정으로 추가 가능) 브랜치를 대상으로 한 `push --force`/`push --delete`, `reset --hard`, `clean -f`, `branch -D`는 git-cli에서 아예 실행할 수 없다
+- **AI 에이전트 모드**: `--agent` 플래그를 주면 확인 프롬프트 없이 JSON 봉투로 결과를 출력한다 (Claude Code, n8n 같은 자동화 도구 연동용)
 
 ## 설치
 
@@ -125,6 +126,37 @@ protected_branches:
   - release
   - hotfix
 ```
+
+## AI 에이전트 모드
+
+`--agent` 플래그(`--json`을 함께 줘도 되지만 별도 동작은 없다 — 에이전트 모드는 항상 JSON을 출력한다)를 주면 확인 프롬프트 없이 JSON 봉투로 결과를 stdout에 출력한다. pass-through와 `clone` 둘 다 지원한다.
+
+```bash
+git-cli --baseDir ~/workspace/frontend status --agent
+git-cli clone --agent
+```
+
+성공(명령 자체가 실행됨 — 저장소 일부가 실패해도 이 상태다):
+
+```json
+{
+  "status": "success",
+  "data": [
+    { "repo": "project-a", "success": true, "stdout": "..." },
+    { "repo": "project-b", "success": false, "stderr": "..." },
+    { "repo": "project-c", "success": false, "blocked": true, "blocked_branch": "main", "stderr": "..." }
+  ],
+  "meta": { "total": 3 }
+}
+```
+
+실패(명령 자체를 실행할 수 없음 — `--baseDir` 매칭 실패, git 미설치, config 파싱 실패 등):
+
+```json
+{ "status": "error", "error": { "code": "command_failed", "message": "..." } }
+```
+
+`data` 배열 안의 저장소별 `success`/`blocked` 필드로 개별 결과를 판단해야 한다 — envelope의 `status`는 명령 자체가 실행됐는지만 나타내고, 일부 저장소 실패는 실패로 취급하지 않는다(자세한 이유는 `docs/design.md`의 "AI 에이전트 모드" 참고). `clone --agent`는 `data`에 `{"project":..., "cloned":..., "skipped":..., "push_disabled":...}` 형태의 결과를 담는다.
 
 ## 출력 예시
 

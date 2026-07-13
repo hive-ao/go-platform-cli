@@ -3,6 +3,7 @@
 package runner
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"os/exec"
@@ -54,6 +55,47 @@ func RunAll(repos []string, args []string, protectedBranches []string) bool {
 	return ok
 }
 
+// RepoResult is one repository's outcome from RunAllAgent.
+type RepoResult struct {
+	Repo          string `json:"repo"`
+	Success       bool   `json:"success"`
+	Blocked       bool   `json:"blocked,omitempty"`
+	BlockedBranch string `json:"blocked_branch,omitempty"`
+	Stdout        string `json:"stdout,omitempty"`
+	Stderr        string `json:"stderr,omitempty"`
+}
+
+// RunAllAgent is RunAll's agent-mode counterpart: instead of streaming
+// output to the terminal and aborting the overall exit status on any
+// per-repo failure, it captures every repository's outcome (success,
+// blocked, or failed) and returns them all. A partial failure never hides
+// the results of repos that succeeded — see docs/work-20260713-2.md.
+func RunAllAgent(repos []string, args []string, protectedBranches []string) []RepoResult {
+	cwd, _ := os.Getwd()
+	protected := toSet(protectedBranches)
+	results := make([]RepoResult, 0, len(repos))
+	for _, repo := range repos {
+		lbl := label(cwd, repo)
+		if blocked, branch := blockedByPushGuard(repo, args, protected); blocked {
+			results = append(results, RepoResult{
+				Repo: lbl, Blocked: true, BlockedBranch: branch,
+				Stderr: fmt.Sprintf("%s 브랜치로의 강제/삭제 push는 git-cli로 실행할 수 없습니다 — 해당 저장소에서 직접 git을 실행하세요", branch),
+			})
+			continue
+		}
+		if blocked, branch := blockedByLocalGuard(repo, args, protected); blocked {
+			results = append(results, RepoResult{
+				Repo: lbl, Blocked: true, BlockedBranch: branch,
+				Stderr: fmt.Sprintf("%s 브랜치를 대상으로 한 위험한 로컬 명령(reset --hard/clean -f/branch -D)은 git-cli로 실행할 수 없습니다 — 해당 저장소에서 직접 git을 실행하세요", branch),
+			})
+			continue
+		}
+		stdout, stderr, success := runGitCaptured(repo, args)
+		results = append(results, RepoResult{Repo: lbl, Success: success, Stdout: stdout, Stderr: stderr})
+	}
+	return results
+}
+
 func toSet(list []string) map[string]bool {
 	m := make(map[string]bool, len(list))
 	for _, b := range list {
@@ -88,6 +130,44 @@ func Clone(groups []config.Group) bool {
 	return ok
 }
 
+// CloneResult is one project's outcome from CloneAgent.
+type CloneResult struct {
+	Group        string `json:"group,omitempty"`
+	Project      string `json:"project"`
+	Cloned       bool   `json:"cloned"`
+	Skipped      bool   `json:"skipped,omitempty"`
+	PushDisabled bool   `json:"push_disabled,omitempty"`
+	Stderr       string `json:"stderr,omitempty"`
+}
+
+// CloneAgent is Clone's agent-mode counterpart: captures each project's
+// outcome instead of streaming to the terminal.
+func CloneAgent(groups []config.Group) []CloneResult {
+	var results []CloneResult
+	for _, g := range groups {
+		for _, project := range g.Projects {
+			dir := filepath.Join(g.Workspace, project)
+			if discover.IsGitRepo(dir) {
+				results = append(results, CloneResult{Group: g.Name, Project: project, Skipped: true})
+				continue
+			}
+			url := g.BaseURL + project + ".git"
+			_, stderr, success := runGitCaptured(g.Workspace, []string{"clone", url, project})
+			if !success {
+				results = append(results, CloneResult{Group: g.Name, Project: project, Stderr: stderr})
+				continue
+			}
+			result := CloneResult{Group: g.Name, Project: project, Cloned: true}
+			if g.DisablePush {
+				runGitCaptured(dir, []string{"remote", "set-url", "--push", "origin", "no_push"})
+				result.PushDisabled = true
+			}
+			results = append(results, result)
+		}
+	}
+	return results
+}
+
 // label returns a path to display for repo, relative to cwd when possible.
 func label(cwd, repo string) string {
 	if cwd == "" {
@@ -107,4 +187,18 @@ func runGit(dir string, args []string) bool {
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	return cmd.Run() == nil
+}
+
+// runGitCaptured runs git <args> in dir like runGit, but captures
+// stdout/stderr instead of streaming them to the terminal — used by the
+// agent-mode counterparts (RunAllAgent, CloneAgent) to return results as
+// structured data.
+func runGitCaptured(dir string, args []string) (stdout, stderr string, success bool) {
+	cmd := exec.Command("git", args...)
+	cmd.Dir = dir
+	var outBuf, errBuf bytes.Buffer
+	cmd.Stdout = &outBuf
+	cmd.Stderr = &errBuf
+	err := cmd.Run()
+	return outBuf.String(), errBuf.String(), err == nil
 }
