@@ -21,7 +21,7 @@
 ## 운영 환경·제약
 
 - 전역 설치형 CLI 도구다. `go-gitlab-cli`의 `build.sh`(arm64/amd64 빌드 → `dist/` → 현재 아키텍처 바이너리를 `~/.local/bin/github-cli`로 자동 복사, 최초 실행 시 대화형이면 토큰만 물어 최소 설정 생성)를 그대로 이식한다. 서버에 배포되지 않는다.
-- GitLab CI는 **build 스테이지만** 정의한다 — `go-gitlab-cli`와 동일한 이유(배포 대상 서버 없음).
+- GitLab CI는 build 스테이지 외에 **publish 스테이지**를 하나 더 둔다(2026-07-13) — 배포 대상 서버는 없지만, `go-mcp-server`의 `github-mcp`가 이 CLI 소스를 체크아웃하지 않고도 컴파일된 바이너리만 받아 쓸 수 있도록 태그(`v*`) push 시 GitLab Package Registry(Generic package)에 darwin arm64/amd64 바이너리를 올린다. main push마다는 올리지 않는다(`$CI_COMMIT_TAG` 조건).
 - 설정 파일 경로는 Go CLI 공통 지침의 기본값(`~/.config/<앱명>/config.yaml`)이 아니라 `~/.github-cli/config.yaml`을 쓴다 — `go-gitlab-cli`가 전역 설치형이라는 이유로 예외를 둔 것과 동일한 근거(`~/.claude/guidelines/go-cli.md`의 "설정 파일" 절 참고)이며, 두 CLI의 관례를 맞추는 의미도 있다.
 - **GitHub Enterprise(자체 호스팅)는 지원하지 않는다** — 기반 SDK(`pkg/github`)가 공개 github.com 전용으로 단순화되어 있어(baseURL 파라미터 없음), CLI도 동일하게 단순화한다. `go-gitlab-cli`가 self-hosted 전용이라 `host`가 필수값이었던 것과 반대로, 이 CLI는 host 개념 자체가 없다 — `default.token`만 있으면 된다.
 - 기반 라이브러리는 `google/go-github/v69 v69.2.0`(SDK가 이미 고정한 버전)을 그대로 따른다.
