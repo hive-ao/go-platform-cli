@@ -21,6 +21,7 @@
 - 전역 설치형 CLI 도구다. `build.sh`가 arm64/amd64를 모두 빌드해 `dist/`에 저장하고, 현재 실행 중인 아키텍처에 맞는 바이너리를 `~/.local/bin/gitlab-cli`로 자동 복사한다. 서버에 배포되지 않는다.
 - `build.sh`는 설치 직후 `~/.gitlab-cli/config.yaml`이 없고 대화형 터미널(`[ -t 0 ]`)이면 GitLab 호스트·토큰만 물어 최소 설정 파일을 생성한다. 비대화형(CI 등)이면 건너뛴다.
 - 이 제약 때문에 GitLab CI는 기존엔 **build 스테이지만** 정의했다. S3/CodeDeploy용 publish/deploy 스테이지는 두지 않는다 — 배포 대상 서버가 없기 때문이다. 다만 2026-07-13부터 **publish 스테이지**를 하나 더 둔다 — 배포 대상 서버는 여전히 없지만, `go-mcp-server`의 `gitlab-mcp`가 이 CLI 소스를 체크아웃하지 않고도 컴파일된 바이너리만 받아 쓸 수 있도록 태그(`v*`) push 시 GitLab Package Registry(Generic package)에 darwin arm64/amd64 바이너리를 올린다. main push마다는 올리지 않는다(`$CI_COMMIT_TAG` 조건). `go-github-cli`에 먼저 적용한 것과 동일한 패턴이다.
+- **`SDK_DEPLOY_TOKEN_*`는 `frefins` 그룹 레벨 CI/CD 변수다(Protected 해제됨, 2026-07-13)**: 처음 `publish` job을 태그 파이프라인으로 실행했을 때 `HTTP Basic: Access denied`로 실패했다 — 그룹 변수가 Protected로 설정돼 있어 protected branch(`main`)에서는 정상 전달되지만, 새로 만든 `v0.1.0` 태그는 protected tag로 등록돼 있지 않아 변수 자체가 빈 값으로 전달됐기 때문이다. Protected tag 패턴(`v*`)을 추가하는 대안도 검토했으나, 이 저장소는 push 권한자가 소수 신뢰된 인원뿐이고 토큰 자체도 `go-integrations-sdk` 읽기 전용으로 권한이 좁아 실질 위험이 낮다고 판단해 변수의 Protected를 해제하는 쪽을 택했다(사용자 확인, 2026-07-13).
 - 설정 파일 경로는 Go 공통 지침의 기본값(`~/.config/<앱명>/config.yaml`)이 아닌 `~/.gitlab-cli/config.yaml`을 명시적으로 사용한다(사용자 요청에 따른 예외).
 - GitLab.com(SaaS)은 지원 대상이 아니다. Self-hosted 인스턴스만 대상으로 하므로 `host`는 사용자가 매번 설정해야 하는 필수값이다.
 - 대상 GitLab 버전은 v18.10.3 기준으로 검증한다. GitLab API Go 클라이언트 라이브러리 버전 선택 시 이 버전과의 호환성을 우선 확인한다.
