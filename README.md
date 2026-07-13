@@ -21,6 +21,10 @@ arm64/amd64 바이너리를 모두 `dist/`에 빌드하고, 현재 실행 중인
 
 > Gatekeeper 경고 시: `xattr -dr com.apple.quarantine ~/.local/bin/git-cli`
 
+## 릴리스 (GitLab Package Registry)
+
+`git tag v*`를 push하면 GitLab CI가 darwin arm64/amd64 바이너리를 빌드해 이 프로젝트의 GitLab Package Registry(Generic package `git-cli`)에 올린다. `go-mcp-server`의 `git-mcp`처럼 이 CLI 소스를 체크아웃하지 않고 컴파일된 바이너리만 받아 쓰려는 쪽은 해당 프로젝트 문서를 참고한다. main push만으로는 발행되지 않는다.
+
 ## 사용법 — pass-through (baseDir 자동 탐색)
 
 설정 파일이 필요 없다. `--baseDir` 하위에서 `.git` 저장소를 찾아 그대로 git 명령을 실행한다.
