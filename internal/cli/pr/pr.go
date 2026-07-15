@@ -32,6 +32,8 @@ func parseNumber(label, s string) (int, error) {
 }
 
 // prResult is the human/JSON/YAML view of a single pull request.
+// Body is only populated by `pr view` — list omits it to keep list output
+// lean.
 type prResult struct {
 	Number    int    `json:"number" yaml:"number"`
 	Repo      string `json:"repo" yaml:"repo"`
@@ -43,14 +45,19 @@ type prResult struct {
 	Author    string `json:"author" yaml:"author"`
 	UpdatedAt string `json:"updated_at" yaml:"updated_at"`
 	URL       string `json:"url" yaml:"url"`
+	Body      string `json:"body,omitempty" yaml:"body,omitempty"`
 }
 
 // String renders prResult for human-mode output (used via fmt's %v).
 func (r prResult) String() string {
-	return fmt.Sprintf(
+	s := fmt.Sprintf(
 		"Number:  #%d\nRepo:    %s\nTitle:   %s\nState:   %s\nDraft:   %t\nHead:    %s\nBase:    %s\nAuthor:  %s\nURL:     %s",
 		r.Number, r.Repo, r.Title, r.State, r.Draft, r.Head, r.Base, r.Author, r.URL,
 	)
+	if r.Body != "" {
+		s += fmt.Sprintf("\n\nBody:\n%s", r.Body)
+	}
+	return s
 }
 
 func newPRResult(p *github.PullRequest, repo, dateFormat string) prResult {

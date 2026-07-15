@@ -32,6 +32,8 @@ func parseNumber(label, s string) (int, error) {
 }
 
 // issueResult is the human/JSON/YAML view of a single issue.
+// Body is only populated by `issue view` — list omits it to keep list
+// output lean.
 type issueResult struct {
 	Number    int    `json:"number" yaml:"number"`
 	Repo      string `json:"repo" yaml:"repo"`
@@ -40,14 +42,19 @@ type issueResult struct {
 	Author    string `json:"author" yaml:"author"`
 	UpdatedAt string `json:"updated_at" yaml:"updated_at"`
 	URL       string `json:"url" yaml:"url"`
+	Body      string `json:"body,omitempty" yaml:"body,omitempty"`
 }
 
 // String renders issueResult for human-mode output (used via fmt's %v).
 func (r issueResult) String() string {
-	return fmt.Sprintf(
+	s := fmt.Sprintf(
 		"Number:  #%d\nRepo:    %s\nTitle:   %s\nState:   %s\nAuthor:  %s\nURL:     %s",
 		r.Number, r.Repo, r.Title, r.State, r.Author, r.URL,
 	)
+	if r.Body != "" {
+		s += fmt.Sprintf("\n\nBody:\n%s", r.Body)
+	}
+	return s
 }
 
 func newIssueResult(i *github.Issue, repo, dateFormat string) issueResult {

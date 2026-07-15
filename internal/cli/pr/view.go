@@ -40,7 +40,10 @@ func newViewCmd() *cobra.Command {
 				return err
 			}
 
-			return cliutil.WriteResult(cmd.OutOrStdout(), cfg, newPRResult(p, owner+"/"+name, cfg.Output.DateFormat), nil)
+			result := newPRResult(p, owner+"/"+name, cfg.Output.DateFormat)
+			result.Body = p.GetBody()
+
+			return cliutil.WriteResult(cmd.OutOrStdout(), cfg, result, nil)
 		},
 	}
 }
