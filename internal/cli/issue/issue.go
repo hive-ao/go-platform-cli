@@ -33,22 +33,29 @@ func parseIID(s string) (int, error) {
 }
 
 // issueResult is the human/JSON/YAML view of a single issue.
+// Description is only populated by `issue view` — list omits it to keep
+// list output lean.
 type issueResult struct {
-	IID       int    `json:"iid" yaml:"iid"`
-	Project   string `json:"project" yaml:"project"`
-	Title     string `json:"title" yaml:"title"`
-	State     string `json:"state" yaml:"state"`
-	Author    string `json:"author" yaml:"author"`
-	UpdatedAt string `json:"updated_at" yaml:"updated_at"`
-	URL       string `json:"url" yaml:"url"`
+	IID         int    `json:"iid" yaml:"iid"`
+	Project     string `json:"project" yaml:"project"`
+	Title       string `json:"title" yaml:"title"`
+	State       string `json:"state" yaml:"state"`
+	Author      string `json:"author" yaml:"author"`
+	UpdatedAt   string `json:"updated_at" yaml:"updated_at"`
+	URL         string `json:"url" yaml:"url"`
+	Description string `json:"description,omitempty" yaml:"description,omitempty"`
 }
 
 // String renders issueResult for human-mode output (used via fmt's %v).
 func (r issueResult) String() string {
-	return fmt.Sprintf(
+	s := fmt.Sprintf(
 		"IID:     #%d\nProject: %s\nTitle:   %s\nState:   %s\nAuthor:  %s\nURL:     %s",
 		r.IID, r.Project, r.Title, r.State, r.Author, r.URL,
 	)
+	if r.Description != "" {
+		s += fmt.Sprintf("\n\nDescription:\n%s", r.Description)
+	}
+	return s
 }
 
 func newIssueResult(i *gitlab.Issue, dateFormat string) issueResult {

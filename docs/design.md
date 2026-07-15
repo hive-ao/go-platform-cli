@@ -469,6 +469,7 @@ GitLab 라벨(이름·색상·설명·priority) 자체를 프로젝트/그룹 �
 - **`mr approve`/`pipeline` 계열 커맨드는 확인 프롬프트를 두지 않음**: 승인은 파괴적이지 않은 긍정적 액션이고(승인 취소 API도 SDK에 없어 애초에 프롬프트로 막을 대상이 아님), 파이프라인/job 조회는 읽기 전용이라 `mr close`/`mr merge`류의 확인 프롬프트 패턴을 적용할 이유가 없다.
 - **`pipeline`은 `mr`/`issue`와 달리 그룹 전체 조회 분기가 없음**: GitLab 파이프라인 API(`GET /projects/:id/pipelines`)는 프로젝트 스코프로만 존재하고 `ListGroupMergeRequests` 같은 그룹 전체 조회 엔드포인트가 없다 — SDK(`pkg/gitlab/pipeline.go`)도 프로젝트 단위 함수만 제공해 그대로 반영했다.
 - **`pipeline list`/`pipeline view`가 서로 다른 결과 타입을 가짐**: xanzy의 `ListProjectPipelines`는 가벼운 `PipelineInfo`(duration 없음)를, `GetPipeline`은 상세 `Pipeline`(duration 포함)을 반환해 SDK 반환 타입 자체가 다르다. `mr`(목록/단건 모두 `*gitlab.MergeRequest`라 `mrResult` 하나로 통일 가능)과 달리 `pipeline`은 `pipelineListItem`/`pipelineResult` 두 타입을 따로 둬야 했다.
+- **`mrResult`/`issueResult`의 `Description`은 `view`에서만 채운다(2026-07-15)**: `mr`/`issue`가 목록/단건 모두 같은 API 타입(`*gitlab.MergeRequest`/`*gitlab.Issue`)을 쓰다 보니 `mrResult`/`issueResult` 구조체를 list/view가 그대로 공유했는데, 애초에 이 구조체에 `Description` 필드 자체가 없어 `mr view`/`issue view`가 본문 내용을 전혀 반환하지 못하는 버그가 있었다(AI 에이전트가 MR/이슈 내용을 조회할 수 없는 문제로 발견). 필드를 추가하되 `newMRResult`/`newIssueResult`(list에서도 호출됨)에는 채우지 않고, `view.go`에서 결과를 만든 뒤 `result.Description = m.Description`으로 별도 대입한다 — list의 JSON 출력이 항목마다 긴 본문을 포함해 불필요하게 커지는 것을 막기 위함이다.
 
 ## 공유 표준
 

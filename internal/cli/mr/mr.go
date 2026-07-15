@@ -33,6 +33,8 @@ func parseIID(s string) (int, error) {
 }
 
 // mrResult is the human/JSON/YAML view of a single merge request.
+// Description is only populated by `mr view` — list omits it to keep list
+// output lean.
 type mrResult struct {
 	IID          int    `json:"iid" yaml:"iid"`
 	Project      string `json:"project" yaml:"project"`
@@ -43,14 +45,19 @@ type mrResult struct {
 	TargetBranch string `json:"target_branch" yaml:"target_branch"`
 	UpdatedAt    string `json:"updated_at" yaml:"updated_at"`
 	URL          string `json:"url" yaml:"url"`
+	Description  string `json:"description,omitempty" yaml:"description,omitempty"`
 }
 
 // String renders mrResult for human-mode output (used via fmt's %v).
 func (r mrResult) String() string {
-	return fmt.Sprintf(
+	s := fmt.Sprintf(
 		"IID:     !%d\nProject: %s\nTitle:   %s\nState:   %s\nAuthor:  %s\nBranch:  %s -> %s\nURL:     %s",
 		r.IID, r.Project, r.Title, r.State, r.Author, r.SourceBranch, r.TargetBranch, r.URL,
 	)
+	if r.Description != "" {
+		s += fmt.Sprintf("\n\nDescription:\n%s", r.Description)
+	}
+	return s
 }
 
 func newMRResult(m *gitlab.MergeRequest, dateFormat string) mrResult {

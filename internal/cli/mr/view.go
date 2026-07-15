@@ -39,7 +39,10 @@ func newViewCmd() *cobra.Command {
 				return err
 			}
 
-			return cliutil.WriteResult(cmd.OutOrStdout(), cfg, newMRResult(m, cfg.Output.DateFormat), nil)
+			result := newMRResult(m, cfg.Output.DateFormat)
+			result.Description = m.Description
+
+			return cliutil.WriteResult(cmd.OutOrStdout(), cfg, result, nil)
 		},
 	}
 }
