@@ -17,6 +17,7 @@ import (
 	"github.com/syaku/go-dooray-cli/internal/cli/project"
 	"github.com/syaku/go-dooray-cli/internal/cli/tag"
 	"github.com/syaku/go-dooray-cli/internal/cli/wiki"
+	"github.com/syaku/go-dooray-cli/internal/cli/workflow"
 )
 
 // Execute runs the root command and returns the process exit code. On
@@ -71,6 +72,7 @@ n8n, Claude Code 같은 자동화 도구에서 호출하기 적합하다.`,
 
 	cmd.AddCommand(project.NewCommand())
 	cmd.AddCommand(tag.NewCommand())
+	cmd.AddCommand(workflow.NewCommand())
 	cmd.AddCommand(post.NewCommand())
 	cmd.AddCommand(wiki.NewCommand())
 	cmd.AddCommand(messenger.NewCommand())

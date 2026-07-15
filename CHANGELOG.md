@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-07-16
+
+- `workflow list` 커맨드 신설 — `post workflow --workflow-id`에 넘길 ID를 조회할 방법이 없던 공백을 메웠다(SDK `pkg/dooray v0.3.0`의 `ListWorkflows` 반영)
+
 ## 2026-07-13
 
 - GitLab CI에 `publish` 스테이지 추가 — 태그 push 시 GitLab Package Registry에 바이너리를 발행해 `dooray-mcp`가 소스 체크아웃 없이 받아 쓸 수 있게 함(`go-github-cli`에 먼저 적용한 패턴과 동일)

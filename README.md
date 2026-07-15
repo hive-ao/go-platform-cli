@@ -77,6 +77,7 @@ dooray-cli --help
 | `tag create` | 태그 생성 (`--project`, `--name`(필수, `"그룹:태그"` 형식이면 그룹 태그), `--color`) |
 | `tag group update <group-id>` | 태그 그룹의 `--mandatory`/`--select-one` 속성 변경 (`--project`) |
 | `tag update` / `tag delete` | 커맨드는 있지만 **항상 거부**함 — 아래 참고 |
+| `workflow list` | 프로젝트 워크플로(상태) 목록 조회 (`--project`) — `post workflow --workflow-id`에 넘길 ID를 조회하는 유일한 경로 |
 | `post list` | 업무 목록 조회 (`--project`, `--page`, `--size`, `--tag`, `--workflow-class`, `--workflow-id`, `--subject`, `--order`) |
 | `post get <number\|id>` | 업무 상세 조회(본문 포함) (`--project`) |
 | `post create <md-file>` | 업무 등록 (`--project`) |
@@ -131,6 +132,7 @@ dooray-cli post update --project DEV docs/feat-login.md          # --id 생략: 
 dooray-cli post update --project DEV --id 42 docs/feat-login.md
 
 # 업무 태그/워크플로 변경
+dooray-cli workflow list --project DEV                            # post workflow에 넘길 --workflow-id 조회
 dooray-cli post tag set 42 --project DEV --tag 4353063638110408375 --tag 4360022091415946537
 dooray-cli post workflow 42 --project DEV --workflow-id 4352576494391748705
 dooray-cli post done 42 --project DEV
