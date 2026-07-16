@@ -64,6 +64,15 @@ dooray-cli --help
 
 프로젝트를 대상으로 하는 명령은 `--project` 플래그(또는 `DOORAY_CLI_PROJECT` 환경변수)로 프로젝트 코드 또는 ID를 지정한다.
 
+### 별칭(alias)과 실제ID — 왜 변환이 필요한가
+
+Dooray의 업무·프로젝트는 사람이 쓰는 **별칭**(업무 `"DEV/42"`, 프로젝트 `"DEV"`)과 API가 요구하는 **실제ID**(긴 snowflake 숫자)가 따로 있다. 이 CLI의 명령 대부분이 `<number|id>`나 `--project`로 둘 다 받아서 내부적으로 실제ID로 변환(`ResolvePost`/`FindProject`)한 뒤에야 Dooray API를 호출하는 이유는, **GitLab/GitHub 같은 협업 도구와 연동할 때 브랜치명이 별칭 기준으로 만들어지기 때문**이다.
+
+Dooray 업무 화면은 `"DEV/42"` 같은 별칭을 클릭 한 번으로 복사하도록 UX를 제공한다 — 개발자는 이 값을 그대로 브랜치명(`feat/DEV-42-xxx`)이나 커밋 메시지에 붙여 GitLab MR/GitHub PR과 업무를 연결한다. 하지만 브랜치명·커밋 메시지엔 별칭만 남고, 그 업무를 다시 조회·수정·상태변경하려면 Dooray API가 요구하는 실제ID가 필요하다. 즉 "브랜치명에서 별칭을 뽑아 그 업무를 찾는" 흐름이 성립하려면 별칭→실제ID 변환이 필수다.
+
+- **업무**: Dooray가 `postNumber` 정확매치 쿼리를 제공해 API 호출 1번으로 변환된다(`FetchPostByNumber`).
+- **프로젝트**: 코드 기반 조회 API 자체가 없어(위 "캐시" 절 참고) 접근 가능한 프로젝트 전체를 나열해 클라이언트에서 직접 찾아야 한다 — 그래서 24시간 TTL 캐시(`internal/cache`)로 이 비용을 줄인다.
+
 ### 전체 커맨드
 
 | 커맨드 | 설명 |

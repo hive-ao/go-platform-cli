@@ -3,6 +3,7 @@
 ## 2026-07-16
 
 - `workflow list` 커맨드 신설 — `post workflow --workflow-id`에 넘길 ID를 조회할 방법이 없던 공백을 메웠다(SDK `pkg/dooray v0.3.0`의 `ListWorkflows` 반영)
+- `README.md`에 "별칭과 실제ID" 절 추가 — GitLab/GitHub 브랜치명이 Dooray 별칭 기준으로 만들어져 별칭→실제ID 변환이 필요하다는 배경 기록
 
 ## 2026-07-13
 
