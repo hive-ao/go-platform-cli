@@ -23,7 +23,7 @@
 - GitLab CI는 `go-gitlab-cli`/`go-github-cli`와 동일한 2-스테이지 패턴(`build`/`publish`)이다. `publish`는 태그(`v*`) push 시에만 GitLab Package Registry(Generic package `grafana-cli`)에 darwin arm64/amd64 바이너리를 올린다 — `go-mcp-server`처럼 이 CLI 소스를 체크아웃하지 않고 컴파일된 바이너리만 받아 쓰려는 소비자를 위해서다.
 - `pkg/grafana`가 private 모듈(`gitlab.frefins.link/sk.choi/go-integrations-sdk`)이라 CI의 `before_script`에 `GOPRIVATE`+`SDK_DEPLOY_TOKEN_*` 설정이 필요하다 — `go-gitlab-cli`/`go-github-cli`와 동일한 이유·동일한 그룹 레벨 CI/CD 변수를 그대로 재사용한다.
 - 설정 파일 경로는 Go 공통 지침의 기본값(`~/.config/<앱명>/config.yaml`)이 아닌 `~/.grafana-cli/config.yaml`을 명시적으로 사용한다 — `go-gitlab-cli`와 동일한 예외(사용자 요청에 따른 전역 설치형 CLI 관례).
-- 이 저장소는 아직 GitLab 원격 저장소가 없다 — 로컬에서 git init만 완료했고, 원격은 추후 생성한다(사용자 확인, 2026-07-19).
+- GitLab 원격 저장소는 `gitlab.frefins.link/frefins/go-grafana-cli`(frefins 그룹)에 생성했다 — `go-gitlab-cli`/`go-dooray-cli`와 같은 네임스페이스다(사용자 확인, 2026-07-19). `go-github-cli`처럼 GitHub 미러는 두지 않았다. `SDK_DEPLOY_TOKEN_*`은 frefins 그룹 레벨 CI/CD 변수라 이 프로젝트에도 별도 설정 없이 그대로 적용된다.
 
 ## 컴포넌트 역할과 현재 상태
 

@@ -43,5 +43,5 @@ Grafana CLI/MCP를 그대로 붙여 쓸 때의 위험성(쓰기·삭제·alertin
 - [x] `go build`/`go vet`/`gofmt` 통과, `--help` 출력 스모크 테스트
 - [x] `build.sh`, `.gitlab-ci.yml`, `.gitmessage.txt`, `.gitignore`, `config.yaml.example` 작성
 - [x] `docs/design.md`, `README.md` 작성
-- [ ] 원격 저장소 생성 및 push — 사용자가 추후 진행
-- [ ] 실제 Grafana 인스턴스 대상 수동 검증 — 원격/배포 전 별도 진행
+- [x] 원격 저장소 생성 및 push — `gitlab.frefins.link/frefins/go-grafana-cli`(frefins 그룹), GitHub 미러 없음
+- [ ] 실제 Grafana 인스턴스 대상 수동 검증 — 별도 진행
