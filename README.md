@@ -1,0 +1,97 @@
+# go-grafana-cli
+
+`go-integrations-sdk/pkg/grafana`(조회 전용 클라이언트) 위에 얹은 CLI다. Grafana 대시보드·폴더·데이터소스와 Loki 로그를 터미널에서 조회한다. 사람이 직접 쓰는 대화형 모드와, n8n·Claude Code 같은 자동화 도구가 호출하는 AI 에이전트 모드(`--agent`)를 함께 지원한다.
+
+**쓰기·삭제·alerting 관리 등 운영에 영향을 주는 기능은 제공하지 않는다** — 내부적으로 쓰는 SDK 자체가 조회 전용이기 때문이다. 자세한 배경은 [`docs/design.md`](docs/design.md)를 참고한다.
+
+## 빌드 및 설치
+
+```bash
+./build.sh
+```
+
+arm64/amd64 바이너리를 모두 `dist/`에 빌드하고, 현재 실행 중인 아키텍처에 맞는 바이너리를 `~/.local/bin/grafana-cli`로 자동 설치한다(`sudo` 불필요). `~/.local/bin`이 `PATH`에 없다면 셸 설정에 추가해야 한다.
+
+설치 후 `~/.grafana-cli/config.yaml`이 없으면(대화형 터미널에서 실행한 경우) Grafana 호스트 URL과 서비스 계정 토큰만 물어본 뒤 최소 설정 파일을 생성한다. 나머지 옵션(`output.*`, `agent.*`)은 [`config.yaml.example`](config.yaml.example)을 참고해 필요할 때 직접 추가한다. 파이프/CI처럼 비대화형으로 실행되면 생성을 건너뛰고 안내 메시지만 출력한다.
+
+## 설정
+
+설정 파일 기본 경로는 `~/.grafana-cli/config.yaml`이며, `--config` 플래그로 다른 경로를 지정할 수 있다. `./build.sh`가 최초 실행 시 자동 생성해주며, 직접 만들려면 [`config.yaml.example`](config.yaml.example)을 복사해 사용한다.
+
+우선순위: `CLI 플래그 > GRAFANA_CLI_* 환경변수 > config.yaml`
+
+## 사용법
+
+```bash
+grafana-cli --help
+```
+
+### 전체 커맨드
+
+| 커맨드 | 설명 |
+|---|---|
+| `dashboard list [--query]` | 대시보드 검색(제목/태그). 생략 시 전체 |
+| `dashboard view <uid>` | 대시보드 상세(요약). 전체 JSON 모델은 `--json` |
+| `folder list` | 폴더 목록 조회 |
+| `folder view <uid>` | 폴더 상세 조회 |
+| `datasource list` | 데이터소스 목록 조회 |
+| `datasource view <uid>` | 데이터소스 상세 조회 (자격증명 미포함) |
+| `loki query-range --datasource <uid> --query <logql>` | 로그 range 조회. `--since`(기본 1h) 또는 `--start`/`--end`, `--limit`(기본 100) |
+| `loki query --datasource <uid> --query <logql>` | 로그 순간 조회. `--time`, `--limit` |
+| `loki labels --datasource <uid>` | Loki 라벨 이름 목록 |
+| `loki label-values --datasource <uid> <label>` | 특정 라벨의 값 목록 |
+
+각 커맨드의 전체 플래그는 `grafana-cli <커맨드> --help`로 확인한다.
+
+### 예시
+
+```bash
+# 대시보드 조회
+grafana-cli dashboard list
+grafana-cli dashboard list --query production
+grafana-cli dashboard view cIBgcSjkk
+
+# 폴더 조회
+grafana-cli folder list
+grafana-cli folder view l3KqBxCMz
+
+# 데이터소스 조회
+grafana-cli datasource list
+
+# 로그 조회 (최근 1시간)
+grafana-cli loki query-range --datasource <uid> --query '{app="api"} |= "error"'
+
+# 로그 조회 (특정 구간)
+grafana-cli loki query-range --datasource <uid> --query '{app="api"}' \
+  --start 2026-07-19T00:00:00Z --end 2026-07-19T01:00:00Z
+
+# 로그 순간 조회
+grafana-cli loki query --datasource <uid> --query '{app="api"} |= "error"'
+
+# 라벨/라벨 값 조회
+grafana-cli loki labels --datasource <uid>
+grafana-cli loki label-values --datasource <uid> app
+```
+
+## 출력 형식
+
+일반 모드에서는 사람이 읽기 좋은 human(텍스트/테이블) 형식이 기본이다. `config.yaml`의 `output.format`(`human` | `json` | `yaml`) 또는 매 실행 시 `--json`/`--yaml` 플래그로 바꿀 수 있다.
+
+```bash
+grafana-cli dashboard list            # human (테이블)
+grafana-cli dashboard list --json     # JSON
+grafana-cli dashboard list --yaml     # YAML
+```
+
+**`--agent`가 켜지면 이 설정과 무관하게 항상 JSON으로 고정된다.**
+
+## AI 에이전트 모드
+
+`--agent` 플래그(또는 `GRAFANA_CLI_AGENT_MODE=true`, `config.yaml`의 `agent.enabled: true`)를 주면 항상 JSON으로만 결과를 출력해 n8n, Claude Code 같은 자동화 도구에서 호출하기 적합하다.
+
+```bash
+grafana-cli loki query-range --datasource <uid> --query '{app="api"} |= "error"' --agent
+echo $?   # 0=성공, 2=인증 오류, 3=권한 없음, 4=리소스 없음, 6=네트워크 오류
+```
+
+성공/오류 JSON 구조는 [`docs/design.md`](docs/design.md#ai-에이전트-모드)를 참고한다.
