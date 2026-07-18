@@ -23,7 +23,7 @@ func DefaultPath() (string, error) {
 // Load resolves the configuration by merging, in priority order,
 // CLI flags, GRAFANA_CLI_* environment variables, and the YAML config file.
 func Load(flags *pflag.FlagSet) (*Config, error) {
-	path, err := configPath(flags)
+	path, err := ResolvePath(flags)
 	if err != nil {
 		return nil, err
 	}
@@ -52,7 +52,10 @@ func Load(flags *pflag.FlagSet) (*Config, error) {
 	return cfg, nil
 }
 
-func configPath(flags *pflag.FlagSet) (string, error) {
+// ResolvePath returns the config file path to use: the --config flag value
+// when set, otherwise DefaultPath(). Load uses this, and cli/config's
+// `config init` reuses it so both resolve the same file.
+func ResolvePath(flags *pflag.FlagSet) (string, error) {
 	if flags != nil {
 		if path, _ := flags.GetString("config"); path != "" {
 			return path, nil

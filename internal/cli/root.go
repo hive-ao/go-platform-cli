@@ -9,6 +9,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"go-grafana-cli/internal/cli/cliutil"
+	configcmd "go-grafana-cli/internal/cli/config"
 	"go-grafana-cli/internal/cli/dashboard"
 	"go-grafana-cli/internal/cli/datasource"
 	"go-grafana-cli/internal/cli/folder"
@@ -67,6 +68,7 @@ n8n, Claude Code 같은 자동화 도구에서 호출하기 적합하다.`,
 	cmd.PersistentFlags().Bool("agent", false, "AI 에이전트 모드 (항상 JSON 출력)")
 	cmd.PersistentFlags().Bool("debug", false, "HTTP 요청/응답 디버그 출력")
 
+	cmd.AddCommand(configcmd.NewCommand())
 	cmd.AddCommand(dashboard.NewCommand())
 	cmd.AddCommand(folder.NewCommand())
 	cmd.AddCommand(datasource.NewCommand())

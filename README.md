@@ -16,7 +16,13 @@ arm64/amd64 바이너리를 모두 `dist/`에 빌드하고, 현재 실행 중인
 
 ## 설정
 
-설정 파일 기본 경로는 `~/.grafana-cli/config.yaml`이며, `--config` 플래그로 다른 경로를 지정할 수 있다. `./build.sh`가 최초 실행 시 자동 생성해주며, 직접 만들려면 [`config.yaml.example`](config.yaml.example)을 복사해 사용한다.
+설정 파일 기본 경로는 `~/.grafana-cli/config.yaml`이며, `--config` 플래그로 다른 경로를 지정할 수 있다.
+
+```bash
+grafana-cli config init
+```
+
+Grafana 호스트 URL과 서비스 계정 토큰만 입력받아(토큰은 화면에 표시되지 않음) 저장한다. `--host`/`--token` 플래그로 미리 값을 줄 수도 있다. 이미 설정 파일이 있으면 `default.host`/`default.token`만 갱신하고 `output.*`/`agent.*` 등 나머지 설정은 그대로 둔다. `./build.sh`도 최초 설치 시 대화형 터미널이면 이 커맨드를 자동으로 호출한다. `output.*`/`agent.*` 등 그 외 옵션은 [`config.yaml.example`](config.yaml.example)을 참고해 파일을 직접 편집해서 추가한다.
 
 우선순위: `CLI 플래그 > GRAFANA_CLI_* 환경변수 > config.yaml`
 
@@ -30,6 +36,7 @@ grafana-cli --help
 
 | 커맨드 | 설명 |
 |---|---|
+| `config init [--host] [--token]` | Grafana 호스트·토큰을 입력받아(생략 시 프롬프트) 설정 파일에 저장 |
 | `dashboard list [--query]` | 대시보드 검색(제목/태그). 생략 시 전체 |
 | `dashboard view <uid>` | 대시보드 상세(요약). 전체 JSON 모델은 `--json` |
 | `folder list` | 폴더 목록 조회 |
