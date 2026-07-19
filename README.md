@@ -201,3 +201,11 @@ github-cli pr review list --repo my-org/my-service 42 --agent
 리뷰 스레드 해결(`discussion resolve`에 대응하는 기능)은 GitHub가 REST가 아닌 GraphQL로만 지원해 아직 없다 — `docs/design.md`의 "현재 구현 한계" 참고.
 
 성공/오류 JSON 구조는 [`docs/design.md`](docs/design.md#ai-에이전트-모드)를 참고한다.
+
+## Agent Skill
+
+`skills/github-cli/SKILL.md`로 [Agent Skills](https://agentskills.io) 오픈 스펙을 따르는 Skill을 제공한다(Claude Code 등에서 사용). github-cli는 전역 설치형이라, 다른 프로젝트에서 작업할 때도 자동 인식되게 하려면 Claude Code의 개인 스킬 디렉터리에 연결한다.
+
+```bash
+ln -s "$(pwd)/skills/github-cli" ~/.claude/skills/github-cli
+```
