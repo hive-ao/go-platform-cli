@@ -102,3 +102,11 @@ echo $?   # 0=성공, 2=인증 오류, 3=권한 없음, 4=리소스 없음, 6=�
 ```
 
 성공/오류 JSON 구조는 [`docs/design.md`](docs/design.md#ai-에이전트-모드)를 참고한다.
+
+## Agent Skill
+
+`skills/grafana-cli/SKILL.md`로 [Agent Skills](https://agentskills.io) 오픈 스펙을 따르는 Skill을 제공한다(Claude Code 등에서 사용). grafana-cli는 전역 설치형이라, 다른 프로젝트에서 작업할 때도 자동 인식되게 하려면 Claude Code의 개인 스킬 디렉터리에 연결한다.
+
+```bash
+ln -s "$(pwd)/skills/grafana-cli" ~/.claude/skills/grafana-cli
+```
