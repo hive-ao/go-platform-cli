@@ -1,0 +1,84 @@
+---
+name: gitlab-cli
+description: Use when the user needs to manage self-hosted GitLab (REST API v4) projects, groups, merge requests, issues, labels, pipelines, or inline code review comments from the command line — e.g. creating an MR, posting an AI code review with inline comments, checking a failed pipeline, or reading a file at a specific ref. Invokes gitlab-cli in --agent mode for JSON output. project delete, group delete, and mr delete always refuse execution (use mr close instead of delete); mr merge is irreversible (GitLab has no un-merge API) and prompts for confirmation unless --yes is passed.
+---
+
+# gitlab-cli
+
+Self-hosted GitLab(REST API v4)의 프로젝트·그룹·MR·이슈·라벨·파이프라인·댓글을 다루는 CLI.
+
+## 사전 확인
+
+```bash
+which gitlab-cli
+```
+
+설정 파일 `~/.gitlab-cli/config.yaml`이 없으면 `./build.sh` 최초 실행 시 자동 생성되거나, `config.yaml.example`을 복사해 GitLab 호스트 URL·Personal Access Token을 채운다.
+
+대상 프로젝트는 매 커맨드에 `--project group/project` 또는 `GITLAB_CLI_PROJECT` 환경변수로 지정한다.
+
+## 항상 `--agent` 플래그를 쓴다
+
+`output.format` 설정과 무관하게 항상 JSON을 강제하고, 확인 프롬프트·`$EDITOR` 호출을 생략한다.
+
+## 커맨드
+
+| 커맨드 | 설명 |
+|---|---|
+| `project list [group]` / `project view <group/project>` | 프로젝트 조회 |
+| `project create <name>` / `project update <group/project>` | 생성/수정(protected_branches·webhooks·variables 함께 적용, `--group`으로 이동) |
+| `group list [--search]` / `group create <name> [--parent]` / `group update <group>` | 그룹 조회/생성/수정 |
+| `mr list [--project\|--group]` / `mr view <iid>` | MR 조회 |
+| `mr diff <iid>` | MR 변경 코드(diff) — **AI 코드리뷰용** |
+| `mr create` / `mr update <iid>` | MR 생성/수정 |
+| `mr close/reopen <iid>` | MR 상태 변경(삭제 아님) |
+| `mr approve <iid> [--sha]` | 승인 |
+| `mr merge <iid> [--squash] [--remove-source-branch]` | 병합 — **되돌릴 수 없음**, 확인 프롬프트(`--yes`로 skip) |
+| `pipeline list [--status]` / `pipeline view <id>` / `pipeline jobs <id>` / `pipeline job <job-id>` | 파이프라인 조회 전용 |
+| `issue list [--project\|--group]` / `issue view <iid>` | 이슈 조회 |
+| `issue create` / `issue update <iid>` | 이슈 생성/수정 |
+| `issue close/reopen <iid>` | 이슈 상태 변경 |
+| `issue comment list/create/update` | 이슈 댓글 |
+| `label list [--project\|--group]` / `label view/create/update` | 라벨 조회/생성/수정 |
+| `comment list/create/update <mr-iid>` | MR 대화형 댓글 |
+| `discussion list <mr-iid>` | 인라인 코드리뷰 댓글(해결 여부 포함) |
+| `discussion create <mr-iid> --file --line --body` | diff 특정 줄에 인라인 댓글 |
+| `discussion resolve <mr-iid> <discussion-id> [--unresolve]` | 인라인 댓글 해결/취소 |
+| `file get <path> [--ref]` | 파일 전체 내용 조회 |
+
+## 항상 거부되는 커맨드
+
+| 커맨드 | 이유 |
+|---|---|
+| `mr delete` | 대부분 `mr close`(닫기, 다시 열 수 있음)로 충분. 정말 삭제가 필요하면 GitLab 웹 UI에서 직접 |
+| `label delete` | 그 라벨이 붙은 모든 이슈·MR에서 연결이 되돌릴 수 없이 사라짐. GitLab 웹 UI에서 직접 |
+| `project delete` | 저장소·이슈·위키·CI 설정이 통째로 사라짐. GitLab 웹 UI(Settings > General > Advanced)에서 직접 |
+| `group delete` | 그룹의 모든 프로젝트·하위 그룹이 함께 사라짐. GitLab 웹 UI에서 직접 |
+
+(`comment delete`/`discussion delete`/`issue delete`는 커맨드 자체가 없다 — SDK가 삭제를 지원하지 않는다.)
+
+## 종료 코드
+
+`0`=성공, `2`=인증 오류, `3`=권한 없음, `4`=리소스 없음, `5`=입력 오류, `6`=네트워크 오류.
+
+## JSON 계약
+
+성공/오류 구조는 `docs/design.md#ai-에이전트-모드` 참고. 기본형은 `{ "status": "success", "data": {...} }` / `{ "status": "error", "error": { "code": ..., "message": ... } }`.
+
+## 대표 워크플로우 — AI 코드리뷰
+
+```bash
+# 1. MR 변경 코드 조회 (diff_refs + 파일별 diff 포함)
+gitlab-cli mr diff --project my-org/my-service 42 --agent
+
+# 2. 필요 시 파일 전체 내용 조회 (diff_refs.head_sha를 --ref로 활용)
+gitlab-cli file get --project my-org/my-service src/Foo.tsx --ref <head_sha> --agent
+
+# 3. 특정 줄에 인라인 댓글 게시
+gitlab-cli discussion create --project my-org/my-service 42 \
+  --file src/Foo.tsx --line 87 -b "리뷰 내용" --agent
+
+# 4. 인라인 댓글 목록 확인 후 해결 처리
+gitlab-cli discussion list --project my-org/my-service 42 --agent
+gitlab-cli discussion resolve --project my-org/my-service 42 <discussion-id> --agent
+```
