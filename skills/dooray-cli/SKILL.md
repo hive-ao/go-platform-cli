@@ -1,0 +1,87 @@
+---
+name: dooray-cli
+description: Use when the user needs to read or write Dooray data — projects, tags, posts (tasks), wiki pages, workflow states, comments, messenger messages, or member/organization info — from the command line, e.g. creating a task from a spec file, updating a wiki page, changing a task's workflow status, or looking up a colleague's Dooray member info. Invokes the dooray-cli binary in --agent mode for JSON output. project update, tag update, tag delete, and post delete always refuse execution — Dooray has no such API endpoint.
+---
+
+# dooray-cli
+
+Dooray REST API로 프로젝트·태그·업무(포스트)·위키·메신저·회원·조직을 조회·등록·수정하는 CLI.
+
+## 사전 확인
+
+```bash
+which dooray-cli
+```
+
+설정 파일은 `~/.config/dooray-cli/config.yaml`. 없으면 `config.yaml.example`을 복사해 `dooray.host`/`dooray.token`을 채워야 한다(대화형 `config init` 커맨드는 없다 — README "설정" 참고).
+
+Admin API 전용 커맨드(`member list`/`member get`/`organization list`)는 `dooray.adminToken`이 별도로 필요하다. `member me`는 일반 토큰으로 충분.
+
+## 항상 `--agent` 플래그를 쓴다
+
+`--agent`를 켜면 확인 프롬프트 없이 항상 JSON을 출력한다.
+
+## 별칭 → 실제ID 변환
+
+업무는 `--project`에 프로젝트 코드(예: `DEV`) 또는 ID를, 업무 번호는 `"DEV/42"`의 `42`처럼 사람이 읽는 별칭을 그대로 넘기면 CLI가 내부에서 실제ID로 변환한다. 브랜치명/커밋 메시지에서 `DEV-42` 같은 별칭을 뽑아 그대로 넘겨도 된다.
+
+## 커맨드
+
+| 커맨드 | 설명 |
+|---|---|
+| `project list` / `project get <code\|id>` | 프로젝트 조회 |
+| `project create --code ...` | 프로젝트 생성 |
+| `tag list` / `tag get <tag-id>` | 태그 조회 (`--project`) |
+| `tag create --project --name ...` | 태그 생성 |
+| `tag group update <group-id>` | 태그 그룹 mandatory/select-one 변경 |
+| `workflow list --project` | 워크플로(상태) 목록 — `post workflow`에 넘길 ID 조회용 |
+| `post list --project [--tag] [--workflow-class] [--workflow-id] [--subject]` | 업무 목록 |
+| `post get <number\|id> --project` | 업무 상세(본문 포함) |
+| `post create <md-file> --project` | 업무 등록 |
+| `post update <md-file> --project [--id]` | 업무 수정. `--id` 생략 시 레지스트리에서 자동 조회 |
+| `post tag set <number\|id> --project --tag ...` | 태그 지정 — **기존 태그 전체 교체**(기존 것도 다시 나열해야 유지됨) |
+| `post workflow <number\|id> --project --workflow-id` | 상태 변경 |
+| `post done <number\|id> --project` | 완료 처리 |
+| `post comment list/get/create/update` | 업무 댓글 |
+| `wiki list --project [--parent]` / `wiki get <page-id>` | 위키 조회(`get`은 `--project` 불필요) |
+| `wiki create <md-file> --project [--parent]` | 위키 등록 |
+| `wiki update <md-file> --project [--id]` | 위키 수정. `--id` 생략 시 레지스트리 자동 조회 |
+| `wiki comment list/get/create/update` | 위키 댓글(`--project` 불필요) |
+| `messenger send --channel --text` / `messenger dm --to --text` | 메신저 전송 |
+| `messenger channel list` / `messenger channel members <channel-id>` | 채널 조회 |
+| `member me` | 내 정보(일반 토큰) |
+| `member list` / `member get <id>` | 회원 조회(**Admin API 토큰 필요**) |
+| `organization list` | 하위 조직 조회(**Admin API 토큰 필요**) |
+| `cache clear` | 로컬 캐시 초기화(서버 데이터 무관) |
+
+## 항상 거부되는 커맨드
+
+| 커맨드 | 이유 |
+|---|---|
+| `project update` | Dooray REST API에 프로젝트 수정 엔드포인트 없음 |
+| `tag update` | Dooray REST API에 태그 이름·색상 수정 엔드포인트 없음 |
+| `tag delete` | Dooray REST API에 태그 삭제 엔드포인트 없음 |
+| `post delete` | Dooray REST API에 업무 삭제 엔드포인트 없음(`post done`으로 완료 처리만 가능) |
+
+## 종료 코드
+
+`0`=성공, `2`=인증 오류, `3`=권한 없음, `4`=리소스 없음, `5`=입력 오류, `6`=네트워크 오류, `7`=충돌, `8`=rate limit.
+
+## JSON 계약
+
+```json
+// 성공
+{ "status": "success", "data": { }, "meta": { "total": 42, "page": 0, "per_page": 20 } }
+
+// 오류
+{ "status": "error", "error": { "code": 404, "message": "project \"DEV2\" not found" } }
+```
+
+## 대표 워크플로우 — 스펙 문서로 업무 등록 후 상태 관리
+
+```bash
+dooray-cli post create --project DEV docs/feat-login.md --agent
+dooray-cli workflow list --project DEV --agent                 # workflow-id 확인
+dooray-cli post workflow 42 --project DEV --workflow-id <id> --agent
+dooray-cli post comment create 42 --project DEV --body "확인했습니다" --agent
+```
