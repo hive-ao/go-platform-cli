@@ -4,8 +4,8 @@ config-*.yml
 config-*.yaml
 
 dist
-git-cli
-git-cli.exe
+/git-cli
+/git-cli.exe
 
 # Misc
 .DS_Store

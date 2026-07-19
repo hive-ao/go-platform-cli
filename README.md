@@ -175,6 +175,14 @@ Updating abc1234..def5678
 Fast-forward
 ```
 
+## Agent Skill
+
+`skills/git-cli/SKILL.md`로 [Agent Skills](https://agentskills.io) 오픈 스펙을 따르는 Skill을 제공한다(Claude Code 등에서 사용). git-cli는 전역 설치형이라, 다른 프로젝트에서 작업할 때도 자동 인식되게 하려면 Claude Code의 개인 스킬 디렉터리에 연결한다.
+
+```bash
+ln -s "$(pwd)/skills/git-cli" ~/.claude/skills/git-cli
+```
+
 ## 소스에서 빌드
 
 ```bash
