@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## 2026-07-20
+
+- `project update --apply-config` 플래그 신설 — 이미 생성된 프로젝트에도 `create`와 동일하게 config의 `visibility`/`default_branch`/`settings.*`를 반영할 수 있게 함(개별 플래그로 재오버라이드 가능). `--group`/`--readme` 등 생성 전용·부수효과가 큰 항목은 영향받지 않음
+- `project update`가 존재하지 않는 `default_branch`로 인해 전체 실패하던 버그 수정 — GitLab이 400을 반환하며 `visibility`/`settings.*`/`protected_branches`/`webhooks`/`variables`까지 통째로 반영되지 않던 문제. 이제 브랜치 존재 여부를 먼저 확인해 없으면 경고 후 해당 필드만 건너뛰고 나머지는 그대로 적용
+
 ## 2026-07-15
 
 - `mr view`/`issue view`가 본문(description)을 반환하지 않던 버그 수정 — `list`와 공유하던 결과 구조체에 애초에 해당 필드가 없었음. `list`는 기존처럼 요약만 유지
