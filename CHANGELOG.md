@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 2026-07-22
+
+- 파이프라인/job 재시도·취소·로그 조회 커맨드 신설 — `pipeline retry`/`pipeline cancel`, `pipeline job`을 독립 서브그룹으로 재구성(`job view`/`job list`/`job retry`/`job cancel`/`job trace` 신설, 기존 `pipeline job <id>`/`pipeline jobs <id>`는 각각 `job view`/`job list`로 이동 — 파괴적 변경). SDK 의존성을 `pkg/gitlab v0.8.0` → `v0.10.0`으로 갱신
+
 ## 2026-07-20
 
 - `project update --apply-config` 플래그 신설 — 이미 생성된 프로젝트에도 `create`와 동일하게 config의 `visibility`/`default_branch`/`settings.*`를 반영할 수 있게 함(개별 플래그로 재오버라이드 가능). `--group`/`--readme` 등 생성 전용·부수효과가 큰 항목은 영향받지 않음

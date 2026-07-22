@@ -35,7 +35,7 @@
 | `internal/cli/project` | GitLab 프로젝트 조회/생성/수정(그룹 이동 포함)/삭제(거부) 커맨드 | 완료 |
 | `internal/cli/group` | GitLab 그룹 조회/생성/수정/삭제(거부) 커맨드 | 완료 |
 | `internal/cli/mr` | MR 조회/생성/수정/종료/재오픈/승인/병합/삭제/diff 커맨드 | 완료 |
-| `internal/cli/pipeline` | 파이프라인/job 조회 커맨드 | 완료 (조회 전용 — 트리거/재시도/취소 없음, SDK 자체가 미제공) |
+| `internal/cli/pipeline` | 파이프라인 조회/재시도/취소, job 조회/재시도/취소/로그 커맨드 | 완료 (트리거만 없음 — SDK 자체가 미제공) |
 | `internal/cli/issue` | 이슈 조회/생성/수정/종료/재오픈, `issue comment` 조회/생성/수정 커맨드 | 완료 (delete 없음 — SDK 미제공). 순수 로직 함수 단위 테스트 포함 |
 | `internal/cli/label` | 라벨(프로젝트/그룹) 조회/생성/수정 커맨드 | 완료 (delete는 항상 거부). 순수 로직 함수 단위 테스트 포함 |
 | `internal/cli/comment` | MR 댓글 조회/생성/수정 커맨드 | 완료 (delete 없음 — SDK 삭제 미제공) |
@@ -89,11 +89,17 @@ go-gitlab-cli/
 │   │   │   ├── approve.go    mr approve
 │   │   │   └── merge.go      mr merge (되돌릴 수 없음, 확인 프롬프트)
 │   │   ├── pipeline/
-│   │   │   ├── pipeline.go   pipeline 서브커맨드 진입점, 결과 타입
+│   │   │   ├── pipeline.go   pipeline 서브커맨드 진입점, 결과 타입(jobTraceResult 포함)
 │   │   │   ├── list.go       pipeline list
 │   │   │   ├── view.go       pipeline view
-│   │   │   ├── jobs.go       pipeline jobs — 파이프라인 내 job 목록
-│   │   │   └── job.go        pipeline job — job 단건 조회
+│   │   │   ├── retry.go      pipeline retry — 파이프라인 내 실패/취소 job 전체 재시도
+│   │   │   ├── cancel.go     pipeline cancel — 파이프라인 내 실행 중 job 전체 취소
+│   │   │   ├── job.go        pipeline job — job 서브그룹 진입점(view/list/retry/cancel/trace)
+│   │   │   ├── job_view.go   pipeline job view — job 단건 조회
+│   │   │   ├── job_list.go   pipeline job list — 파이프라인 내 job 목록
+│   │   │   ├── job_retry.go  pipeline job retry — job 재시도
+│   │   │   ├── job_cancel.go pipeline job cancel — job 취소
+│   │   │   └── job_trace.go  pipeline job trace — job 로그(trace) 조회, 원문 텍스트 출력
 │   │   ├── issue/              (delete 없음 — SDK 미제공)
 │   │   │   ├── issue.go        issue 서브커맨드 진입점, issueResult/issueListResult
 │   │   │   ├── list.go
@@ -301,10 +307,17 @@ agent:
 
 - `pipeline list` — 프로젝트 파이프라인 목록 조회(`--status`/`--ref`/`--sha`/`--source`/`--order-by`/`--sort` 필터).
 - `pipeline view <id>` — 파이프라인 단건 상세(status/duration/web URL 등).
-- `pipeline jobs <id>` — 파이프라인 내 job 목록 조회(스테이지별 확인용).
-- `pipeline job <job-id>` — job 단건 상세 조회.
-- **조회 전용이다** — 트리거·재시도·취소는 커맨드가 없다. SDK(`pkg/gitlab/pipeline.go`) 자체가 조회 API만 감싸고 있어서다(SDK `docs/design.md` 참고).
+- `pipeline retry <id>` — 파이프라인 내 실패/취소된 job을 모두 재시도(`RetryPipelineBuild`).
+- `pipeline cancel <id>` — 파이프라인 내 실행 중인 job을 모두 취소(`CancelPipelineBuild`).
+- `pipeline job` — job 관련 서브그룹(2026-07-22 신설, 아래 참고).
+  - `job view <job-id>` — job 단건 상세 조회.
+  - `job list <pipeline-id>` — 파이프라인 내 job 목록 조회(스테이지별 확인용).
+  - `job retry <job-id>` — job 하나 재시도(`RetryJob`).
+  - `job cancel <job-id>` — job 하나 취소(`CancelJob`).
+  - `job trace <job-id>` — job 로그(trace) 원문 조회(`GetJobTrace`). human 모드에서 로그 내용만 그대로 출력한다 — `file get`의 `fileResult.String()` 패턴과 동일.
+- 트리거(`CreatePipeline`)만 여전히 없다 — SDK(`pkg/gitlab/pipeline.go`)가 감싸지 않는다.
 - `mr`과 달리 그룹 전체 조회를 지원하지 않는다 — GitLab 파이프라인 API 자체가 프로젝트 스코프로만 존재한다.
+- 재시도·취소는 확인 프롬프트(`--yes`)가 없다 — 재시도로 취소를, 취소로 실행 중이던 재시도를 서로 되돌릴 수 있어 `mr merge`류의 비가역적 위험이 없다고 판단했다(SDK `pkg/gitlab` 세션에서 이미 확인된 판단을 그대로 따름, 2026-07-22).
 
 ### issue
 
@@ -468,10 +481,14 @@ GitLab 라벨(이름·색상·설명·priority) 자체를 프로젝트/그룹 �
 - **`mr merge` 커맨드가 원래 없었던 이유(2026-07-13 추적)**: 이 저장소는 처음부터 `mr merge`를 만든 적이 없었다(`mr delete`를 막은 이유는 상세히 남겼지만 `merge` 미구현 이유는 어디에도 없었음). SDK 쪽에서 사용자가 "왜 병합 실행이 의도적으로 제외됐는지, 삭제도 아닌데"라고 재확인을 요청해 추적한 결과, 이 저장소의 공백이 SDK 이관 때 그대로 유지된 뒤 `pkg/github`에도 "대칭 유지" 명분으로 재생산된 것임이 드러났다 — 즉 삭제 미제공 정책처럼 의도적인 정책이 아니라 근거 없이 답습된 공백이었다(자세한 경위는 SDK `docs/design.md`의 "비자명한 설계 결정" 참고). SDK가 `ReopenMergeRequest`/`ApproveMergeRequest`/`MergeMergeRequest`를 채운 뒤, 이 저장소도 대응 커맨드(`mr reopen`/`mr approve`/`mr merge`)를 추가해 채웠다.
 - **SDK 의존성을 `v0.4.0` → `v0.7.0`으로 갱신 (파이프라인 조회 + MR 승인/병합/재오픈)**: SDK 저장소에서 `pkg/gitlab/v0.6.0`(파이프라인)·`v0.7.0`(MR 승인/병합/재오픈) 태그가 순서대로 발행된 뒤 `go get`으로 최신 태그까지 한 번에 갱신했다 — 중간 태그(`v0.6.0`)를 거치지 않고 바로 `v0.7.0`을 받은 것은 이전 갱신들과 달리 두 기능이 이 저장소 작업 시점엔 이미 SDK에 함께 존재했기 때문이다.
 - **`mr merge`는 `mr close`보다 위험도가 높은 유일한 MR 커맨드로 취급**: `mr close`는 되돌릴 수 있지만(`mr reopen`), GitLab에는 병합을 취소하는 API 자체가 없다. 그래서 `mr close`와 동일한 확인 프롬프트(`--yes`로 skip, `--agent`면 자동 skip) 패턴을 그대로 재사용하되, 위험도 표에서는 별도 행으로 구분해 "되돌릴 수 없음"을 명시했다.
-- **`mr approve`/`pipeline` 계열 커맨드는 확인 프롬프트를 두지 않음**: 승인은 파괴적이지 않은 긍정적 액션이고(승인 취소 API도 SDK에 없어 애초에 프롬프트로 막을 대상이 아님), 파이프라인/job 조회는 읽기 전용이라 `mr close`/`mr merge`류의 확인 프롬프트 패턴을 적용할 이유가 없다.
+- **`mr approve`/`pipeline` 계열 커맨드는 확인 프롬프트를 두지 않음**: 승인은 파괴적이지 않은 긍정적 액션이고(승인 취소 API도 SDK에 없어 애초에 프롬프트로 막을 대상이 아님), 파이프라인/job 조회는 읽기 전용이라 `mr close`/`mr merge`류의 확인 프롬프트 패턴을 적용할 이유가 없다. 2026-07-22에 추가된 `pipeline retry`/`cancel`/`job retry`/`job cancel`도 같은 이유로 프롬프트가 없다 — 아래 참고.
 - **`pipeline`은 `mr`/`issue`와 달리 그룹 전체 조회 분기가 없음**: GitLab 파이프라인 API(`GET /projects/:id/pipelines`)는 프로젝트 스코프로만 존재하고 `ListGroupMergeRequests` 같은 그룹 전체 조회 엔드포인트가 없다 — SDK(`pkg/gitlab/pipeline.go`)도 프로젝트 단위 함수만 제공해 그대로 반영했다.
 - **`pipeline list`/`pipeline view`가 서로 다른 결과 타입을 가짐**: xanzy의 `ListProjectPipelines`는 가벼운 `PipelineInfo`(duration 없음)를, `GetPipeline`은 상세 `Pipeline`(duration 포함)을 반환해 SDK 반환 타입 자체가 다르다. `mr`(목록/단건 모두 `*gitlab.MergeRequest`라 `mrResult` 하나로 통일 가능)과 달리 `pipeline`은 `pipelineListItem`/`pipelineResult` 두 타입을 따로 둬야 했다.
 - **`mrResult`/`issueResult`의 `Description`은 `view`에서만 채운다(2026-07-15)**: `mr`/`issue`가 목록/단건 모두 같은 API 타입(`*gitlab.MergeRequest`/`*gitlab.Issue`)을 쓰다 보니 `mrResult`/`issueResult` 구조체를 list/view가 그대로 공유했는데, 애초에 이 구조체에 `Description` 필드 자체가 없어 `mr view`/`issue view`가 본문 내용을 전혀 반환하지 못하는 버그가 있었다(AI 에이전트가 MR/이슈 내용을 조회할 수 없는 문제로 발견). 필드를 추가하되 `newMRResult`/`newIssueResult`(list에서도 호출됨)에는 채우지 않고, `view.go`에서 결과를 만든 뒤 `result.Description = m.Description`으로 별도 대입한다 — list의 JSON 출력이 항목마다 긴 본문을 포함해 불필요하게 커지는 것을 막기 위함이다.
+- **`pipeline job`을 파괴적으로 독립 서브그룹으로 재구성한 이유(2026-07-22)**: 파이프라인 장애 대응 중 job 재시도·실패 로그 조회를 이 CLI로 할 수 없어 GitLab REST API를 curl로 우회하고 있었다는 게 드러났다. SDK(`pkg/gitlab`)가 `RetryJob`/`CancelJob`/`GetJobTrace`/`RetryPipelineBuild`/`CancelPipelineBuild`를 추가해(`pkg/gitlab/v0.10.0`) job 단위 액션이 5개(view/list/retry/cancel/trace)로 늘어나면서, 기존처럼 `pipeline job <job-id>`(조회)와 `pipeline jobs <id>`(목록)를 평평하게 두면 새 동사를 어떻게 이름 붙여도(`pipeline retry-job` 등) `mr`/`issue`/`label`이 지키는 "명사 하나에 동사를 모아둔다" 관례와 어긋났다. 기존 두 커맨드를 `pipeline job view`/`pipeline job list`로 옮기는 파괴적 변경까지 감수하고 `job`을 독립 서브그룹으로 재구성하기로 사용자가 직접 선택했다(비파괴적 대안 `pipeline retry-job` 등도 함께 제시했으나 기각).
+- **취소(Cancel)에 확인 프롬프트가 없는 이유**: SDK(`go-integrations-sdk`) 세션에서 이미 "취소는 재시도로 되돌릴 수 있어 삭제처럼 비가역적이지 않다"는 판단이 사용자 확인을 거쳤다(SDK `docs/design.md` 참고). 이 저장소도 동일한 판단을 그대로 따라 `mr merge`(되돌릴 수 없음)와 달리 `--yes` 프롬프트를 두지 않았다.
+- **`pipeline job trace`가 URL이 아니라 로그 내용을 바로 출력**: SDK의 `GetJobTrace`가 GitLab API 응답(`*bytes.Reader`)을 이미 문자열로 변환해 반환하므로, 이 CLI는 그 문자열을 그대로 `jobTraceResult.Content`에 담아 `file get`(`fileResult.String()`)과 동일한 "원문 그대로 출력" 패턴을 재사용했다. GitHub Actions 로그(`go-github-cli`의 `run job log`)와 달리 별도로 URL을 GET할 필요가 없다 — GitLab의 trace API 자체가 로그 내용을 직접 응답 바디로 준다.
+- **SDK 의존성을 `v0.8.0` → `v0.10.0`으로 갱신 (파이프라인/job 재시도·취소·로그)**: SDK 저장소에서 `pkg/gitlab/v0.9.0`(이슈·MR·워크플로우 목록 조회 since 필터, 이 저장소가 아직 받지 않은 상태였음)·`v0.10.0`(재시도·취소·로그) 태그가 순서대로 발행된 뒤 `go get`으로 최신 태그까지 한 번에 갱신했다.
 
 ## 공유 표준
 

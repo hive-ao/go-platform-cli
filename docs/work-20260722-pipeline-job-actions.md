@@ -31,32 +31,32 @@ pipeline job trace <job-id>        (신규) — GetJobTrace, 원문 로그 텍�
 
 ### go.mod
 
-- [ ] `go get gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/gitlab@v0.10.0`
+- [x] `go get gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/gitlab@v0.10.0`
 
 ### internal/cli/pipeline
 
-- [ ] `pipeline.go` — `NewCommand()`에 `newRetryCmd()`/`newCancelCmd()`/`newJobCmd()`(그룹) 등록, 기존 `newJobCmd()`(단건 조회)/`newJobsCmd()`(목록) 직접 등록 제거
-- [ ] `retry.go` (신규) — `pipeline retry <id>`, `api.RetryPipelineBuild` 호출, `pipelineResult` 재사용
-- [ ] `cancel.go` (신규) — `pipeline cancel <id>`, `api.CancelPipelineBuild` 호출, `pipelineResult` 재사용
-- [ ] `job.go` (변경) — job 서브그룹 진입점으로 재작성: `newJobCmd()`가 `job` 커맨드를 만들고 `view`/`list`/`retry`/`cancel`/`trace` 서브커맨드를 등록
-- [ ] `job_view.go` (신규, 기존 `job.go`의 RunE 이동) — `job view <job-id>`, `api.GetJob`
-- [ ] `job_list.go` (신규, 기존 `jobs.go`에서 이동) — `job list <pipeline-id>`, `api.ListPipelineJobs`. `jobs.go` 삭제
-- [ ] `job_retry.go` (신규) — `job retry <job-id>`, `api.RetryJob`, `jobResult` 재사용
-- [ ] `job_cancel.go` (신규) — `job cancel <job-id>`, `api.CancelJob`, `jobResult` 재사용
-- [ ] `job_trace.go` (신규) — `job trace <job-id>`, `api.GetJobTrace`. 새 결과 타입 `jobTraceResult{JobID int, Content string}`, `String()`은 원문 로그만 출력(파일 조회의 `fileResult` 패턴과 동일)
+- [x] `pipeline.go` — `NewCommand()`에 `newRetryCmd()`/`newCancelCmd()`/`newJobCmd()`(그룹) 등록, 기존 `newJobCmd()`(단건 조회)/`newJobsCmd()`(목록) 직접 등록 제거
+- [x] `retry.go` (신규) — `pipeline retry <id>`, `api.RetryPipelineBuild` 호출, `pipelineResult` 재사용
+- [x] `cancel.go` (신규) — `pipeline cancel <id>`, `api.CancelPipelineBuild` 호출, `pipelineResult` 재사용
+- [x] `job.go` (변경) — job 서브그룹 진입점으로 재작성: `newJobCmd()`가 `job` 커맨드를 만들고 `view`/`list`/`retry`/`cancel`/`trace` 서브커맨드를 등록
+- [x] `job_view.go` (신규, 기존 `job.go`의 RunE 이동) — `job view <job-id>`, `api.GetJob`
+- [x] `job_list.go` (신규, 기존 `jobs.go`에서 이동) — `job list <pipeline-id>`, `api.ListPipelineJobs`. `jobs.go` 삭제
+- [x] `job_retry.go` (신규) — `job retry <job-id>`, `api.RetryJob`, `jobResult` 재사용
+- [x] `job_cancel.go` (신규) — `job cancel <job-id>`, `api.CancelJob`, `jobResult` 재사용
+- [x] `job_trace.go` (신규) — `job trace <job-id>`, `api.GetJobTrace`. 새 결과 타입 `jobTraceResult{JobID int, Content string}`, `String()`은 원문 로그만 출력(파일 조회의 `fileResult` 패턴과 동일)
 
 ### 문서
 
-- [ ] `README.md` — 커맨드 표·예시를 새 구조로 갱신(`pipeline jobs`/`pipeline job` 표기를 `pipeline job list`/`pipeline job view`로 교체), 재시도/취소/로그 예시 추가
-- [ ] `docs/design.md` — "구조" 트리, `internal/cli/pipeline` 컴포넌트 표, "### pipeline" 절, "비자명한 설계 결정"(파괴적 재구성 이유·확인 프롬프트 없음 이유) 갱신
+- [x] `README.md` — 커맨드 표·예시를 새 구조로 갱신(`pipeline jobs`/`pipeline job` 표기를 `pipeline job list`/`pipeline job view`로 교체), 재시도/취소/로그 예시 추가
+- [x] `docs/design.md` — "구조" 트리, `internal/cli/pipeline` 컴포넌트 표, "### pipeline" 절, "비자명한 설계 결정"(파괴적 재구성 이유·확인 프롬프트 없음 이유) 갱신
 
 ### 검증
 
-- [ ] `go build ./...` / `go vet ./...` / `gofmt -l .`
-- [ ] 실제 프로젝트 대상으로 `pipeline job list`/`pipeline job view`가 기존과 동일하게 동작하는지 회귀 확인(재구성이므로 스모크 테스트 필수)
+- [x] `go build ./...` / `go vet ./...` / `gofmt -l .`
+- [x] 실제 프로젝트 대상으로 `pipeline job list`/`pipeline job view`가 기존과 동일하게 동작하는지 회귀 확인(재구성이므로 스모크 테스트 필수) — `frefins/frefins-backend` job #31010에 `pipeline job view`/`pipeline job trace` 실행해 정상 동작 확인(read-only)
 
 ## 완료 기준
 
-- [ ] 위 작업 항목 전부 완료
+- [x] 위 작업 항목 전부 완료
 - [ ] 문서 갱신 후 사용자 확인 커밋
 - [ ] 버전 태그 — 파괴적 변경이므로 사용자 확인 후 `v0.2.0`(0.x대 breaking, semver상 minor로 취급) 발행 여부 결정

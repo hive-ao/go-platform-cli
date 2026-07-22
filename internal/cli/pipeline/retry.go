@@ -1,5 +1,5 @@
 // @author Seok Kyun. Choi.
-// @since 2026-07-13
+// @since 2026-07-22
 package pipeline
 
 import (
@@ -10,10 +10,10 @@ import (
 	"go-gitlab-cli/internal/config"
 )
 
-func newJobsCmd() *cobra.Command {
-	cmd := &cobra.Command{
-		Use:   "jobs <id>",
-		Short: "파이프라인 내 job 목록을 조회한다",
+func newRetryCmd() *cobra.Command {
+	return &cobra.Command{
+		Use:   "retry <id>",
+		Short: "파이프라인 내 실패/취소된 job을 모두 재시도한다",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cfg, err := config.Load(cmd.Flags())
@@ -29,27 +29,17 @@ func newJobsCmd() *cobra.Command {
 				return err
 			}
 
-			flags := cmd.Flags()
-			page, _ := flags.GetInt("page")
-			perPage, _ := flags.GetInt("per-page")
-
 			client, err := api.NewClient(cfg.Default.Host, cfg.Default.Token, cfg.Default.Timeout)
 			if err != nil {
 				return err
 			}
 
-			jobs, resp, err := api.ListPipelineJobs(client, project, id, page, perPage)
+			p, err := api.RetryPipelineBuild(client, project, id)
 			if err != nil {
 				return err
 			}
 
-			meta := &cliutil.Meta{Total: resp.TotalItems, Page: resp.CurrentPage, PerPage: resp.ItemsPerPage}
-			return cliutil.WriteResult(cmd.OutOrStdout(), cfg, newJobListResult(jobs), meta)
+			return cliutil.WriteResult(cmd.OutOrStdout(), cfg, newPipelineResult(p, cfg.Output.DateFormat), nil)
 		},
 	}
-
-	cmd.Flags().IntP("page", "p", 1, "페이지 번호")
-	cmd.Flags().IntP("per-page", "P", 20, "페이지당 항목 수 (최대 100)")
-
-	return cmd
 }

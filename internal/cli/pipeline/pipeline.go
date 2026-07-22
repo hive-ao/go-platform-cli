@@ -10,15 +10,15 @@ import (
 	"github.com/xanzy/go-gitlab"
 )
 
-// NewCommand returns the `pipeline` command with its list/view/jobs/job
-// subcommands.
+// NewCommand returns the `pipeline` command with its list/view/retry/
+// cancel/job subcommands.
 func NewCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "pipeline",
-		Short: "GitLab 파이프라인/job을 조회한다",
+		Short: "GitLab 파이프라인을 조회·재시도·취소한다",
 	}
 
-	cmd.AddCommand(newListCmd(), newViewCmd(), newJobsCmd(), newJobCmd())
+	cmd.AddCommand(newListCmd(), newViewCmd(), newRetryCmd(), newCancelCmd(), newJobCmd())
 
 	return cmd
 }
@@ -173,4 +173,16 @@ func (l jobListResult) Rows() [][]string {
 		rows[i] = []string{fmt.Sprintf("#%d", r.ID), r.Name, r.Stage, r.Status, fmt.Sprintf("%ds", r.Duration)}
 	}
 	return rows
+}
+
+// jobTraceResult is the human/JSON/YAML view of a job's log (trace).
+type jobTraceResult struct {
+	JobID   int    `json:"job_id" yaml:"job_id"`
+	Content string `json:"content" yaml:"content"`
+}
+
+// String renders jobTraceResult for human-mode output — the raw log only,
+// mirroring file.fileResult's "content as-is" convention.
+func (r jobTraceResult) String() string {
+	return r.Content
 }

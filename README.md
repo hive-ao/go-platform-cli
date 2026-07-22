@@ -57,8 +57,13 @@ gitlab-cli --help
 | `mr delete` | 커맨드는 있지만 **항상 거부**함 — 대신 `mr close`를 사용 |
 | `pipeline list` | 프로젝트 파이프라인 목록 조회 (`--status`/`--ref`/`--sha`/`--source` 필터) |
 | `pipeline view <id>` | 파이프라인 상세 조회 |
-| `pipeline jobs <id>` | 파이프라인 내 job 목록 조회 |
-| `pipeline job <job-id>` | job 상세 조회 |
+| `pipeline retry <id>` | 파이프라인 내 실패/취소된 job을 모두 재시도 |
+| `pipeline cancel <id>` | 파이프라인 내 실행 중인 job을 모두 취소 |
+| `pipeline job view <job-id>` | job 상세 조회 |
+| `pipeline job list <pipeline-id>` | 파이프라인 내 job 목록 조회 |
+| `pipeline job retry <job-id>` | job 재시도 |
+| `pipeline job cancel <job-id>` | job 취소 |
+| `pipeline job trace <job-id>` | job 로그(trace) 조회 |
 | `issue list` | 이슈 목록 조회. `--project` 하나 또는 `--group`으로 그룹 전체 |
 | `issue view <iid>` | 이슈 상세 조회 |
 | `issue create` | 이슈 생성 |
@@ -124,11 +129,18 @@ gitlab-cli mr merge --project my-org/my-service 42 --squash --remove-source-bran
 # MR 변경 코드 조회 (AI 코드리뷰용)
 gitlab-cli mr diff --project my-org/my-service 42
 
-# 파이프라인/job 조회 (조회 전용 — 트리거/재시도/취소는 지원하지 않음)
+# 파이프라인 조회/재시도/취소 (트리거는 지원하지 않음)
 gitlab-cli pipeline list --project my-org/my-service --status failed
 gitlab-cli pipeline view --project my-org/my-service 12345
-gitlab-cli pipeline jobs --project my-org/my-service 12345
-gitlab-cli pipeline job --project my-org/my-service 67890
+gitlab-cli pipeline retry --project my-org/my-service 12345    # 실패/취소된 job만 재시도
+gitlab-cli pipeline cancel --project my-org/my-service 12345   # 실행 중인 job 모두 취소
+
+# job 조회/재시도/취소/로그
+gitlab-cli pipeline job list --project my-org/my-service 12345
+gitlab-cli pipeline job view --project my-org/my-service 67890
+gitlab-cli pipeline job retry --project my-org/my-service 67890
+gitlab-cli pipeline job cancel --project my-org/my-service 67890
+gitlab-cli pipeline job trace --project my-org/my-service 67890   # 실패 로그 원문 출력
 
 # 이슈 조회/생성/수정/종료 (삭제는 지원하지 않음)
 gitlab-cli issue list --project my-org/my-service
@@ -181,6 +193,7 @@ gitlab-cli discussion resolve --project my-org/my-service 42 <discussion-id> --u
 | `mr close` / `mr reopen` | ✅ 가능 (서로 되돌릴 수 있음) | 없음 | 삭제가 아니라 상태 변경일 뿐 |
 | `mr approve` | 해당 없음(승인 취소는 SDK 미제공) | 없음 | 파괴적이지 않은 긍정적 액션 |
 | `mr merge` | ❌ **불가능** — GitLab에 병합 취소 API가 없음 | **있음**(`--yes`로 skip) | 이 표의 다른 항목과 달리 되돌릴 수 없는 유일한 MR 커맨드 |
+| `pipeline retry` / `pipeline cancel`, `pipeline job retry` / `pipeline job cancel` | ✅ 가능 (재시도로 취소를, 취소로 실행 중인 재시도를 되돌릴 수 있음) | 없음 | 실행 상태를 바꿀 뿐 데이터가 사라지지 않음 |
 | `issue close` / `issue reopen` | ✅ 가능 (서로 되돌릴 수 있음) | 없음 | 삭제가 아니라 상태 변경일 뿐 |
 | `discussion resolve` / `--unresolve` | ✅ 가능 | 없음 | 삭제가 아니라 해결 상태 토글일 뿐 |
 | `mr delete` | — | 해당 없음 | **커맨드 자체가 항상 거부한다.** 대부분의 경우 목적은 `mr close`(닫기, 다시 열 수 있음)로 충분하다. 정말 삭제가 필요하면 GitLab 웹 UI에서 직접 삭제해야 한다 |
