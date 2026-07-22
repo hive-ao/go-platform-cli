@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 2026-07-22
+
+- 워크플로우 실행(run)/job 재시도·취소·로그 조회 커맨드 신설 — `run rerun`/`run cancel`, `run job`을 독립 서브그룹으로 재구성(`job view`/`job list`/`job rerun`/`job log` 신설, 기존 `run job <id>`/`run jobs <id>`는 각각 `job view`/`job list`로 이동 — 파괴적 변경). SDK 의존성을 `pkg/github v0.5.0` → `v0.7.0`으로 갱신
+
 ## 2026-07-15
 
 - `pr view`/`issue view`가 본문(body)을 반환하지 않던 버그 수정 — `list`와 공유하던 결과 구조체에 애초에 해당 필드가 없었음. `list`는 기존처럼 요약만 유지

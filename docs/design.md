@@ -39,7 +39,7 @@
 | `internal/cli/webhook` | 저장소 웹훅 선언적 등록(`webhook apply`) 커맨드 | 완료 |
 | `internal/cli/file` | 저장소 파일 내용 조회(`file get`) 커맨드 | 완료 |
 | `internal/cli/workflow` | GitHub Actions 워크플로우 정의 목록 조회(`workflow list`) 커맨드 | 완료 (조회 전용) |
-| `internal/cli/run` | 워크플로우 실행/job 조회(`run list`/`view`/`jobs`/`job`) 커맨드 | 완료 (조회 전용) |
+| `internal/cli/run` | 워크플로우 실행/job 조회·재시도·취소·로그 조회 커맨드 | 완료 (트리거만 없음 — SDK 자체가 미제공) |
 | `internal/cli/cliutil` | 공유 플래그 헬퍼, `--repo` 해석, 확인 프롬프트, 에이전트 모드 JSON 래핑·exit code | 완료(`WriteResult`/`Meta`/override·optional 헬퍼/`RepoRef`/`BodyFromEditor`/`ResolveAgentMode`/`PrintAgentError`/`ExitCode`/`Confirm`. `Confirm`은 2026-07-13 `pr merge` 추가로 이 저장소 첫 확인 프롬프트 사용처가 되며 신설) |
 | `internal/config` | config.yaml 로드 + 우선순위 병합(Flag > Env > config.yaml) | 완료 |
 | `internal/output` | human/json/yaml 출력 포매터 | 완료 |
@@ -115,12 +115,17 @@ go-github-cli/
 │   │   ├── workflow/            (조회 전용 — SDK 자체가 조회만 제공)
 │   │   │   ├── workflow.go      workflow 서브커맨드 진입점, workflowResult/workflowListResult
 │   │   │   └── list.go          workflow list — 워크플로우 정의 목록
-│   │   └── run/                 (조회 전용)
-│   │       ├── run.go           run 서브커맨드 진입점, runResult/runListResult/jobResult/jobListResult
+│   │   └── run/
+│   │       ├── run.go           run 서브커맨드 진입점, runResult/runListResult/jobResult/jobListResult/jobLogResult
 │   │       ├── list.go          run list — 레포 전체 실행 이력
 │   │       ├── view.go          run view — 실행 단건 상세
-│   │       ├── jobs.go          run jobs — 특정 run의 job 목록
-│   │       └── job.go           run job — job 단건 상세
+│   │       ├── rerun.go         run rerun — run 내 실패한 job 전체 재시도
+│   │       ├── cancel.go        run cancel — 실행 중인 run 취소
+│   │       ├── job.go           run job — job 서브그룹 진입점(view/list/rerun/log)
+│   │       ├── job_view.go      run job view — job 단건 상세
+│   │       ├── job_list.go      run job list — 특정 run의 job 목록
+│   │       ├── job_rerun.go     run job rerun — job 하나 재시도
+│   │       └── job_log.go       run job log — job 로그 조회(URL을 직접 GET해 내용 출력)
 │   ├── config/
 │   │   ├── config.go         config 구조체, 로드/저장
 │   │   └── resolve.go        우선순위 병합 로직
@@ -282,14 +287,20 @@ agent:
 
 ### workflow / run
 
-GitHub Actions 조회 전용 커맨드다(2026-07-13 신설). `gh` CLI가 `gh workflow`(정의)와 `gh run`(실행)을 별개 최상위 커맨드로 노출하는 것과 동일하게 두 패키지로 나눴다("비자명한 설계 결정" 참고).
+`gh` CLI가 `gh workflow`(정의)와 `gh run`(실행)을 별개 최상위 커맨드로 노출하는 것과 동일하게 두 패키지로 나눴다(2026-07-13 신설, "비자명한 설계 결정" 참고).
 
 - `workflow list` — 레포의 워크플로우 정의(`.github/workflows/*.yml`) 목록 조회. SDK에 단건 조회(`GetWorkflow`)가 없어 `list` 하나만 있다.
 - `run list` — 레포 전체 워크플로우 실행 이력 조회(`--status`/`--branch`/`--event`/`--actor` 필터, 워크플로우 무관).
 - `run view <id>` — 실행(run) 단건 상세 조회.
-- `run jobs <id>` — 특정 run 내 job 목록 조회.
-- `run job <job-id>` — job 단건 상세 조회(어느 step에서 실패했는지 확인용).
-- **조회 전용이다** — 트리거·재시도·취소, 아티팩트·로그 다운로드 커맨드는 없다. SDK(`pkg/github/workflow.go`) 자체가 조회 API만 감싸고 있어서다.
+- `run rerun <id>` — run 내 실패한 job을 모두 재시도(`RerunFailedWorkflowJobs`, 2026-07-22 신설).
+- `run cancel <id>` — 실행 중인 run을 취소(`CancelWorkflowRun`, 2026-07-22 신설). GitHub Actions에는 job 단위 취소 API가 없어 항상 run 단위다.
+- `run job` — job 관련 서브그룹(2026-07-22 신설, 아래 참고).
+  - `job view <job-id>` — job 단건 상세 조회(어느 step에서 실패했는지 확인용).
+  - `job list <run-id>` — 특정 run 내 job 목록 조회.
+  - `job rerun <job-id>` — job 하나 재시도(`RerunWorkflowJob`).
+  - `job log <job-id>` — job 로그 조회(`GetWorkflowJobLogsURL`로 presigned URL을 받은 뒤 이 CLI가 직접 GET해 내용을 출력).
+- 트리거(`CreateWorkflowDispatchEvent*`)·아티팩트·전체 로그(zip) 다운로드만 여전히 없다 — SDK(`pkg/github/workflow.go`)가 감싸지 않는다.
+- 재시도·취소는 확인 프롬프트(`--yes`)가 없다 — 재시도로 취소를, 취소로 실행 중이던 재시도를 서로 되돌릴 수 있어 `pr merge`류의 비가역적 위험이 없다고 판단했다(SDK `go-integrations-sdk/pkg/github` 세션에서 이미 확인된 판단을 그대로 따름, 2026-07-22).
 
 ### label
 
@@ -357,7 +368,7 @@ GitHub 라벨(이름·색상·설명)은 **저장소 단위로만** 존재한다
 - ~~`pkg/github`에 버전 태그가 없다~~ — 구현 착수 당시(2026-07-12)에는 미태그 상태라 로컬 `go.work` 오버레이로 개발을 시작했으나, 작업 도중 `pkg/github/v0.1.0` 태그가 발행됐고 이후 `UpdateRepo`/`ApplyProtectedBranches` 추가와 함께 `pkg/github/v0.2.0`으로 다시 태그됐다(`go.mod`가 그때마다 태그 버전을 `require`. 오버레이 자체는 계속 유지 — SDK 쪽 변경을 로컬에서 바로 반영하기 위함).
 - ~~`pr reopen`이 없다~~ — SDK가 `ReopenPullRequest`를 추가하며(`pkg/github/v0.4.0`) `pr reopen <number>` 커맨드로 구현 완료.
 - ~~PR 병합 실행이 없다~~ — SDK가 `MergePullRequest`를 추가하며(`pkg/github/v0.4.0`) `pr merge <number>` 커맨드로 구현 완료.
-- ~~GitHub Actions 조회가 없다~~ — SDK가 `workflow.go`를 추가하며(`pkg/github/v0.3.0`) `workflow list`/`run list`/`run view`/`run jobs`/`run job` 커맨드로 구현 완료(조회 전용). 트리거/재시도/취소, Release, Organization/Team 관리는 여전히 SDK README에 명시된 범위 밖이라 다루지 않는다.
+- ~~GitHub Actions 조회가 없다~~ — SDK가 `workflow.go`를 추가하며(`pkg/github/v0.3.0`) `workflow list`/`run list`/`run view`/`run jobs`/`run job` 커맨드로 구현했고, 이후(`pkg/github/v0.7.0`, 2026-07-22) `run rerun`/`run cancel`/`run job rerun`/`run job log`도 추가했다. 트리거, Release, Organization/Team 관리는 여전히 SDK README에 명시된 범위 밖이라 다루지 않는다.
 
 ## 비자명한 설계 결정
 
@@ -372,6 +383,11 @@ GitHub 라벨(이름·색상·설명)은 **저장소 단위로만** 존재한다
 - **`pr merge`가 이 저장소 최초의 확인 프롬프트 사용처가 된 이유**: `cliutil.Confirm`이 지금까지 없었던 것은 "필요한 곳이 없어서"였지 설계 원칙이 아니었다(`docs/design.md`의 컴포넌트 표에 명시). PR 병합은 GitHub에 취소 API가 없어 되돌릴 수 없는 유일한 커맨드라, `go-gitlab-cli`의 `mr close`/`mr merge` 확인 프롬프트 패턴(`--yes`로 skip, `--agent`면 자동 skip)을 그대로 이식했다.
 - **`workflow`/`run` 두 최상위 커맨드로 분리한 이유**: 이 저장소는 "커맨드 명명은 GitHub 고유 용어를 따른다"는 원칙을 처음부터 갖고 있었다(위 참고). 공식 `gh` CLI가 워크플로우 정의(`gh workflow`)와 실행(`gh run`)을 서로 다른 최상위 커맨드로 노출하는 것이 정확히 이 구분과 일치해, 하나의 `workflow` 패키지 아래 몰아넣지 않고 그대로 따랐다. `go-gitlab-cli`의 `pipeline`(파이프라인+job을 한 패키지에 몰아 넣음)과 다른 이유는 GitLab에는 "워크플로우 정의"에 해당하는 개념 자체가 없어(파이프라인=실행 하나뿐) 나눌 대상이 없었기 때문이다.
 - **`prResult`/`issueResult`의 `Body`는 `view`에서만 채운다(2026-07-15)**: `go-gitlab-cli`의 `mrResult`/`issueResult`와 동일한 공백이 이 저장소에도 그대로 있었다 — `list`/`view`가 공유하는 `prResult`/`issueResult` 구조체에 애초에 `Body` 필드가 없어 `pr view`/`issue view`가 본문을 전혀 반환하지 못했다(AI 에이전트가 PR/이슈 내용을 조회할 수 없는 문제로 발견, `go-gitlab-cli`와 동시에 수정). 필드를 추가하되 `newPRResult`/`newIssueResult`(list에서도 호출됨)에는 채우지 않고, `view.go`에서 `result.Body = p.GetBody()`로 별도 대입한다 — list의 JSON 출력이 항목마다 긴 본문을 포함해 불필요하게 커지는 것을 막기 위함이다.
+- **`run job`을 파괴적으로 독립 서브그룹으로 재구성한 이유(2026-07-22)**: `go-gitlab-cli`의 `pipeline job` 재구성과 짝을 맞췄다. 파이프라인/워크플로우 장애 대응 중 job 재시도·로그 조회가 이 CLI로 안 돼 GitLab REST API를 curl로 우회하던 문제가 SDK 세션에서 먼저 확인됐고, GitHub 쪽도 동일한 공백이 있었다. SDK(`pkg/github`)가 `RerunWorkflowJob`/`GetWorkflowJobLogsURL`/`RerunFailedWorkflowJobs`/`CancelWorkflowRun`을 추가하며(`pkg/github/v0.7.0`) job 단위 액션이 4개(view/list/rerun/log)로 늘어, 기존 `run job <job-id>`/`run jobs <id>`를 `run job view`/`run job list`로 옮기는 파괴적 변경까지 감수하고 독립 서브그룹으로 재구성했다(사용자가 직접 선택).
+- **`run job log`이 URL이 아니라 로그 내용을 바로 출력**: SDK의 `GetWorkflowJobLogsURL`은 presigned URL만 반환한다(GitHub Actions 로그 API 자체가 내용을 직접 안 주고 302 리다이렉트만 주기 때문). 이 CLI는 그 URL을 `net/http`로 직접 GET해 내용을 읽어 `jobLogResult.Content`에 담아 출력한다 — `go-gitlab-cli`의 `pipeline job trace`(로그 내용을 바로 출력)와 실사용 경험을 맞추기 위해서다. `webhook apply`가 API 호출 결과를 CLI 레이어에서 사람이 읽기 좋은 메시지로 가공하는 것과 같은 맥락 — "SDK는 얇게, CLI가 실사용 가치를 더한다."
+- **`run rerun`/`run cancel`/`run job rerun`이 무반환 API를 감쌀 때 전용 결과 타입을 만들지 않음**: `RerunFailedWorkflowJobs`/`CancelWorkflowRun`/`RerunWorkflowJob`은 값을 반환하지 않는다. `go-gitlab-cli`의 `discussion resolve`가 쓰는 `deleteResult{Message}` 패턴 대신, 이 저장소에 이미 있던 `webhook apply`의 관례(`cliutil.WriteResult(..., fmt.Sprintf("..."), nil)`로 포맷된 문자열을 그대로 넘김, 별도 타입 없음)를 따랐다 — 같은 저장소 안의 기존 관례를 cross-repo 패턴보다 우선했다.
+- **취소(Cancel)에 확인 프롬프트가 없는 이유**: SDK(`go-integrations-sdk`) 세션에서 이미 "취소는 재시도로 되돌릴 수 있어 삭제처럼 비가역적이지 않다"는 판단이 사용자 확인을 거쳤다(SDK `docs/design.md` 참고). 이 저장소도 동일한 판단을 그대로 따라 `pr merge`(되돌릴 수 없음)와 달리 `--yes` 프롬프트를 두지 않았다.
+- **SDK 의존성을 `v0.5.0` → `v0.7.0`으로 갱신 (워크플로우 재시도·취소·로그)**: SDK 저장소에서 `pkg/github/v0.6.0`(이슈·MR·워크플로우 목록 조회 since 필터, 이 저장소가 아직 받지 않은 상태였음)·`v0.7.0`(재시도·취소·로그) 태그가 순서대로 발행된 뒤 `go get`으로 최신 태그까지 한 번에 갱신했다.
 
 ## 공유 표준
 

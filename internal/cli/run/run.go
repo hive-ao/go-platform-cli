@@ -10,15 +10,15 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// NewCommand returns the `run` command with its list/view/jobs/job
+// NewCommand returns the `run` command with its list/view/rerun/cancel/job
 // subcommands.
 func NewCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "run",
-		Short: "GitHub Actions 워크플로우 실행/job을 조회한다",
+		Short: "GitHub Actions 워크플로우 실행을 조회·재시도·취소한다",
 	}
 
-	cmd.AddCommand(newListCmd(), newViewCmd(), newJobsCmd(), newJobCmd())
+	cmd.AddCommand(newListCmd(), newViewCmd(), newRerunCmd(), newCancelCmd(), newJobCmd())
 
 	return cmd
 }
@@ -139,4 +139,16 @@ func (l jobListResult) Rows() [][]string {
 		rows[i] = []string{fmt.Sprintf("%d", r.ID), r.Name, r.Status, r.Conclusion}
 	}
 	return rows
+}
+
+// jobLogResult is the human/JSON/YAML view of a job's log content.
+type jobLogResult struct {
+	JobID   int64  `json:"job_id" yaml:"job_id"`
+	Content string `json:"content" yaml:"content"`
+}
+
+// String renders jobLogResult for human-mode output — the raw log only,
+// mirroring file.fileResult's "content as-is" convention.
+func (r jobLogResult) String() string {
+	return r.Content
 }

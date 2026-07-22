@@ -11,9 +11,9 @@ import (
 	"go-github-cli/internal/config"
 )
 
-func newJobsCmd() *cobra.Command {
+func newJobListCmd() *cobra.Command {
 	cmd := &cobra.Command{
-		Use:   "jobs <id>",
+		Use:   "list <run-id>",
 		Short: "워크플로우 실행 내 job 목록을 조회한다",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {

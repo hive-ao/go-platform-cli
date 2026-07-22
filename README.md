@@ -63,8 +63,12 @@ github-cli --help
 | `workflow list` | 레포의 워크플로우 정의 목록 조회 |
 | `run list` | 레포 전체 워크플로우 실행 이력 조회 (`--status`/`--branch`/`--event`/`--actor` 필터) |
 | `run view <id>` | 워크플로우 실행 상세 조회 |
-| `run jobs <id>` | 실행 내 job 목록 조회 |
-| `run job <job-id>` | job 상세 조회 |
+| `run rerun <id>` | run 내 실패한 job을 모두 재시도 |
+| `run cancel <id>` | 실행 중인 run을 취소 |
+| `run job view <job-id>` | job 상세 조회 |
+| `run job list <run-id>` | 실행 내 job 목록 조회 |
+| `run job rerun <job-id>` | job 재시도 |
+| `run job log <job-id>` | job 로그 조회 |
 | `label list` | 라벨 목록 조회 (저장소 단위만) |
 | `label view <name>` | 라벨 상세 조회 |
 | `label create` | 라벨 생성 (`--name`/`--color` 필수) |
@@ -109,12 +113,20 @@ github-cli pr merge --repo my-org/my-service 42 --merge-method squash
 # PR 변경 파일·diff 조회 (AI 코드리뷰용)
 github-cli pr diff --repo my-org/my-service 42
 
-# 워크플로우/실행/job 조회 (조회 전용)
+# 워크플로우 정의 조회 (조회 전용)
 github-cli workflow list --repo my-org/my-service
+
+# run 조회/재시도/취소 (트리거는 지원하지 않음)
 github-cli run list --repo my-org/my-service --status failure
 github-cli run view --repo my-org/my-service 123456789
-github-cli run jobs --repo my-org/my-service 123456789
-github-cli run job --repo my-org/my-service 987654321
+github-cli run rerun --repo my-org/my-service 123456789   # 실패한 job만 재시도
+github-cli run cancel --repo my-org/my-service 123456789  # 실행 중인 run 취소
+
+# job 조회/재시도/로그
+github-cli run job list --repo my-org/my-service 123456789
+github-cli run job view --repo my-org/my-service 987654321
+github-cli run job rerun --repo my-org/my-service 987654321
+github-cli run job log --repo my-org/my-service 987654321   # 로그 내용 출력
 
 # PR 대화형 댓글 조회/생성/수정
 github-cli pr comment list --repo my-org/my-service 42
@@ -154,6 +166,7 @@ github-cli file get --repo my-org/my-service src/Foo.tsx --ref abc1234
 | `issue close` / `issue reopen` | ✅ 가능 (서로 되돌릴 수 있음) | 없음 | 삭제가 아니라 상태 변경일 뿐 |
 | `pr close` / `pr reopen` | ✅ 가능 (서로 되돌릴 수 있음) | 없음 | 삭제가 아니라 상태 변경일 뿐 |
 | `pr merge` | ❌ **불가능** — GitHub에 병합 취소 API가 없음 | **있음**(`--yes`로 skip) | 이 표의 다른 항목과 달리 되돌릴 수 없는 유일한 PR 커맨드 |
+| `run rerun` / `run cancel`, `run job rerun` | ✅ 가능 (재시도로 취소를, 취소로 실행 중이던 재시도를 되돌릴 수 있음) | 없음 | 실행 상태를 바꿀 뿐 데이터가 사라지지 않음 |
 | `repo delete` | — | 해당 없음 | **커맨드 자체가 항상 거부한다.** 저장소·이슈·PR·Actions·Release가 통째로 사라지는 작업이라 이 CLI에서 실행 자체를 막아뒀다. GitHub 웹 UI(Settings > Danger Zone)에서 직접 삭제해야 한다 |
 | `label delete` | — | 해당 없음 | **커맨드 자체가 항상 거부한다.** 그 라벨이 붙어 있던 모든 이슈·PR에서 연결이 되돌릴 수 없이 사라지는 작업이라 이 CLI에서 실행 자체를 막아뒀다. GitHub 웹 UI(Issues > Labels)에서 직접 삭제해야 한다 |
 
