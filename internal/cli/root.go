@@ -12,6 +12,7 @@ import (
 	"github.com/syaku/go-dooray-cli/internal/cli/cliutil"
 	"github.com/syaku/go-dooray-cli/internal/cli/member"
 	"github.com/syaku/go-dooray-cli/internal/cli/messenger"
+	"github.com/syaku/go-dooray-cli/internal/cli/milestone"
 	"github.com/syaku/go-dooray-cli/internal/cli/organization"
 	"github.com/syaku/go-dooray-cli/internal/cli/post"
 	"github.com/syaku/go-dooray-cli/internal/cli/project"
@@ -77,6 +78,7 @@ n8n, Claude Code 같은 자동화 도구에서 호출하기 적합하다.`,
 	cmd.AddCommand(wiki.NewCommand())
 	cmd.AddCommand(messenger.NewCommand())
 	cmd.AddCommand(member.NewCommand())
+	cmd.AddCommand(milestone.NewCommand())
 	cmd.AddCommand(organization.NewCommand())
 	cmd.AddCommand(cachecmd.NewCommand())
 

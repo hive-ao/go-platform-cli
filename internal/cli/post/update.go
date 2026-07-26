@@ -9,9 +9,9 @@ import (
 
 	"github.com/syaku/go-dooray-cli/internal/cli/cliutil"
 	"github.com/syaku/go-dooray-cli/internal/config"
-	"gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/dooray"
 	"github.com/syaku/go-dooray-cli/internal/mdparse"
 	"github.com/syaku/go-dooray-cli/internal/registry"
+	"gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/dooray"
 )
 
 // updateResult is the human/JSON/YAML view of an updated post.
@@ -81,7 +81,30 @@ func newUpdateCmd() *cobra.Command {
 				return err
 			}
 
-			if err := client.UpdatePost(projectID, postID, subject, body); err != nil {
+			input := dooray.UpdatePostInput{Subject: subject, Body: body}
+			flags := cmd.Flags()
+			if flags.Changed("assignee") || flags.Changed("cc") {
+				assignees, _ := flags.GetStringSlice("assignee")
+				references, _ := flags.GetStringSlice("cc")
+				input.Users = &dooray.PostUsersInput{To: memberInputs(assignees), CC: memberInputs(references)}
+			}
+			if flags.Changed("due-date") {
+				value, _ := flags.GetString("due-date")
+				input.DueDate = &value
+			}
+			if flags.Changed("milestone-id") {
+				value, _ := flags.GetString("milestone-id")
+				input.MilestoneID = &value
+			}
+			if flags.Changed("tag") {
+				value, _ := flags.GetStringSlice("tag")
+				input.TagIDs = &value
+			}
+			if flags.Changed("priority") {
+				value, _ := flags.GetString("priority")
+				input.Priority = &value
+			}
+			if err := client.UpdatePostWithInput(projectID, postID, input); err != nil {
 				return err
 			}
 
@@ -95,6 +118,12 @@ func newUpdateCmd() *cobra.Command {
 	}
 
 	cmd.Flags().String("id", "", "업무 번호 또는 post ID (생략 시 레지스트리에서 자동 조회)")
+	cmd.Flags().StringSlice("assignee", nil, "담당자 organizationMemberId (지정 시 전체 교체)")
+	cmd.Flags().StringSlice("cc", nil, "참조자 organizationMemberId (지정 시 전체 교체)")
+	cmd.Flags().String("due-date", "", "만기일 (ISO 8601, 빈 값으로 제거)")
+	cmd.Flags().String("milestone-id", "", "단계 ID (빈 값으로 제거)")
+	cmd.Flags().StringSlice("tag", nil, "태그 ID (지정 시 전체 교체)")
+	cmd.Flags().String("priority", "", "highest | high | normal | low | lowest | none")
 
 	return cmd
 }

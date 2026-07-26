@@ -16,7 +16,7 @@ func NewCommand() *cobra.Command {
 		Short: "두레이 업무(포스트)를 조회·등록·수정한다",
 	}
 
-	cmd.AddCommand(newListCmd(), newGetCmd(), newCreateCmd(), newUpdateCmd(), newDeleteCmd(), newTagCmd(), newWorkflowCmd(), newDoneCmd(), comment.NewCommand())
+	cmd.AddCommand(newListCmd(), newGetCmd(), newChildrenCmd(), newCreateCmd(), newUpdateCmd(), newDeleteCmd(), newTagCmd(), newWorkflowCmd(), newDoneCmd(), comment.NewCommand())
 
 	return cmd
 }

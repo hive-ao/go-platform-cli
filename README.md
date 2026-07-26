@@ -58,6 +58,13 @@ Dooray 일반 API(`GET /common/v1/members`)는 이메일 필터가 필수라 조
 
 ## 사용법
 
+업무 명령은 담당자·참조자·만기일·우선순위·태그·단계 지정을 지원한다.
+`member project-list`로 담당자 ID를, `milestone list`로 단계 ID를
+조회한다. `post list`는 작성자·담당자·참조자·담당자 수·태그·워크플로·
+단계·상위 업무·기간 필터를 제공하며 `post children`은 직접 하위 업무를
+조회한다. 첨부파일 목록·다운로드, 업무 템플릿, 프로젝트 간 이동,
+상위·하위 관계 설정·변경은 지원하지 않는다.
+
 ```bash
 dooray-cli --help
 ```

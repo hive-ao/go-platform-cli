@@ -7,9 +7,9 @@ import (
 
 	"github.com/syaku/go-dooray-cli/internal/cli/cliutil"
 	"github.com/syaku/go-dooray-cli/internal/config"
-	"gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/dooray"
 	"github.com/syaku/go-dooray-cli/internal/mdparse"
 	"github.com/syaku/go-dooray-cli/internal/registry"
+	"gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/dooray"
 )
 
 // createResult is the human/JSON/YAML view of a created post.
@@ -54,7 +54,20 @@ func newCreateCmd() *cobra.Command {
 				return err
 			}
 
-			postID, err := client.CreatePost(info.ID, subject, body)
+			assignees, _ := cmd.Flags().GetStringSlice("assignee")
+			references, _ := cmd.Flags().GetStringSlice("cc")
+			dueDate, _ := cmd.Flags().GetString("due-date")
+			milestoneID, _ := cmd.Flags().GetString("milestone-id")
+			tagIDs, _ := cmd.Flags().GetStringSlice("tag")
+			priority, _ := cmd.Flags().GetString("priority")
+			postID, err := client.CreatePostWithInput(info.ID, dooray.CreatePostInput{
+				Subject: subject, Body: body,
+				Users: dooray.PostUsersInput{
+					To: memberInputs(assignees),
+					CC: memberInputs(references),
+				},
+				DueDate: dueDate, MilestoneID: milestoneID, TagIDs: tagIDs, Priority: priority,
+			})
 			if err != nil {
 				return err
 			}
@@ -80,6 +93,13 @@ func newCreateCmd() *cobra.Command {
 			return cliutil.WriteResult(cmd.OutOrStdout(), cfg, result, nil)
 		},
 	}
+
+	cmd.Flags().StringSlice("assignee", nil, "담당자 organizationMemberId (반복 지정 가능)")
+	cmd.Flags().StringSlice("cc", nil, "참조자 organizationMemberId (반복 지정 가능)")
+	cmd.Flags().String("due-date", "", "만기일 (ISO 8601)")
+	cmd.Flags().String("milestone-id", "", "단계 ID")
+	cmd.Flags().StringSlice("tag", nil, "태그 ID (반복 지정 가능)")
+	cmd.Flags().String("priority", "none", "highest | high | normal | low | lowest | none")
 
 	return cmd
 }

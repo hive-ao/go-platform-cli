@@ -12,7 +12,7 @@ func NewCommand() *cobra.Command {
 		Short: "회원 정보를 조회한다",
 	}
 
-	cmd.AddCommand(newMeCmd(), newListCmd(), newGetCmd())
+	cmd.AddCommand(newMeCmd(), newListCmd(), newGetCmd(), newProjectListCmd())
 
 	return cmd
 }

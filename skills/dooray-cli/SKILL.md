@@ -35,10 +35,12 @@ Admin API 전용 커맨드(`member list`/`member get`/`organization list`)는 `d
 | `tag create --project --name ...` | 태그 생성 |
 | `tag group update <group-id>` | 태그 그룹 mandatory/select-one 변경 |
 | `workflow list --project` | 워크플로(상태) 목록 — `post workflow`에 넘길 ID 조회용 |
-| `post list --project [--tag] [--workflow-class] [--workflow-id] [--subject]` | 업무 목록 |
+| `milestone list/get/create/update --project` | 단계(마일스톤) 조회·생성·수정 |
+| `post list --project [...]` | 작성자·담당자·참조자·태그·워크플로·단계·기간별 업무 목록 |
 | `post get <number\|id> --project` | 업무 상세(본문 포함) |
-| `post create <md-file> --project` | 업무 등록 |
-| `post update <md-file> --project [--id]` | 업무 수정. `--id` 생략 시 레지스트리에서 자동 조회 |
+| `post children <number\|id> --project` | 직접 하위 업무 조회 |
+| `post create <md-file> --project [--assignee] [--cc] [--milestone-id]` | 담당자·참조자·단계를 포함한 업무 등록 |
+| `post update <md-file> --project [--id] [--assignee] [--cc] [--milestone-id]` | 업무 수정. 목록 옵션은 전달하면 전체 교체 |
 | `post tag set <number\|id> --project --tag ...` | 태그 지정 — **기존 태그 전체 교체**(기존 것도 다시 나열해야 유지됨) |
 | `post workflow <number\|id> --project --workflow-id` | 상태 변경 |
 | `post done <number\|id> --project` | 완료 처리 |
@@ -50,6 +52,7 @@ Admin API 전용 커맨드(`member list`/`member get`/`organization list`)는 `d
 | `messenger send --channel --text` / `messenger dm --to --text` | 메신저 전송 |
 | `messenger channel list` / `messenger channel members <channel-id>` | 채널 조회 |
 | `member me` | 내 정보(일반 토큰) |
+| `member project-list --project` | 담당자 후보와 organization member ID 조회 |
 | `member list` / `member get <id>` | 회원 조회(**Admin API 토큰 필요**) |
 | `organization list` | 하위 조직 조회(**Admin API 토큰 필요**) |
 | `cache clear` | 로컬 캐시 초기화(서버 데이터 무관) |
@@ -80,8 +83,14 @@ Admin API 전용 커맨드(`member list`/`member get`/`organization list`)는 `d
 ## 대표 워크플로우 — 스펙 문서로 업무 등록 후 상태 관리
 
 ```bash
-dooray-cli post create --project DEV docs/feat-login.md --agent
+dooray-cli member project-list --project DEV --agent            # 담당자 ID 확인
+dooray-cli milestone list --project DEV --agent                 # 단계 ID 확인
+dooray-cli post create --project DEV --assignee <member-id> --milestone-id <id> docs/feat-login.md --agent
 dooray-cli workflow list --project DEV --agent                 # workflow-id 확인
 dooray-cli post workflow 42 --project DEV --workflow-id <id> --agent
 dooray-cli post comment create 42 --project DEV --body "확인했습니다" --agent
 ```
+
+상위·하위 관계는 `post get`과 `post children`으로 조회만 한다. 첨부파일
+목록·다운로드, 업무 템플릿, 프로젝트 간 이동, 관계 설정·변경은 지원하지
+않는다.

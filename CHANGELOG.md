@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-07-26
+
+- 업무 생성·수정에 담당자·참조자·만기일·단계·태그·우선순위 플래그 추가
+- 업무 목록 필터 전체 확장, `post children` 하위 업무 조회 추가
+- `member project-list` 담당자 후보 조회와 `milestone` 단계 관리 명령 추가
+- 첨부파일·템플릿·프로젝트 이동·상하위 관계 변경은 제외
+
 ## 2026-07-16
 
 - `workflow list` 커맨드 신설 — `post workflow --workflow-id`에 넘길 ID를 조회할 방법이 없던 공백을 메웠다(SDK `pkg/dooray v0.3.0`의 `ListWorkflows` 반영)
