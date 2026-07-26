@@ -9,10 +9,14 @@ import (
 
 	"github.com/spf13/cobra"
 	"github.com/xanzy/go-gitlab"
+
+	api "gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/gitlab"
+	"go-gitlab-cli/internal/cli/resourceevents"
+	"go-gitlab-cli/internal/cli/timetrack"
 )
 
 // NewCommand returns the `issue` command with its list/view/create/update/
-// close/reopen/comment subcommands.
+// close/reopen/comment/time/events subcommands.
 func NewCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "issue",
@@ -20,6 +24,12 @@ func NewCommand() *cobra.Command {
 	}
 
 	cmd.AddCommand(newListCmd(), newViewCmd(), newCreateCmd(), newUpdateCmd(), newCloseCmd(), newReopenCmd(), newCommentCmd())
+	cmd.AddCommand(timetrack.NewCommand(api.TimeTrackingIssue, "이슈 IID"))
+	cmd.AddCommand(resourceevents.NewCommand(resourceevents.Fetchers{
+		Labels:     api.ListIssueLabelEvents,
+		States:     api.ListIssueStateEvents,
+		Milestones: api.ListIssueMilestoneEvents,
+	}, "이슈 IID"))
 
 	return cmd
 }

@@ -61,3 +61,13 @@ func OptionalInt(flags *pflag.FlagSet, name string) *int {
 	v, _ := flags.GetInt(name)
 	return &v
 }
+
+// OptionalStringSlice returns a pointer to the flag value only when
+// explicitly set.
+func OptionalStringSlice(flags *pflag.FlagSet, name string) *[]string {
+	if !flags.Changed(name) {
+		return nil
+	}
+	v, _ := flags.GetStringSlice(name)
+	return &v
+}

@@ -88,6 +88,7 @@ go-gitlab-cli/
 │   │   │   ├── state.go      mr close / mr reopen / mr delete
 │   │   │   ├── approve.go    mr approve
 │   │   │   └── merge.go      mr merge (되돌릴 수 없음, 확인 프롬프트)
+│   │   │   (mr time/mr events는 아래 timetrack/resourceevents 공유 패키지를 마운트)
 │   │   ├── pipeline/
 │   │   │   ├── pipeline.go   pipeline 서브커맨드 진입점, 결과 타입(jobTraceResult 포함)
 │   │   │   ├── list.go       pipeline list
@@ -111,6 +112,38 @@ go-gitlab-cli/
 │   │   │   ├── comment_list.go
 │   │   │   ├── comment_create.go
 │   │   │   └── comment_update.go
+│   │   │   (issue time/issue events도 timetrack/resourceevents 공유 패키지를 마운트)
+│   │   ├── milestone/           (신규, 2026-07-26; delete 없음 — SDK 미제공, update --state close로 닫기)
+│   │   │   ├── milestone.go     milestone 서브커맨드 진입점, milestoneResult/milestoneListResult
+│   │   │   ├── list.go
+│   │   │   ├── view.go
+│   │   │   ├── create.go
+│   │   │   └── update.go
+│   │   ├── search/              (신규, 2026-07-26)
+│   │   │   ├── search.go        search 서브커맨드 진입점, scopedInput() 공유 헬퍼(--project/--group)
+│   │   │   ├── issues.go        search issues
+│   │   │   ├── mrs.go           search mrs
+│   │   │   ├── commits.go       search commits (전역 검색 미지원, --project/--group 필수)
+│   │   │   └── projects.go      search projects
+│   │   ├── timetrack/            (신규, 2026-07-26 — mr/issue 공유 패키지)
+│   │   │   └── timetrack.go      NewCommand(entity, idLabel)로 mr.go/issue.go에서 각각 마운트.
+│   │   │                         get/estimate/reset-estimate/spend/reset-spend 서브커맨드
+│   │   ├── resourceevents/       (신규, 2026-07-26 — mr/issue 공유 패키지)
+│   │   │   └── resourceevents.go NewCommand(Fetchers, idLabel)로 mr.go/issue.go에서 각각 마운트.
+│   │   │                         --type label|state|milestone 라벨/상태/마일스톤 변경 이력(read-only)
+│   │   ├── commit/               (신규, 2026-07-26)
+│   │   │   ├── commit.go         commit 서브커맨드 진입점, commitResult/commitListResult, newClient() 공유
+│   │   │   ├── list.go
+│   │   │   ├── view.go
+│   │   │   ├── compare.go        commit compare — 두 ref 비교(커밋·diff)
+│   │   │   ├── comment.go        commit comment list/create (--path/--line 지정 시 인라인)
+│   │   │   └── status.go         commit status list/set (외부 CI 연동용)
+│   │   ├── release/              (신규, 2026-07-26; delete 없음 — SDK 미제공)
+│   │   │   ├── release.go        release 서브커맨드 진입점, releaseResult/releaseListResult
+│   │   │   ├── list.go
+│   │   │   ├── view.go
+│   │   │   ├── create.go         create는 tag가 없으면 --ref 기준 자동 생성(부작용, README 참고)
+│   │   │   └── update.go
 │   │   ├── label/              (delete는 항상 거부)
 │   │   │   ├── label.go        label 서브커맨드 진입점, scope/labelResult/labelListResult
 │   │   │   ├── list.go
@@ -130,7 +163,8 @@ go-gitlab-cli/
 │   │   │   └── resolve.go     discussion resolve — 인라인 댓글 해결 처리 (delete 없음 — SDK 삭제 미제공)
 │   │   └── file/
 │   │       ├── file.go        file 서브커맨드 진입점
-│   │       └── get.go         file get — 저장소 파일 전체 내용 조회
+│   │       ├── get.go         file get — 저장소 파일 전체 내용 조회
+│   │       └── tree.go        file tree — 디렉토리/파일 목록 조회 (신규, 2026-07-26)
 │   ├── config/
 │   │   ├── config.go         config 구조체, 로드/저장
 │   │   └── resolve.go        우선순위 병합 로직
@@ -302,6 +336,8 @@ agent:
 - 목록/단일 조회 결과에는 `PROJECT` 필드(예: `frefins/my-service`)가 항상 포함된다. `gitlab.MergeRequest.References.Full`(`group/project!42` 형식)에서 IID를 잘라내 얻는다 — 그룹 전체 조회 시 어느 프로젝트의 MR인지 구분하기 위해 필요하고, 단일 프로젝트 조회에서도 동일한 필드를 재사용해 코드를 하나로 유지한다.
 - `mr diff <iid>` — MR 변경 파일·diff 조회. human 모드는 unified diff 텍스트, JSON/에이전트 모드는 `diff_refs`(sha 3개) + `changes` 배열 구조화 출력. `diff_refs`는 `discussion create`의 인라인 댓글 위치 계산에 필요한 값이며, 에이전트가 자동으로 활용한다.
 - 대상 브랜치·담당자·라벨 등은 config 기본값 없이 매번 플래그로 전달한다.
+- `mr create`/`mr update`의 `--assignee`/`--reviewer`(2026-07-26)는 쉼표 구분 `StringSlice`로 다중 지정을 받아 SDK의 `Assignees`/`Reviewers []string`에 그대로 전달한다. `--milestone-id`는 정수 ID.
+- `mr time <sub>`/`mr events <iid>`(2026-07-26) — `internal/cli/timetrack`/`internal/cli/resourceevents` 공유 패키지를 마운트한 것. 아래 "비자명한 설계 결정" 참고.
 
 ### pipeline
 
@@ -325,6 +361,25 @@ agent:
 - `issue close`/`issue reopen`은 둘 다 되돌릴 수 있는 상태 전환이라 확인 프롬프트가 없다(`mr close`와 동일 기준). **`issue delete`는 없다** — SDK가 `DeleteIssue` 자체를 제공하지 않아 `mr delete`처럼 "존재하되 거부"하는 스텁도 만들지 않았다.
 - `issue create`/`issue update`의 담당자(`--assignee`)는 MR과 달리 **복수 지정이 가능**하다(`[]string`, GitLab 이슈는 다중 담당자를 기본 지원). `issue update`는 `--assignee` 플래그가 지정된 경우에만 전체를 교체한다(라벨의 추가/제거 방식과 달리, 담당자 목록은 통째로 교체).
 - `issue comment list/create/update <issue-iid>` — 이슈 댓글 조회/생성/수정. `comment` 패키지(MR 전용)를 확장하지 않고 `issue` 패키지 안의 중첩 서브커맨드로 별도 구현했다(아래 "비자명한 설계 결정" 참고). `--body` 생략 시 `$EDITOR` 실행, 에이전트 모드에서는 `--body` 필수 — `comment create`/`update`와 동일한 규칙.
+- `issue time <sub>`/`issue events <iid>`(2026-07-26) — `mr`과 동일하게 `internal/cli/timetrack`/`internal/cli/resourceevents` 공유 패키지를 마운트한 것.
+
+### milestone (2026-07-26)
+
+- `milestone list` / `view <id>` / `create` / `update <id>` — 프로젝트 스코프 전용(그룹 마일스톤은 미지원). `update --state close`로 닫고 `--state activate`로 재오픈한다. **delete는 없다** — SDK가 제공하지 않아, `issue`처럼 스텁도 만들지 않았다.
+
+### search (2026-07-26)
+
+- `search issues <query>` / `search mrs <query>` / `search commits <query>` / `search projects <query>` — `--project`(단일 프로젝트) 우선, 없으면 `--group`(그룹 전체), 둘 다 없으면 전역 검색. **`search commits`만 예외**로 GitLab API 자체가 전역 커밋 검색을 지원하지 않아 `--project`/`--group` 중 하나가 필수다(없으면 에러).
+
+### commit (2026-07-26)
+
+- `commit list` / `view <sha>` / `compare <from> <to>` — 목록·상세·두 ref 비교(커밋·diff).
+- `commit comment list/create <sha>` — `--path`/`--line`/`--line-type`을 지정하면 diff의 특정 줄에 인라인 댓글, 생략하면 일반 댓글.
+- `commit status list/set <sha>` — `set`은 외부 CI/봇이 커밋에 빌드 결과를 보고하는 용도(`--state`가 필수). 같은 `name`/`context`로 다시 호출하면 기존 상태를 덮어쓴다.
+
+### release (2026-07-26)
+
+- `release list` / `view <tag>` / `create <tag>` / `update <tag>` — **delete는 없다.** `create`는 `tag`가 저장소에 없으면 `--ref`(생략 시 기본 브랜치) 기준으로 **태그를 자동 생성**하는 부작용이 있다(GitLab API 자체 동작, SDK `CreateReleaseInput` doc comment에 명시). 이미 있는 태그를 지정하면 이 부작용이 없다.
 
 ### label
 
@@ -349,6 +404,7 @@ GitLab 라벨(이름·색상·설명·priority) 자체를 프로젝트/그룹 �
 ### file
 
 - `file get <path>` — 저장소의 특정 파일 전체 내용을 조회한다. `--ref`(브랜치명·태그·커밋 SHA)로 기준 커밋을 지정하며, 생략 시 프로젝트 기본 브랜치를 사용한다. `mr diff`의 `diff_refs.head_sha`를 `--ref`에 넘기면 MR의 변경 후 전체 파일을 볼 수 있다.
+- `file tree`(2026-07-26) — 저장소 디렉토리/파일 목록 조회. `--path`(하위 디렉토리, 생략 시 루트)/`--ref`/`--recursive`(전체 재귀).
 
 ### 삭제 관련 커맨드의 위험도
 
@@ -466,6 +522,7 @@ GitLab 라벨(이름·색상·설명·priority) 자체를 프로젝트/그룹 �
 - **`PositionOptions` 필드는 모두 포인터**: go-gitlab의 `PositionOptions`는 `*string`/`*int` 포인터 필드로 구성되어 있어 `gitlab.Ptr()`로 감싸 전달한다(`gitlab.NotePosition`과 혼동 주의 — 후자는 `Note` 읽기용 타입이고 `CreateMergeRequestDiscussionOptions.Position`은 `*PositionOptions`를 받는다).
 - **`mr list`의 프로젝트/그룹 범위는 `cliutil.ProjectPath()` 성공 여부로 분기**: `--project`를 필수로 요구하는 `cliutil.ProjectPath()`의 에러 반환 여부를 그대로 "그룹 범위로 대체 가능한가"의 신호로 재사용했다. 별도의 "범위 결정" 함수를 새로 만들지 않고, `mr list`의 `RunE`에서만 `if project, perr := cliutil.ProjectPath(flags); perr == nil { ... } else { ... }` 형태로 처리한다 — `view`/`create`/`update`/`close`/`delete`는 항상 단일 MR을 가리켜야 하므로 그룹 범위가 의미 없고, 이 분기는 `list`에만 존재한다.
 - **프로젝트 그룹 이동은 별도 `project move` 커맨드가 아니라 `project update --group`에 통합**: GitLab의 `TransferProject` API(`internal/api/project.go`의 `MoveProject()`)를 썼다. 새 커맨드를 만들지 않은 이유는 "그룹을 바꾼다"는 것도 결국 프로젝트 설정 변경의 일종이라 `update`의 의미 범위 안에 자연스럽게 들어가고, 플래그 하나(`--group`) 추가로 끝나기 때문이다. **이동 후에는 기존 `"group/project"` 경로 문자열이 무효화된다**는 점이 까다로운 부분인데, `TransferProject`가 반환한 `*gitlab.Project`의 숫자 ID(`strconv.Itoa(moved.ID)`)를 이후의 `EditProject`/`applyExtras` 호출에 그대로 재사용해 해결했다 — GitLab API는 프로젝트 식별자로 경로 문자열과 숫자 ID를 동일하게 받아들인다.
+- **SDK 기능 확장에 맞춘 커맨드 일괄 추가(2026-07-26)**: MR 리뷰어 지정 기능이 반복적으로 이슈화되는 걸 계기로 SDK(`pkg/gitlab v0.11.0`)가 담당자·리뷰어 다중 지정/마일스톤/전역 검색/시간 추적/커밋/변경 이력/저장소 트리/Releases를 일괄 추가했고, 이 CLI도 함께 갱신했다. `mr create`/`update`의 `--assignee`는 기존 `StringP`(단일 값)에서 `StringSliceP`(다중, breaking change)로 바뀌었다 — 값을 하나만 넘겨도 동작은 같지만 내부적으로 `[]string`이 된다. `--reviewer`/`--milestone-id`는 신규 플래그다. 시간 추적·변경 이력은 이슈와 MR에서 API 형태가 완전히 동일해(SDK가 `TimeTrackingEntity`로 통일) `internal/cli/timetrack`/`internal/cli/resourceevents` 공유 패키지를 신설하고 `mr.go`/`issue.go`가 각각 `NewCommand(entity, idLabel)`로 마운트하는 방식을 택했다 — 두 곳에 동일한 서브커맨드 5~6개를 복붙하는 대신, SDK의 통일된 시그니처를 CLI 레이어까지 그대로 반영한 것이다.
 - **`group`은 `project`와 동일한 구조·관례를 그대로 반복**: `list`/`create`/`update`/`delete`(항상 거부) 4개 서브커맨드, `UpdateGroupInput`의 optional-pointer 필드, `cliutil.OptionalString` 사용, `groupListResult`의 `output.Tabler` 구현까지 `project` 패키지의 패턴을 그대로 미러링했다. 두 리소스가 개념적으로 거의 동일한 CRUD 형태를 가지므로 새로운 패턴을 고민할 이유가 없었다.
 - **`group delete`도 `project delete`와 동일하게 항상 거부**: 그룹 삭제는 그 안의 모든 프로젝트·하위 그룹이 통째로 사라지는, 프로젝트 삭제보다도 파급 범위가 큰 작업이다. `project delete`에서 이미 검증한 "커맨드는 노출하되 `RunE`가 API 호출 전에 거부"하는 패턴을 그대로 재사용했다.
 - **`mr delete`도 항상 거부로 전환**: 원래는 확인 프롬프트(`cliutil.Confirm`)로 실수를 완화하는 방식이었으나, `mr close`가 사실상 같은 목적(더 이상 병합 대상이 아니게 함)을 되돌릴 수 있는 방식으로 이미 제공하고 있어 비가역적인 삭제를 남겨둘 이유가 없다고 판단해 `project delete`/`group delete`와 동일한 "항상 거부 + 대안 안내" 패턴으로 바꿨다. `internal/api/mr.go`의 `DeleteMergeRequest()`(더 이상 어디서도 호출되지 않음)와 `internal/cli/mr/mr.go`의 `deleteResult` 타입(전용 사용처가 사라짐)도 함께 제거했다 — `project delete`/`group delete`도 API 레이어에 삭제 함수를 아예 만들지 않은 것과 일관성을 맞춘 것이다.

@@ -48,13 +48,15 @@ gitlab-cli --help
 | `mr list` | MR 목록 조회. `--project` 하나 또는 `--group`으로 그룹 전체 |
 | `mr view <iid>` | MR 상세 조회 |
 | `mr diff <iid>` | MR 변경 코드(diff) 조회 — AI 코드리뷰용 |
-| `mr create` | MR 생성 |
-| `mr update <iid>` | MR 수정 (제목/설명/대상 브랜치/담당자/라벨 등) |
+| `mr create` | MR 생성 (`--assignee`/`--reviewer`는 쉼표 구분 다중 지정 가능, `--milestone-id`) |
+| `mr update <iid>` | MR 수정 (제목/설명/대상 브랜치/담당자·리뷰어(다중)/라벨/마일스톤 등) |
 | `mr close <iid>` | MR 닫기 (삭제 아님) |
 | `mr reopen <iid>` | 닫힌 MR을 다시 열기 |
 | `mr approve <iid>` | MR 승인 (`--sha`로 승인 대상 커밋 고정 가능) |
 | `mr merge <iid>` | MR 병합 실행 (**되돌릴 수 없음** — `--squash`/`--remove-source-branch`/`--when-pipeline-succeeds` 등 지원) |
 | `mr delete` | 커맨드는 있지만 **항상 거부**함 — 대신 `mr close`를 사용 |
+| `mr time get/estimate/reset-estimate/spend/reset-spend <iid>` | MR 시간 추적 (추정치/소요 시간 조회·기록·초기화) |
+| `mr events <iid>` | 라벨/상태/마일스톤 변경 이력 조회 (`--type`) |
 | `pipeline list` | 프로젝트 파이프라인 목록 조회 (`--status`/`--ref`/`--sha`/`--source` 필터) |
 | `pipeline view <id>` | 파이프라인 상세 조회 |
 | `pipeline retry <id>` | 파이프라인 내 실패/취소된 job을 모두 재시도 |
@@ -70,6 +72,24 @@ gitlab-cli --help
 | `issue update <iid>` | 이슈 수정 (제목/설명/담당자/라벨/마일스톤 등) |
 | `issue close <iid>` / `issue reopen <iid>` | 이슈 닫기/다시 열기 |
 | `issue comment list/create/update <issue-iid>` | 이슈 댓글 조회/생성/수정 (`--body` 없으면 `$EDITOR`) |
+| `issue time get/estimate/reset-estimate/spend/reset-spend <iid>` | 이슈 시간 추적 (추정치/소요 시간 조회·기록·초기화) |
+| `issue events <iid>` | 라벨/상태/마일스톤 변경 이력 조회 (`--type`) |
+| `milestone list` | 프로젝트 마일스톤 목록 조회 |
+| `milestone view <id>` | 마일스톤 상세 조회 |
+| `milestone create` | 마일스톤 생성 |
+| `milestone update <id>` | 마일스톤 수정 (`--state close`로 닫기, `activate`로 재오픈) |
+| `search issues/mrs/commits/projects <query>` | 이슈/MR/커밋/프로젝트 검색 (`--project`/`--group` 생략 시 전역, 커밋은 프로젝트/그룹 범위 필수) |
+| `commit list` | 커밋 목록 조회 (`--ref`/`--path`/`--author` 필터) |
+| `commit view <sha>` | 커밋 상세 조회 |
+| `commit compare <from> <to>` | 두 ref(브랜치/태그/SHA) 비교 |
+| `commit comment list/create <sha>` | 커밋 댓글 조회/작성 (`--path`/`--line` 지정 시 인라인) |
+| `commit status list <sha>` | 커밋 상태(CI/외부 체크) 목록 조회 |
+| `commit status set <sha>` | 커밋에 상태 보고 (외부 CI/봇 연동용) |
+| `release list` | 릴리스 목록 조회 |
+| `release view <tag>` | 릴리스 상세 조회 |
+| `release create <tag>` | 릴리스 생성 (**tag가 없으면 `--ref` 기준 자동 생성** — 아래 참고) |
+| `release update <tag>` | 릴리스 이름/설명 수정 |
+| `file tree` | 저장소 디렉토리/파일 목록 조회 (`--path`/`--ref`/`--recursive`) |
 | `label list` | 라벨 목록 조회. `--project` 하나 또는 `--group`으로 그룹 전체 |
 | `label view <name>` | 라벨 상세 조회 |
 | `label create` | 라벨 생성 (`--name`/`--color` 필수) |
@@ -184,7 +204,7 @@ gitlab-cli discussion resolve --project my-org/my-service 42 <discussion-id> --u
 
 ## ⚠️ 삭제·수정 제약 안내
 
-`gitlab-cli`는 삭제(Delete) 기능을 제공하지 않는다 — 내부적으로 사용하는 `go-integrations-sdk/pkg/gitlab`이 삭제 미제공 정책을 따르기 때문이다. 댓글(`comment delete`)·인라인 댓글(`discussion delete`)·이슈(`issue delete`) 삭제 커맨드는 커맨드 자체가 존재하지 않는다(`comment`/`discussion`은 과거에는 확인 프롬프트와 함께 제공했으나 완전히 제거했고, `issue`는 SDK가 처음부터 제공하지 않아 애초에 만들지 않았다).
+`gitlab-cli`는 삭제(Delete) 기능을 제공하지 않는다 — 내부적으로 사용하는 `go-integrations-sdk/pkg/gitlab`이 삭제 미제공 정책을 따르기 때문이다. 댓글(`comment delete`)·인라인 댓글(`discussion delete`)·이슈(`issue delete`)·마일스톤(`milestone delete`)·릴리스(`release delete`) 삭제 커맨드는 커맨드 자체가 존재하지 않는다(`comment`/`discussion`은 과거에는 확인 프롬프트와 함께 제공했으나 완전히 제거했고, 나머지는 SDK가 처음부터 제공하지 않아 애초에 만들지 않았다). 마일스톤을 닫으려면 `milestone update --state close`를 사용한다.
 
 `mr delete`/`project delete`/`group delete`는 SDK와 무관하게 애초에 항상 거부하도록 설계됐다(저장소·MR이 통째로 사라지는 되돌릴 수 없는 작업이라 이 CLI에서 의도적으로 막아둔 것). 실행 전 반드시 아래 표로 위험도를 확인한다.
 
@@ -196,6 +216,8 @@ gitlab-cli discussion resolve --project my-org/my-service 42 <discussion-id> --u
 | `pipeline retry` / `pipeline cancel`, `pipeline job retry` / `pipeline job cancel` | ✅ 가능 (재시도로 취소를, 취소로 실행 중인 재시도를 되돌릴 수 있음) | 없음 | 실행 상태를 바꿀 뿐 데이터가 사라지지 않음 |
 | `issue close` / `issue reopen` | ✅ 가능 (서로 되돌릴 수 있음) | 없음 | 삭제가 아니라 상태 변경일 뿐 |
 | `discussion resolve` / `--unresolve` | ✅ 가능 | 없음 | 삭제가 아니라 해결 상태 토글일 뿐 |
+| `release create` | ⚠️ 부분적 — 릴리스 자체는 재실행으로 덮어쓸 수 없지만, tag가 없던 경우 자동 생성된 태그는 이 CLI로 지울 수 없음 | 없음 | 존재하지 않는 tag를 지정하면 `--ref` 기준으로 **태그를 자동 생성**하는 부작용이 있다(GitLab API 자체 동작). 이미 있는 tag를 지정하면 이 부작용이 없다 |
+| `commit status set` | ✅ 가능 (같은 name/context로 재호출하면 덮어씀) | 없음 | 외부 상태 표시만 바뀔 뿐 커밋·코드에는 영향 없음 |
 | `mr delete` | — | 해당 없음 | **커맨드 자체가 항상 거부한다.** 대부분의 경우 목적은 `mr close`(닫기, 다시 열 수 있음)로 충분하다. 정말 삭제가 필요하면 GitLab 웹 UI에서 직접 삭제해야 한다 |
 | `label delete` | — | 해당 없음 | **커맨드 자체가 항상 거부한다.** 그 라벨이 붙어 있던 모든 이슈·MR에서 연결이 되돌릴 수 없이 사라지는 작업이라 이 CLI에서 실행 자체를 막아뒀다. GitLab 웹 UI에서 직접 삭제해야 한다 |
 | `project delete` | — | 해당 없음 | **커맨드 자체가 항상 거부한다.** 저장소·이슈·위키·CI 설정이 통째로 사라지는 작업이라 이 CLI에서 실행 자체를 막아뒀다. GitLab 웹 UI(Settings > General > Advanced)에서 직접 삭제해야 한다 |

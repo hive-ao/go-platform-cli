@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 2026-07-26
+
+- `milestone`/`search`/`commit`/`release` 커맨드 신설, `mr`/`issue`에 `time`/`events` 서브커맨드 추가, `file tree` 추가. `mr create`/`update`의 `--assignee`가 다중 지정 가능한 `StringSlice`로 변경(breaking), `--reviewer`/`--milestone-id` 신규. SDK 의존성을 `pkg/gitlab v0.10.0` → `v0.11.0`으로 갱신. 상세 내용은 `changelog/20260726.md` 참고.
+
 ## 2026-07-22
 
 - 파이프라인/job 재시도·취소·로그 조회 커맨드 신설 — `pipeline retry`/`pipeline cancel`, `pipeline job`을 독립 서브그룹으로 재구성(`job view`/`job list`/`job retry`/`job cancel`/`job trace` 신설, 기존 `pipeline job <id>`/`pipeline jobs <id>`는 각각 `job view`/`job list`로 이동 — 파괴적 변경). SDK 의존성을 `pkg/gitlab v0.8.0` → `v0.10.0`으로 갱신

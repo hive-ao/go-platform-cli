@@ -37,9 +37,11 @@ func newUpdateCmd() *cobra.Command {
 				Title:              cliutil.OptionalString(flags, "title"),
 				Description:        cliutil.OptionalString(flags, "description"),
 				TargetBranch:       cliutil.OptionalString(flags, "target-branch"),
-				Assignee:           cliutil.OptionalString(flags, "assignee"),
+				Assignees:          cliutil.OptionalStringSlice(flags, "assignee"),
+				Reviewers:          cliutil.OptionalStringSlice(flags, "reviewer"),
 				AddLabels:          addLabels,
 				RemoveLabels:       removeLabels,
+				MilestoneID:        cliutil.OptionalInt(flags, "milestone-id"),
 				RemoveSourceBranch: cliutil.OptionalBool(flags, "remove-source-branch"),
 				Squash:             cliutil.OptionalBool(flags, "squash"),
 			}
@@ -61,9 +63,11 @@ func newUpdateCmd() *cobra.Command {
 	cmd.Flags().StringP("title", "t", "", "제목 변경")
 	cmd.Flags().StringP("description", "d", "", "설명 변경")
 	cmd.Flags().StringP("target-branch", "b", "", "대상 브랜치 변경")
-	cmd.Flags().StringP("assignee", "a", "", "담당자 변경 (username)")
+	cmd.Flags().StringSliceP("assignee", "a", nil, "담당자 변경 (username, 쉼표 구분, 다중 지정 가능)")
+	cmd.Flags().StringSlice("reviewer", nil, "리뷰어 변경 (username, 쉼표 구분, 다중 지정 가능)")
 	cmd.Flags().StringSliceP("label", "l", nil, "라벨 추가 (쉼표 구분)")
 	cmd.Flags().StringSlice("unlabel", nil, "라벨 제거 (쉼표 구분)")
+	cmd.Flags().Int("milestone-id", 0, "마일스톤 ID 변경")
 	cmd.Flags().Bool("remove-source-branch", false, "병합 후 소스 브랜치 삭제 설정 변경")
 	cmd.Flags().Bool("squash", false, "Squash 설정 변경")
 

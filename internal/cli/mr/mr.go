@@ -9,10 +9,14 @@ import (
 
 	"github.com/spf13/cobra"
 	"github.com/xanzy/go-gitlab"
+
+	api "gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/gitlab"
+	"go-gitlab-cli/internal/cli/resourceevents"
+	"go-gitlab-cli/internal/cli/timetrack"
 )
 
 // NewCommand returns the `mr` command with its list/view/create/update/
-// close/delete subcommands.
+// close/delete/time/events subcommands.
 func NewCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "mr",
@@ -20,6 +24,12 @@ func NewCommand() *cobra.Command {
 	}
 
 	cmd.AddCommand(newListCmd(), newViewCmd(), newDiffCmd(), newCreateCmd(), newUpdateCmd(), newCloseCmd(), newReopenCmd(), newApproveCmd(), newMergeCmd(), newDeleteCmd())
+	cmd.AddCommand(timetrack.NewCommand(api.TimeTrackingMergeRequest, "MR IID"))
+	cmd.AddCommand(resourceevents.NewCommand(resourceevents.Fetchers{
+		Labels:     api.ListMergeRequestLabelEvents,
+		States:     api.ListMergeRequestStateEvents,
+		Milestones: api.ListMergeRequestMilestoneEvents,
+	}, "MR IID"))
 
 	return cmd
 }

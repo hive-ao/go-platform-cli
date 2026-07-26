@@ -15,7 +15,7 @@ func NewCommand() *cobra.Command {
 		Short: "GitLab 저장소 파일을 조회한다",
 	}
 
-	cmd.AddCommand(newGetCmd())
+	cmd.AddCommand(newGetCmd(), newTreeCmd())
 
 	return cmd
 }

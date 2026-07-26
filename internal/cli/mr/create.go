@@ -29,8 +29,10 @@ func newCreateCmd() *cobra.Command {
 			description, _ := flags.GetString("description")
 			sourceBranch, _ := flags.GetString("source-branch")
 			targetBranch, _ := flags.GetString("target-branch")
-			assignee, _ := flags.GetString("assignee")
+			assignees, _ := flags.GetStringSlice("assignee")
+			reviewers, _ := flags.GetStringSlice("reviewer")
 			labels, _ := flags.GetStringSlice("label")
+			milestoneID, _ := flags.GetInt("milestone-id")
 			removeSourceBranch, _ := flags.GetBool("remove-source-branch")
 			squash, _ := flags.GetBool("squash")
 			draft, _ := flags.GetBool("draft")
@@ -46,8 +48,10 @@ func newCreateCmd() *cobra.Command {
 				Description:        description,
 				SourceBranch:       sourceBranch,
 				TargetBranch:       targetBranch,
-				Assignee:           assignee,
+				Assignees:          assignees,
+				Reviewers:          reviewers,
 				Labels:             labels,
+				MilestoneID:        milestoneID,
 				RemoveSourceBranch: removeSourceBranch,
 				Squash:             squash,
 				Draft:              draft,
@@ -64,8 +68,10 @@ func newCreateCmd() *cobra.Command {
 	cmd.Flags().StringP("description", "d", "", "MR 설명")
 	cmd.Flags().StringP("source-branch", "s", "", "소스 브랜치 (필수)")
 	cmd.Flags().StringP("target-branch", "b", "", "대상 브랜치 (필수)")
-	cmd.Flags().StringP("assignee", "a", "", "담당자 username")
+	cmd.Flags().StringSliceP("assignee", "a", nil, "담당자 username (쉼표 구분, 다중 지정 가능)")
+	cmd.Flags().StringSlice("reviewer", nil, "리뷰어 username (쉼표 구분, 다중 지정 가능)")
 	cmd.Flags().StringSliceP("label", "l", nil, "라벨 (쉼표 구분)")
+	cmd.Flags().Int("milestone-id", 0, "마일스톤 ID")
 	cmd.Flags().Bool("remove-source-branch", false, "병합 후 소스 브랜치 삭제")
 	cmd.Flags().Bool("squash", false, "Squash merge 사용")
 	cmd.Flags().Bool("draft", false, "Draft MR으로 생성")

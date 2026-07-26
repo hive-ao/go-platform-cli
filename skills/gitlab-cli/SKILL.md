@@ -1,6 +1,6 @@
 ---
 name: gitlab-cli
-description: Use when the user needs to manage self-hosted GitLab (REST API v4) projects, groups, merge requests, issues, labels, pipelines, or inline code review comments from the command line — e.g. creating an MR, posting an AI code review with inline comments, checking a failed pipeline, or reading a file at a specific ref. Invokes gitlab-cli in --agent mode for JSON output. project delete, group delete, and mr delete always refuse execution (use mr close instead of delete); mr merge is irreversible (GitLab has no un-merge API) and prompts for confirmation unless --yes is passed.
+description: Use when the user needs to manage self-hosted GitLab (REST API v4) projects, groups, merge requests, issues, labels, pipelines, milestones, releases, commits, or inline code review comments from the command line — e.g. creating an MR with reviewers, searching issues/MRs/commits, tracking time on an issue, reporting a commit status from CI, browsing a repo's file tree, creating a release, or posting an AI code review with inline comments. Invokes gitlab-cli in --agent mode for JSON output. project delete, group delete, mr delete, and label delete always refuse execution (use mr close / milestone update --state close instead of delete); mr merge is irreversible (GitLab has no un-merge API) and prompts for confirmation unless --yes is passed; release create auto-creates the tag as a side effect if it doesn't already exist.
 ---
 
 # gitlab-cli
@@ -30,21 +30,34 @@ which gitlab-cli
 | `group list [--search]` / `group create <name> [--parent]` / `group update <group>` | 그룹 조회/생성/수정 |
 | `mr list [--project\|--group]` / `mr view <iid>` | MR 조회 |
 | `mr diff <iid>` | MR 변경 코드(diff) — **AI 코드리뷰용** |
-| `mr create` / `mr update <iid>` | MR 생성/수정 |
+| `mr create [--assignee a,b] [--reviewer c,d] [--milestone-id]` | MR 생성 (담당자·리뷰어 다중 지정) |
+| `mr update <iid>` | MR 수정 (담당자·리뷰어·라벨·마일스톤 등) |
 | `mr close/reopen <iid>` | MR 상태 변경(삭제 아님) |
 | `mr approve <iid> [--sha]` | 승인 |
 | `mr merge <iid> [--squash] [--remove-source-branch]` | 병합 — **되돌릴 수 없음**, 확인 프롬프트(`--yes`로 skip) |
+| `mr time get/estimate/spend/reset-estimate/reset-spend <iid>` | MR 시간 추적 |
+| `mr events <iid> [--type label\|state\|milestone]` | MR 라벨/상태/마일스톤 변경 이력(read-only) |
 | `pipeline list [--status]` / `pipeline view <id>` / `pipeline jobs <id>` / `pipeline job <job-id>` | 파이프라인 조회 전용 |
 | `issue list [--project\|--group]` / `issue view <iid>` | 이슈 조회 |
 | `issue create` / `issue update <iid>` | 이슈 생성/수정 |
 | `issue close/reopen <iid>` | 이슈 상태 변경 |
 | `issue comment list/create/update` | 이슈 댓글 |
+| `issue time get/estimate/spend/reset-estimate/reset-spend <iid>` | 이슈 시간 추적 |
+| `issue events <iid> [--type label\|state\|milestone]` | 이슈 라벨/상태/마일스톤 변경 이력(read-only) |
+| `milestone list/view/create/update` | 마일스톤 조회/생성/수정 (`update --state close`로 닫기) |
+| `search issues/mrs/commits/projects <query> [--project\|--group]` | 전역/그룹/프로젝트 범위 검색 (커밋은 전역 미지원) |
+| `commit list [--ref] [--path] [--author]` / `commit view <sha>` | 커밋 목록/상세 |
+| `commit compare <from> <to>` | 두 ref 비교 (커밋·diff) |
+| `commit comment list/create <sha>` | 커밋 댓글 (`--path`/`--line` 지정 시 인라인) |
+| `commit status list <sha>` / `commit status set <sha> --state` | 커밋 상태(CI 연동용) 조회/보고 |
+| `release list/view/create/update` | 릴리스 조회/생성/수정 — **`create`는 tag 없으면 자동 생성** |
+| `file get <path> [--ref]` | 파일 전체 내용 조회 |
+| `file tree [--path] [--ref] [--recursive]` | 저장소 디렉토리/파일 목록 조회 |
 | `label list [--project\|--group]` / `label view/create/update` | 라벨 조회/생성/수정 |
 | `comment list/create/update <mr-iid>` | MR 대화형 댓글 |
 | `discussion list <mr-iid>` | 인라인 코드리뷰 댓글(해결 여부 포함) |
 | `discussion create <mr-iid> --file --line --body` | diff 특정 줄에 인라인 댓글 |
 | `discussion resolve <mr-iid> <discussion-id> [--unresolve]` | 인라인 댓글 해결/취소 |
-| `file get <path> [--ref]` | 파일 전체 내용 조회 |
 
 ## 항상 거부되는 커맨드
 
@@ -55,7 +68,7 @@ which gitlab-cli
 | `project delete` | 저장소·이슈·위키·CI 설정이 통째로 사라짐. GitLab 웹 UI(Settings > General > Advanced)에서 직접 |
 | `group delete` | 그룹의 모든 프로젝트·하위 그룹이 함께 사라짐. GitLab 웹 UI에서 직접 |
 
-(`comment delete`/`discussion delete`/`issue delete`는 커맨드 자체가 없다 — SDK가 삭제를 지원하지 않는다.)
+(`comment delete`/`discussion delete`/`issue delete`/`milestone delete`/`release delete`는 커맨드 자체가 없다 — SDK가 삭제를 지원하지 않는다.)
 
 ## 종료 코드
 

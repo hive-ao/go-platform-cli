@@ -10,14 +10,18 @@ import (
 
 	"go-gitlab-cli/internal/cli/cliutil"
 	"go-gitlab-cli/internal/cli/comment"
+	"go-gitlab-cli/internal/cli/commit"
 	"go-gitlab-cli/internal/cli/discussion"
 	"go-gitlab-cli/internal/cli/file"
 	"go-gitlab-cli/internal/cli/group"
 	"go-gitlab-cli/internal/cli/issue"
 	"go-gitlab-cli/internal/cli/label"
+	"go-gitlab-cli/internal/cli/milestone"
 	"go-gitlab-cli/internal/cli/mr"
 	"go-gitlab-cli/internal/cli/pipeline"
 	"go-gitlab-cli/internal/cli/project"
+	"go-gitlab-cli/internal/cli/release"
+	"go-gitlab-cli/internal/cli/search"
 )
 
 // Execute runs the root command and returns the process exit code. On
@@ -76,9 +80,13 @@ n8n, Claude Code 같은 자동화 도구에서 호출하기 적합하다.`,
 	cmd.AddCommand(pipeline.NewCommand())
 	cmd.AddCommand(issue.NewCommand())
 	cmd.AddCommand(label.NewCommand())
+	cmd.AddCommand(milestone.NewCommand())
 	cmd.AddCommand(comment.NewCommand())
+	cmd.AddCommand(commit.NewCommand())
 	cmd.AddCommand(discussion.NewCommand())
 	cmd.AddCommand(file.NewCommand())
+	cmd.AddCommand(search.NewCommand())
+	cmd.AddCommand(release.NewCommand())
 
 	return cmd
 }
