@@ -39,7 +39,7 @@ func Execute() int {
 	if agentMode {
 		cliutil.PrintAgentError(os.Stderr, err)
 	} else {
-		fmt.Fprintln(os.Stderr, err)
+		fmt.Fprintln(os.Stderr, cliutil.FormatError(err))
 	}
 
 	return cliutil.ExitCode(err)

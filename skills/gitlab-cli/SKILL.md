@@ -13,7 +13,7 @@ Self-hosted GitLab(REST API v4)의 프로젝트·그룹·MR·이슈·라벨·파
 which gitlab-cli
 ```
 
-설정 파일 `~/.gitlab-cli/config.yaml`이 없으면 `./build.sh` 최초 실행 시 자동 생성되거나, `config.yaml.example`을 복사해 GitLab 호스트 URL·Personal Access Token을 채운다.
+설정 파일 `~/.gitlab-cli/config.yaml`이 없으면 `./build.sh` 최초 실행 시 자동 생성되거나, `config.yaml.example`을 복사해 GitLab 호스트 URL·Personal Access Token을 채운다. 토큰이 없다고 하면 직접 발급하려 하지 말고 README.md의 "Personal Access Token 발급" 절차(웹 UI에서 사람이 직접 발급, 필요 스코프 표 포함)를 안내한다 — 이 CLI/SDK엔 토큰 발급 기능이 없다.
 
 대상 프로젝트는 매 커맨드에 `--project group/project` 또는 `GITLAB_CLI_PROJECT` 환경변수로 지정한다.
 

@@ -24,6 +24,24 @@ arm64/amd64 바이너리를 모두 `dist/`에 빌드하고, 현재 실행 중인
 
 우선순위: `CLI 플래그 > GITLAB_CLI_* 환경변수 > config.yaml`
 
+### Personal Access Token 발급
+
+이 CLI는 토큰을 발급하는 기능을 제공하지 않는다 — GitLab 웹 UI에서 사람이 직접 발급해야 한다(이유는 [`pkg/gitlab`의 "필요한 GitLab 토큰 스코프"](https://gitlab.frefins.link/sk.choi/go-integrations-sdk/-/blob/main/pkg/gitlab/README.md#필요한-gitlab-토큰-스코프) 참고 — GitLab 토큰 스코프 체계엔 "쓰기는 되는데 삭제는 안 되는" 중간 단계가 없어 SDK가 안전하게 감쌀 방법이 없다).
+
+1. GitLab에 로그인 → 우측 상단 아바타 → **Edit profile**(또는 **Preferences**) → **Access Tokens**
+2. Token name을 입력하고, **Expiration date**는 가능한 한 짧게 잡는다(예: 90일 이내 — 길게 잡을수록 유출 시 위험 기간이 길어진다)
+3. **Scopes**에서 실제로 쓸 기능에 맞춰 최소한만 체크한다:
+
+   | 쓰는 기능 | 필요 스코프 |
+   |---|---|
+   | 조회만 (`*_list`/`*_view`/`*_diff`, `search_*`, `file_get`/`file_tree`, `pipeline_job_trace` 등) | `read_api` |
+   | MR/이슈 생성·수정, 댓글, 라벨, milestone, release, webhook, CI 변수, 파이프라인 재시도/취소 등 쓰기 기능도 사용 | `api` |
+
+4. **Create personal access token** 클릭 → 화면에 표시되는 토큰 값을 그 자리에서 복사한다(GitLab이 이후로는 다시 보여주지 않는다)
+5. `~/.gitlab-cli/config.yaml`의 `default.token`에 붙여넣거나, `GITLAB_CLI_TOKEN` 환경변수로 지정한다
+
+**`api` 스코프로 발급한 토큰은 기술적으로 삭제·프로젝트 설정 변경까지 가능하다** — 이 CLI/SDK가 삭제 커맨드를 만들지 않았을 뿐, 토큰 값 자체를 `curl` 등 다른 도구로 쓰면 막을 방법이 없다. `config.yaml`이 git에 커밋되지 않도록 확인하고, 더 이상 안 쓰는 토큰은 GitLab 웹 UI에서 즉시 Revoke한다.
+
 ## 사용법
 
 ```bash

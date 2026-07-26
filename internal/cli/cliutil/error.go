@@ -10,6 +10,8 @@ import (
 	"net/http"
 
 	"github.com/xanzy/go-gitlab"
+
+	api "gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/gitlab"
 )
 
 type errorEnvelope struct {
@@ -29,7 +31,29 @@ func PrintAgentError(w io.Writer, err error) {
 	enc := json.NewEncoder(w)
 	enc.SetEscapeHTML(false)
 	enc.SetIndent("", "  ")
-	_ = enc.Encode(errorEnvelope{Status: "error", Error: errorDetail{Code: code, Message: err.Error()}})
+	_ = enc.Encode(errorEnvelope{Status: "error", Error: errorDetail{Code: code, Message: FormatError(err)}})
+}
+
+// tokenLocationHint tells the user where to put a token once they have
+// one — the one piece api.ExplainAPIError can't know, since it's this
+// CLI's own config file path, not a GitLab API fact.
+const tokenLocationHint = "발급한 토큰은 ~/.gitlab-cli/config.yaml의 default.token(또는 GITLAB_CLI_TOKEN 환경변수)에 설정하세요."
+
+// FormatError returns err's message, enriched with actionable setup
+// guidance when it's a 401/403 from the GitLab API. Both the plain-text
+// stderr path and PrintAgentError funnel through this so the guidance
+// appears everywhere an error can surface, not just in a doc a human has
+// to go find. The "what scope do I need" part comes from
+// api.ExplainAPIError (pkg/gitlab/error.go) — that's GitLab API knowledge
+// the SDK owns, not something this CLI should duplicate — so gitlab-mcp
+// (which just forwards this CLI's --agent error message) picks up the
+// same guidance without any change on its side.
+func FormatError(err error) string {
+	hint := api.ExplainAPIError(err)
+	if hint == "" {
+		return err.Error()
+	}
+	return err.Error() + " — " + hint + " " + tokenLocationHint
 }
 
 // ExitCode maps err to the exit code scheme documented in docs/design.md:

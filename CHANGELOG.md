@@ -3,6 +3,7 @@
 ## 2026-07-26
 
 - `milestone`/`search`/`commit`/`release` 커맨드 신설, `mr`/`issue`에 `time`/`events` 서브커맨드 추가, `file tree` 추가. `mr create`/`update`의 `--assignee`가 다중 지정 가능한 `StringSlice`로 변경(breaking), `--reviewer`/`--milestone-id` 신규. SDK 의존성을 `pkg/gitlab v0.10.0` → `v0.11.0`으로 갱신. 상세 내용은 `changelog/20260726.md` 참고.
+- `cliutil.FormatError()` 추가 — 401/403 에러 메시지에 필요한 토큰 스코프·발급 경로 안내를 직접 덧붙인다(human/`--agent` 모드 공통, `gitlab-mcp`에도 자동 반영). 스코프 안내 로직은 SDK의 `pkg/gitlab.ExplainAPIError()`(`v0.11.1`)로 이동하고 CLI는 설정 파일 경로만 덧붙이도록 정리했다.
 
 ## 2026-07-22
 

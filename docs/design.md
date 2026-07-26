@@ -63,7 +63,7 @@ go-gitlab-cli/
 │   │   │   ├── project.go    ProjectPath() — --project 플래그/GITLAB_CLI_PROJECT 해석
 │   │   │   ├── confirm.go    Confirm() — y/N 확인 프롬프트 (mr/comment의 파괴적 작업에서 공유)
 │   │   │   ├── agent.go      WriteResult() — 에이전트 모드 JSON 성공 래핑, Meta(페이지네이션)
-│   │   │   ├── error.go      PrintAgentError()/ExitCode() — JSON 오류 래핑 + exit code 분류
+│   │   │   ├── error.go      PrintAgentError()/ExitCode()/FormatError() — JSON 오류 래핑 + exit code 분류 + 401/403 안내 문구 삽입(2026-07-26)
 │   │   │   └── detect.go     ResolveAgentMode() — RunE 진입 전 에이전트 모드 사전 판별
 │   │   ├── project/
 │   │   │   ├── project.go    project 서브커맨드 진입점
@@ -478,6 +478,8 @@ GitLab 라벨(이름·색상·설명·priority) 자체를 프로젝트/그룹 �
 
 - 프로젝트별 개별 설정(레포마다 다른 토큰 등)이 필요해지는 경우 현재 스키마로는 지원하지 않는다.
 - MR 승인 규칙(`approval_rule`)은 범위 밖이다(`protected_branches`/`webhooks`/`variables`는 `project create`/`update`에서 지원함).
+- **토큰 발급 커맨드는 없다** — GitLab 토큰 스코프 체계(쓰기를 넣으면 삭제까지 딸려 오는 `api`/`read_api` 이분법)가 SDK의 "위험 기능 제외" 원칙과 근본적으로 안 맞아 SDK 단계에서 제외됐다(`go-integrations-sdk/docs/design.md` "비자명한 설계 결정", 2026-07-26 참고). 토큰은 사람이 GitLab 웹 UI에서 직접 발급한다 — 절차는 위 "Personal Access Token 발급" 참고.
+- **토큰 스코프 안내는 README뿐 아니라 에러 메시지 자체에도 넣는다(2026-07-26)**: 처음엔 README에만 절차를 문서화했으나, 사용자가 "문서에 남기는 것도 좋지만 프로그램상에서 알 수 있어야 한다"고 지적했다 — 사람이든 AI든 401/403을 만났을 때 매번 README를 찾아 읽게 하지 말고 에러 자체가 해결책을 담아야 한다는 취지다. 처음엔 안내 문구를 `cliutil`에 직접 뒀는데, 사용자가 "SDK에서 나오게 하면 CLI·MCP 모두에 자동으로 나오는 것 아니냐"고 재차 지적해 "필요한 스코프가 뭔지"는 GitLab API 지식이지 CLI 고유 지식이 아니라는 데 동의하고 `pkg/gitlab.ExplainAPIError()`로 옮겼다(`go-integrations-sdk`의 design.md 참고). `cliutil.FormatError()`는 이제 그 결과에 "토큰을 `~/.gitlab-cli/config.yaml`의 어디에 넣는지"라는 이 CLI만 아는 마지막 한 줄(`tokenLocationHint`)만 얹는다. human 모드(`root.go`의 `fmt.Fprintln`)와 `--agent` 모드(`PrintAgentError`) 양쪽 다 이 함수를 거치도록 통일했다. `gitlab-mcp`는 이 메시지를 그대로 MCP 툴 에러로 전달하므로(`pkg/climcp.AgentError.Error()`), MCP 쪽 코드 변경 없이 AI 에이전트도 같은 안내를 받는다.
 - `--assignee`/`--group`으로 지정하는 username·그룹 경로 → ID 조회는 더 이상 로컬 캐시되지 않는다(과거 `internal/cache`가 담당했으나 제거함). `mr create`/`update`/`list --group`, `project create` 등을 매번 실행할 때마다 API 호출이 1회씩 추가된다 — 자세한 배경은 아래 "비자명한 설계 결정" 참고.
 
 ## 비자명한 설계 결정
