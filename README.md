@@ -4,8 +4,9 @@
 
 ## 기능
 
-- **pass-through**: 실제 git 명령을 그대로 입력하면 `--baseDir` 하위에서 찾은 모든 저장소에 실행
-- **자동 탐색**: 설정 파일 없이 `--baseDir`(절대/상대/glob 경로) 하위의 `.git` 저장소를 그때그때 찾아서 실행 대상으로 삼는다
+- **pass-through**: 실제 git 명령을 그대로 입력하면 실행 대상 저장소 전체에 실행
+- **저장소 레지스트리**: `git-cli repo add <path|glob>`으로 자주 다루는 저장소를 등록해두면, `--path` 없이 실행할 때 등록된 저장소 전체가 기본 대상이 된다 (`repo remove`/`repo list`로 관리)
+- **특정 실행**: `--path`(절대/상대/glob 경로)를 주면 등록 여부와 무관하게 이번 실행만 그 경로 하위의 `.git` 저장소를 대상으로 삼는다
 - **일괄 clone**: 아직 로컬에 없는 저장소는 자동 탐색이 불가능하므로, 설정 파일의 `base_url` 기반으로 clone
 - **push 자동 차단**: `disable_push: true` 설정 시 clone 후 push 자동 차단
 - **보호 브랜치 위험 명령 차단**: `main`/`master`/`develop`(기본값, 설정으로 추가 가능) 브랜치를 대상으로 한 `push --force`/`push --delete`, `reset --hard`, `clean -f`, `branch -D`는 git-cli에서 아예 실행할 수 없다
@@ -25,14 +26,14 @@ arm64/amd64 바이너리를 모두 `dist/`에 빌드하고, 현재 실행 중인
 
 `git tag v*`를 push하면 GitLab CI가 darwin arm64/amd64 바이너리를 빌드해 이 프로젝트의 GitLab Package Registry(Generic package `git-cli`)에 올린다. `go-mcp-server`의 `git-mcp`처럼 이 CLI 소스를 체크아웃하지 않고 컴파일된 바이너리만 받아 쓰려는 쪽은 해당 프로젝트 문서를 참고한다. main push만으로는 발행되지 않는다.
 
-## 사용법 — pass-through (baseDir 자동 탐색)
+## 사용법 — pass-through (등록된 저장소 또는 --path)
 
-설정 파일이 필요 없다. `--baseDir` 하위에서 `.git` 저장소를 찾아 그대로 git 명령을 실행한다.
+설정 파일이 필요 없다. `--path`를 주면 그 경로 하위에서, 생략하면 `repo add`로 등록해둔 저장소 전체에서 `.git` 저장소를 찾아 그대로 git 명령을 실행한다.
 
 ```bash
-git-cli pull                                       # 현재 폴더(.) 기준
-git-cli --baseDir ~/workspace/frontend pull         # 다른 경로 기준
-git-cli --baseDir "~/workspace/*/frontend" status   # glob 패턴
+git-cli pull                                    # repo add로 등록한 저장소 전체 대상
+git-cli --path ~/workspace/frontend pull        # 이번 실행만 다른 경로 기준
+git-cli --path "~/workspace/*/frontend" status  # glob 패턴
 git-cli log --oneline -5
 git-cli checkout main
 git-cli reset --hard
@@ -42,22 +43,41 @@ git-cli remote set-url --push origin no_push
 
 > `push --force`/`push --delete`가 `main`/`master`/`develop`(또는 설정에 추가한 브랜치)을 대상으로 하면 실행 자체가 차단된다. 자세한 내용은 아래 "보호 브랜치" 참고.
 
-### `--baseDir` 탐색 규칙
+등록된 저장소가 하나도 없고 `--path`도 주지 않으면 에러로 안내한다 — `repo add`로 등록하거나 `--path`를 지정해야 한다.
 
-- 절대경로, 상대경로, glob 패턴(`*`, `?` 등) 모두 지원한다. 기본값은 `.`(현재 디렉터리).
+### `--path` 탐색 규칙
+
+- 절대경로, 상대경로, glob 패턴(`*`, `?` 등) 모두 지원한다.
 - glob이 여러 경로에 매칭되면 매칭된 각 경로마다 아래 규칙을 적용한다.
 - 매칭된 경로 자체가 git 저장소(`.git` 존재)면 그 경로 자체가 실행 대상이다.
 - 아니라면 그 바로 아래 하위 폴더들 중 `.git`이 있는 폴더들을 실행 대상으로 삼는다(더 깊이 재귀하지 않는다).
+- `**`는 bash의 globstar처럼 재귀 매칭되지 않는다 — 그냥 `*`와 동일하게 한 경로 세그먼트만 매칭된다(`./**/*`는 실질적으로 `./*/*`와 같다).
 
 ```
-git-cli --baseDir .                       # . 자체가 저장소면 단일 대상, 아니면 . 바로 아래 하위 폴더들
-git-cli --baseDir ~/workspace/frontend    # frontend 바로 아래 저장소들
-git-cli --baseDir "~/workspace/*/frontend"  # glob으로 전개된 각 frontend 폴더마다 위 규칙 적용
+git-cli --path .                       # . 자체가 저장소면 단일 대상, 아니면 . 바로 아래 하위 폴더들
+git-cli --path ~/workspace/frontend    # frontend 바로 아래 저장소들
+git-cli --path "~/workspace/*/frontend"  # glob으로 전개된 각 frontend 폴더마다 위 규칙 적용
 ```
+
+## 사용법 — 저장소 레지스트리 (repo add/remove/list)
+
+자주 다루는 저장소 묶음을 매번 `--path`로 입력하기 번거로울 때, 한 번 등록해두면 이후 `--path` 없이 그 목록 전체를 기본 대상으로 쓸 수 있다.
+
+```bash
+git-cli repo add ~/workspace/frontend/*   # glob 매칭 결과를 그 시점 스냅샷으로 등록
+git-cli repo add ~/workspace/backend      # 단일 경로도 가능 (하위 저장소들이 등록됨)
+git-cli repo list                         # 등록된 저장소 확인
+git-cli repo remove ~/workspace/frontend/project-a
+```
+
+- `repo add`는 glob을 그 실행 시점에만 해석해서 절대경로로 저장한다(스냅샷). 나중에 같은 폴더에 저장소가 추가되면 자동으로 반영되지 않으니 `repo add`를 다시 실행해야 한다. 즉시 최신 상태가 필요하면 `--path`를 계속 쓴다.
+- 등록 목록은 `~/.git-cli/repos.yaml`에 저장되며, `clone`이 쓰는 `~/.git-cli/config.yaml`과는 별개 파일이다.
+- `repo list`는 등록됐지만 더 이상 디스크에 없는 경로를 경고와 함께 보여준다(등록 자체는 유지). pass-through 실행 시에도 같은 경로는 경고만 출력하고 건너뛴다.
+- 최상위 `add` 대신 `repo add`로 네임스페이스를 둔 이유: 최상위 `add`는 실제 git 명령(`git add`, 스테이징)과 겹쳐서 `git-cli add -A` 같은 pass-through 사용을 막아버리기 때문이다.
 
 ## 사용법 — clone (설정 파일 필요)
 
-`git clone`은 저장소가 로컬에 없는 상태에서 URL이 필요하므로 `--baseDir` 자동 탐색으로 대체할 수 없다. `clone`만 설정 파일을 사용하는 유일한 명령이다.
+`git clone`은 저장소가 로컬에 없는 상태에서 URL이 필요하므로 `--path` 자동 탐색이나 레지스트리로 대체할 수 없다. `clone`만 설정 파일을 사용하는 유일한 명령이다.
 
 ```bash
 git-cli clone                        # ~/.git-cli/config.yaml 사용
@@ -136,9 +156,11 @@ protected_branches:
 `--agent` 플래그(`--json`을 함께 줘도 되지만 별도 동작은 없다 — 에이전트 모드는 항상 JSON을 출력한다)를 주면 확인 프롬프트 없이 JSON 봉투로 결과를 stdout에 출력한다. pass-through와 `clone` 둘 다 지원한다.
 
 ```bash
-git-cli --baseDir ~/workspace/frontend status --agent
+git-cli --path ~/workspace/frontend status --agent
 git-cli clone --agent
 ```
+
+> 자동화 호출은 `--path`를 명시하는 것을 권장한다. 실행 환경에 `repo add`로 등록된 목록이 없을 수 있기 때문이다. `RepoResult`에는 `path`/`branch` 필드가 없다 — 헤더 포맷 변경(아래 "출력 예시")은 사람이 보는 터미널 출력에만 적용되고 JSON 스키마는 그대로다.
 
 성공(명령 자체가 실행됨 — 저장소 일부가 실패해도 이 상태다):
 
@@ -154,7 +176,7 @@ git-cli clone --agent
 }
 ```
 
-실패(명령 자체를 실행할 수 없음 — `--baseDir` 매칭 실패, git 미설치, config 파싱 실패 등):
+실패(명령 자체를 실행할 수 없음 — `--path` 매칭 실패(또는 등록된 저장소 없음), git 미설치, config 파싱 실패 등):
 
 ```json
 { "status": "error", "error": { "code": "command_failed", "message": "..." } }
@@ -165,10 +187,10 @@ git-cli clone --agent
 ## 출력 예시
 
 ```
->>> project-a
+📁 project-a | ⎇ main
 Already up to date.
 
->>> project-b
+📁 project-b | ⎇ main
 From https://gitlab.example.com/mygroup/project-b
   abc1234..def5678  main -> origin/main
 Updating abc1234..def5678

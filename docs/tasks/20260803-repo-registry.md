@@ -36,13 +36,13 @@
 
 ## 체크리스트
 
-- [ ] `internal/registry` 패키지 (로드/저장/add/remove/list, glob 해석 재사용)
-- [ ] `internal/cli`에 `repo add`/`repo remove`/`repo list` 서브커맨드
-- [ ] `--baseDir` → `--path` 개명 (루트 커맨드, 파싱 함수명)
-- [ ] `--path` 없을 때 레지스트리를 기본 대상으로 사용하는 분기
-- [ ] 헤더 포맷 변경 (`📁 <경로> | ⎇ <브랜치>`) + `.git/HEAD` 직접 읽는 브랜치 조회
-- [ ] agent 모드 envelope 변경 없음 확인 (회귀 테스트)
-- [ ] `docs/design.md` 갱신
-- [ ] `README.md` 갱신
-- [ ] `skills/git-cli/SKILL.md` 갱신 (해당 시)
-- [ ] `CHANGELOG.md` / `changelog/20260803.md` 작성
+- [x] `internal/registry` 패키지 (로드/저장/add/remove/list, glob 해석 재사용)
+- [x] `internal/cli`에 `repo add`/`repo remove`/`repo list` 서브커맨드
+- [x] `--baseDir` → `--path` 개명 (루트 커맨드, 파싱 함수명)
+- [x] `--path` 없을 때 레지스트리를 기본 대상으로 사용하는 분기
+- [x] 헤더 포맷 변경 (`📁 <경로> | ⎇ <브랜치>`) + `.git/HEAD` 직접 읽는 브랜치 조회
+- [x] agent 모드 envelope 변경 없음 확인 (회귀 테스트)
+- [x] `docs/design.md` 갱신
+- [x] `README.md` 갱신
+- [x] `skills/git-cli/SKILL.md` 갱신 (해당 시)
+- [x] `CHANGELOG.md` / `changelog/20260803.md` 작성

@@ -17,7 +17,7 @@ import (
 // git repository, it is used as-is. Otherwise its immediate subdirectories
 // are scanned for git repositories (one level, not recursive).
 func Find(baseDir string) ([]string, error) {
-	expanded, err := expandHome(baseDir)
+	expanded, err := ExpandHome(baseDir)
 	if err != nil {
 		return nil, err
 	}
@@ -84,7 +84,9 @@ func addRepo(repos *[]string, seen map[string]bool, dir string) {
 	*repos = append(*repos, dir)
 }
 
-func expandHome(path string) (string, error) {
+// ExpandHome expands a leading "~" or "~/" to the current user's home
+// directory. Paths not starting with "~" are returned unchanged.
+func ExpandHome(path string) (string, error) {
 	if path != "~" && !strings.HasPrefix(path, "~/") {
 		return path, nil
 	}

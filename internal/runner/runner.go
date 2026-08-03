@@ -36,18 +36,18 @@ func RunAll(repos []string, args []string, protectedBranches []string) bool {
 	cwd, _ := os.Getwd()
 	protected := toSet(protectedBranches)
 	for _, repo := range repos {
-		lbl := label(cwd, repo)
+		header := repoHeader(cwd, repo)
 		if blocked, branch := blockedByPushGuard(repo, args, protected); blocked {
-			fmt.Fprintf(os.Stderr, "\n>>> %s (차단됨: %s 브랜치로의 강제/삭제 push는 git-cli로 실행할 수 없습니다 — 해당 저장소에서 직접 git을 실행하세요)\n", lbl, branch)
+			fmt.Fprintf(os.Stderr, "\n%s (차단됨: %s 브랜치로의 강제/삭제 push는 git-cli로 실행할 수 없습니다 — 해당 저장소에서 직접 git을 실행하세요)\n", header, branch)
 			ok = false
 			continue
 		}
 		if blocked, branch := blockedByLocalGuard(repo, args, protected); blocked {
-			fmt.Fprintf(os.Stderr, "\n>>> %s (차단됨: %s 브랜치를 대상으로 한 위험한 로컬 명령(reset --hard/clean -f/branch -D)은 git-cli로 실행할 수 없습니다 — 해당 저장소에서 직접 git을 실행하세요)\n", lbl, branch)
+			fmt.Fprintf(os.Stderr, "\n%s (차단됨: %s 브랜치를 대상으로 한 위험한 로컬 명령(reset --hard/clean -f/branch -D)은 git-cli로 실행할 수 없습니다 — 해당 저장소에서 직접 git을 실행하세요)\n", header, branch)
 			ok = false
 			continue
 		}
-		fmt.Printf("\n>>> %s\n", lbl)
+		fmt.Printf("\n%s\n", header)
 		if !runGit(repo, args) {
 			ok = false
 		}
@@ -177,6 +177,14 @@ func label(cwd, repo string) string {
 		return rel
 	}
 	return repo
+}
+
+// repoHeader formats RunAll's per-repo terminal header: the repo's path
+// (relative to cwd when possible) and its current branch. Agent mode
+// (RunAllAgent) doesn't use this — its RepoResult carries no path/branch
+// fields, only the "repo" label used today.
+func repoHeader(cwd, repo string) string {
+	return fmt.Sprintf("📁 %s | ⎇ %s", label(cwd, repo), branchLabel(repo))
 }
 
 // runGit runs git <args> in dir, wiring stdout/stderr to the terminal.
