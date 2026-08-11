@@ -107,7 +107,7 @@ func applyExtras(client *gitlab.Client, projectID int, cfg *config.Config) error
 				AllowForcePush: pb.AllowForcePush,
 			}
 		}
-		if err := api.ApplyProtectedBranches(client, projectID, branches); err != nil {
+		if err := api.ApplyProtectedBranches(client, projectID, branches, api.ApplyModeConverge); err != nil {
 			return err
 		}
 	}
@@ -137,7 +137,7 @@ func applyExtras(client *gitlab.Client, projectID int, cfg *config.Config) error
 				},
 			}
 		}
-		if err := api.ApplyWebhooks(client, projectID, hooks); err != nil {
+		if err := api.ApplyWebhooks(client, projectID, hooks, api.ApplyModeSkipExisting); err != nil {
 			return err
 		}
 	}
