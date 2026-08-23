@@ -32,11 +32,11 @@
 
 ## 작업 순서
 
-- [ ] 저장소 뼈대 (`cmd/`, `internal/`, `go.mod`, `build.sh`, `build.bat`) — `go-grafana-cli` 구조 복제
-- [ ] `config init` 커맨드 (봇 토큰 입력, 화면 미표시)
-- [ ] `channel list/view/members`, `message list/send/reply/update`, `thread view`, `user list/view`, `dm send` 커맨드
-- [ ] 전 커맨드 `--agent --json` 모드
-- [ ] `README.md` — 필요 스코프(`chat:write`, `channels:read`, `groups:read`, `channels:history`, `groups:history`, `users:read`, `im:write`) 명시
-- [ ] `docs/design.md`
-- [ ] `build.sh` → `~/.local/bin/slack-cli` 설치 검증
-- [ ] `go-integrations-sdk/pkg/slack`가 준비된 뒤 실제 봇 토큰으로 스모크 테스트
+- [x] 저장소 뼈대 (`cmd/`, `internal/`, `go.mod`, `build.sh`) — `go-grafana-cli` 구조 복제. `build.bat`은 grafana-cli도 없어 만들지 않았다(macOS 전용 사용자 환경)
+- [x] `config init` 커맨드 (봇 토큰 입력, 화면 미표시)
+- [x] `channel list/view/members`, `message list/send/reply/update`, `thread view`, `user list/view`, `dm send` 커맨드
+- [x] 전 커맨드 `--agent --json` 모드
+- [x] `README.md` — 필요 스코프(`chat:write`, `channels:read`, `groups:read`, `channels:history`, `groups:history`, `users:read`, `im:write`) 명시
+- [x] `docs/design.md`
+- [x] `build.sh` → `~/.local/bin/slack-cli` 설치 검증
+- [x] `go-integrations-sdk/pkg/slack`가 준비돼 빌드에 반영됨. 커맨드 12개 전부 실제 바이너리로 호출해 플래그 파싱→SDK 연결→에러 전달(가짜 토큰의 `invalid_auth`)까지 검증했다. **실제 봇 토큰으로의 성공 경로는 토큰이 없어 아직 미검증**
