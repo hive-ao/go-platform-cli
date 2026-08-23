@@ -6,27 +6,6 @@
 
 **터널·프록시는 다루지 않는다.** bastion 경유 접속이 필요하면 미리 접속 가능하게 만든 뒤 그 주소를 `--bootstrap-servers`로 넘긴다.
 
-## 사전 준비
-
-🔴 `go-integrations-sdk/pkg/kafka`가 아직 git tag를 발행하지 않았다(2026-08-23 기준). 이 저장소를 빌드하려면 `go-integrations-sdk`를 형제 디렉터리로 clone하고, 로컬 전용(커밋하지 않는) `go.work`로 오버레이해야 한다:
-
-```bash
-cd ..
-git clone <go-integrations-sdk repo> go-integrations-sdk   # 이미 있다면 생략
-cd go-kafka-cli
-
-cat > go.work <<'GOWORK'
-go 1.25.0
-
-use (
-	.
-	../go-integrations-sdk/pkg/kafka
-)
-GOWORK
-```
-
-태그가 발행되면 이 절은 필요 없어진다 — `go get gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/kafka@v버전`으로 바꾼다.
-
 ## 빌드 및 설치
 
 ```bash
