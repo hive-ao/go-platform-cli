@@ -4,27 +4,6 @@
 
 **Socket Mode(이벤트 수신)와 메시지 삭제는 제공하지 않는다** — 내부적으로 쓰는 SDK 자체가 그 기능을 갖고 있지 않기 때문이다. 자세한 배경은 [`docs/design.md`](docs/design.md)를 참고한다.
 
-## 사전 준비
-
-🔴 `go-integrations-sdk/pkg/slack`가 아직 git tag를 발행하지 않았다(2026-08-23 기준). 이 저장소를 빌드하려면 `go-integrations-sdk`를 형제 디렉터리로 clone하고, 로컬 전용(커밋하지 않는) `go.work`로 오버레이해야 한다:
-
-```bash
-cd ..
-git clone <go-integrations-sdk repo> go-integrations-sdk   # 이미 있다면 생략
-cd go-slack-cli
-
-cat > go.work <<'GOWORK'
-go 1.25.0
-
-use (
-	.
-	../go-integrations-sdk/pkg/slack
-)
-GOWORK
-```
-
-태그가 발행되면 이 절은 필요 없어진다 — `go get gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/slack@v버전`으로 바꾼다.
-
 ## 빌드 및 설치
 
 ```bash

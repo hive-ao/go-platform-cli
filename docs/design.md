@@ -19,7 +19,6 @@
 
 - `go-integrations-sdk/pkg/slack`가 Socket Mode(이벤트 수신)와 메시지 삭제를 제공하지 않으므로, 이 CLI에도 그런 커맨드가 없다. Socket Mode는 상시 연결이 필요한 daemon형 작업이라 이 CLI의 성격(단발 실행)과 다르다.
 - **앱 토큰(`xapp-`)은 받지 않는다.** 봇 토큰(`xoxb-`)만으로 충분하다 — 앱 토큰은 Socket Mode 전용이다.
-- 🔴 **`go-integrations-sdk/pkg/slack`가 아직 git tag를 발행하지 않았다(2026-08-23 기준).** `go-kafka-cli`와 동일한 상황이다 — 로컬 개발은 커밋하지 않는 `go.work`(형제 디렉터리 `../go-integrations-sdk/pkg/slack`를 `use`)로만 빌드된다. 태그가 발행되면 `go get`으로 실제 `require`를 추가하고 `go.work`는 선택 사항이 된다.
 - 전역 설치형 CLI 도구다. `build.sh`가 arm64/amd64를 모두 빌드해 `dist/`에 저장하고, 현재 실행 중인 아키텍처에 맞는 바이너리를 `~/.local/bin/slack-cli`로 자동 복사한다.
 - 설정 파일 경로는 Go 공통 지침의 기본값이 아닌 `~/.slack-cli/config.yaml`을 명시적으로 사용한다 — `go-grafana-cli`/`go-kafka-cli`와 동일한 관례.
 
