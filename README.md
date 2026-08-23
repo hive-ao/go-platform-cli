@@ -4,25 +4,6 @@
 
 **쓰기·삭제, 알림 규칙/컨택트 포인트/라우팅 변경 등 운영에 영향을 주는 기능은 제공하지 않는다** — 내부적으로 쓰는 SDK 자체가 조회 전용이기 때문이다. 자세한 배경은 [`docs/design.md`](docs/design.md)를 참고한다.
 
-🔴 `go-integrations-sdk/pkg/grafana`의 Prometheus/Alerting/Annotations/Tempo 함수가 아직 발행된 git tag(`go.mod`가 가리키는 `v0.2.0`)에 포함되지 않는다(2026-08-23 기준). 이 저장소를 빌드하려면 `go-kafka-cli`와 동일한 방식으로 `go-integrations-sdk`를 형제 디렉터리로 두고 로컬 전용(커밋하지 않는) `go.work`로 오버레이해야 한다:
-
-```bash
-cd ..
-git clone <go-integrations-sdk repo> go-integrations-sdk   # 이미 있다면 생략
-cd go-grafana-cli
-
-cat > go.work <<'GOWORK'
-go 1.25.0
-
-use (
-	.
-	../go-integrations-sdk/pkg/grafana
-)
-GOWORK
-```
-
-`pkg/grafana`의 새 태그가 발행되면 `go get gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/grafana@v버전`으로 `go.mod`를 올려야 이 문단이 해소된다 — 그 전까지는 `go.work` 없이 clone한 환경(CI 포함)에서 `prometheus`/`alert`/`annotation`/`tempo` 커맨드가 컴파일되지 않는다.
-
 ## 빌드 및 설치
 
 ```bash
