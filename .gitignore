@@ -18,3 +18,5 @@ out/
 .vscode/
 .venv/
 .claude/
+go.work
+go.work.sum

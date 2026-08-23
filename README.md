@@ -1,8 +1,27 @@
 # go-grafana-cli
 
-`go-integrations-sdk/pkg/grafana`(조회 전용 클라이언트) 위에 얹은 CLI다. Grafana 대시보드·폴더·데이터소스와 Loki 로그를 터미널에서 조회한다. 사람이 직접 쓰는 대화형 모드와, n8n·Claude Code 같은 자동화 도구가 호출하는 AI 에이전트 모드(`--agent`)를 함께 지원한다.
+`go-integrations-sdk/pkg/grafana`(조회 전용 클라이언트) 위에 얹은 CLI다. Grafana 대시보드·폴더·데이터소스, Loki 로그, Prometheus 메트릭, 알림 규칙·컨택트 포인트·라우팅·발화 상태, annotation, Tempo 트레이스를 터미널에서 조회한다. 사람이 직접 쓰는 대화형 모드와, n8n·Claude Code 같은 자동화 도구가 호출하는 AI 에이전트 모드(`--agent`)를 함께 지원한다.
 
-**쓰기·삭제·alerting 관리 등 운영에 영향을 주는 기능은 제공하지 않는다** — 내부적으로 쓰는 SDK 자체가 조회 전용이기 때문이다. 자세한 배경은 [`docs/design.md`](docs/design.md)를 참고한다.
+**쓰기·삭제, 알림 규칙/컨택트 포인트/라우팅 변경 등 운영에 영향을 주는 기능은 제공하지 않는다** — 내부적으로 쓰는 SDK 자체가 조회 전용이기 때문이다. 자세한 배경은 [`docs/design.md`](docs/design.md)를 참고한다.
+
+🔴 `go-integrations-sdk/pkg/grafana`의 Prometheus/Alerting/Annotations/Tempo 함수가 아직 발행된 git tag(`go.mod`가 가리키는 `v0.2.0`)에 포함되지 않는다(2026-08-23 기준). 이 저장소를 빌드하려면 `go-kafka-cli`와 동일한 방식으로 `go-integrations-sdk`를 형제 디렉터리로 두고 로컬 전용(커밋하지 않는) `go.work`로 오버레이해야 한다:
+
+```bash
+cd ..
+git clone <go-integrations-sdk repo> go-integrations-sdk   # 이미 있다면 생략
+cd go-grafana-cli
+
+cat > go.work <<'GOWORK'
+go 1.25.0
+
+use (
+	.
+	../go-integrations-sdk/pkg/grafana
+)
+GOWORK
+```
+
+`pkg/grafana`의 새 태그가 발행되면 `go get gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/grafana@v버전`으로 `go.mod`를 올려야 이 문단이 해소된다 — 그 전까지는 `go.work` 없이 clone한 환경(CI 포함)에서 `prometheus`/`alert`/`annotation`/`tempo` 커맨드가 컴파일되지 않는다.
 
 ## 빌드 및 설치
 
@@ -47,6 +66,24 @@ grafana-cli --help
 | `loki query --datasource <uid> --query <logql>` | 로그 순간 조회. `--time`, `--limit` |
 | `loki labels --datasource <uid>` | Loki 라벨 이름 목록 |
 | `loki label-values --datasource <uid> <label>` | 특정 라벨의 값 목록 |
+| `prometheus query --datasource <uid> --query <promql>` | PromQL 순간 쿼리. `--time` |
+| `prometheus query-range --datasource <uid> --query <promql>` | PromQL range 쿼리. `--since`(기본 1h) 또는 `--start`/`--end`, `--step`(기본 15s) |
+| `prometheus metrics --datasource <uid>` | 메트릭 이름 목록 |
+| `prometheus labels --datasource <uid>` | 라벨 이름 목록 |
+| `prometheus label-values --datasource <uid> <label>` | 특정 라벨의 값 목록 |
+| `prometheus metadata --datasource <uid> [--metric]` | 메트릭 타입·설명·단위 |
+| `prometheus series --datasource <uid> --match <셀렉터>` | 시리즈 라벨셋 열거. `--match` 반복 가능(필수), `--since` 또는 `--start`/`--end` |
+| `alert rule list` | 알림 규칙 목록 |
+| `alert rule view <uid>` | 알림 규칙 상세 |
+| `alert contact-point list` | 컨택트 포인트 목록 (민감한 설정값은 마스킹됨) |
+| `alert policy view` | 알림 라우팅 정책 트리 |
+| `alert firing` | 현재 발화 중인 알림 목록 |
+| `annotation list` | 주석 조회. `--since` 또는 `--start`/`--end`, `--tag`(반복), `--limit`(기본 100) |
+| `annotation tags` | 주석 태그 목록 |
+| `tempo search --datasource <uid> --query <traceql>` | TraceQL 트레이스 검색. `--since`(기본 1h), `--limit`(기본 20) |
+| `tempo trace view --datasource <uid> <trace-id>` | 트레이스 상세(스팬 트리). 전체는 `--json` |
+| `tempo tags --datasource <uid>` | 태그 이름 목록 |
+| `tempo tag-values --datasource <uid> <tag>` | 특정 태그의 값 목록 |
 
 각 커맨드의 전체 플래그는 `grafana-cli <커맨드> --help`로 확인한다.
 

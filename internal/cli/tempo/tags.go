@@ -1,0 +1,44 @@
+// @author Seok Kyun. Choi.
+// @since 2026-08-23
+package tempo
+
+import (
+	"fmt"
+
+	"github.com/spf13/cobra"
+
+	api "gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/grafana"
+	"go-grafana-cli/internal/cli/cliutil"
+	"go-grafana-cli/internal/config"
+)
+
+func newTagsCmd() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "tags",
+		Short: "태그 이름 목록을 조회한다",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			cfg, err := config.Load(cmd.Flags())
+			if err != nil {
+				return err
+			}
+
+			datasourceUID, _ := cmd.Flags().GetString("datasource")
+			if datasourceUID == "" {
+				return fmt.Errorf("--datasource는 필수입니다")
+			}
+
+			client := api.NewClient(cfg.Default.Host, cfg.Default.Token, cfg.Default.Timeout)
+
+			tags, err := client.ListTempoTagNames(datasourceUID)
+			if err != nil {
+				return err
+			}
+
+			return cliutil.WriteResult(cmd.OutOrStdout(), cfg, stringListResult(tags), nil)
+		},
+	}
+
+	cmd.Flags().String("datasource", "", "Tempo 데이터소스 UID (필수)")
+
+	return cmd
+}

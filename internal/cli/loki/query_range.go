@@ -38,7 +38,7 @@ func newQueryRangeCmd() *cobra.Command {
 				return fmt.Errorf("--query는 필수입니다")
 			}
 
-			start, end, err := resolveTimeRange(since, startStr, endStr)
+			start, end, err := cliutil.ResolveTimeRange(since, startStr, endStr)
 			if err != nil {
 				return err
 			}
@@ -67,28 +67,4 @@ func newQueryRangeCmd() *cobra.Command {
 	cmd.Flags().Int("limit", 100, "최대 결과 수")
 
 	return cmd
-}
-
-// resolveTimeRange resolves the [start, end) range for a Loki range query.
-// --start (with optional --end, defaulting to now) takes precedence over
-// --since; --since alone sets start = now - since, end = now.
-func resolveTimeRange(since time.Duration, startStr, endStr string) (start, end time.Time, err error) {
-	now := time.Now()
-
-	if startStr != "" {
-		start, err = time.Parse(time.RFC3339, startStr)
-		if err != nil {
-			return time.Time{}, time.Time{}, fmt.Errorf("--start를 파싱할 수 없습니다 (RFC3339 형식 필요): %w", err)
-		}
-		end = now
-		if endStr != "" {
-			end, err = time.Parse(time.RFC3339, endStr)
-			if err != nil {
-				return time.Time{}, time.Time{}, fmt.Errorf("--end를 파싱할 수 없습니다 (RFC3339 형식 필요): %w", err)
-			}
-		}
-		return start, end, nil
-	}
-
-	return now.Add(-since), now, nil
 }

@@ -38,14 +38,14 @@
 
 ## 작업 순서
 
-- [ ] `prometheus` 커맨드 그룹 7개
-- [ ] `alert` 커맨드 그룹 5개
-- [ ] `annotation` 커맨드 그룹 2개
-- [ ] `tempo` 커맨드 그룹 4개
-- [ ] `README.md` 전체 커맨드 표 갱신
-- [ ] `docs/design.md` — 조회 전용 방침 유지 근거 그대로, 커버 영역만 갱신
-- [ ] `CHANGELOG.md` + `changelog/20260823.md`
-- [ ] `./build.sh` 후 `--agent --json`으로 전 커맨드 스모크 테스트
+- [x] `prometheus` 커맨드 그룹 7개
+- [x] `alert` 커맨드 그룹 5개
+- [x] `annotation` 커맨드 그룹 2개
+- [x] `tempo` 커맨드 그룹 4개
+- [x] `README.md` 전체 커맨드 표 갱신
+- [x] `docs/design.md` — 조회 전용 방침 유지 근거 그대로, 커버 영역만 갱신
+- [x] `CHANGELOG.md` + `changelog/20260823.md`
+- [x] 빌드 후 존재하지 않는 호스트 대상으로 18개 커맨드 전부 스모크 테스트 — 각 커맨드가 공식 문서로 확인한 정확한 엔드포인트 경로로 요청을 구성하는지까지 확인했다. 실제 Grafana 인스턴스 대상 조회는 미검증
 
 ## 주의
 
