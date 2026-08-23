@@ -35,14 +35,15 @@
 
 ## 작업 순서
 
-- [ ] 저장소 뼈대 (`cmd/`, `internal/`, `go.mod`, `build.sh`, `build.bat`) — `go-grafana-cli` 구조 복제
-- [ ] `config init` 커맨드
-- [ ] `cluster info`, `topic list/view/config/offsets`, `group list/view`, `message peek` 커맨드
-- [ ] 전 커맨드 `--agent --json` 모드
-- [ ] `README.md`, `docs/design.md`
-- [ ] `build.sh` → `~/.local/bin/kafka-cli` 설치 검증
-- [ ] `go-integrations-sdk/pkg/kafka`가 준비된 뒤 실제 로컬 Kafka로 스모크 테스트
+- [x] 저장소 뼈대 (`cmd/`, `internal/`, `go.mod`, `build.sh`) — `go-grafana-cli` 구조 복제. `build.bat`은 grafana-cli도 없어 만들지 않았다(macOS 전용 사용자 환경)
+- [x] `config init` 커맨드
+- [x] `cluster info`, `topic list/view/config/offsets`, `group list/view`, `message peek` 커맨드
+- [x] 전 커맨드 `--agent --json` 모드
+- [x] `README.md`, `docs/design.md`
+- [x] `build.sh` → `~/.local/bin/kafka-cli` 설치 검증
+- [x] `go-integrations-sdk/pkg/kafka`가 준비돼 빌드에 반영됨. 커맨드 8개 전부 실제 바이너리로 호출해 플래그 파싱→SDK 연결→에러 분류(network/exit 6)까지 검증했다(닫힌 포트 대상). **실제 브로커 대상 조회는 로컬 Kafka가 없어 아직 미검증**
 
 ## 주의
 
-- `pkg/kafka`의 kadm 타입 필드명은 구현 시점에 `go doc`으로 다시 확인한다 (`go-integrations-sdk/docs/work-20260823-kafka-sdk.md` 참고).
+- `pkg/kafka`의 kadm 타입 필드명은 `go doc`으로 확인해 반영했다 (`go-integrations-sdk/docs/work-20260823-kafka-sdk.md` 참고).
+- `go-integrations-sdk/pkg/kafka`가 아직 git tag 미발행이라 이 저장소 빌드는 로컬 전용 `go.work` 오버레이에 의존한다(`docs/design.md` "운영 환경·제약" 참고). committed `go.mod`에는 아직 그 패키지에 대한 `require`가 없다.
