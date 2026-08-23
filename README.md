@@ -4,6 +4,23 @@
 
 **Socket Mode(이벤트 수신)와 메시지 삭제는 제공하지 않는다** — 내부적으로 쓰는 SDK 자체가 그 기능을 갖고 있지 않기 때문이다. 자세한 배경은 [`docs/design.md`](docs/design.md)를 참고한다.
 
+## Slack 봇 토큰 발급
+
+이 CLI는 봇 토큰(`xoxb-`)만 쓴다(Socket Mode용 앱 토큰 `xapp-`는 불필요). [api.slack.com/apps](https://api.slack.com/apps)에서 앱을 만들고 **OAuth & Permissions → Bot Token Scopes**에 아래 스코프를 추가한 뒤 워크스페이스에 설치하면 `xoxb-`로 시작하는 토큰이 발급된다.
+
+| 스코프 | 이 CLI가 호출하는 API | 필요한 이유 |
+|---|---|---|
+| `channels:read` | `conversations.list`/`.info`/`.members` (공개 채널) | `channel_list`/`channel_view`/`channel_members` |
+| `groups:read` | 위와 동일 (비공개 채널) | 비공개 채널도 같은 커맨드로 조회 |
+| `channels:history` | `conversations.history`/`.replies` (공개 채널) | `message_list`/`thread_view` |
+| `groups:history` | 위와 동일 (비공개 채널) | 비공개 채널 메시지·스레드 조회 |
+| `users:read` | `users.list`/`.info` | `user_list`/`user_view` |
+| `chat:write` | `chat.postMessage`/`.update` | `message_send`/`message_reply`/`message_update`/`dm_send` |
+| `im:write` | `conversations.open` | `dm_send`가 DM 채널을 여는 데 필요 |
+| `chat:write.public`(선택) | — | 봇을 초대하지 않은 공개 채널에도 바로 전송하려면 필요. 안 넣으면 전송 전에 `/invite @봇이름`으로 그 채널에 봇을 초대해야 한다(비공개 채널은 이 스코프와 무관하게 항상 초대 필요) |
+
+이 CLI에는 `conversations.join`을 감싸는 커맨드가 없다 — 초대는 Slack 쪽에서 사람이 해야 한다.
+
 ## 빌드 및 설치
 
 ```bash
