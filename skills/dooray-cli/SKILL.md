@@ -1,11 +1,11 @@
 ---
 name: dooray-cli
-description: Use when the user needs to read or write Dooray data — projects, tags, posts (tasks), wiki pages, workflow states, comments, messenger messages, or member/organization info — from the command line, e.g. creating a task from a spec file, updating a wiki page, changing a task's workflow status, or looking up a colleague's Dooray member info. Invokes the dooray-cli binary in --agent mode for JSON output. project update, tag update, tag delete, and post delete always refuse execution — Dooray has no such API endpoint.
+description: Use when the user needs to read or write Dooray data — projects, tags, posts (tasks), wiki pages, drive files, workflow states, comments, messenger messages, or member/organization info — from the command line, e.g. creating a task from a spec file, updating a wiki page, uploading/downloading a drive file, changing a task's workflow status, or looking up a colleague's Dooray member info. Invokes the dooray-cli binary in --agent mode for JSON output. project update, tag update, tag delete, and post delete always refuse execution — Dooray has no such API endpoint. Drive file/shared-link permanent delete isn't provided at all (no command).
 ---
 
 # dooray-cli
 
-Dooray REST API로 프로젝트·태그·업무(포스트)·위키·메신저·회원·조직을 조회·등록·수정하는 CLI.
+Dooray REST API로 프로젝트·태그·업무(포스트)·위키·드라이브·메신저·회원·조직을 조회·등록·수정하는 CLI.
 
 ## 사전 확인
 
@@ -49,6 +49,19 @@ Admin API 전용 커맨드(`member list`/`member get`/`organization list`)는 `d
 | `wiki create <md-file> --project [--parent]` | 위키 등록 |
 | `wiki update <md-file> --project [--id]` | 위키 수정. `--id` 생략 시 레지스트리 자동 조회 |
 | `wiki comment list/get/create/update` | 위키 댓글(`--project` 불필요) |
+| `drive list` / `drive get <drive-id>` | 드라이브 조회(`--project` 불필요) |
+| `drive changes <drive-id>` | 드라이브 파일 변경사항 커서 조회(폴링용) |
+| `drive file list [--drive-id\|--project] [--parent]` | 드라이브 파일/폴더 목록 |
+| `drive file get <file-id>` | 파일 메타 조회(drive-id 불필요) |
+| `drive file upload [--drive-id\|--project] [--parent] <local-file>` | 파일 업로드 |
+| `drive file download <file-id> --output <path>` | 파일 다운로드(drive-id 불필요) |
+| `drive file update <file-id> <local-file>` | 새 버전 업로드(drive-id 불필요) |
+| `drive file rename <file-id> --name` | 이름 변경(drive-id 불필요) |
+| `drive file copy <file-id> --dest-folder-id [--dest-drive-id]` | 파일 복사(drive-id 불필요) |
+| `drive file move <file-id> --dest-folder-id` | 파일 이동. `trash`는 휴지통 이동일 뿐 영구삭제 아님(drive-id 불필요) |
+| `drive folder create <parent-folder-id> [--drive-id\|--project] --name` | 폴더 생성 |
+| `drive shared-link create <file-id> --expires-at [--scope]` | 공유링크 생성 |
+| `drive shared-link list/get/update <file-id> [<link-id>]` | 공유링크 조회·수정(drive-id 불필요) |
 | `messenger send --channel --text` / `messenger dm --to --text` | 메신저 전송 |
 | `messenger channel list` / `messenger channel members <channel-id>` | 채널 조회 |
 | `member me` | 내 정보(일반 토큰) |
@@ -65,6 +78,8 @@ Admin API 전용 커맨드(`member list`/`member get`/`organization list`)는 `d
 | `tag update` | Dooray REST API에 태그 이름·색상 수정 엔드포인트 없음 |
 | `tag delete` | Dooray REST API에 태그 삭제 엔드포인트 없음 |
 | `post delete` | Dooray REST API에 업무 삭제 엔드포인트 없음(`post done`으로 완료 처리만 가능) |
+
+드라이브 파일 영구삭제·공유링크 삭제는 위 표와 다르다 — Dooray API는 지원하지만 SDK가 정책상 제공하지 않아 **커맨드 자체가 없다**(거부 스텁도 아님). 휴지통으로 옮기려면 `drive file move --dest-folder-id trash`(삭제가 아니라 되돌릴 수 있는 이동)를 쓴다.
 
 ## 종료 코드
 
