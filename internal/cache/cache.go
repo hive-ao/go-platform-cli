@@ -14,6 +14,7 @@ import (
 type ProjectEntry struct {
 	ID             string `json:"id"`
 	WikiID         string `json:"wikiId,omitempty"`
+	DriveID        string `json:"driveId,omitempty"`
 	WikiHomePageID string `json:"wikiHomePageId,omitempty"`
 	CachedAt       string `json:"cachedAt"`
 }
@@ -107,7 +108,7 @@ func (c *Cache) Project(code string, ttl time.Duration) *ProjectEntry {
 // CachedAt. Empty arguments leave the previously cached value for that
 // field untouched — resolving id/wikiId does not clear an already-cached
 // wikiHomePageId, and vice versa.
-func (c *Cache) SetProject(code, id, wikiID, wikiHomePageID string) {
+func (c *Cache) SetProject(code, id, wikiID, driveID, wikiHomePageID string) {
 	entry, ok := c.Projects[code]
 	if !ok {
 		entry = &ProjectEntry{}
@@ -118,6 +119,9 @@ func (c *Cache) SetProject(code, id, wikiID, wikiHomePageID string) {
 	}
 	if wikiID != "" {
 		entry.WikiID = wikiID
+	}
+	if driveID != "" {
+		entry.DriveID = driveID
 	}
 	if wikiHomePageID != "" {
 		entry.WikiHomePageID = wikiHomePageID

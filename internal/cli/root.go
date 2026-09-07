@@ -10,6 +10,7 @@ import (
 
 	cachecmd "github.com/syaku/go-dooray-cli/internal/cli/cache"
 	"github.com/syaku/go-dooray-cli/internal/cli/cliutil"
+	"github.com/syaku/go-dooray-cli/internal/cli/drive"
 	"github.com/syaku/go-dooray-cli/internal/cli/member"
 	"github.com/syaku/go-dooray-cli/internal/cli/messenger"
 	"github.com/syaku/go-dooray-cli/internal/cli/milestone"
@@ -47,9 +48,9 @@ func newRootCmd() *cobra.Command {
 		Use:           "dooray-cli",
 		SilenceUsage:  true,
 		SilenceErrors: true,
-		Short:         "두레이 프로젝트·업무·위키·메신저·회원을 관리하는 CLI",
+		Short:         "두레이 프로젝트·업무·위키·드라이브·메신저·회원을 관리하는 CLI",
 		Long: `dooray-cli는 Dooray REST API를 대상으로 프로젝트·태그·업무(포스트)·댓글·
-위키·메신저·회원·조직을 터미널에서 조회·등록·수정하는 CLI다.
+위키·드라이브·메신저·회원·조직을 터미널에서 조회·등록·수정하는 CLI다.
 
 설정은 --config 플래그로 지정하거나 기본값 ~/.config/dooray-cli/config.yaml을 사용하며,
 CLI 플래그 > 환경변수(DOORAY_CLI_*) > config.yaml 순으로 병합된다.
@@ -76,6 +77,7 @@ n8n, Claude Code 같은 자동화 도구에서 호출하기 적합하다.`,
 	cmd.AddCommand(workflow.NewCommand())
 	cmd.AddCommand(post.NewCommand())
 	cmd.AddCommand(wiki.NewCommand())
+	cmd.AddCommand(drive.NewCommand())
 	cmd.AddCommand(messenger.NewCommand())
 	cmd.AddCommand(member.NewCommand())
 	cmd.AddCommand(milestone.NewCommand())

@@ -100,6 +100,7 @@ Dooray API 클라이언트는 더 이상 이 저장소 안에 없다 — `gitlab
 | `internal/cli/post/comment` | 업무 댓글 목록/상세/등록/수정 | 완료 (delete 없음 — SDK 삭제 미제공) |
 | `internal/cli/wiki` | 위키 페이지 목록/상세/등록/수정 | 완료 (delete 없음 — SDK 삭제 미제공) |
 | `internal/cli/wiki/comment` | 위키 댓글 목록/상세/등록/수정 | 완료 (delete 없음 — SDK 삭제 미제공) |
+| `internal/cli/drive`(+`file`/`folder`/`sharedlink`) | 드라이브·파일 목록/상세/업로드/다운로드/버전갱신/이름변경/복사/이동, 폴더 생성, 공유링크 생성/목록/상세/수정 | 완료(2026-09-08, `go build`/`go vet` 통과). SDK 실 토큰 라이브 검증 전(`docs/tasks/20260908-dooray-drive-cli.md`) — file 영구삭제·공유링크 삭제는 SDK 삭제 미제공 stub 없음 |
 | `internal/cli/messenger` | 채널 메시지 전송, DM, 채널 목록/참여자 조회 | 완료 |
 | `internal/cli/member` | 내 정보, 조직 전체 회원 목록/상세(Admin API) | 완료 |
 | `internal/cli/organization` | 테넌트 하위 조직 목록(Admin API) | 완료 |
@@ -130,6 +131,7 @@ dooray:
   registry: /path/to/registry.json      # 선택, 기본 ~/.config/dooray-cli/registry.json
   adminHost: https://admin-api.dooray.com  # 선택, member list/get·organization list 전용
   adminToken: ""                        # 선택, 위 세 커맨드 전용 (별도 발급)
+  fileHost: ""                          # 선택, drive file upload/download/update 전용 — 생략 시 SDK가 host에서 자동 유도
 
 output:
   format: human                         # human | json | yaml
@@ -282,6 +284,8 @@ Admin API(`adminHost`/`adminToken`)는 환경변수/전용 플래그 없이 conf
 | `post comment delete` | 커맨드 자체를 두지 않음(2026-07-09 SDK 전환 시 완전 제거, 스텁 아님) — Dooray API는 삭제를 지원하지만 SDK가 삭제 기능을 제공하지 않음 |
 | `wiki delete` | 위와 동일 |
 | `wiki comment delete` | 위와 동일 |
+| `drive file delete`(영구삭제) | 커맨드 자체를 두지 않음(2026-09-08, 처음부터 미구현) — Dooray API는 지원하지만 SDK가 제공하지 않음. 휴지통 "이동"은 `drive file move --dest-folder-id trash`로 가능(삭제가 아니라 되돌릴 수 있는 이동) |
+| `drive shared-link delete` | 위와 동일 |
 
 ---
 
@@ -292,6 +296,7 @@ Admin API(`adminHost`/`adminToken`)는 환경변수/전용 플래그 없이 conf
 - `post list`의 필터는 태그/워크플로/제목/정렬만 지원 — 담당자·마일스톤·날짜 필터는 미구현
 - 프로젝트 목록 캐시는 프로젝트 코드→ID/위키ID/위키홈페이지ID만 대상. 태그 목록 등은 캐싱하지 않음 (호출 빈도가 낮아 이득이 적다고 판단)
 - 오류 시 stderr 출력 후 exit, 재시도 로직 없음 (429 rate limit도 사용자가 직접 재시도해야 함)
+- 드라이브(2026-09-08 신규): SDK(`pkg/dooray`)가 실 Dooray 토큰으로 아직 검증되지 않은 상태라 CLI 쪽도 동일하게 미검증이다 — 멀티파트 업로드 필드명, `drive get`의 멤버 필드 표시 등은 SDK가 확정한 형태를 그대로 따른다(`docs/tasks/20260908-dooray-drive-cli.md`). `drive folder create`는 Dooray API 자체가 부모 폴더 ID를 요구해 드라이브 루트에 만들려면 먼저 `drive file list`로 루트 폴더 ID(subType=root)를 조회해야 한다 — 축약 커맨드 없음.
 
 ---
 
@@ -313,6 +318,8 @@ Admin API(`adminHost`/`adminToken`)는 환경변수/전용 플래그 없이 conf
 - **`net.Error` 대신 `*url.Error`로 네트워크 오류 판별**: `errors.As(err, &netErr)`(`net.Error` 인터페이스)로 네트워크 오류를 분류하려 했으나, `syscall.Errno`(로컬 파일 no-such-file 에러 등)가 우연히 `Timeout() bool`을 구현해 `net.Error`를 만족시키는 Go의 알려진 함정에 걸려, mdparse의 로컬 파일 에러가 exit 6(네트워크 오류)으로 오분류됐다. `net/http`가 실제 네트워크 실패를 감싸는 구체 타입 `*url.Error`로 좁혀 수정했다.
 - **`--project`/`project get`은 code와 id를 함께 받는다**: Dooray 프로젝트는 사람이 정하는 짧은 `code`(예: `DEV`)와 Dooray가 부여하는 긴 snowflake-style `id`(예: `4352576494051391146`)를 모두 갖는데, 실제 웹 URL·업무 상세 조회 등은 `id` 기반이라 사용자가 code 대신 id를 그대로 붙여 넣는 경우가 흔하다. `dooray.FindProject`가 프로젝트 목록을 훑을 때 `r.Code == code`뿐 아니라 `r.ID == code`도 함께 비교하도록 해, 이미 응답에 포함된 `id` 필드로 별도 API 호출 없이 매칭한다. `post get <number|id>`가 taskNumber와 postId를 함께 받는 것(`ResolvePost`, 15자 이상이면 id로 판단)과 동일한 동기다.
 - **메신저 send/dm 응답의 `id`는 문자열/숫자를 모두 받는다(`flexID`)**: `POST /messenger/v1/channels/{id}/logs`, `POST /messenger/v1/channels/direct-send`가 `result.id`를 JSON 숫자로 내려주는 걸 실사용 중 발견했다 — 다른 대부분의 Dooray 엔드포인트가 같은 snowflake-style id를 문자열로 quote해서 주는 것과 다르다. `SendChannelMessage`/`SendDirectMessage`가 `string` 필드로 직접 파싱하다 `json: cannot unmarshal number into Go struct field` 오류로 실패했었고(메시지 자체는 서버에 정상 전송된 상태), `flexID`(문자열/숫자 모두 받는 커스텀 `UnmarshalJSON`) 타입으로 두 함수 모두 고쳤다. 실제 DM 전송으로 재현·검증했다 — 이 수정은 go-integrations-sdk 전환(2026-07-09) 때 `pkg/dooray/messenger.go`로 그대로 이관됐다.
+- **`drive` 커맨드는 driveID를 세 가지 경로로 해석한다(2026-09-08)**: (1) 이미 파일이 존재하는 명령(`file get/download/update/rename/copy/move`, `shared-link *`)은 `--project`조차 요구하지 않는다 — `wiki comment`가 `GetWikiPage(pageID)`로 wikiID를 얻는 것과 똑같이, `GetFileMeta(fileID)`로 driveID를 얻는다. (2) 아직 파일이 없는 명령(`file list`, `file upload`, `folder create`)은 `--drive-id`(원시 ID, 개인 드라이브 등) 또는 `--project`(그 프로젝트의 드라이브, `cliutil.ResolveDriveID`) 중 하나를 요구한다 — `wiki list`/`wiki create`가 `--project`로 wikiID를 얻는 것과 동일한 자리다. (3) `drive get <drive-id>`/`drive changes <drive-id>`는 Dooray 엔드포인트 자체가 drive-id만으로 전역 조회가 가능해 위치 인자로 직접 받는다. `cache.json`의 `ProjectEntry`에도 `driveId`를 `wikiId`와 나란히 추가해 캐싱 경로를 공유한다.
+- **`file-api.dooray.com`을 `dooray.fileHost` 설정으로 그대로 통과시킨다**: SDK(`pkg/dooray`)가 `host`에서 `https://api.` → `https://file-api.`로 기본값을 자동 유도하므로, 표준 SaaS 배포는 CLI가 아무것도 안 해도 된다. `dooray.fileHost`를 설정한 경우에만 `drive file upload/download/update`가 `client.SetFileHost`를 호출한다 — Admin API(`adminHost`/`adminToken`)와 달리 별도 클라이언트 타입을 만들지 않는다(같은 `Client`가 메서드별로 다른 호스트를 쓰는 SDK 쪽 설계를 그대로 반영).
 
 ## 공유 표준
 

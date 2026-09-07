@@ -23,6 +23,11 @@ type DoorayConfig struct {
 	// organization list need them.
 	AdminHost  string `mapstructure:"adminHost"`
 	AdminToken string `mapstructure:"adminToken"`
+	// FileHost overrides the host pkg/dooray derives automatically
+	// (https://api. -> https://file-api.) for drive file upload/download/
+	// version-update. Optional; only needed on a non-standard deployment
+	// (see pkg/dooray/README.md's "드라이브" section).
+	FileHost string `mapstructure:"fileHost"`
 }
 
 // OutputConfig controls how command results are rendered.

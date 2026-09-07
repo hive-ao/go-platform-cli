@@ -1,6 +1,6 @@
 # go-dooray-cli
 
-Dooray REST API를 대상으로 프로젝트·태그·업무(포스트)·위키·메신저·회원·조직을 터미널에서 조회·등록·수정하는 CLI다. 사람이 직접 쓰는 대화형 모드와, n8n·Claude Code 같은 자동화 도구가 호출하는 AI 에이전트 모드(`--agent`)를 함께 지원한다.
+Dooray REST API를 대상으로 프로젝트·태그·업무(포스트)·위키·드라이브·메신저·회원·조직을 터미널에서 조회·등록·수정하는 CLI다. 사람이 직접 쓰는 대화형 모드와, n8n·Claude Code 같은 자동화 도구가 호출하는 AI 에이전트 모드(`--agent`)를 함께 지원한다.
 
 자세한 설계는 [`docs/design.md`](docs/design.md)를 참고한다.
 
@@ -32,6 +32,7 @@ cp config.yaml.example ~/.config/dooray-cli/config.yaml
 | `dooray.registry` | 레지스트리 파일 경로 — 기본값: `~/.config/dooray-cli/registry.json` | |
 | `dooray.adminHost` | Admin API 베이스 URL — 기본값: `https://admin-api.dooray.com`. `member list`/`get`, `organization list`에서만 사용 | |
 | `dooray.adminToken` | Admin API 토큰 — Dooray에 이메일로 별도 발급 요청 필요(Basic 요금제 이상). 위 세 커맨드 전용 | |
+| `dooray.fileHost` | 드라이브 파일 업로드/다운로드/버전갱신 전용 호스트 — 생략 시 SDK가 `dooray.host`에서 자동 유도(`https://api.` → `https://file-api.`). 사내 프록시 등 다른 규칙의 배포에서만 지정 | |
 | `output.format` | 기본 출력 형식(`human`\|`json`\|`yaml`) | |
 | `agent.enabled` | `true`면 `--agent` 플래그 없이도 항상 에이전트 모드로 동작 | |
 | `cache.ttl_minutes` | 프로젝트/위키 조회 캐시 유효 기간(분), 기본 1440(24시간) | |
@@ -114,6 +115,22 @@ Dooray 업무 화면은 `"DEV/42"` 같은 별칭을 클릭 한 번으로 복사�
 | `wiki comment get <page-id> <comment-id>` | 위키 댓글 상세 조회 (`--project` 불필요) |
 | `wiki comment create <page-id>` | 위키 댓글 등록 (`--project` 불필요, `--body`(필수)) |
 | `wiki comment update <page-id> <comment-id>` | 위키 댓글 수정 (`--project` 불필요, `--body`(필수)) |
+| `drive list` | 드라이브 목록 조회 (`--project` 불필요, `--type`, `--scope`, `--state`) |
+| `drive get <drive-id>` | 드라이브 상세 조회 (`--project` 불필요, drive-id로 직접 조회) |
+| `drive changes <drive-id>` | 드라이브 파일 변경사항 커서 조회 (`--project` 불필요, `--since`, `--file-id`, `--size`, 폴링용) |
+| `drive file list` | 드라이브 내 파일/폴더 목록 조회 (`--drive-id` 또는 `--project`, `--parent`, `--type`, `--sub-type`, `--page`, `--size`) |
+| `drive file get <file-id>` | 파일 메타 조회 (drive-id 불필요, file-id만으로 조회) |
+| `drive file upload <local-file>` | 파일 1건 업로드 (`--drive-id` 또는 `--project`, `--parent`) |
+| `drive file download <file-id>` | 파일 원본 다운로드 (drive-id 불필요, `--output`(필수)) |
+| `drive file update <file-id> <local-file>` | 파일 새 버전 업로드 (drive-id 불필요) |
+| `drive file rename <file-id>` | 파일/폴더 이름 변경 (drive-id 불필요, `--name`(필수)) |
+| `drive file copy <file-id>` | 파일 복사 (drive-id 불필요, `--dest-drive-id`, `--dest-folder-id`(필수)) |
+| `drive file move <file-id>` | 파일 이동 (drive-id 불필요, `--dest-folder-id`(필수) — `trash`는 휴지통 이동일 뿐 영구삭제 아님) |
+| `drive folder create <parent-folder-id>` | 폴더 생성 (`--drive-id` 또는 `--project`, `--name`(필수)) |
+| `drive shared-link create <file-id>` | 공유링크 생성 (drive-id 불필요, `--scope`, `--expires-at`(필수)) |
+| `drive shared-link list <file-id>` | 공유링크 목록 조회 (drive-id 불필요, `--valid`, 기본 true) |
+| `drive shared-link get <file-id> <link-id>` | 공유링크 상세 조회 (drive-id 불필요) |
+| `drive shared-link update <file-id> <link-id>` | 공유링크 수정 (drive-id 불필요, `--scope`/`--expires-at` 둘 다 필요) |
 | `messenger send` | 메신저 채널에 메시지 전송 (`--channel`(필수), `--text`(필수)) |
 | `messenger dm` | 메신저로 1:1 다이렉트 메시지 전송 (`--to`(필수, organizationMemberId), `--text`(필수)) |
 | `messenger channel list` | 내가 속한 메신저 채널 목록 조회 |
@@ -171,6 +188,29 @@ dooray-cli wiki comment list 4352577218056445721
 dooray-cli wiki comment create 4352577218056445721 --body "확인했습니다"
 dooray-cli wiki comment update 4352577218056445721 <comment-id> --body "수정된 내용"
 
+# 드라이브 조회
+dooray-cli drive list --type project                       # --project 불필요
+dooray-cli drive get <drive-id>                             # --project 불필요
+dooray-cli drive file list --project DEV                    # 드라이브 루트 목록
+dooray-cli drive file list --project DEV --parent <folder-id>
+dooray-cli drive file get <file-id>                         # drive-id 불필요
+
+# 드라이브 파일 업로드/다운로드/버전갱신
+dooray-cli drive file upload --project DEV ./report.pdf
+dooray-cli drive file download <file-id> --output ./report.pdf
+dooray-cli drive file update <file-id> ./report-v2.pdf      # 새 버전 업로드
+
+# 드라이브 파일 관리 (drive-id 불필요 — file-id에서 자동 조회)
+dooray-cli drive file rename <file-id> --name "새이름.pdf"
+dooray-cli drive folder create <parent-folder-id> --project DEV --name "새 폴더"
+dooray-cli drive file copy <file-id> --dest-folder-id <folder-id>
+dooray-cli drive file move <file-id> --dest-folder-id trash # 휴지통 이동 (영구삭제 아님)
+
+# 드라이브 공유링크
+dooray-cli drive shared-link create <file-id> --expires-at 2026-12-31T23:59:59+09:00
+dooray-cli drive shared-link list <file-id>
+dooray-cli drive shared-link update <file-id> <link-id> --scope member --expires-at 2027-01-01T00:00:00+09:00
+
 # 메신저 채널/DM 전송, 채널 조회
 dooray-cli messenger send --channel <channel-id> --text "배포 완료했습니다"
 dooray-cli messenger dm --to <organizationMemberId> --text "확인 부탁드립니다"
@@ -189,16 +229,18 @@ dooray-cli cache clear
 
 ## ⚠️ 삭제·수정 제약 안내
 
-`dooray-cli`는 삭제(comment/wiki 등) 기능을 제공하지 않는다 — 내부적으로 쓰는 [`go-integrations-sdk`](https://gitlab.frefins.link/sk.choi/go-integrations-sdk)가 정책상 삭제 API를 감싸지 않기 때문이다(과거엔 `post comment delete`/`wiki delete`/`wiki comment delete`가 확인 프롬프트와 함께 존재했으나 2026-07-09 SDK 전환 시 완전히 제거했다). 이름은 `delete`/`update`지만 Dooray REST API 자체에 엔드포인트가 없어 실행 전에 항상 거부되는 stub 커맨드도 별도로 있다. 실행 전 아래 표로 확인한다.
+`dooray-cli`는 삭제(comment/wiki/drive 등) 기능을 제공하지 않는다 — 내부적으로 쓰는 [`go-integrations-sdk`](https://gitlab.frefins.link/sk.choi/go-integrations-sdk)가 정책상 삭제 API를 감싸지 않기 때문이다(과거엔 `post comment delete`/`wiki delete`/`wiki comment delete`가 확인 프롬프트와 함께 존재했으나 2026-07-09 SDK 전환 시 완전히 제거했다. `drive file delete`/`drive shared-link delete`는 애초에 만들지 않았다). 이름은 `delete`/`update`지만 Dooray REST API 자체에 엔드포인트가 없어 실행 전에 항상 거부되는 stub 커맨드도 별도로 있다. 실행 전 아래 표로 확인한다.
 
 | 커맨드 | 상태 | 비고 |
 |---|---|---|
 | `post done` | 정상 동작 | 삭제가 아니라 상태 변경일 뿐. `post workflow`로 다른 상태로 되돌릴 수 있음 |
 | `post tag set` | 정상 동작 | 태그가 아니라 전체 목록을 교체하는 것 — 기존 태그를 빠짐없이 다시 나열해야 유지됨 |
+| `drive file move --dest-folder-id trash` | 정상 동작 | 삭제가 아니라 휴지통 폴더로 이동. 다른 폴더 ID로 다시 `move`하면 되돌릴 수 있음 |
 | `project update` | **항상 거부** | Dooray REST API에 프로젝트 수정 엔드포인트가 없다 — 코드/설명/카테고리 변경은 두레이 웹 UI에서 직접 해야 한다 |
 | `tag update` | **항상 거부** | Dooray REST API에 태그 이름·색상 수정 엔드포인트가 없다 (`tag group update`로 태그 그룹의 mandatory/selectOne만 변경 가능) |
 | `tag delete` | **항상 거부** | Dooray REST API에 태그 삭제 엔드포인트가 없다 |
 | `post delete` | **항상 거부** | Dooray REST API에 업무 삭제 엔드포인트가 없다 (`post done`으로 완료 처리만 가능) |
+| `drive file delete`(영구삭제)/`drive shared-link delete` | **커맨드 자체가 없음** | Dooray REST API는 지원하지만 SDK가 정책상 제공하지 않는다 — `tag delete`류(항상 거부 stub)와 달리 `--help`에도 나타나지 않는다 |
 
 `project update`/`tag update`/`tag delete`/`post delete`는 에이전트 모드 여부와 무관하게 항상 거부되며, 이 동작은 플래그로 바꿀 수 없다.
 

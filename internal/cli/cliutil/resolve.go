@@ -3,6 +3,7 @@
 package cliutil
 
 import (
+	"fmt"
 	"time"
 
 	"github.com/spf13/pflag"
@@ -29,9 +30,9 @@ func cacheTTL(cfg *config.Config) time.Duration {
 }
 
 // ResolveProject resolves a project code to its Dooray identifiers
-// ({ID, WikiID}), preferring a fresh cache.json entry and falling back to
-// the Dooray API (dooray.Client.FindProject) on a cache miss or --refresh.
-// A fresh API lookup is written back to the cache.
+// ({ID, WikiID, DriveID}), preferring a fresh cache.json entry and falling
+// back to the Dooray API (dooray.Client.FindProject) on a cache miss or
+// --refresh. A fresh API lookup is written back to the cache.
 func ResolveProject(flags *pflag.FlagSet, cfg *config.Config, client *dooray.Client, code string) (*dooray.ProjectInfo, error) {
 	cachePath, err := CachePath(cfg)
 	if err != nil {
@@ -43,7 +44,7 @@ func ResolveProject(flags *pflag.FlagSet, cfg *config.Config, client *dooray.Cli
 
 	if !refresh {
 		if entry := c.Project(code, cacheTTL(cfg)); entry != nil {
-			return &dooray.ProjectInfo{ID: entry.ID, WikiID: entry.WikiID, Code: code}, nil
+			return &dooray.ProjectInfo{ID: entry.ID, WikiID: entry.WikiID, DriveID: entry.DriveID, Code: code}, nil
 		}
 	}
 
@@ -52,7 +53,7 @@ func ResolveProject(flags *pflag.FlagSet, cfg *config.Config, client *dooray.Cli
 		return nil, err
 	}
 
-	c.SetProject(code, info.ID, info.WikiID, "")
+	c.SetProject(code, info.ID, info.WikiID, info.DriveID, "")
 	_ = c.Save(cachePath)
 
 	return info, nil
@@ -84,8 +85,35 @@ func ResolveWikiHomePage(flags *pflag.FlagSet, cfg *config.Config, client *doora
 		return "", err
 	}
 
-	c.SetProject(code, "", "", pageID)
+	c.SetProject(code, "", "", "", pageID)
 	_ = c.Save(cachePath)
 
 	return pageID, nil
+}
+
+// ResolveDriveID resolves the drive to operate on for commands that create a
+// new file/folder (`drive file upload`, `drive folder create`, `drive file
+// list`) — operations with no existing file ID to derive a drive from the
+// way file/{file-id}-scoped commands do via GetFileMeta. An explicit
+// --drive-id flag takes priority; otherwise --project (or
+// DOORAY_CLI_PROJECT) is resolved to the project's own drive, the same path
+// ResolveProject already uses for WikiID.
+func ResolveDriveID(flags *pflag.FlagSet, cfg *config.Config, client *dooray.Client) (string, error) {
+	if flags != nil {
+		if id, _ := flags.GetString("drive-id"); id != "" {
+			return id, nil
+		}
+	}
+	project, err := ProjectCode(flags)
+	if err != nil {
+		return "", fmt.Errorf("드라이브를 지정해야 합니다 (--drive-id 플래그 또는 --project 플래그/DOORAY_CLI_PROJECT 환경변수)")
+	}
+	info, err := ResolveProject(flags, cfg, client, project)
+	if err != nil {
+		return "", err
+	}
+	if info.DriveID == "" {
+		return "", fmt.Errorf("프로젝트 %q에 드라이브가 없습니다", project)
+	}
+	return info.DriveID, nil
 }

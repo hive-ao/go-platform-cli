@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-09-08
+
+- `drive` 커맨드 신설(`drive`/`drive file`/`drive folder`/`drive shared-link`, 16개) — 드라이브·파일 조회, 업로드·다운로드·버전갱신, 폴더 생성, 복사·이동, 공유링크 생성·조회·수정. 영구삭제·공유링크 삭제는 SDK 정책상 제공하지 않아 커맨드 자체를 두지 않았다.
+- 이미 있는 파일을 다루는 명령(`file get/download/update/rename/copy/move`, `shared-link *`)은 `--project` 없이 file-id만으로 동작 — `wiki comment`와 동일하게 파일 메타 조회로 드라이브ID를 자동 해석한다.
+- `dooray.fileHost` 설정 추가(선택) — 드라이브 파일 업로드/다운로드/버전갱신 전용 호스트를 오버라이드할 때만 필요.
+- SDK(`go-integrations-sdk`)가 아직 실 토큰으로 검증되지 않아 이 CLI도 동일하게 미검증 상태. 상세 내용은 `changelog/20260908.md` 참고.
+
 ## 2026-07-26
 
 - 업무 생성·수정에 담당자·참조자·만기일·단계·태그·우선순위 플래그 추가
