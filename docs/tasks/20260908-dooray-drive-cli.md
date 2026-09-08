@@ -37,9 +37,14 @@
 - **`cache.json`의 `ProjectEntry`에 `driveId` 추가**(`internal/cache/cache.go`, `SetProject` 시그니처 변경) — `wikiId`와 나란히 캐싱해 `cliutil.ResolveProject`가 그대로 재사용된다. `cliutil.ResolveDriveID`(신규, `resolve.go`)가 `--drive-id` 우선, 없으면 `--project` 경유로 폴백한다.
 - **`dooray.fileHost` 설정을 그대로 통과만 시킨다** — `drive file upload/download/update` 3개 커맨드만 `cfg.Dooray.FileHost`가 설정된 경우에 한해 `client.SetFileHost(...)`를 호출한다. 기본값(SDK가 host에서 자동 유도)이면 아무 것도 안 해도 된다.
 
-## 오픈 이슈 (SDK 쪽에서 상속)
+## 라이브 테스트 결과 (2026-09-08, 실 Dooray 토큰·DEV 프로젝트 대상)
 
-SDK가 아직 실 토큰으로 검증되지 않은 상태라(`go-integrations-sdk/docs/tasks/20260908-dooray-drive-sdk.md`의 "오픈 이슈" 참고), 이 저장소도 동일하게 미검증이다 — 특히 `drive file upload`(멀티파트 필드명 추정)와 `drive get`(멤버 필드 오탈자 방어적 파싱)은 실 API 응답으로 별도 확인이 필요하다.
+SDK(`go-integrations-sdk`)가 로컬 `go.work` 오버레이로 연결된 상태에서 이 CLI 바이너리로 직접 검증했다. 상세 원인·수정 내용은 `go-integrations-sdk/docs/tasks/20260908-dooray-drive-sdk.md`의 "라이브 테스트 결과" 참고(다른 저장소).
+
+- **읽기 커맨드는 전부 정상 동작 확인**: `drive list`(개인/프로젝트), `drive get`(멤버 목록 포함), `drive changes`, `drive file list`(`--drive-id`/`--project` 둘 다), `drive file get`, `drive shared-link list`(빈 목록).
+- **`drive file download`에서 SDK 버그 발견·수정**: `DownloadFile`이 `file-api.dooray.com`을 부르는 경로에 실제로 필요한 `/downloads` 세그먼트가 빠져 있어 항상 404였다(`UploadFile`/`UpdateFileContent`도 `/uploads` 세그먼트 누락으로 동일 문제). SDK를 고친 뒤 실제 파일(2.2MB PDF) 다운로드로 재현·확인했다.
+- **`--project` 드라이브 해석에서 CLI 자체 버그는 아니지만 실사용 문제 발견**: 드라이브 커맨드 도입 이전에 캐싱된 `cache.json` 항목(예: 기존 `DEV`)엔 `driveId`가 없어 "프로젝트에 드라이브가 없습니다" 오류가 났다 — `--refresh`로 우회 확인. README에 안내 추가.
+- **쓰기 커맨드(`drive file upload`/`update`/`rename`/`copy`/`move`, `drive folder create`, `drive shared-link create`/`update`)는 아직 라이브 테스트 전** — 실 Dooray 테넌트에 데이터를 남기는 작업이라 사용자 승인 후 진행한다.
 
 ## 작업 순서
 

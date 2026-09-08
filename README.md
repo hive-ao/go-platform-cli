@@ -46,10 +46,11 @@ cp config.yaml.example ~/.config/dooray-cli/config.yaml
 
 ### 캐시
 
-프로젝트 코드→ID, 위키 홈페이지 ID처럼 거의 모든 명령에서 반복 조회되는 값을 `~/.config/dooray-cli/cache.json`에 TTL 기반으로 캐싱한다(기본 24시간). 레지스트리와 달리 언제 지워도 안전한 임시 저장소다.
+프로젝트 코드→ID, 위키 홈페이지 ID, 드라이브 ID처럼 거의 모든 명령에서 반복 조회되는 값을 `~/.config/dooray-cli/cache.json`에 TTL 기반으로 캐싱한다(기본 24시간). 레지스트리와 달리 언제 지워도 안전한 임시 저장소다.
 
 - `--refresh` 플래그: 캐시를 무시하고 강제로 다시 조회한 뒤 캐시를 갱신한다.
 - `dooray-cli cache clear`: 캐시 파일을 초기화한다.
+- **드라이브 커맨드 도입(2026-09-08) 이전에 캐싱된 프로젝트 항목엔 드라이브 ID가 없다.** `--project`로 드라이브 커맨드(`drive file list`/`upload`/`folder create`)를 쓰는데 "프로젝트에 드라이브가 없습니다" 오류가 나면, 캐시가 그 이전 버전으로 남아있는 경우다 — `--refresh`를 붙이거나 `dooray-cli cache clear` 후 다시 실행하면 해결된다(캐시는 TTL이 지나면 자동으로도 해소된다).
 
 ### Admin API (`member list`/`get`, `organization list`)
 
