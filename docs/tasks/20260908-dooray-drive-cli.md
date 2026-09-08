@@ -44,7 +44,11 @@ SDK(`go-integrations-sdk`)가 로컬 `go.work` 오버레이로 연결된 상태�
 - **읽기 커맨드는 전부 정상 동작 확인**: `drive list`(개인/프로젝트), `drive get`(멤버 목록 포함), `drive changes`, `drive file list`(`--drive-id`/`--project` 둘 다), `drive file get`, `drive shared-link list`(빈 목록).
 - **`drive file download`에서 SDK 버그 발견·수정**: `DownloadFile`이 `file-api.dooray.com`을 부르는 경로에 실제로 필요한 `/downloads` 세그먼트가 빠져 있어 항상 404였다(`UploadFile`/`UpdateFileContent`도 `/uploads` 세그먼트 누락으로 동일 문제). SDK를 고친 뒤 실제 파일(2.2MB PDF) 다운로드로 재현·확인했다.
 - **`--project` 드라이브 해석에서 CLI 자체 버그는 아니지만 실사용 문제 발견**: 드라이브 커맨드 도입 이전에 캐싱된 `cache.json` 항목(예: 기존 `DEV`)엔 `driveId`가 없어 "프로젝트에 드라이브가 없습니다" 오류가 났다 — `--refresh`로 우회 확인. README에 안내 추가.
-- **쓰기 커맨드(`drive file upload`/`update`/`rename`/`copy`/`move`, `drive folder create`, `drive shared-link create`/`update`)는 아직 라이브 테스트 전** — 실 Dooray 테넌트에 데이터를 남기는 작업이라 사용자 승인 후 진행한다.
+- **쓰기 커맨드(`drive file upload`/`update`/`rename`/`copy`/`move`, `drive folder create`, `drive shared-link create`/`update`)는 아직 라이브 테스트 전** — 실 Dooray 테넌트에 데이터를 남기는 작업이라, 삭제 기능이 없어 되돌릴 수 없다는 이유로 사용자가 지금은 보류하기로 결정했다(2026-09-08). 재개 시점은 사용자가 정한다.
+
+## `pkg/dooray` 의존성 갱신 + CI 복구 (2026-09-09)
+
+위 라이브 테스트 이후 `go-integrations-sdk`가 `pkg/dooray/v0.7.0`을 발행해(사용자 승인) `go.mod`를 갱신하려던 중, 이 드라이브 작업과 무관한 기존 문제를 발견했다: `go.mod`가 `v0.3.0`에 멈춰 있는데 코드는 이미 2026-07-26 커밋부터 그 이후 버전(v0.4.0~v0.6.0)의 `Milestone`/`PostUserInput`/`ParentPostID` 등을 쓰고 있어, **원격 `main`의 CI가 2026-08-22부터 계속 실패 중**이었다. `go get .../pkg/dooray@v0.7.0` + `go mod tidy`로 한 번에 갱신해 공백을 해소하고, 로컬 `go.work` 오버레이도 제거했다. GitLab 파이프라인(#6608) `success` 확인 — 상세는 `changelog/20260909.md` 참고.
 
 ## 작업 순서
 
@@ -55,5 +59,6 @@ SDK(`go-integrations-sdk`)가 로컬 `go.work` 오버레이로 연결된 상태�
 - [x] `internal/cli/drive`(+`file`/`folder`/`sharedlink`) 16개 커맨드 구현, `root.go` 등록
 - [x] `go build`/`go vet`/`gofmt` 통과, `--help` 트리 스모크 테스트, 설정 누락 시 에이전트 모드 에러 봉투 확인
 - [x] `README.md`(config 표, 커맨드 표, 사용 예시, 삭제·수정 제약 표), `docs/design.md`(컴포넌트 상태, config 스키마, 삭제·수정 제약, 현재 구현 한계, 비자명한 설계 결정) 갱신
-- [ ] 실 Dooray 토큰으로 라이브 테스트 — SDK 오픈 이슈 확정 후 진행
-- [ ] SDK가 `pkg/dooray/vX.Y.Z` 태그를 발행하면 `go.mod`의 `require` 버전을 그 태그로 갱신하고 로컬 오버레이 `go.work` 없이도 빌드되는지 재확인
+- [x] 실 Dooray 토큰으로 라이브 테스트(읽기 전용) — 위 "라이브 테스트 결과" 참고. SDK 버그 발견 계기가 됨
+- [ ] 실 Dooray 토큰으로 쓰기 커맨드 라이브 테스트 — **사용자 보류 결정**, 재개 시점 미정
+- [x] `pkg/dooray/v0.7.0` 태그 발행 후 `go.mod` 갱신, 로컬 오버레이 `go.work` 제거하고 빌드 재확인 — 위 "의존성 갱신 + CI 복구" 참고

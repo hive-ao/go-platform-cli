@@ -296,7 +296,7 @@ Admin API(`adminHost`/`adminToken`)는 환경변수/전용 플래그 없이 conf
 - `post list`의 필터는 태그/워크플로/제목/정렬만 지원 — 담당자·마일스톤·날짜 필터는 미구현
 - 프로젝트 목록 캐시는 프로젝트 코드→ID/위키ID/위키홈페이지ID만 대상. 태그 목록 등은 캐싱하지 않음 (호출 빈도가 낮아 이득이 적다고 판단)
 - 오류 시 stderr 출력 후 exit, 재시도 로직 없음 (429 rate limit도 사용자가 직접 재시도해야 함)
-- 드라이브(2026-09-08 신규): SDK(`pkg/dooray`)가 실 Dooray 토큰으로 아직 검증되지 않은 상태라 CLI 쪽도 동일하게 미검증이다 — 멀티파트 업로드 필드명, `drive get`의 멤버 필드 표시 등은 SDK가 확정한 형태를 그대로 따른다(`docs/tasks/20260908-dooray-drive-cli.md`). `drive folder create`는 Dooray API 자체가 부모 폴더 ID를 요구해 드라이브 루트에 만들려면 먼저 `drive file list`로 루트 폴더 ID(subType=root)를 조회해야 한다 — 축약 커맨드 없음.
+- 드라이브(2026-09-08 신규, 의존성 `pkg/dooray v0.7.0`): 읽기 전용 커맨드는 실 Dooray 토큰으로 라이브 검증 완료(`docs/tasks/20260908-dooray-drive-cli.md`) — 그 과정에서 SDK의 파일 업로드/다운로드 URL 버그를 실제로 재현해 SDK 쪽에서 수정했다. 업로드·이름변경·이동·복사·폴더생성·공유링크 같은 쓰기 커맨드는 실 토큰 테스트를 아직 하지 않았다(사용자가 보류 결정). 멀티파트 업로드 필드명 등은 SDK가 확정한 형태를 그대로 따른다. `drive folder create`는 Dooray API 자체가 부모 폴더 ID를 요구해 드라이브 루트에 만들려면 먼저 `drive file list`로 루트 폴더 ID(subType=root)를 조회해야 한다 — 축약 커맨드 없음.
 
 ---
 
@@ -320,6 +320,7 @@ Admin API(`adminHost`/`adminToken`)는 환경변수/전용 플래그 없이 conf
 - **메신저 send/dm 응답의 `id`는 문자열/숫자를 모두 받는다(`flexID`)**: `POST /messenger/v1/channels/{id}/logs`, `POST /messenger/v1/channels/direct-send`가 `result.id`를 JSON 숫자로 내려주는 걸 실사용 중 발견했다 — 다른 대부분의 Dooray 엔드포인트가 같은 snowflake-style id를 문자열로 quote해서 주는 것과 다르다. `SendChannelMessage`/`SendDirectMessage`가 `string` 필드로 직접 파싱하다 `json: cannot unmarshal number into Go struct field` 오류로 실패했었고(메시지 자체는 서버에 정상 전송된 상태), `flexID`(문자열/숫자 모두 받는 커스텀 `UnmarshalJSON`) 타입으로 두 함수 모두 고쳤다. 실제 DM 전송으로 재현·검증했다 — 이 수정은 go-integrations-sdk 전환(2026-07-09) 때 `pkg/dooray/messenger.go`로 그대로 이관됐다.
 - **`drive` 커맨드는 driveID를 세 가지 경로로 해석한다(2026-09-08)**: (1) 이미 파일이 존재하는 명령(`file get/download/update/rename/copy/move`, `shared-link *`)은 `--project`조차 요구하지 않는다 — `wiki comment`가 `GetWikiPage(pageID)`로 wikiID를 얻는 것과 똑같이, `GetFileMeta(fileID)`로 driveID를 얻는다. (2) 아직 파일이 없는 명령(`file list`, `file upload`, `folder create`)은 `--drive-id`(원시 ID, 개인 드라이브 등) 또는 `--project`(그 프로젝트의 드라이브, `cliutil.ResolveDriveID`) 중 하나를 요구한다 — `wiki list`/`wiki create`가 `--project`로 wikiID를 얻는 것과 동일한 자리다. (3) `drive get <drive-id>`/`drive changes <drive-id>`는 Dooray 엔드포인트 자체가 drive-id만으로 전역 조회가 가능해 위치 인자로 직접 받는다. `cache.json`의 `ProjectEntry`에도 `driveId`를 `wikiId`와 나란히 추가해 캐싱 경로를 공유한다.
 - **`file-api.dooray.com`을 `dooray.fileHost` 설정으로 그대로 통과시킨다**: SDK(`pkg/dooray`)가 `host`에서 `https://api.` → `https://file-api.`로 기본값을 자동 유도하므로, 표준 SaaS 배포는 CLI가 아무것도 안 해도 된다. `dooray.fileHost`를 설정한 경우에만 `drive file upload/download/update`가 `client.SetFileHost`를 호출한다 — Admin API(`adminHost`/`adminToken`)와 달리 별도 클라이언트 타입을 만들지 않는다(같은 `Client`가 메서드별로 다른 호스트를 쓰는 SDK 쪽 설계를 그대로 반영).
+- **`pkg/dooray` 의존성이 `v0.3.0`에 방치돼 2026-08-22부터 CI가 계속 실패 중이던 것을 드라이브 작업 중 발견(2026-09-09)**: 드라이브 기능에 필요한 SDK 최신 버전(`v0.7.0`)으로 `go.mod`를 갱신하려다, 이미 그 이전(v0.4.0~v0.6.0, 2026-07-24)에 추가된 `Milestone`/`PostUserInput`/`ParentPostID` 등을 코드는 쓰고 있는데 `go.mod`만 안 올라가 있어 원격 `main`의 `go vet` 단계가 계속 실패 중이었다는 게 드러났다. `develop` 브랜치가 없어 이 실패가 아무도 모르게 `main`에 쌓였다. v0.3.0 → v0.7.0으로 한 번에 올려 사이 공백을 전부 해소하고 CI를 복구했다 — 이 SDK 의존성 버전은 이후에도 새 SDK 태그가 나올 때마다 수동으로 확인해야 한다(자동화 여부는 별도 논의). 상세: `docs/tasks/20260908-dooray-drive-cli.md`.
 
 ## 공유 표준
 
