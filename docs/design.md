@@ -95,11 +95,12 @@ go-gitlab-cli/
 │   │   │   ├── view.go       pipeline view
 │   │   │   ├── retry.go      pipeline retry — 파이프라인 내 실패/취소 job 전체 재시도
 │   │   │   ├── cancel.go     pipeline cancel — 파이프라인 내 실행 중 job 전체 취소
-│   │   │   ├── job.go        pipeline job — job 서브그룹 진입점(view/list/retry/cancel/trace)
+│   │   │   ├── job.go        pipeline job — job 서브그룹 진입점(view/list/retry/cancel/play/trace)
 │   │   │   ├── job_view.go   pipeline job view — job 단건 조회
 │   │   │   ├── job_list.go   pipeline job list — 파이프라인 내 job 목록
 │   │   │   ├── job_retry.go  pipeline job retry — job 재시도
 │   │   │   ├── job_cancel.go pipeline job cancel — job 취소
+│   │   │   ├── job_play.go   pipeline job play — manual job(when: manual) 실행
 │   │   │   └── job_trace.go  pipeline job trace — job 로그(trace) 조회, 원문 텍스트 출력
 │   │   ├── issue/              (delete 없음 — SDK 미제공)
 │   │   │   ├── issue.go        issue 서브커맨드 진입점, issueResult/issueListResult
@@ -548,6 +549,7 @@ GitLab 라벨(이름·색상·설명·priority) 자체를 프로젝트/그룹 �
 - **취소(Cancel)에 확인 프롬프트가 없는 이유**: SDK(`go-integrations-sdk`) 세션에서 이미 "취소는 재시도로 되돌릴 수 있어 삭제처럼 비가역적이지 않다"는 판단이 사용자 확인을 거쳤다(SDK `docs/design.md` 참고). 이 저장소도 동일한 판단을 그대로 따라 `mr merge`(되돌릴 수 없음)와 달리 `--yes` 프롬프트를 두지 않았다.
 - **`pipeline job trace`가 URL이 아니라 로그 내용을 바로 출력**: SDK의 `GetJobTrace`가 GitLab API 응답(`*bytes.Reader`)을 이미 문자열로 변환해 반환하므로, 이 CLI는 그 문자열을 그대로 `jobTraceResult.Content`에 담아 `file get`(`fileResult.String()`)과 동일한 "원문 그대로 출력" 패턴을 재사용했다. GitHub Actions 로그(`go-github-cli`의 `run job log`)와 달리 별도로 URL을 GET할 필요가 없다 — GitLab의 trace API 자체가 로그 내용을 직접 응답 바디로 준다.
 - **SDK 의존성을 `v0.8.0` → `v0.10.0`으로 갱신 (파이프라인/job 재시도·취소·로그)**: SDK 저장소에서 `pkg/gitlab/v0.9.0`(이슈·MR·워크플로우 목록 조회 since 필터, 이 저장소가 아직 받지 않은 상태였음)·`v0.10.0`(재시도·취소·로그) 태그가 순서대로 발행된 뒤 `go get`으로 최신 태그까지 한 번에 갱신했다.
+- **`pipeline job play`를 뒤늦게 추가한 이유(2026-09-10)**: SDK(`pkg/gitlab/pipeline.go`)에 `PlayJob`(2026-08-09, `job retry`/`cancel`과 같은 시점에 추가)이 이미 있었는데, 이 CLI는 `retry`/`cancel`/`trace` 3개만 커맨드로 옮기고 `play`는 옮기지 않은 채 방치돼 있었다 — 누락 이유가 따로 기록된 적도 없다. `go-mcp-server`의 `gitlab-mcp`에서 "manual job을 play할 방법이 없다"는 질문이 나와 발견했다. `job_retry.go`/`job_cancel.go`와 완전히 동일한 패턴으로 `job_play.go`를 추가했다 — 이미 태그된 SDK 버전(`v0.12.0`)에 `PlayJob`이 있어 SDK 쪽 버전 갱신은 필요 없었다(두레이 드라이브 작업 때 `go-dooray-cli`가 SDK 버전을 오래 안 올려 CI가 깨져 있던 것과 달리, 여기는 SDK 버전은 최신이었고 CLI 커맨드 배선만 빠져 있던 경우).
 
 ## 공유 표준
 

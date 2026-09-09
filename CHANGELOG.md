@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 2026-09-10
+
+- `pipeline job play <job-id>` 커맨드 신설 — manual job(`when: manual`)을 실행한다. SDK(`pkg/gitlab`)의 `PlayJob`(2026-08-09 추가)이 이미 있었는데 이 CLI만 옮기지 않은 채 방치돼 있었다 — `gitlab-mcp`에서 "play가 없다"는 질문이 나와 발견했다. SDK 버전은 이미 최신(`v0.12.0`)이라 별도 갱신 없이 커맨드만 추가했다.
+
 ## 2026-08-11
 
 - SDK 의존성을 `pkg/gitlab v0.11.1` → `v0.12.0`으로 갱신(breaking). `ApplyProtectedBranches`/`ApplyWebhooks`에 스킵/덮어쓰기 모드 파라미터가 추가되어 `project update`의 `applyExtras`가 기존 동작(브랜치=덮어쓰기, webhook=스킵)을 그대로 유지하도록 모드를 명시적으로 전달하게 갱신했다. go-devopsman의 GitLab 설정 표준 프로필 일괄 적용에 모드 선택 기능을 추가하는 과정에서 SDK가 함께 고쳐졌다 — 이 CLI 쪽 동작 변화는 없음.
