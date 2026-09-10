@@ -1,6 +1,6 @@
 ---
 name: gitlab-cli
-description: Use when the user needs to manage self-hosted GitLab (REST API v4) projects, groups, merge requests, issues, labels, pipelines, milestones, releases, commits, or inline code review comments from the command line — e.g. creating an MR with reviewers, searching issues/MRs/commits, tracking time on an issue, reporting a commit status from CI, browsing a repo's file tree, creating a release, or posting an AI code review with inline comments. Invokes gitlab-cli in --agent mode for JSON output. project delete, group delete, mr delete, and label delete always refuse execution (use mr close / milestone update --state close instead of delete); mr merge is irreversible (GitLab has no un-merge API) and prompts for confirmation unless --yes is passed; release create auto-creates the tag as a side effect if it doesn't already exist.
+description: Use when the user needs to manage self-hosted GitLab (REST API v4) projects, groups, merge requests, issues, labels, pipelines, milestones, releases, commits, or inline code review comments from the command line — e.g. creating an MR with reviewers, searching issues/MRs/commits, tracking time on an issue, reporting a commit status from CI, browsing a repo's file tree, creating a release, investigating and retrying a failed pipeline job, running a manual (when: manual) job, or posting an AI code review with inline comments. Invokes gitlab-cli in --agent mode for JSON output. project delete, group delete, mr delete, and label delete always refuse execution (use mr close / milestone update --state close instead of delete); mr merge is irreversible (GitLab has no un-merge API) and prompts for confirmation unless --yes is passed; release create auto-creates the tag as a side effect if it doesn't already exist.
 ---
 
 # gitlab-cli
@@ -37,7 +37,12 @@ which gitlab-cli
 | `mr merge <iid> [--squash] [--remove-source-branch]` | 병합 — **되돌릴 수 없음**, 확인 프롬프트(`--yes`로 skip) |
 | `mr time get/estimate/spend/reset-estimate/reset-spend <iid>` | MR 시간 추적 |
 | `mr events <iid> [--type label\|state\|milestone]` | MR 라벨/상태/마일스톤 변경 이력(read-only) |
-| `pipeline list [--status]` / `pipeline view <id>` / `pipeline jobs <id>` / `pipeline job <job-id>` | 파이프라인 조회 전용 |
+| `pipeline list [--status]` / `pipeline view <id>` | 파이프라인 조회 |
+| `pipeline retry <id>` / `pipeline cancel <id>` | 파이프라인 내 job 전체 재시도/취소 |
+| `pipeline job view <job-id>` / `pipeline job list <pipeline-id>` | job 조회 |
+| `pipeline job retry/cancel <job-id>` | job 재시도/취소 — 서로 되돌릴 수 있어 확인 프롬프트 없음 |
+| `pipeline job play <job-id>` | manual job(`when: manual`) 실행 |
+| `pipeline job trace <job-id>` | job 로그(trace) 원문 조회 |
 | `issue list [--project\|--group]` / `issue view <iid>` | 이슈 조회 |
 | `issue create` / `issue update <iid>` | 이슈 생성/수정 |
 | `issue close/reopen <iid>` | 이슈 상태 변경 |
@@ -95,3 +100,22 @@ gitlab-cli discussion create --project my-org/my-service 42 \
 gitlab-cli discussion list --project my-org/my-service 42 --agent
 gitlab-cli discussion resolve --project my-org/my-service 42 <discussion-id> --agent
 ```
+
+## 대표 워크플로우 — 실패한 파이프라인 조사·복구
+
+```bash
+# 1. 파이프라인 내 job 목록에서 실패한 job을 찾는다
+gitlab-cli pipeline job list --project my-org/my-service 12345 --agent
+
+# 2. 실패 로그를 확인한다
+gitlab-cli pipeline job trace --project my-org/my-service 67890 --agent
+
+# 3. 원인이 일시적이고 사용자가 복구를 요청한 경우에만 재시도한다
+gitlab-cli pipeline job retry --project my-org/my-service 67890 --agent
+#   또는 파이프라인 내 실패/취소된 job 전체를 한 번에: pipeline retry <pipeline-id>
+
+# 4. job이 manual(when: manual) 상태라 대기 중이면 실행한다
+gitlab-cli pipeline job play --project my-org/my-service 67890 --agent
+```
+
+취소(`pipeline job cancel`/`pipeline cancel`)는 실행 중인 작업을 중단하므로 사용자의 요청이나 명확한 복구 절차가 있을 때만 호출한다. `pipeline job play`는 대상 job이 실제로 manual 상태일 때만 성공한다.
