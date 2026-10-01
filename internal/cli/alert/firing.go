@@ -6,8 +6,8 @@ import (
 	"github.com/spf13/cobra"
 
 	api "github.com/hive-ao/go-integrations-sdk/pkg/grafana"
-	"go-grafana-cli/internal/cli/cliutil"
-	"go-grafana-cli/internal/config"
+	"github.com/hive-ao/go-grafana-cli/internal/cli/cliutil"
+	"github.com/hive-ao/go-grafana-cli/internal/config"
 )
 
 // firingItem is the human/JSON/YAML view of a single firing alert.

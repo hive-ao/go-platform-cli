@@ -8,16 +8,16 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"go-grafana-cli/internal/cli/alert"
-	"go-grafana-cli/internal/cli/annotation"
-	"go-grafana-cli/internal/cli/cliutil"
-	configcmd "go-grafana-cli/internal/cli/config"
-	"go-grafana-cli/internal/cli/dashboard"
-	"go-grafana-cli/internal/cli/datasource"
-	"go-grafana-cli/internal/cli/folder"
-	"go-grafana-cli/internal/cli/loki"
-	"go-grafana-cli/internal/cli/prometheus"
-	"go-grafana-cli/internal/cli/tempo"
+	"github.com/hive-ao/go-grafana-cli/internal/cli/alert"
+	"github.com/hive-ao/go-grafana-cli/internal/cli/annotation"
+	"github.com/hive-ao/go-grafana-cli/internal/cli/cliutil"
+	configcmd "github.com/hive-ao/go-grafana-cli/internal/cli/config"
+	"github.com/hive-ao/go-grafana-cli/internal/cli/dashboard"
+	"github.com/hive-ao/go-grafana-cli/internal/cli/datasource"
+	"github.com/hive-ao/go-grafana-cli/internal/cli/folder"
+	"github.com/hive-ao/go-grafana-cli/internal/cli/loki"
+	"github.com/hive-ao/go-grafana-cli/internal/cli/prometheus"
+	"github.com/hive-ao/go-grafana-cli/internal/cli/tempo"
 )
 
 // Execute runs the root command and returns the process exit code. On

@@ -9,8 +9,8 @@ import (
 	"github.com/spf13/cobra"
 
 	api "github.com/hive-ao/go-integrations-sdk/pkg/grafana"
-	"go-grafana-cli/internal/cli/cliutil"
-	"go-grafana-cli/internal/config"
+	"github.com/hive-ao/go-grafana-cli/internal/cli/cliutil"
+	"github.com/hive-ao/go-grafana-cli/internal/config"
 )
 
 // newTraceCmd returns the `trace` command with its view subcommand.

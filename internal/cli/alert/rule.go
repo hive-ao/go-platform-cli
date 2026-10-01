@@ -9,8 +9,8 @@ import (
 	"github.com/spf13/cobra"
 
 	api "github.com/hive-ao/go-integrations-sdk/pkg/grafana"
-	"go-grafana-cli/internal/cli/cliutil"
-	"go-grafana-cli/internal/config"
+	"github.com/hive-ao/go-grafana-cli/internal/cli/cliutil"
+	"github.com/hive-ao/go-grafana-cli/internal/config"
 )
 
 // newRuleCmd returns the `rule` command with its list/view subcommands.
