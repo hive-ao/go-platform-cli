@@ -20,13 +20,6 @@ jobs:
           cache: false
       - name: private module 인증
         run: git config --global url."https://x-access-token:${{ secrets.SDK_GITHUB_TOKEN }}@github.com/hive-ao/".insteadOf "https://github.com/hive-ao/"
-      - name: 진단 - SDK_GITHUB_TOKEN 전달 확인 (값은 출력하지 않음)
-        env:
-          T: ${{ secrets.SDK_GITHUB_TOKEN }}
-        run: |
-          echo "길이: ${#T}"
-          curl -s -o /dev/null -w "api: %{http_code}\n" -H "Authorization: Bearer $T" https://api.github.com/repos/hive-ao/go-integrations-sdk
-          git ls-remote -q "https://x-access-token:${T}@github.com/hive-ao/go-integrations-sdk" HEAD >/dev/null && echo "ls-remote ok" || echo "ls-remote FAIL"
       - run: go vet ./...
       - run: go test ./...
       - run: go build ./...
