@@ -11,7 +11,7 @@
 | 모듈명(레포) | `go-grafana-cli` |
 | 설치 바이너리명 | `grafana-cli` |
 | 언어 | Go |
-| 내부 API 클라이언트 | `gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/grafana`(조회 전용) |
+| 내부 API 클라이언트 | `github.com/hive-ao/go-integrations-sdk/pkg/grafana`(조회 전용) |
 | 설정 파일 | `~/.grafana-cli/config.yaml` |
 | 출력 형식 | human-readable(기본), JSON(`--json`), YAML(`--yaml`) |
 
@@ -20,10 +20,10 @@
 - Grafana CLI/MCP를 그대로 붙여 쓸 때의 위험성(쓰기·삭제·alerting 관리·범용 API 패스스루가 조회 도구와 한 서버에 묶여 있는 문제)을 피하기 위해 `go-integrations-sdk/pkg/grafana`를 조회 전용으로 신설했고(`go-integrations-sdk`의 `docs/design.md` 참고), 이 CLI는 그 SDK만 소비한다. **SDK 자체가 조회 전용이라 이 CLI에는 생성·수정·삭제 커맨드가 원천적으로 없다** — `go-gitlab-cli`의 `mr delete`처럼 "커맨드는 있지만 항상 거부"하는 스텁조차 만들 근거가 없다(애초에 그런 함수가 SDK에 없다). Prometheus/Alerting/Annotations/Tempo도 동일하게 조회 전용이다 — 알림 규칙·컨택트 포인트·라우팅의 생성·수정·삭제 커맨드는 없다.
 - 전역 설치형 CLI 도구다. `build.sh`가 arm64/amd64를 모두 빌드해 `dist/`에 저장하고, 현재 실행 중인 아키텍처에 맞는 바이너리를 `~/.local/bin/grafana-cli`로 자동 복사한다. 서버에 배포되지 않는다.
 - `build.sh`는 설치 직후 `~/.grafana-cli/config.yaml`이 없고 대화형 터미널(`[ -t 0 ]`)이면 방금 설치한 바이너리로 `grafana-cli config init`을 호출해 최소 설정 파일을 생성한다. 비대화형(CI 등)이면 건너뛴다. 프롬프트 로직 자체는 셸이 아니라 `internal/cli/config`에만 있다 — 언제든 재실행해서 설정을 다시 입력·갱신할 수 있게, 그리고 바이너리만 받아 설치하는 소비자(소스를 clone하지 않아 `build.sh`를 실행할 일이 없는 경우)도 같은 입력 경로를 쓸 수 있게 하기 위해서다(`~/.claude/guidelines/go-cli.md`의 "초기 설정 입력" 절에 이 CLI를 계기로 일반 규칙을 추가했다, 사용자 확인 2026-07-19).
-- GitLab CI는 `go-gitlab-cli`/`go-github-cli`와 동일한 2-스테이지 패턴(`build`/`publish`)이다. `publish`는 태그(`v*`) push 시에만 GitLab Package Registry(Generic package `grafana-cli`)에 darwin arm64/amd64 바이너리를 올린다 — `go-mcp-server`처럼 이 CLI 소스를 체크아웃하지 않고 컴파일된 바이너리만 받아 쓰려는 소비자를 위해서다.
-- `pkg/grafana`가 private 모듈(`gitlab.frefins.link/sk.choi/go-integrations-sdk`)이라 CI의 `before_script`에 `GOPRIVATE`+`SDK_DEPLOY_TOKEN_*` 설정이 필요하다 — `go-gitlab-cli`/`go-github-cli`와 동일한 이유·동일한 그룹 레벨 CI/CD 변수를 그대로 재사용한다.
+- CI는 GitHub Actions(`.github/workflows/ci.yml`)다. `push`/`pull_request`마다 `go vet`·`go test`·`go build`를 돌고, 태그(`v*`) push 시에는 darwin arm64/amd64 바이너리를 GitHub Release로 발행한다(`grafana-cli-darwin-arm64`·`grafana-cli-darwin-amd64`). 기존 `.gitlab-ci.yml`은 GitLab 시절 설정이라 남아 있을 뿐 현재 CI는 아니다.
+- **비공개 SDK 인증은 `SDK_GITHUB_TOKEN`으로 한다**: SDK(`github.com/hive-ao/go-integrations-sdk`)가 hive-ao 비공개 저장소라 CI의 `go` 명령 전에 `GOPRIVATE=github.com/hive-ao/*`와 `git config --global url."https://x-access-token:${SDK_GITHUB_TOKEN}@github.com/hive-ao/".insteadOf "https://github.com/hive-ao/"`를 설정한다. `SDK_GITHUB_TOKEN`은 이 저장소의 Actions 시크릿(또는 조직 시크릿)이며, GitHub Actions 기본 `GITHUB_TOKEN`은 다른 private 저장소를 읽지 못해 별도 토큰이 필요하다. 로컬은 `gh auth login` 자격증명으로 충분하다.
 - 설정 파일 경로는 Go 공통 지침의 기본값(`~/.config/<앱명>/config.yaml`)이 아닌 `~/.grafana-cli/config.yaml`을 명시적으로 사용한다 — `go-gitlab-cli`와 동일한 예외(사용자 요청에 따른 전역 설치형 CLI 관례).
-- GitLab 원격 저장소는 `gitlab.frefins.link/frefins/go-grafana-cli`(frefins 그룹)에 생성했다 — `go-gitlab-cli`/`go-dooray-cli`와 같은 네임스페이스다(사용자 확인, 2026-07-19). `go-github-cli`처럼 GitHub 미러는 두지 않았다. `SDK_DEPLOY_TOKEN_*`은 frefins 그룹 레벨 CI/CD 변수라 이 프로젝트에도 별도 설정 없이 그대로 적용된다.
+- 원격 저장소는 GitHub `hive-ao/go-grafana-cli`다(원래 사내 GitLab `frefins` 그룹에서 이관). `go-gitlab-cli`/`go-github-cli`/`go-dooray-cli`도 같은 `hive-ao` 조직에 있다.
 
 ## 컴포넌트 역할과 현재 상태
 
@@ -123,7 +123,8 @@ go-grafana-cli/
 ├── go.mod
 ├── go.sum
 ├── build.sh
-├── .gitlab-ci.yml
+├── .github/workflows/ci.yml  GitHub Actions CI (vet·test·build, 태그 시 Release)
+├── .gitlab-ci.yml            GitLab 시절 CI 설정 (현재 CI 아님)
 ├── .gitmessage.txt
 ├── README.md
 └── CHANGELOG.md
@@ -178,7 +179,7 @@ agent:
   우선순위: Flag > Env(GRAFANA_CLI_*) > config.yaml
       │
       ▼
-[API Client]  gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/grafana (외부 SDK, `api` 별칭)
+[API Client]  github.com/hive-ao/go-integrations-sdk/pkg/grafana (외부 SDK, `api` 별칭)
   - HTTP 클라이언트(타임아웃)
   - Bearer 토큰 헤더 자동 주입
   - 조회 전용 — 쓰기/삭제/alerting 규칙·라우팅 관리 엔드포인트는 SDK에 없음
