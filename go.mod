@@ -1,4 +1,4 @@
-module go-kafka-cli
+module github.com/hive-ao/go-kafka-cli
 
 go 1.25.0
 

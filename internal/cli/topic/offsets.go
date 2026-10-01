@@ -7,7 +7,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"go-kafka-cli/internal/cli/cliutil"
+	"github.com/hive-ao/go-kafka-cli/internal/cli/cliutil"
 )
 
 func newOffsetsCmd() *cobra.Command {

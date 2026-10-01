@@ -8,7 +8,7 @@ import (
 	"github.com/spf13/cobra"
 
 	api "github.com/hive-ao/go-integrations-sdk/pkg/kafka"
-	"go-kafka-cli/internal/cli/cliutil"
+	"github.com/hive-ao/go-kafka-cli/internal/cli/cliutil"
 )
 
 func newPeekCmd() *cobra.Command {

@@ -6,8 +6,8 @@ import (
 	"encoding/json"
 	"io"
 
-	"go-kafka-cli/internal/config"
-	"go-kafka-cli/internal/output"
+	"github.com/hive-ao/go-kafka-cli/internal/config"
+	"github.com/hive-ao/go-kafka-cli/internal/output"
 )
 
 // Meta carries pagination info for agent-mode list responses. None of the
