@@ -5,7 +5,7 @@ package milestone
 import (
 	"fmt"
 	"github.com/spf13/cobra"
-	"github.com/syaku/go-dooray-cli/internal/cli/cliutil"
+	"github.com/hive-ao/go-dooray-cli/internal/cli/cliutil"
 )
 
 func newGetCmd() *cobra.Command {

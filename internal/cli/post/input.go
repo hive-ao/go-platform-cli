@@ -2,7 +2,7 @@
 // @since 2026-07-26
 package post
 
-import "gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/dooray"
+import "github.com/hive-ao/go-integrations-sdk/pkg/dooray"
 
 func memberInputs(ids []string) []dooray.PostUserInput {
 	users := make([]dooray.PostUserInput, len(ids))

@@ -5,8 +5,8 @@ package cliutil
 import (
 	"github.com/spf13/pflag"
 
-	"github.com/syaku/go-dooray-cli/internal/config"
-	"github.com/syaku/go-dooray-cli/internal/registry"
+	"github.com/hive-ao/go-dooray-cli/internal/config"
+	"github.com/hive-ao/go-dooray-cli/internal/registry"
 )
 
 // RegistryPath resolves the registry file path shared by post/wiki create

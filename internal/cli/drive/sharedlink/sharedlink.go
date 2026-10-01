@@ -5,7 +5,7 @@ package sharedlink
 import (
 	"github.com/spf13/cobra"
 
-	"gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/dooray"
+	"github.com/hive-ao/go-integrations-sdk/pkg/dooray"
 )
 
 // NewCommand returns the `drive shared-link` command with its create/list/

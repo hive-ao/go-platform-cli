@@ -5,8 +5,8 @@ package cliutil
 import (
 	"fmt"
 
-	"github.com/syaku/go-dooray-cli/internal/config"
-	"gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/dooray"
+	"github.com/hive-ao/go-integrations-sdk/pkg/dooray"
+	"github.com/hive-ao/go-dooray-cli/internal/config"
 )
 
 // defaultAdminHost is Dooray's private-cloud Admin API host, used when

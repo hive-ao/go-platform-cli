@@ -5,7 +5,7 @@ package comment
 import (
 	"github.com/spf13/cobra"
 
-	"gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/dooray"
+	"github.com/hive-ao/go-integrations-sdk/pkg/dooray"
 )
 
 // NewCommand returns the `wiki comment` command with its list/get/create/

@@ -6,8 +6,8 @@ import (
 	"encoding/json"
 	"io"
 
-	"github.com/syaku/go-dooray-cli/internal/config"
-	"github.com/syaku/go-dooray-cli/internal/output"
+	"github.com/hive-ao/go-dooray-cli/internal/config"
+	"github.com/hive-ao/go-dooray-cli/internal/output"
 )
 
 // Meta carries pagination info for agent-mode list responses.

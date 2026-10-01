@@ -7,9 +7,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/syaku/go-dooray-cli/internal/cli/cliutil"
-	"github.com/syaku/go-dooray-cli/internal/config"
-	"gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/dooray"
+	"github.com/hive-ao/go-dooray-cli/internal/cli/cliutil"
+	"github.com/hive-ao/go-dooray-cli/internal/config"
+	"github.com/hive-ao/go-integrations-sdk/pkg/dooray"
 )
 
 // newGroupCmd returns the `tag group` command, nested under `tag` since it

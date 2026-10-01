@@ -8,9 +8,9 @@ import (
 
 	"github.com/spf13/pflag"
 
-	"github.com/syaku/go-dooray-cli/internal/cache"
-	"github.com/syaku/go-dooray-cli/internal/config"
-	"gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/dooray"
+	"github.com/hive-ao/go-integrations-sdk/pkg/dooray"
+	"github.com/hive-ao/go-dooray-cli/internal/cache"
+	"github.com/hive-ao/go-dooray-cli/internal/config"
 )
 
 // CachePath resolves the cache file path: cache.path config value, falling

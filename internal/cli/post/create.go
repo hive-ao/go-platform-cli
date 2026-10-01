@@ -5,11 +5,11 @@ package post
 import (
 	"github.com/spf13/cobra"
 
-	"github.com/syaku/go-dooray-cli/internal/cli/cliutil"
-	"github.com/syaku/go-dooray-cli/internal/config"
-	"github.com/syaku/go-dooray-cli/internal/mdparse"
-	"github.com/syaku/go-dooray-cli/internal/registry"
-	"gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/dooray"
+	"github.com/hive-ao/go-dooray-cli/internal/cli/cliutil"
+	"github.com/hive-ao/go-dooray-cli/internal/config"
+	"github.com/hive-ao/go-dooray-cli/internal/mdparse"
+	"github.com/hive-ao/go-dooray-cli/internal/registry"
+	"github.com/hive-ao/go-integrations-sdk/pkg/dooray"
 )
 
 // createResult is the human/JSON/YAML view of a created post.
