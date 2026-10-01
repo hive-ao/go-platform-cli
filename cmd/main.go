@@ -5,7 +5,7 @@ package main
 import (
 	"os"
 
-	"go-slack-cli/internal/cli"
+	"github.com/hive-ao/go-slack-cli/internal/cli"
 )
 
 func main() {

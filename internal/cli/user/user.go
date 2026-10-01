@@ -8,7 +8,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	api "gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/slack"
+	api "github.com/hive-ao/go-integrations-sdk/pkg/slack"
 )
 
 // NewCommand returns the `user` command with its list/view subcommands.

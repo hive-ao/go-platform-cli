@@ -5,7 +5,7 @@ package message
 import (
 	"github.com/spf13/cobra"
 
-	"go-slack-cli/internal/cli/cliutil"
+	"github.com/hive-ao/go-slack-cli/internal/cli/cliutil"
 )
 
 func newListCmd() *cobra.Command {

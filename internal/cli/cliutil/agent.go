@@ -6,8 +6,8 @@ import (
 	"encoding/json"
 	"io"
 
-	"go-slack-cli/internal/config"
-	"go-slack-cli/internal/output"
+	"github.com/hive-ao/go-slack-cli/internal/config"
+	"github.com/hive-ao/go-slack-cli/internal/output"
 )
 
 // Meta carries pagination info for agent-mode list responses. None of the

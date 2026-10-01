@@ -7,8 +7,8 @@ import (
 
 	"github.com/spf13/pflag"
 
-	api "gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/slack"
-	"go-slack-cli/internal/config"
+	api "github.com/hive-ao/go-integrations-sdk/pkg/slack"
+	"github.com/hive-ao/go-slack-cli/internal/config"
 )
 
 // Connect loads the config from flags and builds the SDK client in one
