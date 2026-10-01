@@ -8,13 +8,13 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"go-slack-cli/internal/cli/channel"
-	"go-slack-cli/internal/cli/cliutil"
-	configcmd "go-slack-cli/internal/cli/config"
-	"go-slack-cli/internal/cli/dm"
-	"go-slack-cli/internal/cli/message"
-	"go-slack-cli/internal/cli/thread"
-	"go-slack-cli/internal/cli/user"
+	"github.com/hive-ao/go-slack-cli/internal/cli/channel"
+	"github.com/hive-ao/go-slack-cli/internal/cli/cliutil"
+	configcmd "github.com/hive-ao/go-slack-cli/internal/cli/config"
+	"github.com/hive-ao/go-slack-cli/internal/cli/dm"
+	"github.com/hive-ao/go-slack-cli/internal/cli/message"
+	"github.com/hive-ao/go-slack-cli/internal/cli/thread"
+	"github.com/hive-ao/go-slack-cli/internal/cli/user"
 )
 
 // Execute runs the root command and returns the process exit code. On
