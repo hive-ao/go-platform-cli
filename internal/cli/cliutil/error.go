@@ -9,7 +9,7 @@ import (
 	"net"
 	"net/http"
 
-	"gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/grafana"
+	"github.com/hive-ao/go-integrations-sdk/pkg/grafana"
 )
 
 type errorEnvelope struct {
