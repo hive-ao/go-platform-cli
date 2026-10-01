@@ -5,8 +5,8 @@ package folder
 import (
 	"fmt"
 
+	"github.com/hive-ao/go-integrations-sdk/pkg/grafana"
 	"github.com/spf13/cobra"
-	"gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/grafana"
 )
 
 // NewCommand returns the `folder` command with its list/view subcommands.

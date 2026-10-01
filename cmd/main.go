@@ -5,7 +5,7 @@ package main
 import (
 	"os"
 
-	"go-grafana-cli/internal/cli"
+	"github.com/hive-ao/go-grafana-cli/internal/cli"
 )
 
 func main() {

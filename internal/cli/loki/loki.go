@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/hive-ao/go-integrations-sdk/pkg/grafana"
 	"github.com/spf13/cobra"
-	"gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/grafana"
 )
 
 // NewCommand returns the `loki` command with its query-range/query/labels/

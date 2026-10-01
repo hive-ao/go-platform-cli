@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/hive-ao/go-integrations-sdk/pkg/grafana"
 	"github.com/spf13/cobra"
-	"gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/grafana"
 )
 
 // NewCommand returns the `dashboard` command with its list/view subcommands.

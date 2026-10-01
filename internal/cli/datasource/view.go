@@ -5,9 +5,9 @@ package datasource
 import (
 	"github.com/spf13/cobra"
 
-	api "gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/grafana"
-	"go-grafana-cli/internal/cli/cliutil"
-	"go-grafana-cli/internal/config"
+	api "github.com/hive-ao/go-integrations-sdk/pkg/grafana"
+	"github.com/hive-ao/go-grafana-cli/internal/cli/cliutil"
+	"github.com/hive-ao/go-grafana-cli/internal/config"
 )
 
 func newViewCmd() *cobra.Command {
