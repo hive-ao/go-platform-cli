@@ -7,7 +7,7 @@ import (
 
 	"github.com/spf13/pflag"
 
-	api "gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/kafka"
+	api "github.com/hive-ao/go-integrations-sdk/pkg/kafka"
 	"go-kafka-cli/internal/config"
 )
 

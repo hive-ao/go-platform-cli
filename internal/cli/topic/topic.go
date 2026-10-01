@@ -8,7 +8,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	api "gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/kafka"
+	api "github.com/hive-ao/go-integrations-sdk/pkg/kafka"
 )
 
 // NewCommand returns the `topic` command with its list/view/config/offsets
