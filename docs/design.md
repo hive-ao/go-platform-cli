@@ -20,8 +20,8 @@
 
 - 전역 설치형 CLI 도구다. `build.sh`가 arm64/amd64를 모두 빌드해 `dist/`에 저장하고, 현재 실행 중인 아키텍처에 맞는 바이너리를 `~/.local/bin/gitlab-cli`로 자동 복사한다. 서버에 배포되지 않는다.
 - `build.sh`는 설치 직후 `~/.gitlab-cli/config.yaml`이 없고 대화형 터미널(`[ -t 0 ]`)이면 GitLab 호스트·토큰만 물어 최소 설정 파일을 생성한다. 비대화형(CI 등)이면 건너뛴다.
-- 이 제약 때문에 GitLab CI는 기존엔 **build 스테이지만** 정의했다. S3/CodeDeploy용 publish/deploy 스테이지는 두지 않는다 — 배포 대상 서버가 없기 때문이다. 다만 2026-07-13부터 **publish 스테이지**를 하나 더 둔다 — 배포 대상 서버는 여전히 없지만, `go-mcp-server`의 `gitlab-mcp`가 이 CLI 소스를 체크아웃하지 않고도 컴파일된 바이너리만 받아 쓸 수 있도록 태그(`v*`) push 시 GitLab Package Registry(Generic package)에 darwin arm64/amd64 바이너리를 올린다. main push마다는 올리지 않는다(`$CI_COMMIT_TAG` 조건). `go-github-cli`에 먼저 적용한 것과 동일한 패턴이다.
-- **`SDK_DEPLOY_TOKEN_*`는 `frefins` 그룹 레벨 CI/CD 변수다(Protected 해제됨, 2026-07-13)**: 처음 `publish` job을 태그 파이프라인으로 실행했을 때 `HTTP Basic: Access denied`로 실패했다 — 그룹 변수가 Protected로 설정돼 있어 protected branch(`main`)에서는 정상 전달되지만, 새로 만든 `v0.1.0` 태그는 protected tag로 등록돼 있지 않아 변수 자체가 빈 값으로 전달됐기 때문이다. Protected tag 패턴(`v*`)을 추가하는 대안도 검토했으나, 이 저장소는 push 권한자가 소수 신뢰된 인원뿐이고 토큰 자체도 `go-integrations-sdk` 읽기 전용으로 권한이 좁아 실질 위험이 낮다고 판단해 변수의 Protected를 해제하는 쪽을 택했다(사용자 확인, 2026-07-13).
+- CI는 GitHub Actions(`.github/workflows/ci.yml`)다. `push`/`pull_request`마다 `go vet`·`go test`·`go build`를 돌고, 태그(`v*`) push 시에는 darwin arm64/amd64 바이너리를 GitHub Release로 발행한다(`gitlab-cli-darwin-arm64`·`gitlab-cli-darwin-amd64`). 비공개 SDK는 `GOPRIVATE=github.com/hive-ao/*`와 `SDK_GITHUB_TOKEN`(hive-ao 저장소 read 권한 토큰, Actions 시크릿)으로 받는다. 로컬은 `gh auth login` 자격증명으로 충분하다.
+- **비공개 SDK 인증은 `SDK_GITHUB_TOKEN`으로 한다**: SDK(`github.com/hive-ao/go-integrations-sdk`)가 hive-ao 비공개 저장소라 CI의 `go` 명령 전에 `GOPRIVATE=github.com/hive-ao/*`와 `git config --global url."https://x-access-token:${SDK_GITHUB_TOKEN}@github.com/hive-ao/".insteadOf "https://github.com/hive-ao/"`를 설정한다. `SDK_GITHUB_TOKEN`은 이 저장소의 Actions 시크릿(또는 조직 시크릿)이며, GitHub Actions 기본 `GITHUB_TOKEN`은 다른 private 저장소를 읽지 못해 별도 토큰이 필요하다. 로컬은 `gh auth login` 자격증명으로 충분하다.
 - 설정 파일 경로는 Go 공통 지침의 기본값(`~/.config/<앱명>/config.yaml`)이 아닌 `~/.gitlab-cli/config.yaml`을 명시적으로 사용한다(사용자 요청에 따른 예외).
 - GitLab.com(SaaS)은 지원 대상이 아니다. Self-hosted 인스턴스만 대상으로 하므로 `host`는 사용자가 매번 설정해야 하는 필수값이다.
 - 대상 GitLab 버전은 v18.10.3 기준으로 검증한다. GitLab API Go 클라이언트 라이브러리 버전 선택 시 이 버전과의 호환성을 우선 확인한다.
@@ -49,7 +49,7 @@
 
 Go 공통 지침의 "전역 설치형" 패턴을 따른다. `cmd/`는 진입점만 두고, Cobra 커맨드 트리(플래그 파싱 + GitLab API 호출·`internal/output` 위임)는 `internal/cli/`에 둔다 — `cmd/`에 비즈니스 로직을 두지 않는다는 Go 공통 지침 원칙에 따른 것이다.
 
-`internal/api`(GitLab HTTP 클라이언트 + Project/Group/MR/User/Comment/Discussion/File API 래퍼)는 2026-07-09부로 외부 SDK `gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/gitlab`(`api` 별칭으로 import)로 전환했다. 함수 시그니처는 이관 전과 동일하다(SDK가 이 저장소의 `internal/api` 코드를 그대로 이관해 만들어졌기 때문). 단 두 가지가 달라졌다: (1) SDK는 삭제 기능을 제공하지 않는 정책이라 `DeleteComment`/`DeleteDiscussion`이 없고, 이를 호출하던 `comment delete`/`discussion delete` 커맨드는 완전히 제거했다(스텁 아님). (2) SDK의 `ResolveUserID`/`resolveGroupID`(그룹 ID 조회)는 `CreateMergeRequest`/`CreateProject` 등 복합 함수 내부에서만 호출되고 별도로 노출되지 않아, 이 저장소가 캐시 결과를 가로챌 지점이 없어졌다 — 그 결과 `internal/cache`(호스트 스코프 ID 캐시)도 함께 제거했다. 자세한 배경은 "비자명한 설계 결정" 참고.
+`internal/api`(GitLab HTTP 클라이언트 + Project/Group/MR/User/Comment/Discussion/File API 래퍼)는 2026-07-09부로 외부 SDK `github.com/hive-ao/go-integrations-sdk/pkg/gitlab`(`api` 별칭으로 import)로 전환했다. 함수 시그니처는 이관 전과 동일하다(SDK가 이 저장소의 `internal/api` 코드를 그대로 이관해 만들어졌기 때문). 단 두 가지가 달라졌다: (1) SDK는 삭제 기능을 제공하지 않는 정책이라 `DeleteComment`/`DeleteDiscussion`이 없고, 이를 호출하던 `comment delete`/`discussion delete` 커맨드는 완전히 제거했다(스텁 아님). (2) SDK의 `ResolveUserID`/`resolveGroupID`(그룹 ID 조회)는 `CreateMergeRequest`/`CreateProject` 등 복합 함수 내부에서만 호출되고 별도로 노출되지 않아, 이 저장소가 캐시 결과를 가로챌 지점이 없어졌다 — 그 결과 `internal/cache`(호스트 스코프 ID 캐시)도 함께 제거했다. 자세한 배경은 "비자명한 설계 결정" 참고.
 
 ```
 go-gitlab-cli/
@@ -275,7 +275,7 @@ agent:
   우선순위: Flag > Env(GITLAB_CLI_*) > config.yaml
       │
       ▼
-[API Client]  gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/gitlab (외부 SDK, `api` 별칭)
+[API Client]  github.com/hive-ao/go-integrations-sdk/pkg/gitlab (외부 SDK, `api` 별칭)
   - HTTP 클라이언트(타임아웃, retry 2회)
   - PRIVATE-TOKEN 헤더 자동 주입
   - Rate limit 핸들링
@@ -555,4 +555,4 @@ GitLab 라벨(이름·색상·설명·priority) 자체를 프로젝트/그룹 �
 
 - 저자 블록, 에러 처리, 테스트 방식 등은 `~/.claude/guidelines/go.md`의 Go 공통 지침을 따른다.
 - 빌드 스크립트는 Go 공통 지침의 "전역 설치형" 패턴(arm64/amd64 각각 빌드 후 `dist/`에 저장)을 기본으로 하되, `/usr/local/bin` 자동 복사 단계를 추가했다(아래 비자명한 설계 결정 참고).
-- GitLab API 클라이언트는 `github.com/xanzy/go-gitlab v0.108.0`을 사용한다 — `go-gitlab-clone`에서 동일 버전으로 GitLab v18.10.3 호환을 이미 검증했다. 이 저장소는 이 라이브러리를 직접 의존하지 않고, `internal/api`를 이관해 만든 외부 SDK(`gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/gitlab`)를 통해 간접 사용한다(위 "디렉토리 구조" 참고). 단 `internal/cli` 레이어 곳곳에서 `*gitlab.Project`/`*gitlab.MergeRequest` 등 xanzy의 타입을 결과 뷰(`projectResult`, `mrResult` 등) 생성에 직접 참조하므로 `github.com/xanzy/go-gitlab`도 go.mod의 직접 의존성으로 유지한다.
+- GitLab API 클라이언트는 `github.com/xanzy/go-gitlab v0.108.0`을 사용한다 — `go-gitlab-clone`에서 동일 버전으로 GitLab v18.10.3 호환을 이미 검증했다. 이 저장소는 이 라이브러리를 직접 의존하지 않고, `internal/api`를 이관해 만든 외부 SDK(`github.com/hive-ao/go-integrations-sdk/pkg/gitlab`)를 통해 간접 사용한다(위 "디렉토리 구조" 참고). 단 `internal/cli` 레이어 곳곳에서 `*gitlab.Project`/`*gitlab.MergeRequest` 등 xanzy의 타입을 결과 뷰(`projectResult`, `mrResult` 등) 생성에 직접 참조하므로 `github.com/xanzy/go-gitlab`도 go.mod의 직접 의존성으로 유지한다.
