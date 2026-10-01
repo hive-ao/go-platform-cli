@@ -5,7 +5,7 @@ package main
 import (
 	"os"
 
-	"go-kafka-cli/internal/cli"
+	"github.com/hive-ao/go-kafka-cli/internal/cli"
 )
 
 func main() {

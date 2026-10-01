@@ -7,8 +7,8 @@ import (
 
 	"github.com/spf13/pflag"
 
-	api "gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/kafka"
-	"go-kafka-cli/internal/config"
+	api "github.com/hive-ao/go-integrations-sdk/pkg/kafka"
+	"github.com/hive-ao/go-kafka-cli/internal/config"
 )
 
 // Connect loads the config from flags and builds the SDK client in one
