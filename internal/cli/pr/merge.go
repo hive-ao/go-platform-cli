@@ -8,10 +8,10 @@ import (
 	"github.com/google/go-github/v69/github"
 	"github.com/spf13/cobra"
 
-	api "gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/github"
+	api "github.com/hive-ao/go-integrations-sdk/pkg/github"
 
-	"go-github-cli/internal/cli/cliutil"
-	"go-github-cli/internal/config"
+	"github.com/hive-ao/go-github-cli/internal/cli/cliutil"
+	"github.com/hive-ao/go-github-cli/internal/config"
 )
 
 // prMergeResult is the human/JSON/YAML view of a pull request merge result.

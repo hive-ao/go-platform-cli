@@ -1,13 +1,13 @@
-module go-github-cli
+module github.com/hive-ao/go-github-cli
 
 go 1.25.0
 
 require (
 	github.com/google/go-github/v69 v69.2.0
+	github.com/hive-ao/go-integrations-sdk/pkg/github v0.7.0
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.0.10
 	github.com/spf13/viper v1.21.0
-	gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/github v0.7.0
 	gopkg.in/yaml.v3 v3.0.1
 )
 

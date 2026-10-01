@@ -8,15 +8,15 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"go-github-cli/internal/cli/cliutil"
-	"go-github-cli/internal/cli/file"
-	"go-github-cli/internal/cli/issue"
-	"go-github-cli/internal/cli/label"
-	"go-github-cli/internal/cli/pr"
-	"go-github-cli/internal/cli/repo"
-	"go-github-cli/internal/cli/run"
-	"go-github-cli/internal/cli/webhook"
-	"go-github-cli/internal/cli/workflow"
+	"github.com/hive-ao/go-github-cli/internal/cli/cliutil"
+	"github.com/hive-ao/go-github-cli/internal/cli/file"
+	"github.com/hive-ao/go-github-cli/internal/cli/issue"
+	"github.com/hive-ao/go-github-cli/internal/cli/label"
+	"github.com/hive-ao/go-github-cli/internal/cli/pr"
+	"github.com/hive-ao/go-github-cli/internal/cli/repo"
+	"github.com/hive-ao/go-github-cli/internal/cli/run"
+	"github.com/hive-ao/go-github-cli/internal/cli/webhook"
+	"github.com/hive-ao/go-github-cli/internal/cli/workflow"
 )
 
 // Execute runs the root command and returns the process exit code. On
