@@ -21,7 +21,7 @@
 ## 운영 환경·제약
 
 - 전역 설치형 CLI 도구다. `go-gitlab-cli`의 `build.sh`(arm64/amd64 빌드 → `dist/` → 현재 아키텍처 바이너리를 `~/.local/bin/github-cli`로 자동 복사, 최초 실행 시 대화형이면 토큰만 물어 최소 설정 생성)를 그대로 이식한다. 서버에 배포되지 않는다.
-- GitLab CI는 build 스테이지 외에 **publish 스테이지**를 하나 더 둔다(2026-07-13) — 배포 대상 서버는 없지만, `go-mcp-server`의 `github-mcp`가 이 CLI 소스를 체크아웃하지 않고도 컴파일된 바이너리만 받아 쓸 수 있도록 태그(`v*`) push 시 GitLab Package Registry(Generic package)에 darwin arm64/amd64 바이너리를 올린다. main push마다는 올리지 않는다(`$CI_COMMIT_TAG` 조건).
+- CI는 GitHub Actions(`.github/workflows/ci.yml`)다. `push`/`pull_request`마다 `go vet`·`go test`·`go build`를 돌고, 태그(`v*`) push 시에는 darwin arm64/amd64 바이너리를 GitHub Release로 발행한다(`github-cli-darwin-arm64`·`github-cli-darwin-amd64`). 기존 `.gitlab-ci.yml`은 GitLab 시절 설정이라 남아 있을 뿐 현재 CI는 아니다.
 - 설정 파일 경로는 Go CLI 공통 지침의 기본값(`~/.config/<앱명>/config.yaml`)이 아니라 `~/.github-cli/config.yaml`을 쓴다 — `go-gitlab-cli`가 전역 설치형이라는 이유로 예외를 둔 것과 동일한 근거(`~/.claude/guidelines/go-cli.md`의 "설정 파일" 절 참고)이며, 두 CLI의 관례를 맞추는 의미도 있다.
 - **GitHub Enterprise(자체 호스팅)는 지원하지 않는다** — 기반 SDK(`pkg/github`)가 공개 github.com 전용으로 단순화되어 있어(baseURL 파라미터 없음), CLI도 동일하게 단순화한다. `go-gitlab-cli`가 self-hosted 전용이라 `host`가 필수값이었던 것과 반대로, 이 CLI는 host 개념 자체가 없다 — `default.token`만 있으면 된다.
 - 기반 라이브러리는 `google/go-github/v69 v69.2.0`(SDK가 이미 고정한 버전)을 그대로 따른다.
@@ -48,7 +48,7 @@
 
 `go-gitlab-cli`와 동일한 레이아웃 원칙을 따른다: `cmd/`는 진입점만, Cobra 커맨드 트리(플래그 파싱 + SDK 호출 + `internal/output` 위임)는 `internal/cli/`에 둔다.
 
-API 클라이언트는 처음부터 외부 SDK `gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/github`(`api` 별칭으로 import)를 사용한다 — `go-gitlab-cli`처럼 `internal/api`를 자체 구현했다가 나중에 SDK로 이관하는 과정 없이, SDK가 이미 완성되어 있는 상태에서 시작한다.
+API 클라이언트는 처음부터 외부 SDK `github.com/hive-ao/go-integrations-sdk/pkg/github`(`api` 별칭으로 import)를 사용한다 — `go-gitlab-cli`처럼 `internal/api`를 자체 구현했다가 나중에 SDK로 이관하는 과정 없이, SDK가 이미 완성되어 있는 상태에서 시작한다.
 
 ```
 go-github-cli/
@@ -222,7 +222,7 @@ agent:
   우선순위: Flag > Env(GITHUB_CLI_*) > config.yaml
       │
       ▼
-[API Client]  gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/github (외부 SDK, `api` 별칭)
+[API Client]  github.com/hive-ao/go-integrations-sdk/pkg/github (외부 SDK, `api` 별칭)
   - go-github *github.Client (토큰 인증, 타임아웃)
       │
       ├── pkg/github/repo.go          저장소 API 래퍼
@@ -394,4 +394,4 @@ GitHub 라벨(이름·색상·설명)은 **저장소 단위로만** 존재한다
 - 저자 블록, 에러 처리, 테스트 방식 등은 `~/.claude/guidelines/go.md`/`~/.claude/guidelines/go-cli.md`의 공통 지침을 따른다.
 - CLI 프레임워크는 `go-gitlab-cli`와 동일하게 `cobra`+`pflag`+`viper` 고정.
 - GitHub API 클라이언트는 `github.com/google/go-github/v69`를 사용한다 — `internal/cli` 레이어가 결과 뷰(`repoResult`, `issueResult`, `prResult` 등) 생성에 go-github의 타입(`*github.Repository`, `*github.Issue`, `*github.PullRequest` 등)을 직접 참조하므로, SDK를 통한 간접 사용과 별개로 go.mod의 직접 의존성으로도 유지한다(`go-gitlab-cli`가 `xanzy/go-gitlab`을 동일하게 직접 의존하는 것과 같은 이유).
-- 빌드 스크립트·CI(`build.sh`, `.gitlab-ci.yml`, `.gitmessage.txt`)는 `go-gitlab-cli`의 것을 거의 그대로 이식한다(바이너리명·환경변수 접두사만 치환).
+- 빌드 스크립트(`build.sh`, `.gitmessage.txt`)는 `go-gitlab-cli`의 것을 거의 그대로 이식했다(CI는 이후 GitHub Actions로 옮겼다)(바이너리명·환경변수 접두사만 치환).
