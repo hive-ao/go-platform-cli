@@ -7,7 +7,7 @@ import (
 
 	"github.com/syaku/go-dooray-cli/internal/cli/cliutil"
 	"github.com/syaku/go-dooray-cli/internal/config"
-	"gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/dooray"
+	"github.com/hive-ao/go-integrations-sdk/pkg/dooray"
 )
 
 // doneResult is the human/JSON/YAML view of a `post done`.

@@ -7,9 +7,9 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/hive-ao/go-integrations-sdk/pkg/dooray"
 	"github.com/syaku/go-dooray-cli/internal/cli/cliutil"
 	"github.com/syaku/go-dooray-cli/internal/config"
-	"gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/dooray"
 )
 
 // moveResult is the human/JSON/YAML view of a move.

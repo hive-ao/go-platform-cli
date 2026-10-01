@@ -230,7 +230,7 @@ dooray-cli cache clear
 
 ## ⚠️ 삭제·수정 제약 안내
 
-`dooray-cli`는 삭제(comment/wiki/drive 등) 기능을 제공하지 않는다 — 내부적으로 쓰는 [`go-integrations-sdk`](https://gitlab.frefins.link/sk.choi/go-integrations-sdk)가 정책상 삭제 API를 감싸지 않기 때문이다(과거엔 `post comment delete`/`wiki delete`/`wiki comment delete`가 확인 프롬프트와 함께 존재했으나 2026-07-09 SDK 전환 시 완전히 제거했다. `drive file delete`/`drive shared-link delete`는 애초에 만들지 않았다). 이름은 `delete`/`update`지만 Dooray REST API 자체에 엔드포인트가 없어 실행 전에 항상 거부되는 stub 커맨드도 별도로 있다. 실행 전 아래 표로 확인한다.
+`dooray-cli`는 삭제(comment/wiki/drive 등) 기능을 제공하지 않는다 — 내부적으로 쓰는 [`go-integrations-sdk`](https://github.com/hive-ao/go-integrations-sdk)가 정책상 삭제 API를 감싸지 않기 때문이다(과거엔 `post comment delete`/`wiki delete`/`wiki comment delete`가 확인 프롬프트와 함께 존재했으나 2026-07-09 SDK 전환 시 완전히 제거했다. `drive file delete`/`drive shared-link delete`는 애초에 만들지 않았다). 이름은 `delete`/`update`지만 Dooray REST API 자체에 엔드포인트가 없어 실행 전에 항상 거부되는 stub 커맨드도 별도로 있다. 실행 전 아래 표로 확인한다.
 
 | 커맨드 | 상태 | 비고 |
 |---|---|---|

@@ -9,7 +9,7 @@ import (
 	"net/http"
 	"net/url"
 
-	"gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/dooray"
+	"github.com/hive-ao/go-integrations-sdk/pkg/dooray"
 )
 
 type errorEnvelope struct {

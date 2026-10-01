@@ -11,7 +11,7 @@ import (
 	"github.com/syaku/go-dooray-cli/internal/config"
 	"github.com/syaku/go-dooray-cli/internal/mdparse"
 	"github.com/syaku/go-dooray-cli/internal/registry"
-	"gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/dooray"
+	"github.com/hive-ao/go-integrations-sdk/pkg/dooray"
 )
 
 // updateResult is the human/JSON/YAML view of an updated post.
