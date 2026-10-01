@@ -7,7 +7,7 @@ import (
 
 	"github.com/spf13/pflag"
 
-	api "gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/slack"
+	api "github.com/hive-ao/go-integrations-sdk/pkg/slack"
 	"go-slack-cli/internal/config"
 )
 

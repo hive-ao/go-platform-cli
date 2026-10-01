@@ -3,7 +3,7 @@
 package cliutil
 
 import (
-	api "gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/slack"
+	api "github.com/hive-ao/go-integrations-sdk/pkg/slack"
 )
 
 // MessageRow is the human/JSON/YAML view of a single message.
