@@ -22,8 +22,8 @@
 - Dooray REST API 호출 후 결과를 stdout에 출력 (일반 모드: human/JSON/YAML, 에이전트 모드: JSON 고정)
 - Dooray REST API 자체의 한계(프로젝트 수정 불가, 태그 수정·삭제 불가, 업무 삭제 불가, 조직 전체 회원 자유조회 불가 등)가 커맨드 설계에 직접 반영된다 — 자세한 내용은 `/Volumes/Develop/workspace/devtools/docs/apis/dooray-api-reference.md` 참고
 - 회원/조직 전체 조회(`member list`/`get`, `organization list`)만 별도의 **Admin API**(다른 호스트·토큰 체계)를 사용한다
-- GitLab CI(`.gitlab-ci.yml`)는 기존 build 스테이지에 더해 2026-07-13부터 **publish 스테이지**를 둔다 — 태그(`v*`) push 시에만 동작해 darwin arm64/amd64 바이너리를 GitLab Package Registry(Generic package `dooray-cli`)에 올린다. `go-mcp-server`의 `dooray-mcp`가 이 저장소 소스를 체크아웃하지 않고 바이너리만 받아 쓸 수 있도록 하기 위해서다(`go-github-cli`에 먼저 적용한 패턴과 동일).
-- **`SDK_DEPLOY_TOKEN_*`는 `frefins` 그룹 레벨 CI/CD 변수다(Protected 해제됨, 2026-07-13)**: 첫 태그 파이프라인이 그룹 변수의 Protected 설정 때문에 `HTTP Basic: Access denied`로 실패했다 — protected branch(`main`)에는 전달되지만 protected 지정이 없는 새 태그엔 변수 자체가 전달되지 않아서다. push 권한자가 소수 신뢰된 인원뿐이고 토큰 권한도 좁아 실질 위험이 낮다고 보고, protected tag 등록 대신 변수의 Protected를 해제했다(사용자 확인, 2026-07-13. `go-gitlab-cli`도 같은 이유로 동일하게 처리).
+- CI는 GitHub Actions(`.github/workflows/ci.yml`)다. `push`/`pull_request`마다 `go vet`·`go test`·`go build`를 돌고, 태그(`v*`) push 시에는 darwin arm64/amd64 바이너리를 GitHub Release로 발행한다(`dooray-cli-darwin-arm64`·`dooray-cli-darwin-amd64`). 기존 `.gitlab-ci.yml`은 GitLab 시절 설정이라 남아 있을 뿐 현재 CI는 아니다.
+- **비공개 SDK 인증은 `SDK_GITHUB_TOKEN`으로 한다**: SDK(`github.com/hive-ao/go-integrations-sdk`)가 hive-ao 비공개 저장소라 CI의 `go` 명령 전에 `GOPRIVATE=github.com/hive-ao/*`와 `git config --global url."https://x-access-token:${SDK_GITHUB_TOKEN}@github.com/hive-ao/".insteadOf "https://github.com/hive-ao/"`를 설정한다. `SDK_GITHUB_TOKEN`은 이 저장소의 Actions 시크릿(또는 조직 시크릿)이며, GitHub Actions 기본 `GITHUB_TOKEN`은 다른 private 저장소를 읽지 못해 별도 토큰이 필요하다. 로컬은 `gh auth login` 자격증명으로 충분하다.
 
 ---
 
@@ -83,7 +83,7 @@ go-dooray-cli/
 
 Go 공통 지침(`~/.claude/guidelines/go.md`)을 따른다: `cmd/`는 진입점만, `internal/cli/`는 플래그 파싱 + Dooray API 클라이언트·`internal/output` 위임. 도메인 하나당 패키지 하나(`project`, `tag`, `post`, `wiki`, `messenger`, `member`, `organization`, `cache`) + 공용 헬퍼를 모은 `cliutil`.
 
-Dooray API 클라이언트는 더 이상 이 저장소 안에 없다 — `gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/dooray`(외부 SDK)를 사용한다(2026-07-09 전환). 기존 `internal/dooray/`가 제공하던 `Client`/`AdminClient`와 프로젝트·태그·업무·댓글·위키·메신저·회원 메서드는 이름 그대로 SDK에 있다. 단, SDK는 삭제(Delete) 기능을 정책상 제공하지 않아 `post comment delete`/`wiki delete`/`wiki comment delete` 3개 커맨드는 이 전환과 함께 완전히 제거했다(스텁으로 남기지 않음 — 사용자 확인, 2026-07-09). SDK의 API 상세는 `go-integrations-sdk` 저장소의 `pkg/dooray/README.md`를 참고한다.
+Dooray API 클라이언트는 더 이상 이 저장소 안에 없다 — `github.com/hive-ao/go-integrations-sdk/pkg/dooray`(외부 SDK)를 사용한다(2026-07-09 전환). 기존 `internal/dooray/`가 제공하던 `Client`/`AdminClient`와 프로젝트·태그·업무·댓글·위키·메신저·회원 메서드는 이름 그대로 SDK에 있다. 단, SDK는 삭제(Delete) 기능을 정책상 제공하지 않아 `post comment delete`/`wiki delete`/`wiki comment delete` 3개 커맨드는 이 전환과 함께 완전히 제거했다(스텁으로 남기지 않음 — 사용자 확인, 2026-07-09). SDK의 API 상세는 `go-integrations-sdk` 저장소의 `pkg/dooray/README.md`를 참고한다.
 
 ---
 
@@ -175,7 +175,7 @@ Admin API(`adminHost`/`adminToken`)는 환경변수/전용 플래그 없이 conf
   TTL 만료/--refresh 시에만 API 재조회
       │
       ▼
-[API Client]  (외부 SDK: gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/dooray)
+[API Client]  (외부 SDK: github.com/hive-ao/go-integrations-sdk/pkg/dooray)
   dooray.Client (일반 API, dooray.host/token)
   dooray.AdminClient (Admin API, dooray.adminHost/adminToken)
       │
