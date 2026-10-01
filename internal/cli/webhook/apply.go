@@ -8,7 +8,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
-	api "gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/github"
+	api "github.com/hive-ao/go-integrations-sdk/pkg/github"
 
 	"go-github-cli/internal/cli/cliutil"
 	"go-github-cli/internal/config"
