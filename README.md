@@ -14,9 +14,9 @@ arm64/amd64 바이너리를 모두 `dist/`에 빌드하고, 현재 실행 중인
 
 설치 후 `~/.gitlab-cli/config.yaml`이 없으면(대화형 터미널에서 실행한 경우) GitLab 호스트 URL과 Personal Access Token만 물어본 뒤 최소 설정 파일을 생성한다. 나머지 옵션(`project.*`, `output.*`, `agent.*` 등)은 [`config.yaml.example`](config.yaml.example)을 참고해 필요할 때 직접 추가한다. 파이프/CI처럼 비대화형으로 실행되면 생성을 건너뛰고 안내 메시지만 출력한다.
 
-## 릴리스 (GitLab Package Registry)
+## 릴리스 (GitHub Release)
 
-`git tag v*`를 push하면 GitLab CI가 darwin arm64/amd64 바이너리를 빌드해 이 프로젝트의 GitLab Package Registry(Generic package `gitlab-cli`)에 올린다. `go-mcp-server`의 `gitlab-mcp`처럼 이 CLI 소스를 체크아웃하지 않고 컴파일된 바이너리만 받아 쓰려는 쪽은 해당 프로젝트 문서를 참고한다. main push만으로는 발행되지 않는다.
+`git tag v*`를 push하면 GitHub Actions(`.github/workflows/ci.yml`)가 darwin arm64/amd64 바이너리를 빌드해 이 저장소의 GitHub Release에 `gitlab-cli-darwin-arm64`·`gitlab-cli-darwin-amd64`로 올린다. main push만으로는 발행되지 않는다. 비공개 SDK는 저장소 시크릿 `SDK_GITHUB_TOKEN`(hive-ao 저장소 read 권한 토큰)으로 받는다.
 
 ## 설정
 
