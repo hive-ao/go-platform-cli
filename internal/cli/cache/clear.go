@@ -5,9 +5,9 @@ package cache
 import (
 	"github.com/spf13/cobra"
 
-	"github.com/syaku/go-dooray-cli/internal/cache"
-	"github.com/syaku/go-dooray-cli/internal/cli/cliutil"
-	"github.com/syaku/go-dooray-cli/internal/config"
+	"github.com/hive-ao/go-dooray-cli/internal/cache"
+	"github.com/hive-ao/go-dooray-cli/internal/cli/cliutil"
+	"github.com/hive-ao/go-dooray-cli/internal/config"
 )
 
 // clearResult is the human/JSON/YAML view of a cache clear.

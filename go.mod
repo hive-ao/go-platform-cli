@@ -1,4 +1,4 @@
-module github.com/syaku/go-dooray-cli
+module github.com/hive-ao/go-dooray-cli
 
 go 1.25.0
 

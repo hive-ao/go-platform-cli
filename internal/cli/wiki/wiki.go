@@ -5,7 +5,7 @@ package wiki
 import (
 	"github.com/spf13/cobra"
 
-	"github.com/syaku/go-dooray-cli/internal/cli/wiki/comment"
+	"github.com/hive-ao/go-dooray-cli/internal/cli/wiki/comment"
 )
 
 // NewCommand returns the `wiki` command with its list/get/create/update/
