@@ -8,7 +8,7 @@ import (
 	"github.com/spf13/pflag"
 	"github.com/xanzy/go-gitlab"
 
-	"go-gitlab-cli/internal/config"
+	"github.com/hive-ao/go-gitlab-cli/internal/config"
 )
 
 func newTestFlags(t *testing.T, project, group string) *pflag.FlagSet {

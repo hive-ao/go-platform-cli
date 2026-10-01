@@ -8,10 +8,10 @@ import (
 
 	"github.com/spf13/cobra"
 
-	api "gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/gitlab"
-	"go-gitlab-cli/internal/cli/cliutil"
-	"go-gitlab-cli/internal/config"
-	"go-gitlab-cli/internal/output"
+	api "github.com/hive-ao/go-integrations-sdk/pkg/gitlab"
+	"github.com/hive-ao/go-gitlab-cli/internal/cli/cliutil"
+	"github.com/hive-ao/go-gitlab-cli/internal/config"
+	"github.com/hive-ao/go-gitlab-cli/internal/output"
 )
 
 func newListCmd() *cobra.Command {

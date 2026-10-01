@@ -8,8 +8,8 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/xanzy/go-gitlab"
 
-	api "gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/gitlab"
-	"go-gitlab-cli/internal/cli/cliutil"
+	api "github.com/hive-ao/go-integrations-sdk/pkg/gitlab"
+	"github.com/hive-ao/go-gitlab-cli/internal/cli/cliutil"
 )
 
 // compareResult is the human/JSON/YAML view of a branch comparison.

@@ -26,7 +26,7 @@ arm64/amd64 바이너리를 모두 `dist/`에 빌드하고, 현재 실행 중인
 
 ### Personal Access Token 발급
 
-이 CLI는 토큰을 발급하는 기능을 제공하지 않는다 — GitLab 웹 UI에서 사람이 직접 발급해야 한다(이유는 [`pkg/gitlab`의 "필요한 GitLab 토큰 스코프"](https://gitlab.frefins.link/sk.choi/go-integrations-sdk/-/blob/main/pkg/gitlab/README.md#필요한-gitlab-토큰-스코프) 참고 — GitLab 토큰 스코프 체계엔 "쓰기는 되는데 삭제는 안 되는" 중간 단계가 없어 SDK가 안전하게 감쌀 방법이 없다).
+이 CLI는 토큰을 발급하는 기능을 제공하지 않는다 — GitLab 웹 UI에서 사람이 직접 발급해야 한다(이유는 [`pkg/gitlab`의 "필요한 GitLab 토큰 스코프"](https://github.com/hive-ao/go-integrations-sdk/-/blob/main/pkg/gitlab/README.md#필요한-gitlab-토큰-스코프) 참고 — GitLab 토큰 스코프 체계엔 "쓰기는 되는데 삭제는 안 되는" 중간 단계가 없어 SDK가 안전하게 감쌀 방법이 없다).
 
 1. GitLab에 로그인 → 우측 상단 아바타 → **Edit profile**(또는 **Preferences**) → **Access Tokens**
 2. Token name을 입력하고, **Expiration date**는 가능한 한 짧게 잡는다(예: 90일 이내 — 길게 잡을수록 유출 시 위험 기간이 길어진다)

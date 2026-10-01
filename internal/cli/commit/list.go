@@ -5,8 +5,8 @@ package commit
 import (
 	"github.com/spf13/cobra"
 
-	api "gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/gitlab"
-	"go-gitlab-cli/internal/cli/cliutil"
+	api "github.com/hive-ao/go-integrations-sdk/pkg/gitlab"
+	"github.com/hive-ao/go-gitlab-cli/internal/cli/cliutil"
 )
 
 func newListCmd() *cobra.Command {

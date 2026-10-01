@@ -6,8 +6,8 @@ import (
 	"encoding/json"
 	"io"
 
-	"go-gitlab-cli/internal/config"
-	"go-gitlab-cli/internal/output"
+	"github.com/hive-ao/go-gitlab-cli/internal/config"
+	"github.com/hive-ao/go-gitlab-cli/internal/output"
 )
 
 // Meta carries pagination info for agent-mode list responses.

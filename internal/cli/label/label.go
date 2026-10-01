@@ -9,8 +9,8 @@ import (
 	"github.com/spf13/pflag"
 	"github.com/xanzy/go-gitlab"
 
-	"go-gitlab-cli/internal/cli/cliutil"
-	"go-gitlab-cli/internal/config"
+	"github.com/hive-ao/go-gitlab-cli/internal/cli/cliutil"
+	"github.com/hive-ao/go-gitlab-cli/internal/config"
 )
 
 // NewCommand returns the `label` command with its list/view/create/update/
