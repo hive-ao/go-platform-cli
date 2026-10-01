@@ -11,7 +11,7 @@ import (
 
 	"github.com/xanzy/go-gitlab"
 
-	api "gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/gitlab"
+	api "github.com/hive-ao/go-integrations-sdk/pkg/gitlab"
 )
 
 type errorEnvelope struct {

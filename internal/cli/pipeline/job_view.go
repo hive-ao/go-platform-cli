@@ -5,7 +5,7 @@ package pipeline
 import (
 	"github.com/spf13/cobra"
 
-	api "gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/gitlab"
+	api "github.com/hive-ao/go-integrations-sdk/pkg/gitlab"
 	"go-gitlab-cli/internal/cli/cliutil"
 	"go-gitlab-cli/internal/config"
 )

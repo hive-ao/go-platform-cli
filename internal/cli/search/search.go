@@ -6,7 +6,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
-	api "gitlab.frefins.link/sk.choi/go-integrations-sdk/pkg/gitlab"
+	api "github.com/hive-ao/go-integrations-sdk/pkg/gitlab"
 )
 
 // NewCommand returns the `search` command with its issues/mrs/commits/

@@ -17,8 +17,8 @@ build:
   tags:
     - "$TAGS"
   before_script:
-    - go env -w GOPRIVATE=gitlab.frefins.link/*
-    - git config --global url."https://${SDK_DEPLOY_TOKEN_USERNAME}:${SDK_DEPLOY_TOKEN}@gitlab.frefins.link/".insteadOf "https://gitlab.frefins.link/"
+    - go env -w GOPRIVATE=github.com/hive-ao/*
+    - git config --global url."https://x-access-token:${SDK_GITHUB_TOKEN}@github.com/hive-ao/".insteadOf "https://github.com/hive-ao/"
   script:
     - go version
     - go vet ./...
@@ -34,8 +34,8 @@ publish:
   rules:
     - if: '$CI_COMMIT_TAG'
   before_script:
-    - go env -w GOPRIVATE=gitlab.frefins.link/*
-    - git config --global url."https://${SDK_DEPLOY_TOKEN_USERNAME}:${SDK_DEPLOY_TOKEN}@gitlab.frefins.link/".insteadOf "https://gitlab.frefins.link/"
+    - go env -w GOPRIVATE=github.com/hive-ao/*
+    - git config --global url."https://x-access-token:${SDK_GITHUB_TOKEN}@github.com/hive-ao/".insteadOf "https://github.com/hive-ao/"
   script:
     - go version
     - GOOS=darwin GOARCH=arm64 go build -ldflags="-s -w" -o gitlab-cli-darwin-arm64 ./cmd/
