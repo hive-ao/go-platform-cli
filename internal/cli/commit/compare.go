@@ -9,7 +9,7 @@ import (
 	"github.com/xanzy/go-gitlab"
 
 	api "github.com/hive-ao/go-integrations-sdk/pkg/gitlab"
-	"go-gitlab-cli/internal/cli/cliutil"
+	"github.com/hive-ao/go-gitlab-cli/internal/cli/cliutil"
 )
 
 // compareResult is the human/JSON/YAML view of a branch comparison.

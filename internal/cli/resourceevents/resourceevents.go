@@ -11,8 +11,8 @@ import (
 	"github.com/xanzy/go-gitlab"
 
 	api "github.com/hive-ao/go-integrations-sdk/pkg/gitlab"
-	"go-gitlab-cli/internal/cli/cliutil"
-	"go-gitlab-cli/internal/config"
+	"github.com/hive-ao/go-gitlab-cli/internal/cli/cliutil"
+	"github.com/hive-ao/go-gitlab-cli/internal/config"
 )
 
 // Fetchers bundles the three entity-specific (issue vs merge request) SDK

@@ -9,8 +9,8 @@ import (
 	"github.com/xanzy/go-gitlab"
 
 	api "github.com/hive-ao/go-integrations-sdk/pkg/gitlab"
-	"go-gitlab-cli/internal/cli/cliutil"
-	"go-gitlab-cli/internal/config"
+	"github.com/hive-ao/go-gitlab-cli/internal/cli/cliutil"
+	"github.com/hive-ao/go-gitlab-cli/internal/config"
 )
 
 // approvalResult is the human/JSON/YAML view of a merge request approval.

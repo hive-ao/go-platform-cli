@@ -11,8 +11,8 @@ import (
 	"github.com/xanzy/go-gitlab"
 
 	api "github.com/hive-ao/go-integrations-sdk/pkg/gitlab"
-	"go-gitlab-cli/internal/cli/resourceevents"
-	"go-gitlab-cli/internal/cli/timetrack"
+	"github.com/hive-ao/go-gitlab-cli/internal/cli/resourceevents"
+	"github.com/hive-ao/go-gitlab-cli/internal/cli/timetrack"
 )
 
 // NewCommand returns the `issue` command with its list/view/create/update/

@@ -1,4 +1,4 @@
-module go-gitlab-cli
+module github.com/hive-ao/go-gitlab-cli
 
 go 1.25.0
 
