@@ -7,8 +7,8 @@ import (
 
 	api "github.com/hive-ao/go-integrations-sdk/pkg/github"
 
-	"go-github-cli/internal/cli/cliutil"
-	"go-github-cli/internal/config"
+	"github.com/hive-ao/go-github-cli/internal/cli/cliutil"
+	"github.com/hive-ao/go-github-cli/internal/config"
 )
 
 func newJobViewCmd() *cobra.Command {

@@ -11,7 +11,7 @@ import (
 
 	api "github.com/hive-ao/go-integrations-sdk/pkg/github"
 
-	"go-github-cli/internal/config"
+	"github.com/hive-ao/go-github-cli/internal/config"
 )
 
 // NewCommand returns the `repo` command with its list/view/create/update/
