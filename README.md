@@ -22,9 +22,9 @@ arm64/amd64 바이너리를 모두 `dist/`에 빌드하고, 현재 실행 중인
 
 > Gatekeeper 경고 시: `xattr -dr com.apple.quarantine ~/.local/bin/git-cli`
 
-## 릴리스 (GitLab Package Registry)
+## 릴리스 (GitHub Release)
 
-`git tag v*`를 push하면 GitLab CI가 darwin arm64/amd64 바이너리를 빌드해 이 프로젝트의 GitLab Package Registry(Generic package `git-cli`)에 올린다. `go-mcp-server`의 `git-mcp`처럼 이 CLI 소스를 체크아웃하지 않고 컴파일된 바이너리만 받아 쓰려는 쪽은 해당 프로젝트 문서를 참고한다. main push만으로는 발행되지 않는다.
+`git tag v*`를 push하면 GitHub Actions(`.github/workflows/ci.yml`)가 darwin arm64/amd64 바이너리를 빌드해 이 저장소의 GitHub Release에 `git-cli-darwin-arm64`·`git-cli-darwin-amd64`로 올린다. main push만으로는 발행되지 않는다. 이 CLI는 비공개 SDK에 의존하지 않아 별도 토큰이 필요 없다.
 
 ## 사용법 — pass-through (등록된 저장소 또는 --path)
 

@@ -8,7 +8,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/syaku/go-git-cli/internal/registry"
+	"github.com/hive-ao/go-git-cli/internal/registry"
 )
 
 // newRepoCmd groups the registry-management subcommands under "repo" —

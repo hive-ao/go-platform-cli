@@ -1,0 +1,41 @@
+name: ci
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: go vet ./...
+      - run: go test ./...
+      - run: go build ./...
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: darwin 바이너리 빌드
+        run: |
+          GOOS=darwin GOARCH=arm64 go build -ldflags="-s -w" -o git-cli-darwin-arm64 ./cmd/
+          GOOS=darwin GOARCH=amd64 go build -ldflags="-s -w" -o git-cli-darwin-amd64 ./cmd/
+      - name: GitHub Release 발행
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ github.ref_name }}" git-cli-darwin-arm64 git-cli-darwin-amd64 --title "${{ github.ref_name }}" --generate-notes

@@ -9,8 +9,8 @@ import (
 	"os/exec"
 	"path/filepath"
 
-	"github.com/syaku/go-git-cli/internal/config"
-	"github.com/syaku/go-git-cli/internal/discover"
+	"github.com/hive-ao/go-git-cli/internal/config"
+	"github.com/hive-ao/go-git-cli/internal/discover"
 )
 
 // EnsureGitAvailable reports an error when the git executable is not on
