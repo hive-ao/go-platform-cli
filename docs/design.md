@@ -5,7 +5,7 @@
 - macOS CLI 도구. 전역 설치형 (`~/.local/bin/git-cli`, `build.sh`가 자동 설치).
 - Go 1.24+.
 - git이 시스템 PATH에 설치되어 있어야 한다.
-- GitLab CI(`.gitlab-ci.yml`, 2026-07-13 신설)는 build/publish 2개 스테이지 — 사설 SDK 의존이 없어 다른 CLI들과 달리 GOPRIVATE/deploy token `before_script`가 필요 없다. publish는 태그(`v*`) push 시에만 동작해 darwin arm64/amd64 바이너리를 GitLab Package Registry(Generic package `git-cli`)에 올린다 — `go-mcp-server`의 `git-mcp`가 이 저장소 소스를 체크아웃하지 않고 바이너리만 받아 쓸 수 있도록 하기 위해서다(`go-github-cli`에 먼저 적용한 패턴과 동일).
+- CI는 GitHub Actions(`.github/workflows/ci.yml`)다. `push`/`pull_request`마다 `go vet`·`go test`·`go build`를 돌고, 태그(`v*`) push 시 darwin arm64/amd64 바이너리를 GitHub Release로 발행한다(`git-cli-darwin-arm64`·`git-cli-darwin-amd64`). 사설 SDK 의존이 없어 다른 CLI들과 달리 `GOPRIVATE`/`SDK_GITHUB_TOKEN` 설정이 필요 없다. `go-mcp-server`의 `git-mcp`가 이 저장소 소스를 체크아웃하지 않고 Release 바이너리만 받아 쓸 수 있다. 기존 `.gitlab-ci.yml`은 GitLab 시절 설정이라 남아 있을 뿐 현재 CI는 아니다.
 
 ## 목적
 

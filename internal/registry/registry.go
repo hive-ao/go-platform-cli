@@ -10,7 +10,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/syaku/go-git-cli/internal/discover"
+	"github.com/hive-ao/go-git-cli/internal/discover"
 )
 
 // yamlRegistry mirrors repos.yaml's top-level structure.
