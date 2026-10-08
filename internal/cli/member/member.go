@@ -4,7 +4,7 @@ package member
 
 import "github.com/spf13/cobra"
 
-// NewCommand returns the `member` command with its me/list/get
+// NewCommand returns the `member` command with its me/list/get/search
 // subcommands.
 func NewCommand() *cobra.Command {
 	cmd := &cobra.Command{
@@ -12,7 +12,7 @@ func NewCommand() *cobra.Command {
 		Short: "회원 정보를 조회한다",
 	}
 
-	cmd.AddCommand(newMeCmd(), newListCmd(), newGetCmd(), newProjectListCmd())
+	cmd.AddCommand(newMeCmd(), newListCmd(), newGetCmd(), newProjectListCmd(), newSearchCmd())
 
 	return cmd
 }

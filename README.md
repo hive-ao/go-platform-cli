@@ -135,8 +135,9 @@ Dooray 업무 화면은 `"DEV/42"` 같은 별칭을 클릭 한 번으로 복사�
 | `messenger send` | 메신저 채널에 메시지 전송 (`--channel`(필수), `--text`(필수)) |
 | `messenger dm` | 메신저로 1:1 다이렉트 메시지 전송 (`--to`(필수, organizationMemberId), `--text`(필수)) |
 | `messenger channel list` | 내가 속한 메신저 채널 목록 조회 |
-| `messenger channel members <channel-id>` | 메신저 채널의 참여자 목록 조회 (채널 목록 응답에서 파생, 전용 API 없음) |
+| `messenger channel members <channel-id>` | 메신저 채널의 참여자 목록 조회 — 이름·이메일 포함 (채널 목록 응답에서 파생, 구성원별 단건 조회) |
 | `member me` | 내 회원 정보 조회 (일반 토큰) |
+| `member search` | 이름·이메일·사용자 코드로 구성원 검색 (일반 토큰, `--name`, `--email`, `--user-code` 중 하나 이상) |
 | `member list` | 조직 전체 회원 목록 조회 (**Admin API 토큰 필요**, `--email`, `--user-code`, `--tenant-role`) |
 | `member get <member-id>` | 회원 상세 조회 (**Admin API 토큰 필요**) |
 | `organization list` | 테넌트의 하위 조직 목록 조회 (**Admin API 토큰 필요**) |
@@ -220,6 +221,7 @@ dooray-cli messenger channel members <channel-id>
 
 # 회원/조직 조회
 dooray-cli member me
+dooray-cli member search --name 홍길동             # 일반 토큰, 부분 일치
 dooray-cli member list --email user@example.com    # Admin API 토큰 필요
 dooray-cli member get <member-id>                  # Admin API 토큰 필요
 dooray-cli organization list                       # Admin API 토큰 필요

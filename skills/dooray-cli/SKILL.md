@@ -63,9 +63,10 @@ Admin API 전용 커맨드(`member list`/`member get`/`organization list`)는 `d
 | `drive shared-link create <file-id> --expires-at [--scope]` | 공유링크 생성 |
 | `drive shared-link list/get/update <file-id> [<link-id>]` | 공유링크 조회·수정(drive-id 불필요) |
 | `messenger send --channel --text` / `messenger dm --to --text` | 메신저 전송 |
-| `messenger channel list` / `messenger channel members <channel-id>` | 채널 조회 |
+| `messenger channel list [--with-names]` / `messenger channel members <channel-id>` | 채널 조회(`--with-names`: direct 채널 상대 이름, members: 이름·이메일 포함) |
 | `member me` | 내 정보(일반 토큰) |
 | `member project-list --project` | 담당자 후보와 organization member ID 조회 |
+| `member search --name\|--email\|--user-code` | 이름 등으로 구성원 검색 → ID (일반 토큰, 동명이인이면 여러 명) |
 | `member list` / `member get <id>` | 회원 조회(**Admin API 토큰 필요**) |
 | `organization list` | 하위 조직 조회(**Admin API 토큰 필요**) |
 | `cache clear` | 로컬 캐시 초기화(서버 데이터 무관) |
