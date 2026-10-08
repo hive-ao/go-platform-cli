@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-10-08
+
+- `member search` 신설(일반 토큰, `--name`/`--email`/`--user-code`) — 이름으로 organizationMemberId를 찾아 DM 대상을 특정할 수 있게 함. `messenger channel members`에 이름·이메일 열 추가, `messenger channel list --with-names`로 direct 채널 상대 이름 표시. 상세는 `changelog/20261008.md`.
+
 ## 2026-09-09
 
 - `pkg/dooray` 의존성을 `v0.3.0` → `v0.7.0`으로 갱신(`go.mod`/`go.sum`). 이 버전이 오래 방치돼 있던 탓에 원격 CI가 2026-08-22부터 계속 실패 중이었던 것을 발견해 함께 복구했다(GitLab 파이프라인 재확인, 통과). 상세 내용은 `changelog/20260909.md` 참고.

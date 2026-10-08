@@ -4,6 +4,7 @@ package channel
 
 import (
 	"fmt"
+	"time"
 
 	"github.com/spf13/cobra"
 
@@ -15,6 +16,8 @@ import (
 // memberItem is the human/JSON/YAML view of one channel participant.
 type memberItem struct {
 	OrganizationMemberID string `json:"organizationMemberId" yaml:"organizationMemberId"`
+	Name                 string `json:"name,omitempty" yaml:"name,omitempty"`
+	Email                string `json:"email,omitempty" yaml:"email,omitempty"`
 }
 
 // memberListResult implements output.Tabler for human-mode table rendering.
@@ -22,14 +25,14 @@ type memberListResult []memberItem
 
 // Header implements output.Tabler.
 func (l memberListResult) Header() []string {
-	return []string{"ORGANIZATION_MEMBER_ID"}
+	return []string{"ORGANIZATION_MEMBER_ID", "NAME", "EMAIL"}
 }
 
 // Rows implements output.Tabler.
 func (l memberListResult) Rows() [][]string {
 	rows := make([][]string, len(l))
 	for i, r := range l {
-		rows[i] = []string{r.OrganizationMemberID}
+		rows[i] = []string{r.OrganizationMemberID, r.Name, r.Email}
 	}
 	return rows
 }
@@ -38,7 +41,8 @@ func (l memberListResult) Rows() [][]string {
 // dedicated per-channel-members endpoint, so this filters the full
 // `GET /messenger/v1/channels` response (which the token owner's channels
 // all appear in, each carrying its own participant list) down to the
-// requested channel ID.
+// requested channel ID. Each participant is resolved to name/e-mail via
+// GetMember; failures leave the ID only.
 func newMembersCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "members <channel-id>",
@@ -64,6 +68,11 @@ func newMembersCmd() *cobra.Command {
 				result := make(memberListResult, len(c.Participants))
 				for i, p := range c.Participants {
 					result[i] = memberItem{OrganizationMemberID: p}
+					// 조회 실패한 참여자는 ID만 남기고 계속한다.
+					if m, err := client.GetMember(p); err == nil {
+						result[i].Name, result[i].Email = m.Name, m.Email
+					}
+					time.Sleep(150 * time.Millisecond) // Dooray API 429 방지
 				}
 				return cliutil.WriteResult(cmd.OutOrStdout(), cfg, result, nil)
 			}
