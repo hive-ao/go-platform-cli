@@ -1,0 +1,17 @@
+# ~/.youtube-cli/config.yaml
+
+# 기본 설정
+default:
+  client_secret_file: ""               # Google OAuth 클라이언트(데스크톱 앱) JSON 경로. 비우면 ~/.youtube-cli/client_secret.json
+  profile: ""                          # 채널 프로필. 비우면 default(토큰 ~/.youtube-cli/token.json), 그 외는 token-<이름>.json. --profile로 덮어쓴다
+  timeout: 30                          # 요청 타임아웃(초). 업로드·자막 업로드에는 적용하지 않는다
+
+# 출력 설정 (--agent 사용 시에는 이 설정과 무관하게 항상 JSON으로 고정됨)
+output:
+  format: "human"                      # human(텍스트/테이블) | json | yaml
+  color: true
+
+# AI 에이전트 모드 설정
+# enabled: true (또는 --agent 플래그, YOUTUBE_CLI_AGENT_MODE=true)면 항상 JSON으로만 출력한다.
+agent:
+  enabled: false
