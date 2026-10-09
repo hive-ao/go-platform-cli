@@ -1,0 +1,18 @@
+# ~/.ga4-cli/config.yaml
+
+# 기본 설정
+default:
+  credentials_file: ""                 # 서비스 계정 JSON 키 경로. 비우면 Application Default Credentials(GOOGLE_APPLICATION_CREDENTIALS 등)
+  default_property: "123456789"        # 속성 ID("123456789" 또는 "properties/123456789"). --property로 덮어쓴다
+  timeout: 30                          # 요청 타임아웃(초)
+
+# 출력 설정 (--agent 사용 시에는 이 설정과 무관하게 항상 JSON으로 고정됨)
+output:
+  format: "human"                      # human(텍스트/테이블) | json | yaml
+  color: true
+  pager: true
+
+# AI 에이전트 모드 설정
+# enabled: true (또는 --agent 플래그, GA4_CLI_AGENT_MODE=true)면 항상 JSON으로만 출력한다.
+agent:
+  enabled: false
