@@ -1,0 +1,23 @@
+# ~/.cloudflare-cli/config.yaml  (권한 600 — API 토큰이 들어 있다. 저장소·문서·로그에 넣지 않는다)
+
+# 기본 설정
+default:
+  profile: "default"                   # --profile을 안 줬을 때 쓸 프로필 이름
+  timeout: 30                          # 요청 타임아웃(초)
+
+# 프로필 — 이름마다 API 토큰 하나. 환경변수 CLOUDFLARE_CLI_API_TOKEN / CLOUDFLARE_CLI_ACCOUNT_ID가 있으면 선택된 프로필 값을 덮어쓴다
+profiles:
+  default:
+    api_token: ""                      # Cloudflare API 토큰(최소 권한). README 「토큰 권한」 참고
+    account_id: ""                     # 선택. 비우면 토큰이 보는 계정이 정확히 하나일 때 그 계정을 쓴다 (Workers·Pages에 필요)
+
+# 출력 설정 (--agent 사용 시에는 이 설정과 무관하게 항상 JSON으로 고정됨)
+output:
+  format: "human"                      # human(텍스트/테이블) | json | yaml
+  color: true
+  pager: true
+
+# AI 에이전트 모드 설정
+# enabled: true (또는 --agent 플래그, CLOUDFLARE_CLI_AGENT_MODE=true)면 항상 JSON으로만 출력한다.
+agent:
+  enabled: false

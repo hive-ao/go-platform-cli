@@ -1,5 +1,6 @@
 go.work
 go.work.sum
 dist/
+/cloudflare-cli
 config.yaml
 /*.json
