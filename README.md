@@ -14,7 +14,13 @@ arm64/amd64 바이너리를 `dist/`에 빌드하고, 현재 아키텍처의 것�
 
 ### 로컬 개발
 
-`go.mod`는 SDK를 `pkg/cloudflare/v0.1.0` 태그로 고정한다. 태그가 올라오기 전에는 저장소 루트에 `go.work`를 두어 로컬 SDK로 오버레이한다(`.gitignore`에 있어 커밋되지 않는다). 비공개 모듈이라 `GOPRIVATE=github.com/hive-ao/*`가 필요하다.
+`go.mod`는 SDK를 `pkg/cloudflare/v0.1.0` 태그로 고정하므로 `go.work` 없이 빌드된다. 비공개 모듈이라 `GOPRIVATE=github.com/hive-ao/*`가 필요하다.
+
+```bash
+go build ./... && go vet ./... && gofmt -l . && go test ./...
+```
+
+SDK를 함께 고칠 때만 저장소 루트에 `go.work`를 둔다(`.gitignore`에 있어 커밋되지 않는다).
 
 ```text
 go 1.25.0
@@ -22,10 +28,6 @@ go 1.25.0
 use .
 
 replace github.com/hive-ao/go-integrations-sdk/pkg/cloudflare v0.1.0 => ../go-integrations-sdk/pkg/cloudflare
-```
-
-```bash
-go build ./... && go vet ./... && gofmt -l . && go test ./...
 ```
 
 ## 토큰 준비
