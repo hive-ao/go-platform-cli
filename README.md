@@ -31,4 +31,4 @@
 ./build.sh   # dist/에 darwin 바이너리를 만들고 ~/.local/bin/quality-cli로 설치
 ```
 
-SDK가 태그되기 전에는 로컬 `go.work`(gitignore)가 `../go-integrations-sdk/pkg/coverage`를 오버레이한다.
+SDK(`go-integrations-sdk/pkg/coverage`)를 함께 고칠 때만 gitignore된 `go.work`로 `../go-integrations-sdk/pkg/coverage`를 오버레이한다. 평소에는 `go.work` 없이 빌드된다(비공개 모듈이라 `GOPRIVATE=github.com/hive-ao/*` 필요).
