@@ -1,0 +1,28 @@
+# ~/.sonar-cli/config.yaml  (권한 600 — 토큰이 들어간다)
+
+# 기본 프로필 (--profile을 주지 않을 때)
+default:
+  url: "http://localhost:9000"        # 자체 설치형(Server) 주소
+  token: ""                           # 사용자 토큰: SonarQube 우상단 사용자 › My Account › Security
+  type: ""                            # server | cloud. 비우면 URL 호스트가 sonarcloud.io·sonarqube.us이면 cloud
+  organization: ""                    # Cloud 조직 키 (type이 cloud이면 필수, Server는 무시)
+  timeout: 30                         # 요청 타임아웃(초)
+
+# 이름 붙은 프로필 — --profile cloud 또는 SONAR_CLI_PROFILE=cloud
+profiles:
+  cloud:
+    url: "https://sonarcloud.io"      # 지역별은 https://sonarqube.us
+    token: ""
+    type: cloud
+    organization: "my-org"
+
+# 출력 설정 (--agent 사용 시에는 이 설정과 무관하게 항상 JSON으로 고정됨)
+output:
+  format: "human"                     # human(텍스트/테이블) | json | yaml
+  color: true
+  pager: true
+
+# AI 에이전트 모드 설정
+# enabled: true (또는 --agent 플래그, SONAR_CLI_AGENT_MODE=true)면 항상 JSON으로만 출력한다.
+agent:
+  enabled: false

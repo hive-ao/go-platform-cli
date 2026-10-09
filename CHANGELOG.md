@@ -1,0 +1,6 @@
+# Changelog
+
+## 2026-10-10
+
+저장소 초기 구현 — `go-integrations-sdk/pkg/sonarqube`(조회 전용 클라이언트) 위에 얹은 SonarQube
+(Server·Cloud) 조회 CLI. 상세 내용은 `changelog/20261010.md` 참고.
