@@ -4,7 +4,7 @@ go 1.25.0
 
 require (
 	cloud.google.com/go/auth v0.16.5
-	github.com/hive-ao/go-integrations-sdk/pkg/ga4 v0.0.0
+	github.com/hive-ao/go-integrations-sdk/pkg/ga4 v0.1.0
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.0.10
 	github.com/spf13/viper v1.21.0

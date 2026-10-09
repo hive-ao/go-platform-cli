@@ -12,23 +12,23 @@
 
 arm64/amd64 바이너리를 `dist/`에 빌드하고, 현재 아키텍처의 것을 `~/.local/bin/ga4-cli`로 설치한다(`sudo` 불필요). `~/.local/bin`이 `PATH`에 있어야 한다. 설치 후 `~/.ga4-cli/config.yaml`이 없고 대화형 터미널이면 `config init`을 이어서 실행한다.
 
-### 로컬 개발 (SDK 오버레이)
+### 로컬 개발
 
-SDK(`pkg/ga4`)가 태그를 내기 전에는 `go.mod`의 SDK 버전이 자리표시자(`v0.0.0`)다. 옆 디렉터리의 SDK로 빌드하려면 저장소 루트에 `go.work`를 둔다(`.gitignore`에 있어 커밋되지 않는다).
+`go.mod`는 SDK를 `pkg/ga4/v0.1.0` 태그로 고정하므로 `go.work` 없이 빌드된다. 비공개 모듈이라 `GOPRIVATE=github.com/hive-ao/*`가 필요하다.
+
+```bash
+go build ./... && go vet ./... && gofmt -l . && go test ./...
+```
+
+SDK를 함께 고칠 때만 저장소 루트에 `go.work`를 둔다(`.gitignore`에 있어 커밋되지 않는다).
 
 ```text
 go 1.25.0
 
 use .
 
-replace github.com/hive-ao/go-integrations-sdk/pkg/ga4 v0.0.0 => ../go-integrations-sdk/pkg/ga4
+replace github.com/hive-ao/go-integrations-sdk/pkg/ga4 v0.1.0 => ../go-integrations-sdk/pkg/ga4
 ```
-
-```bash
-go build ./... && go vet ./... && gofmt -l . && go test ./...
-```
-
-SDK가 `pkg/ga4/v0.1.0` 태그를 내면 `go.mod`의 버전을 그 태그로 고정하고 오버레이를 걷는다.
 
 ## 서비스 계정 준비
 
