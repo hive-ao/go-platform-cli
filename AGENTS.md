@@ -16,4 +16,4 @@ YouTube 업로드·조회·통계 CLI(`youtube-cli`). 구조는 `go-ga4-cli`를 
 go build ./... && go vet ./... && gofmt -l . && go test ./...
 ```
 
-SDK 태그(`pkg/youtube/v0.1.0`)가 없으면 `go.work`의 `replace`로 로컬 SDK를 쓴다(`README.md` 「로컬 개발」).
+SDK를 함께 고칠 때만 `go.work`의 `replace`로 로컬 SDK를 쓴다(`README.md` 「로컬 개발」).

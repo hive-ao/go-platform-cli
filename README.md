@@ -14,7 +14,9 @@ arm64/amd64 바이너리를 `dist/`에 빌드하고, 현재 아키텍처의 것�
 
 ### 로컬 개발
 
-`go.mod`는 SDK를 `pkg/youtube/v0.1.0` 태그로 고정한다. 태그가 없는 동안(또는 SDK를 함께 고칠 때)은 저장소 루트에 `go.work`를 둔다(`.gitignore`에 있어 커밋되지 않는다). 비공개 모듈이라 `GOPRIVATE=github.com/hive-ao/*`가 필요하다.
+`go.mod`는 SDK를 `pkg/youtube/v0.1.0` 태그로 고정하므로 `go.work` 없이 빌드된다. 비공개 모듈이라 `GOPRIVATE=github.com/hive-ao/*`가 필요하다.
+
+SDK를 함께 고칠 때만 저장소 루트에 `go.work`를 둔다(`.gitignore`에 있어 커밋되지 않는다).
 
 ```text
 go 1.25.0
@@ -121,4 +123,4 @@ youtube-cli analytics report --metrics views --dimensions country --sort -views 
 
 ## 릴리스
 
-`git tag v*`를 push하면 GitHub Actions(`.github/workflows/ci.yml`)가 darwin arm64/amd64 바이너리를 빌드해 Release에 올린다. 비공개 SDK는 시크릿 `SDK_GITHUB_TOKEN`으로 받는다. SDK `pkg/youtube/v0.1.0` 태그가 먼저 있어야 한다.
+`git tag v*`를 push하면 GitHub Actions(`.github/workflows/ci.yml`)가 darwin arm64/amd64 바이너리를 빌드해 Release에 올린다. 비공개 SDK는 시크릿 `SDK_GITHUB_TOKEN`으로 받는다. 
