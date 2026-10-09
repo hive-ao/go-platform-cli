@@ -4,7 +4,7 @@ go 1.25.0
 
 require (
 	github.com/aws/smithy-go v1.28.4
-	github.com/hive-ao/go-integrations-sdk/pkg/aws v0.0.0
+	github.com/hive-ao/go-integrations-sdk/pkg/aws v0.1.0
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.0.10
 	gopkg.in/yaml.v3 v3.0.1
