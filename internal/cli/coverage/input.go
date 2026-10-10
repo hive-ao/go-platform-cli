@@ -5,6 +5,7 @@ package coverage
 import (
 	"bufio"
 	"bytes"
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -15,6 +16,7 @@ import (
 	"github.com/spf13/cobra"
 
 	sdk "github.com/hive-ao/go-integrations-sdk/pkg/coverage"
+	"github.com/hive-ao/go-quality-cli/internal/cli/cliutil"
 )
 
 // defaultReports are slash-separated path suffixes of the usual report
@@ -38,6 +40,7 @@ type inputs struct {
 	format  sdk.Format
 	limit   int
 	json    bool
+	agent   bool
 }
 
 func readInputs(cmd *cobra.Command) (*inputs, error) {
@@ -46,12 +49,13 @@ func readInputs(cmd *cobra.Command) (*inputs, error) {
 	format, _ := cmd.Flags().GetString("format")
 	limit, _ := cmd.Flags().GetInt("limit")
 	asJSON, _ := cmd.Flags().GetBool("json")
+	agent, _ := cmd.Flags().GetBool("agent")
 	if limit < 1 {
-		return nil, fmt.Errorf("--limit은 1 이상이어야 한다")
+		return nil, &cliutil.ArgError{Err: fmt.Errorf("--limit은 1 이상이어야 한다")}
 	}
 	root, err := gitOutput(path, "rev-parse", "--show-toplevel")
 	if err != nil {
-		return nil, fmt.Errorf("%s는 git 저장소가 아니다: %w", path, err)
+		return nil, &cliutil.ArgError{Err: fmt.Errorf("%s는 git 저장소가 아니다: %w", path, err)}
 	}
 	root = strings.TrimSpace(root)
 	abs := make([]string, 0, len(reports))
@@ -62,7 +66,7 @@ func readInputs(cmd *cobra.Command) (*inputs, error) {
 		}
 		abs = append(abs, a)
 	}
-	return &inputs{root: root, reports: abs, format: sdk.Format(format), limit: limit, json: asJSON}, nil
+	return &inputs{root: root, reports: abs, format: sdk.Format(format), limit: limit, json: asJSON, agent: agent}, nil
 }
 
 // load finds, parses, merges and relocates the reports.
@@ -71,7 +75,7 @@ func (in *inputs) load() (*sdk.Report, error) {
 		in.reports = findReports(in.root)
 	}
 	if len(in.reports) == 0 {
-		return nil, fmt.Errorf("%s", noReportHint)
+		return nil, &cliutil.NotFoundError{Err: errors.New(noReportHint)}
 	}
 	modPath := goModulePath(in.root)
 	var reps []*sdk.Report

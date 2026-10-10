@@ -3,13 +3,12 @@
 package coverage
 
 import (
-	"encoding/json"
 	"fmt"
-	"io"
 
 	"github.com/spf13/cobra"
 
 	sdk "github.com/hive-ao/go-integrations-sdk/pkg/coverage"
+	"github.com/hive-ao/go-quality-cli/internal/cli/cliutil"
 )
 
 // NewCommand returns the `coverage` command group.
@@ -22,16 +21,17 @@ func NewCommand() *cobra.Command {
 	cmd.PersistentFlags().StringArray("report", nil, "커버리지 보고서 경로 (여러 번 지정 가능, 비면 흔한 위치를 찾는다)")
 	cmd.PersistentFlags().String("format", "", "형식 강제: jacoco | cobertura | lcov | go (비면 내용으로 판별)")
 	cmd.PersistentFlags().Int("limit", 50, "출력할 최대 파일 수")
-	cmd.PersistentFlags().Bool("json", false, "JSON으로 출력")
 	cmd.AddCommand(newSummaryCmd(), newUncoveredCmd())
 	return cmd
 }
 
-func printJSON(w io.Writer, v any) error {
-	enc := json.NewEncoder(w)
-	enc.SetEscapeHTML(false)
-	enc.SetIndent("", "  ")
-	return enc.Encode(v)
+// emitJSON writes the machine-readable result: the agent envelope with
+// --agent, the bare payload otherwise.
+func emitJSON(cmd *cobra.Command, in *inputs, v any) error {
+	if in.agent {
+		return cliutil.WriteAgentResult(cmd.OutOrStdout(), v)
+	}
+	return cliutil.Encode(cmd.OutOrStdout(), v)
 }
 
 func newSummaryCmd() *cobra.Command {
@@ -54,8 +54,8 @@ func newSummaryCmd() *cobra.Command {
 				sum.Files = sum.Files[:in.limit]
 			}
 			out := cmd.OutOrStdout()
-			if in.json {
-				return printJSON(out, map[string]any{
+			if in.json || in.agent {
+				return emitJSON(cmd, in, map[string]any{
 					"format": rep.Format, "reports": in.reports,
 					"executable": sum.Executable, "covered": sum.Covered, "percent": sum.Percent,
 					"totalFiles": total, "files": sum.Files,
@@ -93,7 +93,7 @@ func newUncoveredCmd() *cobra.Command {
 			base, _ := cmd.Flags().GetString("base")
 			changed, err := changedLines(in.root, base)
 			if err != nil {
-				return err
+				return &cliutil.ArgError{Err: err}
 			}
 			res := rep.UncoveredChanges(changed)
 			total := len(res.Files)
@@ -101,8 +101,8 @@ func newUncoveredCmd() *cobra.Command {
 				res.Files = res.Files[:in.limit]
 			}
 			out := cmd.OutOrStdout()
-			if in.json {
-				return printJSON(out, map[string]any{
+			if in.json || in.agent {
+				return emitJSON(cmd, in, map[string]any{
 					"base": base, "format": rep.Format, "reports": in.reports,
 					"changedExecutable": res.ChangedExecutable, "uncovered": res.Uncovered,
 					"coverage": res.Coverage, "totalFiles": total,

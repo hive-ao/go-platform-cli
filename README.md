@@ -20,6 +20,8 @@
 
 공통 플래그: `--path`(저장소 루트 또는 하위, 기본 `.`) · `--report <경로>`(여러 번) · `--format` · `--limit`(기본 50개 파일) · `--json`.
 
+전역 플래그 `--agent`(위치 무관): 결과를 stdout에 `{"status":"ok","data":…}`로, 실패를 `{"status":"error","error":{"code":"…","message":"…"}}`로 낸다(MCP 서버가 `--agent --json`을 붙여 호출한다). 오류 코드: `invalid_argument`(종료 3) · `not_found`(보고서 없음, 종료 4) · `error`(종료 1).
+
 - 보고서 위치를 안 주면 저장소에서 흔한 위치를 찾는다: `build/reports/jacoco/test/jacocoTestReport.xml` · `target/site/jacoco/jacoco.xml` · `coverage/lcov.info` · `coverage/cobertura-coverage.xml` · `cover.out` · `coverage.out`. 없으면 보고서를 먼저 만들라는 오류를 낸다.
 - 바뀐 줄은 `git diff --unified=0 $(git merge-base <base> HEAD)` 한 번으로 계산해 커밋된 변경과 미커밋 변경을 함께 본다. 추적 전 새 파일은 파일 전체를 바뀐 줄로 본다.
 - 소스 본문은 출력하지 않는다 — 줄 범위를 보고 로컬 파일을 연다.

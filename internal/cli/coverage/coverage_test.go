@@ -10,6 +10,10 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/spf13/cobra"
+
+	"github.com/hive-ao/go-quality-cli/internal/cli/cliutil"
 )
 
 func git(t *testing.T, dir string, args ...string) {
@@ -32,15 +36,73 @@ func write(t *testing.T, path, content string) {
 
 func run(t *testing.T, args ...string) string {
 	t.Helper()
-	cmd := NewCommand()
-	var out bytes.Buffer
-	cmd.SetOut(&out)
-	cmd.SetErr(&out)
-	cmd.SetArgs(args)
-	if err := cmd.Execute(); err != nil {
+	out, err := runErr(args...)
+	if err != nil {
 		t.Fatalf("%v: %v", args, err)
 	}
-	return out.String()
+	return out
+}
+
+func runErr(args ...string) (string, error) {
+	root := &cobra.Command{Use: "quality-cli", SilenceUsage: true, SilenceErrors: true}
+	cliutil.AddFlags(root)
+	root.AddCommand(NewCommand())
+	var out bytes.Buffer
+	root.SetOut(&out)
+	root.SetErr(&out)
+	root.SetArgs(append([]string{"coverage"}, args...))
+	err := root.Execute()
+	return out.String(), err
+}
+
+func TestAgentEnvelope(t *testing.T) {
+	dir := newRepo(t)
+	out := run(t, "uncovered", "--path", dir, "--base", "base", "--agent", "--json")
+	var ok struct {
+		Status string `json:"status"`
+		Data   struct {
+			Uncovered int `json:"uncovered"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal([]byte(out), &ok); err != nil || ok.Status != "ok" || ok.Data.Uncovered == 0 {
+		t.Fatalf("success envelope: %v %s", err, out)
+	}
+
+	out = run(t, "summary", "--path", dir, "--agent", "--json")
+	if err := json.Unmarshal([]byte(out), &ok); err != nil || ok.Status != "ok" {
+		t.Fatalf("summary envelope: %v %s", err, out)
+	}
+}
+
+func TestAgentErrorCodes(t *testing.T) {
+	dir := t.TempDir()
+	git(t, dir, "init", "-q", "-b", "main")
+	write(t, filepath.Join(dir, "a.txt"), "x\n")
+	git(t, dir, "add", "-A")
+	git(t, dir, "commit", "-qm", "base")
+	cases := []struct {
+		args []string
+		code string
+	}{
+		{[]string{"summary", "--path", dir}, "not_found"},
+		{[]string{"summary", "--path", t.TempDir()}, "invalid_argument"},
+		{[]string{"summary", "--path", dir, "--limit", "0"}, "invalid_argument"},
+	}
+	for _, c := range cases {
+		_, err := runErr(c.args...)
+		if err == nil {
+			t.Fatalf("%v: want error", c.args)
+		}
+		var buf bytes.Buffer
+		cliutil.PrintAgentError(&buf, err)
+		var got struct {
+			Status string                `json:"status"`
+			Error  struct{ Code string } `json:"error"`
+		}
+		if json.Unmarshal(buf.Bytes(), &got) != nil || got.Status != "error" || got.Error.Code != c.code {
+			t.Errorf("%v: %s", c.args, buf.String())
+		}
+	}
 }
 
 // newRepo builds a Go module with a committed base, a committed change, an

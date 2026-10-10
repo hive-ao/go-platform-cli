@@ -8,14 +8,19 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/hive-ao/go-quality-cli/internal/cli/cliutil"
 	covcmd "github.com/hive-ao/go-quality-cli/internal/cli/coverage"
 )
 
 // Execute runs the root command and returns the process exit code.
 func Execute() int {
 	if err := newRootCmd().Execute(); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		return 1
+		if cliutil.ResolveAgent(os.Args[1:]) {
+			cliutil.PrintAgentError(os.Stdout, err)
+		} else {
+			fmt.Fprintln(os.Stderr, err)
+		}
+		return cliutil.ExitCode(err)
 	}
 	return 0
 }
@@ -33,6 +38,7 @@ func newRootCmd() *cobra.Command {
 (예: ./gradlew test jacocoTestReport, go test -coverprofile=cover.out ./..., vitest --coverage).`,
 		RunE: func(cmd *cobra.Command, args []string) error { return cmd.Help() },
 	}
+	cliutil.AddFlags(cmd)
 	cmd.AddCommand(covcmd.NewCommand())
 	return cmd
 }
