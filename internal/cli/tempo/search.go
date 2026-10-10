@@ -57,7 +57,7 @@ func newSearchCmd() *cobra.Command {
 		Use:   "search",
 		Short: "TraceQL로 트레이스를 검색한다",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			cfg, err := config.Load(cmd.Flags())
+			cfg, err := config.LoadRequired(cmd.Flags())
 			if err != nil {
 				return err
 			}

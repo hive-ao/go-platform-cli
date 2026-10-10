@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-10-10
+
+Grafana 주소·토큰이 비어 있으면 네트워크 오류 대신 「설정 필요」 오류로 끝나도록 수정. 상세 내용은 `changelog/20261010.md` 참고.
+
 ## 2026-08-23
 
 Prometheus/Alerting/Annotations/Tempo 커맨드 18개 추가. 조회 전용 방침 유지. 상세 내용은

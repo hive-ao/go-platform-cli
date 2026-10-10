@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 
+	"github.com/hive-ao/go-grafana-cli/internal/config"
 	"github.com/hive-ao/go-integrations-sdk/pkg/grafana"
 )
 
@@ -33,7 +34,8 @@ func PrintAgentError(w io.Writer, err error) {
 }
 
 // ExitCode maps err to the exit code scheme documented in docs/design.md:
-// 2=401, 3=403, 4=404, 6=network/timeout, 1=everything else.
+// 2=401, 3=403, 4=404, 6=network/timeout, 1=everything else
+// (including a missing host/token, reported as error code 400).
 func ExitCode(err error) int {
 	_, exit := classify(err)
 	return exit
@@ -43,6 +45,11 @@ func ExitCode(err error) int {
 // envelope (0 if err did not originate from a Grafana API response) and the
 // corresponding process exit code.
 func classify(err error) (httpCode, exitCode int) {
+	var missing *config.MissingError
+	if errors.As(err, &missing) {
+		return http.StatusBadRequest, 1
+	}
+
 	status := httpStatusCode(err)
 
 	switch status {

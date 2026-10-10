@@ -38,7 +38,7 @@ func newSeriesCmd() *cobra.Command {
 		Use:   "series",
 		Short: "PromQL 시리즈 셀렉터로 라벨셋을 열거한다",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			cfg, err := config.Load(cmd.Flags())
+			cfg, err := config.LoadRequired(cmd.Flags())
 			if err != nil {
 				return err
 			}

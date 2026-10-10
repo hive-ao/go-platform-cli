@@ -120,7 +120,7 @@ grafana-cli dashboard list --yaml     # YAML
 
 ```bash
 grafana-cli loki query-range --datasource <uid> --query '{app="api"} |= "error"' --agent
-echo $?   # 0=성공, 2=인증 오류, 3=권한 없음, 4=리소스 없음, 6=네트워크 오류
+echo $?   # 0=성공, 1=그 외(호스트·토큰 미설정 포함, code 400), 2=인증 오류, 3=권한 없음, 4=리소스 없음, 6=네트워크 오류
 ```
 
 성공/오류 JSON 구조는 [`docs/design.md`](docs/design.md#ai-에이전트-모드)를 참고한다.

@@ -66,7 +66,7 @@ func newContactPointListCmd() *cobra.Command {
 		Use:   "list",
 		Short: "컨택트 포인트 목록을 조회한다 (민감한 설정값은 마스킹됨)",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			cfg, err := config.Load(cmd.Flags())
+			cfg, err := config.LoadRequired(cmd.Flags())
 			if err != nil {
 				return err
 			}
