@@ -16,7 +16,7 @@ arm64/amd64 바이너리를 모두 `dist/`에 빌드하고, 현재 실행 중인
 
 ## 릴리스 (GitHub Release)
 
-`git tag v*`를 push하면 GitHub Actions(`.github/workflows/ci.yml`)가 darwin arm64/amd64 바이너리를 빌드해 이 저장소의 GitHub Release에 `grafana-cli-darwin-arm64`·`grafana-cli-darwin-amd64`로 올린다. 비공개 SDK는 저장소 시크릿 `SDK_GITHUB_TOKEN`으로 받는다.
+`git tag v*`를 push하면 GitHub Actions(`.github/workflows/ci.yml`)가 darwin·linux × arm64/amd64 바이너리를 빌드해 이 저장소의 GitHub Release에 `grafana-cli-<os>-<arch>`(`darwin`·`linux`)로 올린다. linux 바이너리는 `CGO_ENABLED=0`으로 빌드한 정적 바이너리다. 비공개 SDK는 저장소 시크릿 `SDK_GITHUB_TOKEN`으로 받는다.
 
 ## 설정
 
