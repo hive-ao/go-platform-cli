@@ -33,4 +33,6 @@
 ./build.sh   # dist/에 darwin 바이너리를 만들고 ~/.local/bin/quality-cli로 설치
 ```
 
+릴리스에는 `quality-cli-{darwin,linux}-{arm64,amd64}` 바이너리가 올라간다. linux에서는 릴리스의 `quality-cli-linux-<arch>`를 받아 쓴다.
+
 SDK(`go-integrations-sdk/pkg/coverage`)를 함께 고칠 때만 gitignore된 `go.work`로 `../go-integrations-sdk/pkg/coverage`를 오버레이한다. 평소에는 `go.work` 없이 빌드된다(비공개 모듈이라 `GOPRIVATE=github.com/hive-ao/*` 필요).
