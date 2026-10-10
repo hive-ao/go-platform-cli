@@ -108,4 +108,4 @@ ga4-cli report realtime --metrics activeUsers --dimensions country --minutes 5
 
 ## 릴리스
 
-`git tag v*`를 push하면 GitHub Actions(`.github/workflows/ci.yml`)가 darwin arm64/amd64 바이너리를 빌드해 Release에 올린다. 비공개 SDK는 시크릿 `SDK_GITHUB_TOKEN`으로 받는다.
+`git tag v*`를 push하면 GitHub Actions(`.github/workflows/ci.yml`)가 darwin·linux 각각 arm64/amd64 바이너리(`ga4-cli-<os>-<arch>`)를 빌드해 Release에 올린다. linux는 `CGO_ENABLED=0` 정적 빌드다. 비공개 SDK는 시크릿 `SDK_GITHUB_TOKEN`으로 받는다.
