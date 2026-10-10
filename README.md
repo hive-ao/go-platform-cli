@@ -86,4 +86,4 @@ aws-ro-cli ssm list --path /app/prod/
 
 ## 릴리스
 
-`git tag v*`를 push하면 GitHub Actions(`.github/workflows/ci.yml`)가 darwin arm64/amd64 바이너리를 빌드해 Release에 올린다. 비공개 SDK는 시크릿 `SDK_GITHUB_TOKEN`으로 받는다.
+`git tag v*`를 push하면 GitHub Actions(`.github/workflows/ci.yml`)가 darwin·linux × arm64/amd64 바이너리 네 개(`aws-ro-cli-<os>-<arch>`)를 빌드해 Release에 올린다. linux 바이너리는 `CGO_ENABLED=0`이다. 비공개 SDK는 시크릿 `SDK_GITHUB_TOKEN`으로 받는다.
