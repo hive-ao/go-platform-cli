@@ -37,7 +37,7 @@ arm64/amd64 바이너리를 모두 `dist/`에 빌드하고, 현재 실행 중인
 
 ## 릴리스 (GitHub Release)
 
-`git tag v*`를 push하면 GitHub Actions(`.github/workflows/ci.yml`)가 darwin arm64/amd64 바이너리를 빌드해 이 저장소의 GitHub Release에 `slack-cli-darwin-arm64`·`slack-cli-darwin-amd64`로 올린다. 비공개 SDK는 저장소 시크릿 `SDK_GITHUB_TOKEN`으로 받는다.
+`git tag v*`를 push하면 GitHub Actions(`.github/workflows/ci.yml`)가 darwin·linux 각각 arm64/amd64 바이너리를 빌드해 이 저장소의 GitHub Release에 `slack-cli-<os>-<arch>`(`slack-cli-darwin-arm64`·`slack-cli-darwin-amd64`·`slack-cli-linux-arm64`·`slack-cli-linux-amd64`)로 올린다. linux 바이너리도 Release에서 받을 수 있다. 비공개 SDK는 저장소 시크릿 `SDK_GITHUB_TOKEN`으로 받는다.
 
 ## 설정
 
