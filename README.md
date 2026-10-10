@@ -38,9 +38,31 @@ arm64/amd64 바이너리를 모두 `dist/`에 빌드하고, 현재 실행 중인
    | MR/이슈 생성·수정, 댓글, 라벨, milestone, release, webhook, CI 변수, 파이프라인 재시도/취소 등 쓰기 기능도 사용 | `api` |
 
 4. **Create personal access token** 클릭 → 화면에 표시되는 토큰 값을 그 자리에서 복사한다(GitLab이 이후로는 다시 보여주지 않는다)
-5. `~/.gitlab-cli/config.yaml`의 `default.token`에 붙여넣거나, `GITLAB_CLI_TOKEN` 환경변수로 지정한다
+5. `~/.gitlab-cli/config.yaml`의 `default.token`(프로필을 쓰면 `profiles.<이름>.token`)에 붙여넣거나, `GITLAB_CLI_TOKEN` 환경변수로 지정한다
 
 **`api` 스코프로 발급한 토큰은 기술적으로 삭제·프로젝트 설정 변경까지 가능하다** — 이 CLI/SDK가 삭제 커맨드를 만들지 않았을 뿐, 토큰 값 자체를 `curl` 등 다른 도구로 쓰면 막을 방법이 없다. `config.yaml`이 git에 커밋되지 않도록 확인하고, 더 이상 안 쓰는 토큰은 GitLab 웹 UI에서 즉시 Revoke한다.
+
+### 호스트가 여럿일 때 — 프로필
+
+GitLab 인스턴스가 둘 이상이면 `profiles.<이름>`에 호스트·토큰을 각각 적고 `default.profile`로 기본을 고른다.
+
+```yaml
+default:
+  profile: work              # 기본 프로필 (생략하면 "default")
+  timeout: 30
+profiles:
+  work:
+    host: https://gitlab.work.example.com
+    token: glpat-xxxx
+  home:
+    host: https://gitlab.home.example.com
+    token: glpat-yyyy
+```
+
+- 고르는 순서: `--profile` → `GITLAB_CLI_PROFILE` → `default.profile` → `default`. `--host`·`--token`, `GITLAB_CLI_HOST`·`GITLAB_CLI_TOKEN`은 고른 프로필의 값을 덮는다.
+- `profiles` 없이 `default.host`·`default.token`만 있는 기존 파일은 프로필 `default`로 읽는다.
+- 없는 프로필을 고르면 종료 코드 5(`--agent`면 `error.code` 400)로 끝나고 등록된 프로필 이름을 알려 준다.
+- `gitlab-cli config profile list [--agent --json]` — 프로필 이름·호스트·기본 여부를 보여 준다(토큰은 출력하지 않는다).
 
 ## 사용법
 

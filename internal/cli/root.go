@@ -10,6 +10,7 @@ import (
 
 	"github.com/hive-ao/go-gitlab-cli/internal/cli/cliutil"
 	"github.com/hive-ao/go-gitlab-cli/internal/cli/comment"
+	clicfg "github.com/hive-ao/go-gitlab-cli/internal/cli/config"
 	"github.com/hive-ao/go-gitlab-cli/internal/cli/commit"
 	"github.com/hive-ao/go-gitlab-cli/internal/cli/discussion"
 	"github.com/hive-ao/go-gitlab-cli/internal/cli/file"
@@ -65,6 +66,7 @@ n8n, Claude Code 같은 자동화 도구에서 호출하기 적합하다.`,
 	}
 
 	cmd.PersistentFlags().String("config", "", "설정 파일 경로 (기본값: ~/.gitlab-cli/config.yaml)")
+	cmd.PersistentFlags().String("profile", "", "연결 프로필 이름 (기본값: GITLAB_CLI_PROFILE → default.profile → default)")
 	cmd.PersistentFlags().String("host", "", "GitLab 호스트 URL (config 오버라이드)")
 	cmd.PersistentFlags().String("token", "", "Personal Access Token (config 오버라이드)")
 	cmd.PersistentFlags().String("project", "", "프로젝트 경로 (org/repo 형식)")
@@ -74,6 +76,7 @@ n8n, Claude Code 같은 자동화 도구에서 호출하기 적합하다.`,
 	cmd.PersistentFlags().Bool("agent", false, "AI 에이전트 모드 (프롬프트 없음, JSON 출력)")
 	cmd.PersistentFlags().Bool("debug", false, "HTTP 요청/응답 디버그 출력")
 
+	cmd.AddCommand(clicfg.NewCommand())
 	cmd.AddCommand(group.NewCommand())
 	cmd.AddCommand(project.NewCommand())
 	cmd.AddCommand(mr.NewCommand())

@@ -255,12 +255,17 @@ agent:
 
 `project` 섹션의 값은 `project create` 실행 시 기본값으로 채워지고, 플래그로 언제든 덮어쓸 수 있다. `project update`는 기본적으로 명시한 플래그만 반영하지만(생략한 플래그는 GitLab의 기존 값 유지), `--apply-config`를 주면 `create`와 동일하게 이 섹션의 값을 기본값으로 사용한다.
 
+### 연결 프로필
+
+`default.profile`(선택된 프로필 이름) + `profiles.<이름>.host`·`token` 형식이며 go-cloudflare-cli와 같다. 선택 순서는 `--profile` → `GITLAB_CLI_PROFILE` → `default.profile` → `"default"`이고, `--host`·`--token`·`GITLAB_CLI_HOST`·`GITLAB_CLI_TOKEN`이 선택된 프로필의 값을 덮는다. `profiles`가 없고 `default.host`·`default.token`만 있는 파일은 프로필 `default`로 읽는다. `config.Load()`는 선택된 프로필의 host·token을 `cfg.Default.Host`·`cfg.Default.Token`에 채우므로 호출부는 바뀌지 않는다. 설정 파일에 없는 프로필(`"default"` 제외)을 고르면 `config.ProfileError` → exit 5. `gitlab-cli config profile list`는 이름·host·기본 여부만 출력한다(토큰 금지).
+
 ### 환경변수 매핑
 
 | 환경변수 | 설명 | config.yaml 대응 |
 |---|---|---|
-| `GITLAB_CLI_HOST` | GitLab 호스트 URL | `default.host` |
-| `GITLAB_CLI_TOKEN` | Personal Access Token | `default.token` |
+| `GITLAB_CLI_PROFILE` | 사용할 연결 프로필 이름 | `default.profile` |
+| `GITLAB_CLI_HOST` | GitLab 호스트 URL (선택된 프로필의 host를 덮음) | `profiles.<이름>.host` / `default.host` |
+| `GITLAB_CLI_TOKEN` | Personal Access Token (선택된 프로필의 token을 덮음) | `profiles.<이름>.token` / `default.token` |
 | `GITLAB_CLI_PROJECT` | 대상 프로젝트 경로(`org/repo`) | 실행 시 프로젝트 선택(저장값 아님) |
 | `GITLAB_CLI_OUTPUT` | 출력 형식 | `output.format` |
 | `GITLAB_CLI_AGENT_MODE` | AI 에이전트 모드 활성화 | `agent.enabled` |
@@ -298,7 +303,8 @@ agent:
 
 ```
 --config string       설정 파일 경로 (기본값: ~/.gitlab-cli/config.yaml)
---host string         GitLab 호스트 URL (config 오버라이드)
+--profile string      연결 프로필 이름 (GITLAB_CLI_PROFILE → default.profile → default)
+--host string         GitLab 호스트 URL (선택된 프로필 오버라이드)
 --token string        Personal Access Token (config 오버라이드)
 --project string      프로젝트 경로 (org/repo 형식, mr/comment 커맨드에서 사용)
 --json / --yaml        출력 형식 지정
@@ -450,7 +456,7 @@ GitLab 라벨(이름·색상·설명·priority) 자체를 프로젝트/그룹 �
 2   인증 오류 (401)
 3   권한 없음 (403)
 4   리소스 없음 (404)
-5   입력 오류 (422)
+5   입력 오류 (422, 존재하지 않는 프로필 지정)
 6   네트워크/타임아웃 오류
 ```
 
@@ -513,7 +519,7 @@ GitLab 라벨(이름·색상·설명·priority) 자체를 프로젝트/그룹 �
 - **`internal/cli/cliutil` 신설**: `project` 패키지에 있던 override/optional 플래그 헬퍼가 `mr`/`comment`에서도 그대로 필요해져 공용 패키지로 옮겼다. 확인 프롬프트(`Confirm`)도 `mr`과 `comment`가 중복 구현했다가 동일하게 이동했다. `cmd/`와 이름이 겹치지 않도록 `internal/cli/` 아래에 두어 project/mr/comment가 순환 참조 없이 가져다 쓸 수 있게 했다(루트 `cli` 패키지를 참조하면 순환 참조가 생긴다).
 - **댓글 목록의 시스템 노트 필터링은 클라이언트 사이드**: go-gitlab v0.108.0의 `ListMergeRequestNotesOptions`에는 시스템 노트를 서버에서 걸러주는 파라미터가 없어, `internal/api/comment.go`의 `ListComments()`가 응답을 받은 뒤 `Note.System`으로 직접 필터링한다.
 - **`internal/cli/root.go`의 `Execute()`는 `error`가 아니라 exit code(`int`)를 반환**: 에이전트 모드 여부에 따라 에러를 JSON/plain text 중 어느 형식으로 찍을지 결정해야 하는데, 그 판단과 출력을 `cmd/main.go`가 아니라 `cli` 패키지 안에서 끝내는 편이 `cliutil` 의존을 한 곳에 모을 수 있어 낫다고 판단했다. `cmd/main.go`는 결국 `os.Exit(cli.Execute())` 한 줄만 남는다.
-- **에이전트 모드는 RunE 진입 전에 한 번 더 가볍게 판별**(`cliutil.ResolveAgentMode`): 에러 발생 시 어떤 포맷으로 출력할지 결정하려면 에이전트 모드 여부를 알아야 하는데, 실패한 커맨드의 `RunE`가 이미 로드한 `cfg`는 에러 경로에서 항상 살아있다고 보장할 수 없다(예: `config.Load()` 자체가 실패한 경우). 그래서 `--agent`/`--config`/`--host`/`--token` 4개 전역 플래그만 다루는 별도 `pflag.FlagSet`으로 `config.Load()`를 한 번 더 호출해 미리 판별해둔다. 비용은 작은 YAML 파일 재읽기 정도라 무시할 만하다.
+- **에이전트 모드는 RunE 진입 전에 한 번 더 가볍게 판별**(`cliutil.ResolveAgentMode`): 에러 발생 시 어떤 포맷으로 출력할지 결정하려면 에이전트 모드 여부를 알아야 하는데, 실패한 커맨드의 `RunE`가 이미 로드한 `cfg`는 에러 경로에서 항상 살아있다고 보장할 수 없다(예: `config.Load()` 자체가 실패한 경우). 그래서 `--agent`/`--config`/`--profile`/`--host`/`--token` 5개 전역 플래그만 다루는 별도 `pflag.FlagSet`으로 `config.Load()`를 한 번 더 호출해 미리 판별해둔다. 비용은 작은 YAML 파일 재읽기 정도라 무시할 만하다.
 - **`WriteResult()`로 성공 출력 경로를 통일**: 모든 커맨드의 마지막 줄이 `output.Write(...)` 대신 `cliutil.WriteResult(w, cfg, data, meta)`를 호출하도록 통일했다. 에이전트 모드면 `{"status":"success","data":...,"meta":...}`로 감싸 JSON으로, 아니면 기존처럼 `cfg.Output.Format`을 따른다. `meta`는 목록 커맨드(`mr list`, `comment list`)에서만 `*gitlab.Response`의 페이지네이션 정보로 채우고, 단일 결과 커맨드는 `nil`을 넘긴다.
 - **`build.sh`가 `~/.local/bin`까지 자동 복사**: Go 공통 지침의 "전역 설치형" 기본 템플릿은 `dist/`에 두 아키텍처를 빌드만 하고 설치 명령을 안내(echo)만 하는데, 사용자 요청으로 `uname -m`으로 현재 아키텍처를 감지해 해당 바이너리를 자동 `cp`하도록 변경했다. 처음에는 `/usr/local/bin`을 대상으로 했으나 이 디렉터리가 `root:wheel` 소유라 매번 `sudo`가 필요해, 사용자 소유 디렉터리인 `~/.local/bin`(이미 `PATH`에 등록되어 있었음)으로 바꿨다. 참고 프로젝트(`go-gitlab-clone`, `go-devopsman`)의 "프로젝트 로컬형" 패턴처럼 현재 아치만 골라 자동 복사하되, 복사 대상만 레포 루트 대신 `~/.local/bin`으로 바꾼 형태다.
 - **(과거 기록) `mr delete`/`comment delete`도 `deleteResult` 구조체로 감쌌었다**: 에이전트 모드에서는 성공 메시지도 JSON `data`에 들어가야 하므로 `String()`만 구현한 작은 구조체로 `WriteResult()`에 태웠다. `mr delete`는 이후 향상 거부로 전환되며 이 구조체 사용이 사라졌고(아래 참고), `comment delete`는 2026-07-09 커맨드 자체가 제거됐다. `discussion` 패키지의 `deleteResult`는 `discussion resolve`가 계속 사용해 남아 있다.
