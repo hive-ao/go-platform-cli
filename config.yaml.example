@@ -3,7 +3,18 @@
 # 기본 연결 설정
 default:
   token: "ghp_xxxxxxxxxxxx"            # Personal Access Token
-  timeout: 30                          # HTTP 요청 타임아웃(초)
+  timeout: 30                          # HTTP 요청 타임아웃(초) — 모든 프로필 공통
+  # host: "https://github.example.com/" # GitHub Enterprise Server. 비우면 github.com
+  # profile: work                      # 기본 프로필 이름 (--profile > GITHUB_CLI_PROFILE > 이 값 > "default")
+
+# 계정(토큰)·호스트가 여럿이면 프로필로 나눈다. profiles가 없으면 위 default.token/host가 프로필 "default"다.
+# 프로필에 없는 필드는 default.*로 채워지지 않는다(host가 없으면 github.com).
+# profiles:
+#   work:
+#     token: "ghp_work"
+#   ghe:
+#     token: "ghp_enterprise"
+#     host: "https://github.example.com/"
 
 # 출력 설정 (--agent 사용 시에는 이 설정과 무관하게 항상 JSON으로 고정됨)
 output:

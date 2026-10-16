@@ -5,16 +5,39 @@ package config
 // Config is the top-level go-github-cli configuration, loaded from
 // ~/.github-cli/config.yaml (or the path given via --config).
 type Config struct {
-	Default Default `mapstructure:"default"`
-	Output  Output  `mapstructure:"output"`
-	Repo    Repo    `mapstructure:"repo"`
-	Agent   Agent   `mapstructure:"agent"`
+	Default  Default             `mapstructure:"default"`
+	Profiles map[string]*Profile `mapstructure:"profiles"`
+	// Active is the connection profile selected for this run. After Load,
+	// Default.Token/Host hold that profile's values (after the --token and
+	// GITHUB_CLI_TOKEN overrides).
+	Active string `mapstructure:"-"`
+	Output Output `mapstructure:"output"`
+	Repo   Repo   `mapstructure:"repo"`
+	Agent  Agent  `mapstructure:"agent"`
+}
+
+// DefaultProfile is the profile used when none is selected, and the name
+// under which a file without a profiles section (only default.token/host)
+// is read.
+const DefaultProfile = "default"
+
+// Profile is one GitHub connection (account). A profile never inherits
+// fields from default.* — an empty Host means github.com, not default.host.
+type Profile struct {
+	Token string `mapstructure:"token"`
+	// Host is the GitHub Enterprise Server host (https://<host>/ or
+	// https://<host>/api/v3/). Empty targets github.com.
+	Host string `mapstructure:"host"`
 }
 
 // Default holds the GitHub connection settings shared by every command.
-// There is no Host field — this CLI targets public github.com only.
+// Profile names the profile used when --profile and GITHUB_CLI_PROFILE are
+// absent; Token/Host in the file are the profile "default". Timeout is not
+// per profile.
 type Default struct {
+	Profile string `mapstructure:"profile"`
 	Token   string `mapstructure:"token"`
+	Host    string `mapstructure:"host"`
 	Timeout int    `mapstructure:"timeout"`
 }
 

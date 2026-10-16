@@ -1,8 +1,8 @@
 # go-github-cli
 
-공개 GitHub(github.com)를 대상으로 저장소·이슈·Pull Request·라벨·댓글·코드리뷰를 터미널에서 관리하는 CLI다. 사람이 직접 쓰는 대화형 모드와, n8n·Claude Code 같은 자동화 도구가 호출하는 AI 에이전트 모드(`--agent`)를 함께 지원한다.
+GitHub(github.com, 프로필로 GitHub Enterprise Server도)를 대상으로 저장소·이슈·Pull Request·라벨·댓글·코드리뷰를 터미널에서 관리하는 CLI다. 사람이 직접 쓰는 대화형 모드와, n8n·Claude Code 같은 자동화 도구가 호출하는 AI 에이전트 모드(`--agent`)를 함께 지원한다.
 
-GitHub Enterprise(자체 호스팅)는 대상이 아니다 — 공개 github.com만 지원한다.
+기본 대상은 github.com이다. GitHub Enterprise Server는 연결 프로필의 `host`로 지정한다(아래 「연결 프로필」).
 
 자세한 설계는 [`docs/design.md`](docs/design.md)를 참고한다.
 
@@ -26,6 +26,28 @@ arm64/amd64 바이너리를 모두 `dist/`에 빌드하고, 현재 실행 중인
 
 우선순위: `CLI 플래그 > GITHUB_CLI_* 환경변수 > config.yaml`
 
+### 연결 프로필 (계정·호스트 여럿)
+
+토큰(계정)이나 GitHub Enterprise 호스트가 여럿이면 최상위 `profiles.<이름>`에 `token`·`host`를 적는다. **`profiles`가 없는 기존 파일은 프로필 `default`로 읽어 동작이 그대로다.**
+
+```yaml
+default:
+  token: "ghp_personal"
+  profile: work            # 기본 프로필 (생략하면 default = 위 default.token/host)
+profiles:
+  work:
+    token: "ghp_work"
+  ghe:
+    token: "ghp_enterprise"
+    host: "https://github.example.com/"   # GitHub Enterprise Server. 비우면 github.com
+```
+
+- 선택 순서: `--profile` → `GITHUB_CLI_PROFILE` → `default.profile` → `default`. 없는 프로필은 오류(`--agent`에서는 code 400, exit 5).
+- `--token`·`GITHUB_CLI_TOKEN`은 선택된 프로필의 토큰을 덮는다.
+- 프로필에 없는 필드는 `default.*`로 채우지 않는다(다른 계정 토큰·호스트와 섞이지 않게) — `host`가 없는 프로필은 github.com이다. `timeout`·`output`·`repo`·`agent`는 전역이다.
+- `host`는 `https://<host>/` 또는 `https://<host>/api/v3/` — `/api/v3/`가 없으면 붙인다.
+- `github-cli config profile list` — 프로필 이름·host·기본 여부(토큰은 출력하지 않는다).
+
 ## 사용법
 
 ```bash
@@ -38,6 +60,7 @@ github-cli --help
 
 | 커맨드 | 설명 |
 |---|---|
+| `config profile list` | 연결 프로필 이름·host·기본 여부 (토큰 제외) |
 | `repo list` | 저장소 목록 조회. `--org`/`--user` 생략 시 인증된 사용자 자신의 저장소 |
 | `repo view <owner/repo>` | 저장소 상세 조회 |
 | `repo create <name>` | 저장소 생성 (`config.yaml`의 `repo.*` 기본값 + `webhooks`/`protected_branches`/`secrets` 함께 적용) |

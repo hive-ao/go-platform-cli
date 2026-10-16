@@ -10,6 +10,8 @@ import (
 	"net/http"
 
 	"github.com/google/go-github/v69/github"
+
+	"github.com/hive-ao/go-github-cli/internal/config"
 )
 
 type errorEnvelope struct {
@@ -33,7 +35,7 @@ func PrintAgentError(w io.Writer, err error) {
 }
 
 // ExitCode maps err to the exit code scheme documented in docs/design.md:
-// 2=401, 3=403, 4=404, 5=422, 6=network/timeout, 1=everything else.
+// 2=401, 3=403, 4=404, 5=422 또는 존재하지 않는 프로필 지정, 6=network/timeout, 1=everything else.
 func ExitCode(err error) int {
 	_, exit := classify(err)
 	return exit
@@ -43,6 +45,11 @@ func ExitCode(err error) int {
 // envelope (0 if err did not originate from a GitHub API response) and the
 // corresponding process exit code.
 func classify(err error) (httpCode, exitCode int) {
+	var profileErr *config.ProfileError
+	if errors.As(err, &profileErr) {
+		return http.StatusBadRequest, 5
+	}
+
 	status := httpStatusCode(err)
 
 	switch status {

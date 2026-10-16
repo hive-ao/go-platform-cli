@@ -27,7 +27,7 @@ func newCreateCmd() *cobra.Command {
 			visibility := cliutil.OverrideString(flags, "visibility", cfg.Repo.Visibility)
 			description, _ := flags.GetString("description")
 
-			client, err := api.NewClient(cfg.Default.Token, cfg.Default.Timeout)
+			client, err := api.NewClientWithBaseURL(cfg.Default.Token, cfg.Default.Timeout, cfg.Default.Host)
 			if err != nil {
 				return err
 			}

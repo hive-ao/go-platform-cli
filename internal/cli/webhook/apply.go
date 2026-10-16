@@ -37,7 +37,7 @@ func newApplyCmd() *cobra.Command {
 				return fmt.Errorf("등록할 webhook이 없습니다 (config의 repo.webhooks 또는 --url 플래그를 지정하세요)")
 			}
 
-			client, err := api.NewClient(cfg.Default.Token, cfg.Default.Timeout)
+			client, err := api.NewClientWithBaseURL(cfg.Default.Token, cfg.Default.Timeout, cfg.Default.Host)
 			if err != nil {
 				return err
 			}

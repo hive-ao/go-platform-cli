@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 
 	"github.com/spf13/pflag"
 	"github.com/spf13/viper"
@@ -20,9 +21,20 @@ func DefaultPath() (string, error) {
 	return filepath.Join(home, ".github-cli", "config.yaml"), nil
 }
 
-// Load resolves the configuration by merging, in priority order,
-// CLI flags, GITHUB_CLI_* environment variables, and the YAML config file.
-func Load(flags *pflag.FlagSet) (*Config, error) {
+// ProfileError reports a selected profile that is not defined in the config
+// file. cliutil maps it to the input-error exit code.
+type ProfileError struct {
+	Name      string
+	Available []string
+}
+
+func (e *ProfileError) Error() string {
+	return fmt.Sprintf("프로필 %q이(가) 설정 파일에 없습니다 (등록된 프로필: %v)", e.Name, e.Available)
+}
+
+// readFile reads the YAML config file (a missing file yields defaults) and
+// binds the non-connection environment variables.
+func readFile(flags *pflag.FlagSet) (*Config, error) {
 	path, err := configPath(flags)
 	if err != nil {
 		return nil, err
@@ -39,17 +51,103 @@ func Load(flags *pflag.FlagSet) (*Config, error) {
 	}
 
 	bindEnv(v)
-	bindFlags(v, flags)
 
 	cfg := defaultConfig()
 	if err := v.Unmarshal(cfg); err != nil {
 		return nil, fmt.Errorf("설정을 해석할 수 없습니다: %w", err)
+	}
+	return cfg, nil
+}
+
+// Load resolves the configuration by merging, in priority order,
+// CLI flags, GITHUB_CLI_* environment variables, and the YAML config file.
+//
+// The connection profile is chosen by --profile, GITHUB_CLI_PROFILE,
+// default.profile, then "default". --token and GITHUB_CLI_TOKEN override the
+// selected profile's token.
+func Load(flags *pflag.FlagSet) (*Config, error) {
+	cfg, err := readFile(flags)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := selectProfile(cfg, flags); err != nil {
+		return nil, err
 	}
 
 	applyOutputFlags(cfg, flags)
 	applyAgentFlag(cfg, flags)
 
 	return cfg, nil
+}
+
+// Profiles returns the profiles defined in the config file in name order,
+// plus the name of the one that would be selected. A file without profiles
+// yields the single profile "default". It does not fail on an unknown
+// --profile.
+func Profiles(flags *pflag.FlagSet) (names []string, byName map[string]Profile, active string, err error) {
+	cfg, err := readFile(flags)
+	if err != nil {
+		return nil, nil, "", err
+	}
+	byName = map[string]Profile{}
+	for n, p := range cfg.Profiles {
+		if p != nil {
+			byName[n] = *p
+		}
+	}
+	if _, ok := byName[DefaultProfile]; !ok && (cfg.Default.Token != "" || cfg.Default.Host != "") {
+		byName[DefaultProfile] = Profile{Token: cfg.Default.Token, Host: cfg.Default.Host}
+	}
+	for n := range byName {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	return names, byName, activeName(cfg, flags), nil
+}
+
+func activeName(cfg *Config, flags *pflag.FlagSet) string {
+	if flags != nil {
+		if f := flags.Lookup("profile"); f != nil && f.Value.String() != "" {
+			return f.Value.String()
+		}
+	}
+	if p := os.Getenv("GITHUB_CLI_PROFILE"); p != "" {
+		return p
+	}
+	if cfg.Default.Profile != "" {
+		return cfg.Default.Profile
+	}
+	return DefaultProfile
+}
+
+// selectProfile fills cfg.Active and cfg.Default.Token/Host from the
+// selected profile, then applies the GITHUB_CLI_TOKEN env and --token flag
+// overrides. Without a profiles entry for "default", the default.* values
+// are used unchanged.
+func selectProfile(cfg *Config, flags *pflag.FlagSet) error {
+	cfg.Active = activeName(cfg, flags)
+
+	if p := cfg.Profiles[cfg.Active]; p != nil {
+		cfg.Default.Token, cfg.Default.Host = p.Token, p.Host
+	} else if cfg.Active != DefaultProfile {
+		names := make([]string, 0, len(cfg.Profiles))
+		for n := range cfg.Profiles {
+			names = append(names, n)
+		}
+		sort.Strings(names)
+		return &ProfileError{Name: cfg.Active, Available: names}
+	}
+
+	if t := os.Getenv("GITHUB_CLI_TOKEN"); t != "" {
+		cfg.Default.Token = t
+	}
+	if flags != nil {
+		if f := flags.Lookup("token"); f != nil && f.Value.String() != "" {
+			cfg.Default.Token = f.Value.String()
+		}
+	}
+	return nil
 }
 
 func configPath(flags *pflag.FlagSet) (string, error) {
@@ -62,23 +160,16 @@ func configPath(flags *pflag.FlagSet) (string, error) {
 }
 
 // bindEnv wires the GITHUB_CLI_* environment variables documented in
-// docs/design.md to their config.yaml key.
+// docs/design.md to their config.yaml key. GITHUB_CLI_TOKEN and
+// GITHUB_CLI_PROFILE are not bound: selectProfile applies them.
 func bindEnv(v *viper.Viper) {
 	envMap := map[string]string{
-		"default.token": "GITHUB_CLI_TOKEN",
 		"output.format": "GITHUB_CLI_OUTPUT",
 		"agent.enabled": "GITHUB_CLI_AGENT_MODE",
 	}
 	for key, env := range envMap {
 		_ = v.BindEnv(key, env)
 	}
-}
-
-func bindFlags(v *viper.Viper, flags *pflag.FlagSet) {
-	if flags == nil {
-		return
-	}
-	_ = v.BindPFlag("default.token", flags.Lookup("token"))
 }
 
 // applyOutputFlags applies --json/--yaml, which have no 1:1 config key and

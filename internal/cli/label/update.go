@@ -33,7 +33,7 @@ func newUpdateCmd() *cobra.Command {
 				Description: cliutil.OptionalString(flags, "description"),
 			}
 
-			client, err := api.NewClient(cfg.Default.Token, cfg.Default.Timeout)
+			client, err := api.NewClientWithBaseURL(cfg.Default.Token, cfg.Default.Timeout, cfg.Default.Host)
 			if err != nil {
 				return err
 			}
