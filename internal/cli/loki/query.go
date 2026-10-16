@@ -18,7 +18,7 @@ func newQueryCmd() *cobra.Command {
 		Use:   "query",
 		Short: "LogQL 순간 쿼리로 로그를 조회한다",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			cfg, err := config.Load(cmd.Flags())
+			cfg, err := config.LoadRequired(cmd.Flags())
 			if err != nil {
 				return err
 			}

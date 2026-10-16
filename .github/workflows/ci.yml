@@ -38,11 +38,13 @@ jobs:
           cache: false
       - name: private module 인증
         run: git config --global url."https://x-access-token:${{ secrets.SDK_GITHUB_TOKEN }}@github.com/hive-ao/".insteadOf "https://github.com/hive-ao/"
-      - name: darwin 바이너리 빌드
+      - name: darwin·linux 바이너리 빌드
         run: |
           GOOS=darwin GOARCH=arm64 go build -ldflags="-s -w" -o grafana-cli-darwin-arm64 ./cmd/
           GOOS=darwin GOARCH=amd64 go build -ldflags="-s -w" -o grafana-cli-darwin-amd64 ./cmd/
+          GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -ldflags="-s -w" -o grafana-cli-linux-arm64 ./cmd/
+          GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -ldflags="-s -w" -o grafana-cli-linux-amd64 ./cmd/
       - name: GitHub Release 발행
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${{ github.ref_name }}" grafana-cli-darwin-arm64 grafana-cli-darwin-amd64 --title "${{ github.ref_name }}" --generate-notes
+        run: gh release create "${{ github.ref_name }}" grafana-cli-darwin-arm64 grafana-cli-darwin-amd64 grafana-cli-linux-arm64 grafana-cli-linux-amd64 --title "${{ github.ref_name }}" --generate-notes

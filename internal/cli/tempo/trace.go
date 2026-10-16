@@ -52,7 +52,7 @@ func newTraceViewCmd() *cobra.Command {
 		Short: "트레이스 상세(스팬 트리)를 조회한다",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			cfg, err := config.Load(cmd.Flags())
+			cfg, err := config.LoadRequired(cmd.Flags())
 			if err != nil {
 				return err
 			}

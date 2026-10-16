@@ -111,3 +111,37 @@ func applyAgentFlag(cfg *Config, flags *pflag.FlagSet) {
 		cfg.Agent.Enabled = true
 	}
 }
+
+// MissingError reports that a setting required to call the Grafana API is
+// empty. cliutil classifies it as a configuration error (exit code 1,
+// error code 400), not a network error.
+type MissingError struct {
+	Message string
+}
+
+func (e *MissingError) Error() string { return e.Message }
+
+// LoadRequired is Load plus a check that the Grafana host and token are
+// set. Every command that calls the Grafana API uses it; detection of agent
+// mode and `config init` use Load or ResolvePath so they work without a
+// complete configuration.
+func LoadRequired(flags *pflag.FlagSet) (*Config, error) {
+	cfg, err := Load(flags)
+	if err != nil {
+		return nil, err
+	}
+	if err := cfg.Default.validate(); err != nil {
+		return nil, err
+	}
+	return cfg, nil
+}
+
+func (d Default) validate() error {
+	switch {
+	case d.Host == "":
+		return &MissingError{Message: "Grafana 주소가 설정되어 있지 않습니다 — 'grafana-cli config init', --host 또는 GRAFANA_CLI_HOST로 지정하세요"}
+	case d.Token == "":
+		return &MissingError{Message: "Grafana 토큰이 설정되어 있지 않습니다 — 'grafana-cli config init', --token 또는 GRAFANA_CLI_TOKEN으로 지정하세요"}
+	}
+	return nil
+}

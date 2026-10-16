@@ -56,7 +56,7 @@ func newPolicyViewCmd() *cobra.Command {
 		Use:   "view",
 		Short: "알림 라우팅 정책 트리를 조회한다",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			cfg, err := config.Load(cmd.Flags())
+			cfg, err := config.LoadRequired(cmd.Flags())
 			if err != nil {
 				return err
 			}

@@ -35,7 +35,7 @@ func newTagsCmd() *cobra.Command {
 		Use:   "tags",
 		Short: "주석 태그 목록을 조회한다",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			cfg, err := config.Load(cmd.Flags())
+			cfg, err := config.LoadRequired(cmd.Flags())
 			if err != nil {
 				return err
 			}

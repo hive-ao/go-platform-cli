@@ -17,7 +17,7 @@ func newListCmd() *cobra.Command {
 		Use:   "list",
 		Short: "주석을 조회한다",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			cfg, err := config.Load(cmd.Flags())
+			cfg, err := config.LoadRequired(cmd.Flags())
 			if err != nil {
 				return err
 			}

@@ -16,7 +16,7 @@ arm64/amd64 바이너리를 모두 `dist/`에 빌드하고, 현재 실행 중인
 
 ## 릴리스 (GitHub Release)
 
-`git tag v*`를 push하면 GitHub Actions(`.github/workflows/ci.yml`)가 darwin arm64/amd64 바이너리를 빌드해 이 저장소의 GitHub Release에 `grafana-cli-darwin-arm64`·`grafana-cli-darwin-amd64`로 올린다. 비공개 SDK는 저장소 시크릿 `SDK_GITHUB_TOKEN`으로 받는다.
+`git tag v*`를 push하면 GitHub Actions(`.github/workflows/ci.yml`)가 darwin·linux × arm64/amd64 바이너리를 빌드해 이 저장소의 GitHub Release에 `grafana-cli-<os>-<arch>`(`darwin`·`linux`)로 올린다. linux 바이너리는 `CGO_ENABLED=0`으로 빌드한 정적 바이너리다. 비공개 SDK는 저장소 시크릿 `SDK_GITHUB_TOKEN`으로 받는다.
 
 ## 설정
 
@@ -120,7 +120,7 @@ grafana-cli dashboard list --yaml     # YAML
 
 ```bash
 grafana-cli loki query-range --datasource <uid> --query '{app="api"} |= "error"' --agent
-echo $?   # 0=성공, 2=인증 오류, 3=권한 없음, 4=리소스 없음, 6=네트워크 오류
+echo $?   # 0=성공, 1=그 외(호스트·토큰 미설정 포함, code 400), 2=인증 오류, 3=권한 없음, 4=리소스 없음, 6=네트워크 오류
 ```
 
 성공/오류 JSON 구조는 [`docs/design.md`](docs/design.md#ai-에이전트-모드)를 참고한다.

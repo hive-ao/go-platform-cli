@@ -18,7 +18,7 @@ func newQueryCmd() *cobra.Command {
 		Use:   "query",
 		Short: "PromQL 순간 쿼리를 실행한다",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			cfg, err := config.Load(cmd.Flags())
+			cfg, err := config.LoadRequired(cmd.Flags())
 			if err != nil {
 				return err
 			}

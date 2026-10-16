@@ -18,7 +18,7 @@ func newLabelValuesCmd() *cobra.Command {
 		Short: "특정 Loki 라벨의 값 목록을 조회한다",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			cfg, err := config.Load(cmd.Flags())
+			cfg, err := config.LoadRequired(cmd.Flags())
 			if err != nil {
 				return err
 			}
