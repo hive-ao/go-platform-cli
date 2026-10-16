@@ -11,6 +11,7 @@ import (
 
 	"github.com/xanzy/go-gitlab"
 
+	"github.com/hive-ao/go-gitlab-cli/internal/config"
 	api "github.com/hive-ao/go-integrations-sdk/pkg/gitlab"
 )
 
@@ -57,7 +58,7 @@ func FormatError(err error) string {
 }
 
 // ExitCode maps err to the exit code scheme documented in docs/design.md:
-// 2=401, 3=403, 4=404, 5=422, 6=network/timeout, 1=everything else.
+// 2=401, 3=403, 4=404, 5=422 또는 존재하지 않는 프로필 지정, 6=network/timeout, 1=everything else.
 func ExitCode(err error) int {
 	_, exit := classify(err)
 	return exit
@@ -67,6 +68,11 @@ func ExitCode(err error) int {
 // envelope (0 if err did not originate from a GitLab API response) and the
 // corresponding process exit code.
 func classify(err error) (httpCode, exitCode int) {
+	var profileErr *config.ProfileError
+	if errors.As(err, &profileErr) {
+		return http.StatusBadRequest, 5
+	}
+
 	status := httpStatusCode(err)
 
 	switch status {

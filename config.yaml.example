@@ -5,6 +5,16 @@ default:
   host: "https://gitlab.example.com"   # GitLab 인스턴스 URL (Self-hosted, v18.10.3 기준)
   token: "glpat-xxxxxxxxxxxx"          # Personal Access Token
   timeout: 30                          # HTTP 요청 타임아웃(초)
+  # profile: work                      # 기본 프로필 이름 (--profile > GITLAB_CLI_PROFILE > 이 값 > "default")
+
+# 호스트가 여럿이면 프로필로 나눈다. profiles가 없으면 위 default.host/token이 프로필 "default"다.
+# profiles:
+#   work:
+#     host: "https://gitlab.work.example.com"
+#     token: "glpat-xxxxxxxxxxxx"
+#   home:
+#     host: "https://gitlab.home.example.com"
+#     token: "glpat-yyyyyyyyyyyy"
 
 # 출력 설정 (--agent 사용 시에는 이 설정과 무관하게 항상 JSON으로 고정됨)
 output:

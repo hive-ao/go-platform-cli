@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 
 	"github.com/spf13/pflag"
 	"github.com/spf13/viper"
@@ -20,9 +21,20 @@ func DefaultPath() (string, error) {
 	return filepath.Join(home, ".gitlab-cli", "config.yaml"), nil
 }
 
-// Load resolves the configuration by merging, in priority order,
-// CLI flags, GITLAB_CLI_* environment variables, and the YAML config file.
-func Load(flags *pflag.FlagSet) (*Config, error) {
+// ProfileError reports a selected profile that is not defined in the config
+// file. cliutil maps it to the input-error exit code.
+type ProfileError struct {
+	Name      string
+	Available []string
+}
+
+func (e *ProfileError) Error() string {
+	return fmt.Sprintf("프로필 %q이(가) 설정 파일에 없습니다 (등록된 프로필: %v)", e.Name, e.Available)
+}
+
+// readFile reads the YAML config file (a missing file yields defaults) and
+// binds the non-connection environment variables.
+func readFile(flags *pflag.FlagSet) (*Config, error) {
 	path, err := configPath(flags)
 	if err != nil {
 		return nil, err
@@ -39,17 +51,108 @@ func Load(flags *pflag.FlagSet) (*Config, error) {
 	}
 
 	bindEnv(v)
-	bindFlags(v, flags)
 
 	cfg := defaultConfig()
 	if err := v.Unmarshal(cfg); err != nil {
 		return nil, fmt.Errorf("설정을 해석할 수 없습니다: %w", err)
+	}
+	return cfg, nil
+}
+
+// Load resolves the configuration by merging, in priority order,
+// CLI flags, GITLAB_CLI_* environment variables, and the YAML config file.
+//
+// The connection profile is chosen by --profile, GITLAB_CLI_PROFILE,
+// default.profile, then "default". --host/--token and GITLAB_CLI_HOST/
+// GITLAB_CLI_TOKEN override the selected profile's host/token.
+func Load(flags *pflag.FlagSet) (*Config, error) {
+	cfg, err := readFile(flags)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := selectProfile(cfg, flags); err != nil {
+		return nil, err
 	}
 
 	applyOutputFlags(cfg, flags)
 	applyAgentFlag(cfg, flags)
 
 	return cfg, nil
+}
+
+// Profiles returns the profiles defined in the config file in name order,
+// plus the name of the one that would be selected. A legacy file with only
+// default.host/default.token yields the single profile "default". It does
+// not fail on an unknown --profile.
+func Profiles(flags *pflag.FlagSet) (names []string, byName map[string]Profile, active string, err error) {
+	cfg, err := readFile(flags)
+	if err != nil {
+		return nil, nil, "", err
+	}
+	byName = map[string]Profile{}
+	for n, p := range cfg.Profiles {
+		if p != nil {
+			byName[n] = *p
+		}
+	}
+	if _, ok := byName[DefaultProfile]; !ok && (cfg.Default.Host != "" || cfg.Default.Token != "") {
+		byName[DefaultProfile] = Profile{Host: cfg.Default.Host, Token: cfg.Default.Token}
+	}
+	for n := range byName {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	return names, byName, activeName(cfg, flags), nil
+}
+
+func activeName(cfg *Config, flags *pflag.FlagSet) string {
+	if flags != nil {
+		if p, _ := flags.GetString("profile"); p != "" {
+			return p
+		}
+	}
+	if p := os.Getenv("GITLAB_CLI_PROFILE"); p != "" {
+		return p
+	}
+	if cfg.Default.Profile != "" {
+		return cfg.Default.Profile
+	}
+	return DefaultProfile
+}
+
+// selectProfile fills cfg.Active and cfg.Default.Host/Token from the
+// selected profile, then applies the GITLAB_CLI_HOST/TOKEN env and
+// --host/--token flag overrides.
+func selectProfile(cfg *Config, flags *pflag.FlagSet) error {
+	cfg.Active = activeName(cfg, flags)
+
+	if p := cfg.Profiles[cfg.Active]; p != nil {
+		cfg.Default.Host, cfg.Default.Token = p.Host, p.Token
+	} else if cfg.Active != DefaultProfile {
+		names := make([]string, 0, len(cfg.Profiles))
+		for n := range cfg.Profiles {
+			names = append(names, n)
+		}
+		sort.Strings(names)
+		return &ProfileError{Name: cfg.Active, Available: names}
+	}
+
+	if h := os.Getenv("GITLAB_CLI_HOST"); h != "" {
+		cfg.Default.Host = h
+	}
+	if t := os.Getenv("GITLAB_CLI_TOKEN"); t != "" {
+		cfg.Default.Token = t
+	}
+	if flags != nil {
+		if h, _ := flags.GetString("host"); h != "" {
+			cfg.Default.Host = h
+		}
+		if t, _ := flags.GetString("token"); t != "" {
+			cfg.Default.Token = t
+		}
+	}
+	return nil
 }
 
 func configPath(flags *pflag.FlagSet) (string, error) {
@@ -62,25 +165,17 @@ func configPath(flags *pflag.FlagSet) (string, error) {
 }
 
 // bindEnv wires the GITLAB_CLI_* environment variables documented in
-// docs/design.md to their config.yaml key.
+// docs/design.md to their config.yaml key. GITLAB_CLI_HOST/TOKEN are not
+// bound: they override the selected profile in selectProfile.
 func bindEnv(v *viper.Viper) {
 	envMap := map[string]string{
-		"default.host":  "GITLAB_CLI_HOST",
-		"default.token": "GITLAB_CLI_TOKEN",
-		"output.format": "GITLAB_CLI_OUTPUT",
-		"agent.enabled": "GITLAB_CLI_AGENT_MODE",
+		"default.profile": "GITLAB_CLI_PROFILE",
+		"output.format":   "GITLAB_CLI_OUTPUT",
+		"agent.enabled":   "GITLAB_CLI_AGENT_MODE",
 	}
 	for key, env := range envMap {
 		_ = v.BindEnv(key, env)
 	}
-}
-
-func bindFlags(v *viper.Viper, flags *pflag.FlagSet) {
-	if flags == nil {
-		return
-	}
-	_ = v.BindPFlag("default.host", flags.Lookup("host"))
-	_ = v.BindPFlag("default.token", flags.Lookup("token"))
 }
 
 // applyOutputFlags applies --json/--yaml, which have no 1:1 config key and

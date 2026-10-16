@@ -12,8 +12,8 @@ import (
 
 // ResolveAgentMode determines whether AI 에이전트 모드 is active, using the
 // same priority as config.Load (Flag > GITLAB_CLI_AGENT_MODE > config.yaml).
-// It only looks at the global persistent flags (--agent, --config, --host,
-// --token), so it can run once before Cobra dispatches to a subcommand —
+// It only looks at the global persistent flags (--agent, --config, --profile,
+// --host, --token), so it can run once before Cobra dispatches to a subcommand —
 // every subcommand shares the same agent/config resolution.
 func ResolveAgentMode(args []string) bool {
 	fs := pflag.NewFlagSet("gitlab-cli-agent-detect", pflag.ContinueOnError)
@@ -24,6 +24,7 @@ func ResolveAgentMode(args []string) bool {
 	fs.SetOutput(io.Discard)
 	fs.ParseErrorsAllowlist.UnknownFlags = true
 	fs.String("config", "", "")
+	fs.String("profile", "", "")
 	fs.String("host", "", "")
 	fs.String("token", "", "")
 	fs.Bool("agent", false, "")

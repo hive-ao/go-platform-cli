@@ -5,17 +5,35 @@ package config
 // Config is the top-level go-gitlab-cli configuration, loaded from
 // ~/.gitlab-cli/config.yaml (or the path given via --config).
 type Config struct {
-	Default Default `mapstructure:"default"`
+	Default  Default             `mapstructure:"default"`
+	Profiles map[string]*Profile `mapstructure:"profiles"`
+	// Active is the profile name selected for this run. Default.Host and
+	// Default.Token hold that profile's values after flag/env overrides.
+	Active  string  `mapstructure:"-"`
 	Output  Output  `mapstructure:"output"`
 	Project Project `mapstructure:"project"`
 	Agent   Agent   `mapstructure:"agent"`
 }
 
+// DefaultProfile is the profile used when none is selected, and the name
+// under which a legacy file with only default.host/default.token is read.
+const DefaultProfile = "default"
+
 // Default holds the GitLab connection settings shared by every command.
+// Profile names the profile used when --profile and GITLAB_CLI_PROFILE are
+// absent. Host/Token are the legacy single-host values (profile "default")
+// in the file; after Load they hold the selected profile's values.
 type Default struct {
+	Profile string `mapstructure:"profile"`
 	Host    string `mapstructure:"host"`
 	Token   string `mapstructure:"token"`
 	Timeout int    `mapstructure:"timeout"`
+}
+
+// Profile is one GitLab connection (host + personal access token).
+type Profile struct {
+	Host  string `mapstructure:"host"`
+	Token string `mapstructure:"token"`
 }
 
 // Output controls how command results are rendered.
