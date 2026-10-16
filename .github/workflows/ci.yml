@@ -31,11 +31,13 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
-      - name: darwin 바이너리 빌드
+      - name: darwin·linux 바이너리 빌드
         run: |
           GOOS=darwin GOARCH=arm64 go build -ldflags="-s -w" -o git-cli-darwin-arm64 ./cmd/
           GOOS=darwin GOARCH=amd64 go build -ldflags="-s -w" -o git-cli-darwin-amd64 ./cmd/
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -ldflags="-s -w" -o git-cli-linux-arm64 ./cmd/
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-s -w" -o git-cli-linux-amd64 ./cmd/
       - name: GitHub Release 발행
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${{ github.ref_name }}" git-cli-darwin-arm64 git-cli-darwin-amd64 --title "${{ github.ref_name }}" --generate-notes
+        run: gh release create "${{ github.ref_name }}" git-cli-darwin-arm64 git-cli-darwin-amd64 git-cli-linux-arm64 git-cli-linux-amd64 --title "${{ github.ref_name }}" --generate-notes
