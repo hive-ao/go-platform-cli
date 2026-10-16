@@ -14,7 +14,7 @@ arm64/amd64 바이너리를 `dist/`에 빌드하고 현재 아키텍처의 것�
 
 ### 로컬 개발
 
-SDK는 `pkg/aws/v0.1.0` 태그로 고정돼 있어 `go.work` 없이 빌드된다. 비공개 모듈이라 `GOPRIVATE=github.com/hive-ao/*`가 필요하다.
+SDK는 `pkg/aws/v0.2.0` 태그로 고정돼 있어 `go.work` 없이 빌드된다. 비공개 모듈이라 `GOPRIVATE=github.com/hive-ao/*`가 필요하다.
 
 SDK를 함께 고칠 때만 저장소 루트에 `go.work`를 둔다(`.gitignore`에 있어 커밋되지 않는다).
 
@@ -23,7 +23,7 @@ go 1.25.0
 
 use .
 
-replace github.com/hive-ao/go-integrations-sdk/pkg/aws v0.1.0 => ../go-integrations-sdk/pkg/aws
+replace github.com/hive-ao/go-integrations-sdk/pkg/aws v0.2.0 => ../go-integrations-sdk/pkg/aws
 ```
 
 ```bash
@@ -32,12 +32,37 @@ go build ./... && go vet ./... && gofmt -l . && go test ./...
 
 ## 인증
 
-AWS 표준 자격증명 체인을 쓴다 — 환경변수, `~/.aws/credentials`·`~/.aws/config`의 프로필, SSO, 인스턴스 역할. 이 도구는 자격증명을 저장하지 않고 설정 파일도 없다.
+자격증명은 **aws-ro-cli 설정 파일의 프로필만** 쓴다 — `~/.aws-ro-cli/config.yaml`(권한 600, `--config`로 경로를 바꾼다). 환경변수 `AWS_*`, `~/.aws/credentials`·`~/.aws/config`, SSO, 인스턴스 역할은 보지 않는다.
+
+```yaml
+default:
+  profile: default        # --profile·AWS_RO_CLI_PROFILE이 없을 때 쓸 프로필
+profiles:
+  default:
+    access_key_id: AKIA…
+    secret_access_key: …
+    region: ap-northeast-2
+  prod:
+    access_key_id: AKIA…
+    secret_access_key: …
+    region: ap-northeast-2
+```
+
+프로필은 `--profile` → `AWS_RO_CLI_PROFILE` → `default.profile` → `default` 순으로 고른다. 그 프로필이 없거나 `access_key_id`·`secret_access_key`가 비면 `auth`(종료 코드 2)로 끝나고 메시지에 넣을 명령을 알려 준다. `--region`은 그 호출만 프로필의 `region`을 덮고, 둘 다 비면 `invalid_argument`(종료 코드 3)다.
+
+프로필은 `config init`으로 넣는다. 키는 플래그로 받지 않는다 — 환경변수 `AWS_RO_CLI_ACCESS_KEY_ID`·`AWS_RO_CLI_SECRET_ACCESS_KEY`로 넘기거나, 비어 있으면 터미널에서 숨김 입력으로 받는다. 이 두 환경변수는 `config init`의 입력일 뿐, 다른 명령은 읽지 않는다. 그 프로필만 쓰고 다른 프로필과 `default.profile`은 그대로 둔다(`default.profile`이 없을 때만 `default`로 채운다). `--region`을 생략하면 기존 리전을 두고, 없으면 `ap-northeast-2`다.
+
+```bash
+aws-ro-cli config init --profile prod --region ap-northeast-2
+aws-ro-cli config profile list            # NAME·REGION·DEFAULT (키는 출력하지 않는다)
+aws-ro-cli config profile list --agent    # {"status":"success","data":[{"name","region","default"}]}
+```
 
 | 환경변수 | 플래그 | 설명 |
 |---|---|---|
-| `AWS_PROFILE` | `--profile` | 공유 설정의 프로필 |
-| `AWS_REGION` | `--region` | 리전 (프로필에 설정돼 있으면 생략) |
+| — | `--config` | 설정 파일 경로 (기본 `~/.aws-ro-cli/config.yaml`) |
+| `AWS_RO_CLI_PROFILE` | `--profile` | 설정 파일의 프로필 |
+| — | `--region` | 이 호출만 쓸 리전 (기본은 프로필의 `region`) |
 | `AWS_RO_CLI_AGENT_MODE` | `--agent` | 항상 JSON |
 
 그 밖의 전역 플래그: `--timeout`(기본 30s), `--json`, `--yaml`.
@@ -46,6 +71,8 @@ AWS 표준 자격증명 체인을 쓴다 — 환경변수, `~/.aws/credentials`�
 
 | 명령 | API | 설명 |
 |---|---|---|
+| `config init [--profile] [--region]` | — | 프로필의 키·리전을 설정 파일에 저장 |
+| `config profile list` | — | 프로필 이름·리전·기본 여부 (키 없음) |
 | `whoami` | STS GetCallerIdentity | 지금 어느 계정·역할인지 |
 | `ec2 list [--state] [--tag k=v] [--limit]` | EC2 DescribeInstances | 인스턴스. `--state`는 쉼표 구분, `--tag`는 반복(AND) |
 | `ecs services <cluster> [--limit]` | ECS ListServices+DescribeServices | 원하는 수·실행 수·배포 상태 |
@@ -77,8 +104,8 @@ aws-ro-cli ssm list --path /app/prod/
 
 | code | 원인 | 종료 코드 |
 |---|---|---|
-| `auth` | 자격증명 없음·만료, AccessDenied 등 권한 거부 | 2 |
-| `invalid_argument` | 잘못된 `--tag`, 리전 없음, 없는 프로필, 검증 오류 | 3 |
+| `auth` | 설정에 프로필·키 없음, 키 만료·무효, AccessDenied 등 권한 거부 | 2 |
+| `invalid_argument` | 잘못된 `--tag`, 리전 없음, 검증 오류 | 3 |
 | `not_found` | 없는 버킷·로그 그룹·클러스터 등 | 4 |
 | `quota` | 스로틀링·한도 초과 | 5 |
 | `timeout` · `network` | 제한 시간 초과 · 연결 실패 | 6 |

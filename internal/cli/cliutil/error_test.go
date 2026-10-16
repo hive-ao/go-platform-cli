@@ -9,6 +9,8 @@ import (
 	"testing"
 
 	"github.com/aws/smithy-go"
+
+	"github.com/hive-ao/go-aws-cli/internal/config"
 )
 
 type fakeNetError struct{ timeout bool }
@@ -29,6 +31,7 @@ func TestClassify(t *testing.T) {
 		wantExit int
 	}{
 		{"no credentials", errors.New("operation error STS: GetCallerIdentity, failed to retrieve credentials: no providers"), "auth", 2},
+		{"config profile missing", &config.ProfileError{Name: "dev", Path: "/x"}, "auth", 2},
 		{"expired token", fmt.Errorf("w: %w", apiErr("ExpiredToken")), "auth", 2},
 		{"access denied", apiErr("AccessDenied"), "auth", 2},
 		{"unauthorized", apiErr("UnauthorizedOperation"), "auth", 2},
@@ -39,7 +42,6 @@ func TestClassify(t *testing.T) {
 		{"arg error", &ArgError{Err: errors.New("bad tag")}, "invalid_argument", 3},
 		{"missing region", errors.New("failed to resolve service endpoint, an AWS region is required, but was not found"), "invalid_argument", 3},
 		{"missing region endpoint rule", errors.New("failed to resolve service endpoint, endpoint rule error, Invalid Configuration: Missing Region"), "invalid_argument", 3},
-		{"unknown profile", errors.New("aws: load config: failed to get shared config profile, nope"), "invalid_argument", 3},
 		{"deadline", context.DeadlineExceeded, "timeout", 6},
 		{"net timeout", &fakeNetError{timeout: true}, "timeout", 6},
 		{"net refused", &fakeNetError{}, "network", 6},

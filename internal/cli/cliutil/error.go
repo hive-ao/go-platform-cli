@@ -67,7 +67,7 @@ type apiCoder interface{ ErrorCode() string }
 // classify reports a semantic error code and the process exit code.
 // Credential and access-denied failures (awscli.IsAuth) are "auth"; AWS error
 // codes containing "NotFound"/"NoSuch" are "not_found" and "Throttl"/
-// "LimitExceeded" are "quota"; a missing region or unknown profile is "invalid_argument".
+// "LimitExceeded" are "quota"; a missing region is "invalid_argument".
 func classify(err error) (code string, exitCode int) {
 	var argErr *ArgError
 	if errors.As(err, &argErr) {
@@ -91,8 +91,7 @@ func classify(err error) (code string, exitCode int) {
 	}
 
 	if msg := err.Error(); strings.Contains(msg, "Missing Region") ||
-		strings.Contains(msg, "an AWS region is required") ||
-		strings.Contains(msg, "failed to get shared config profile") {
+		strings.Contains(msg, "an AWS region is required") {
 		return CodeInvalidArgument, 3
 	}
 	if errors.Is(err, context.DeadlineExceeded) {
