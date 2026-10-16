@@ -5,13 +5,33 @@ package config
 // Config is the top-level go-slack-cli configuration, loaded from
 // ~/.slack-cli/config.yaml (or the path given via --config).
 type Config struct {
-	Default Default `mapstructure:"default"`
-	Output  Output  `mapstructure:"output"`
-	Agent   Agent   `mapstructure:"agent"`
+	Default  Default             `mapstructure:"default"`
+	Profiles map[string]*Profile `mapstructure:"profiles"`
+	// Active is the connection profile selected for this run. After Load,
+	// Default.BotToken holds that profile's token (after --bot-token and
+	// SLACK_CLI_BOT_TOKEN overrides).
+	Active string `mapstructure:"-"`
+	Output Output `mapstructure:"output"`
+	Agent  Agent  `mapstructure:"agent"`
+}
+
+// DefaultProfile is the profile used when none is selected, and the name
+// under which a file without a profiles section (only default.bot_token)
+// is read.
+const DefaultProfile = "default"
+
+// Profile is one Slack workspace connection. A profile never inherits
+// default.bot_token, so tokens of different workspaces are never mixed.
+type Profile struct {
+	BotToken string `mapstructure:"bot_token"`
 }
 
 // Default holds the Slack connection settings shared by every command.
+// Profile names the profile used when --profile and SLACK_CLI_PROFILE are
+// absent; BotToken in the file is the profile "default". Timeout is global
+// and not part of any profile.
 type Default struct {
+	Profile  string `mapstructure:"profile"`
 	BotToken string `mapstructure:"bot_token"`
 	Timeout  int    `mapstructure:"timeout"`
 }

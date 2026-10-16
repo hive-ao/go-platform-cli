@@ -10,13 +10,14 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// SaveDefault writes botToken into the "default" section of the YAML
-// config file at path, preserving any other top-level sections (output,
-// agent) and keys already present — only default.bot_token is overwritten,
-// and default.timeout is set to 30 only if not already present. Comments in
-// an existing file are not preserved (yaml.v3 does not round-trip them
-// through a plain map).
-func SaveDefault(path, botToken string) error {
+// SaveDefault writes botToken for profile into the YAML config file at
+// path, preserving any other top-level sections (output, agent, other
+// profiles) and keys already present. For the profile "default" without a
+// profiles.default entry it writes default.bot_token (as before profiles
+// existed); otherwise it writes profiles.<profile>.bot_token. default.timeout
+// is set to 30 only if not already present. Comments in an existing file
+// are not preserved (yaml.v3 does not round-trip them through a plain map).
+func SaveDefault(path, profile, botToken string) error {
 	doc := map[string]any{}
 
 	if data, err := os.ReadFile(path); err == nil {
@@ -31,11 +32,23 @@ func SaveDefault(path, botToken string) error {
 	if def == nil {
 		def = map[string]any{}
 	}
-	def["bot_token"] = botToken
 	if _, ok := def["timeout"]; !ok {
 		def["timeout"] = 30
 	}
 	doc["default"] = def
+
+	profiles, _ := doc["profiles"].(map[string]any)
+	if entry, ok := profiles[profile].(map[string]any); ok {
+		entry["bot_token"] = botToken
+	} else if profile == DefaultProfile {
+		def["bot_token"] = botToken
+	} else {
+		if profiles == nil {
+			profiles = map[string]any{}
+		}
+		profiles[profile] = map[string]any{"bot_token": botToken}
+		doc["profiles"] = profiles
+	}
 
 	data, err := yaml.Marshal(doc)
 	if err != nil {

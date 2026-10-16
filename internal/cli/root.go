@@ -52,6 +52,7 @@ Socket Mode(이벤트 수신)와 메시지 삭제는 제공하지 않는다 —
 
 설정은 --config 플래그로 지정하거나 기본값 ~/.slack-cli/config.yaml을 사용하며,
 CLI 플래그 > 환경변수(SLACK_CLI_*) > config.yaml 순으로 병합된다.
+워크스페이스가 여럿이면 profiles.<이름>.bot_token에 두고 --profile로 고른다.
 
 --agent 플래그를 주면 항상 JSON으로 결과를 출력해
 n8n, Claude Code 같은 자동화 도구에서 호출하기 적합하다.`,
@@ -61,6 +62,7 @@ n8n, Claude Code 같은 자동화 도구에서 호출하기 적합하다.`,
 	}
 
 	cmd.PersistentFlags().String("config", "", "설정 파일 경로 (기본값: ~/.slack-cli/config.yaml)")
+	cmd.PersistentFlags().String("profile", "", "연결 프로필 이름 (기본값: SLACK_CLI_PROFILE → default.profile → default)")
 	cmd.PersistentFlags().String("bot-token", "", "Slack 봇 토큰 (config 오버라이드)")
 	cmd.PersistentFlags().Bool("json", false, "JSON 형식으로 출력")
 	cmd.PersistentFlags().Bool("yaml", false, "YAML 형식으로 출력")

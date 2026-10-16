@@ -6,6 +6,8 @@ import (
 	"context"
 	"fmt"
 	"testing"
+
+	"github.com/hive-ao/go-slack-cli/internal/config"
 )
 
 // fakeNetError implements net.Error for classify's timeout/network split,
@@ -30,6 +32,7 @@ func TestClassify(t *testing.T) {
 		{name: "wrapped deadline exceeded", err: fmt.Errorf("kafka fetch: %w", context.DeadlineExceeded), wantCode: "timeout", wantExit: 6},
 		{name: "net error reporting timeout", err: &fakeNetError{timeout: true}, wantCode: "timeout", wantExit: 6},
 		{name: "net error not a timeout (e.g. connection refused)", err: &fakeNetError{timeout: false}, wantCode: "network", wantExit: 6},
+		{name: "unknown profile", err: fmt.Errorf("load: %w", &config.ProfileError{Name: "x"}), wantCode: "invalid_argument", wantExit: 5},
 		{name: "plain error", err: fmt.Errorf("topic을 찾을 수 없습니다"), wantCode: "error", wantExit: 1},
 	}
 

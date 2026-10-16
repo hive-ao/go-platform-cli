@@ -51,6 +51,25 @@ slack-cli config init
 
 우선순위: `CLI 플래그 > SLACK_CLI_* 환경변수 > config.yaml`
 
+### 연결 프로필 (워크스페이스 여럿)
+
+봇 토큰(워크스페이스) 하나가 아니라 여럿을 쓰려면 최상위 `profiles.<이름>.bot_token`에 적는다. **`profiles`가 없는 기존 파일은 프로필 `default`로 읽어 동작이 그대로다.**
+
+```yaml
+default:
+  profile: work            # 기본 프로필 (생략하면 default = 위 default.bot_token)
+  bot_token: "xoxb-..."
+profiles:
+  work:
+    bot_token: "xoxb-work-..."
+```
+
+- 선택 순서: `--profile` → `SLACK_CLI_PROFILE` → `default.profile` → `default`. 없는 프로필은 오류(`--agent`에서는 code `invalid_argument`, exit 5).
+- `--bot-token`·`SLACK_CLI_BOT_TOKEN`은 선택된 프로필의 토큰을 덮는다.
+- 프로필에 토큰이 없으면 `default.bot_token`으로 채우지 않는다(다른 워크스페이스 토큰과 섞이지 않게). `default.timeout`·`output`·`agent`는 전역이다.
+- `slack-cli config init --profile <이름>` — 그 프로필에 토큰을 저장한다.
+- `slack-cli config profile list` — 프로필 이름·기본 여부(봇 토큰은 출력하지 않는다).
+
 ## 사용법
 
 ```bash
@@ -61,7 +80,8 @@ slack-cli --help
 
 | 커맨드 | 설명 |
 |---|---|
-| `config init [--bot-token]` | 봇 토큰을 입력받아(생략 시 프롬프트) 설정 파일에 저장 |
+| `config init [--bot-token]` | 봇 토큰을 입력받아(생략 시 프롬프트) 선택된 프로필에 저장 |
+| `config profile list` | 연결 프로필 이름·기본 여부 조회 (토큰 제외) |
 | `channel list [--types]` | 채널 목록 조회 (기본: public+private) |
 | `channel view <id>` | 채널 상세(토픽·목적) 조회 |
 | `channel members <id>` | 채널 멤버 ID 목록 조회 |
