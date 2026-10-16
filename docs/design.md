@@ -31,7 +31,7 @@
 |---|---|---|
 | `cmd/main` | 진입점. `internal/cli.Execute()` 호출만 담당 | 완료 |
 | `internal/cli/root` | 루트 커맨드, 글로벌 플래그 파싱 | 완료 |
-| `internal/cli/config` | `config init` — 호스트/토큰 입력받아 설정 파일 저장 | 완료 |
+| `internal/cli/config` | `config init` — 호스트/토큰 입력받아 설정 파일(선택 프로필) 저장, `config profile list` — 프로필 이름·호스트·기본 여부 | 완료 |
 | `internal/cli/dashboard` | 대시보드 검색/상세 조회 커맨드 | 완료 |
 | `internal/cli/folder` | 폴더 목록/상세 조회 커맨드 | 완료 |
 | `internal/cli/datasource` | 데이터소스 목록/상세 조회 커맨드 | 완료 |
@@ -64,7 +64,8 @@ go-grafana-cli/
 │   │   │   └── timerange.go  ResolveTimeRange() — --since/--start/--end 공유 파싱 (loki/prometheus/annotation/tempo)
 │   │   ├── config/
 │   │   │   ├── config.go     config 서브커맨드 진입점
-│   │   │   └── init.go       config init — 호스트/토큰 프롬프트 또는 플래그로 입력받아 저장
+│   │   │   ├── config.go     config 그룹 + config profile list (토큰 제외)
+│   │   │   └── init.go       config init — 호스트/토큰 프롬프트 또는 플래그로 입력받아 선택 프로필에 저장
 │   │   ├── dashboard/
 │   │   │   ├── dashboard.go  dashboard 서브커맨드 진입점, 결과 타입
 │   │   │   ├── list.go       dashboard list
@@ -110,8 +111,8 @@ go-grafana-cli/
 │   │       └── tag_values.go     tempo tag-values
 │   ├── config/
 │   │   ├── config.go         config 구조체, 코드 기본값(defaultConfig)
-│   │   ├── resolve.go        우선순위 병합 로직 + ResolvePath()
-│   │   └── save.go           SaveDefault() — default.host/token만 갱신, 나머지 섹션 보존
+│   │   ├── resolve.go        우선순위 병합·프로필 선택 + ResolvePath()·Profiles()·LoadGlobal()
+│   │   └── save.go           SaveProfile() — 선택 프로필의 host/token만 갱신, 나머지 섹션 보존
 │   └── output/
 │       ├── formatter.go      human / json / yaml 출력
 │       └── table.go          테이블 렌더러
@@ -146,9 +147,15 @@ CLI 플래그 옵션 > 환경변수 > config.yaml
 # ~/.grafana-cli/config.yaml
 
 default:
+  # profile: ops                    # 선택, 기본 프로필 이름
   host: "https://grafana.example.com"
   token: "glsa_xxxxxxxxxxxx"
-  timeout: 30
+  timeout: 30                       # 모든 프로필 공통
+
+# profiles:                         # 선택, Grafana 인스턴스·조직 여럿. 각 프로필은 default.*를 물려받지 않는다
+#   ops:
+#     host: "https://ops-grafana.example.com"
+#     token: "glsa_yyyyyyyyyyyy"
 
 output:
   format: "human"
@@ -160,12 +167,24 @@ agent:
   enabled: false
 ```
 
+### 연결 프로필
+
+`profiles.<이름>.{host,token}` + `default.profile`(기본 프로필 이름). 선택 순서 `--profile` → `GRAFANA_CLI_PROFILE` → `default.profile` → `default`. `Load`가 선택된 프로필 값을 `cfg.Default.Host/Token`에 채우므로 명령 코드는 그대로 `cfg.Default.*`를 읽는다(`cfg.Active`가 선택된 이름).
+
+- `profiles`가 없거나 `profiles.default`가 없으면 `default.host/token` 자체가 프로필 `default`다 — 기존 파일 동작 불변.
+- 프로필에 없는 필드는 `default.*`로 채우지 않는다(다른 인스턴스 토큰과 섞이지 않게). `default.timeout`·`output`·`agent`는 전역이다. `--host`·`--token`·`GRAFANA_CLI_HOST/TOKEN`은 선택된 프로필 값을 덮는다.
+- 없는 프로필은 `config.ProfileError` → 종료 코드 `1`, `--agent` `code` 400(`MissingError`와 같은 「설정 오류」 분류 — 이 CLI에는 400 전용 종료 코드가 없다).
+- 에이전트 모드 판별(`cliutil.ResolveAgentMode`)은 프로필을 고르지 않는 `config.LoadGlobal`을 쓴다 — 없는 프로필 오류 자체도 `agent.enabled`·`GRAFANA_CLI_AGENT_MODE`면 JSON으로 나간다.
+- 계정에 묶인 로컬 상태(캐시·등록부)가 없어 프로필별로 나눌 파일이 없다.
+- `config profile list`는 이름·host·기본 여부만 출력한다(토큰 제외). 없는 `--profile`을 줘도 실패하지 않는다.
+
 ### 환경변수 매핑
 
 | 환경변수 | 설명 | config.yaml 대응 |
 |---|---|---|
-| `GRAFANA_CLI_HOST` | Grafana 호스트 URL | `default.host` |
-| `GRAFANA_CLI_TOKEN` | 서비스 계정 토큰 | `default.token` |
+| `GRAFANA_CLI_PROFILE` | 연결 프로필 이름 | `default.profile` |
+| `GRAFANA_CLI_HOST` | Grafana 호스트 URL | 선택된 프로필의 `host`를 덮음 |
+| `GRAFANA_CLI_TOKEN` | 서비스 계정 토큰 | 선택된 프로필의 `token`을 덮음 |
 | `GRAFANA_CLI_OUTPUT` | 출력 형식 | `output.format` |
 | `GRAFANA_CLI_AGENT_MODE` | AI 에이전트 모드 활성화 | `agent.enabled` |
 
@@ -204,6 +223,7 @@ agent:
 
 ```
 --config string   설정 파일 경로 (기본값: ~/.grafana-cli/config.yaml)
+--profile string  연결 프로필 이름 (기본값: GRAFANA_CLI_PROFILE → default.profile → default)
 --host string     Grafana 호스트 URL (config 오버라이드)
 --token string    서비스 계정 토큰 (config 오버라이드)
 --json / --yaml    출력 형식 지정
@@ -217,7 +237,8 @@ agent:
 ### config
 
 - `config init [--host] [--token]` — Grafana 호스트 URL·서비스 계정 토큰을 저장한다. 플래그로 주어지지 않은 값은 대화형 프롬프트로 물어본다(토큰은 `term.ReadPassword`로 에코 없이 입력). 비대화형 실행인데 값이 없으면 에러.
-- 저장 대상은 `default.host`/`default.token`뿐이다 — `default.timeout`은 파일에 아직 없을 때만 30으로 채우고, `output.*`/`agent.*` 등 다른 섹션은 파일이 이미 있으면 그대로 둔다(`config.SaveDefault`가 기존 파일을 맵으로 읽어 `default` 키만 갱신 후 재저장).
+- 저장 대상은 선택된 프로필(`--profile` → `GRAFANA_CLI_PROFILE` → `default.profile` → `default`)의 host/token뿐이다. 프로필 `default`(그리고 `profiles.default`가 없을 때)는 `default.host`/`default.token`에, 그 외는 `profiles.<이름>.host/token`에 쓴다. `default.timeout`은 파일에 아직 없을 때만 30으로 채우고, `output.*`/`agent.*` 등 다른 섹션은 파일이 이미 있으면 그대로 둔다(`config.SaveProfile`이 기존 파일을 맵으로 읽어 그 키만 갱신 후 재저장).
+- `config profile list` — 프로필 이름·host·기본 여부(`*`). 토큰은 출력하지 않는다.
 - `build.sh`가 최초 설치 시 이 커맨드를 호출한다(위 "운영 환경·제약" 참고).
 
 ### dashboard
@@ -310,7 +331,7 @@ agent:
 
 - **`config init`이 host/token 두 값만 입력받는 이유**: 코드 기본값이 있는 값(timeout=30, output.format=human 등)까지 프롬프트에 넣으면 사용자가 매번 Enter만 누르는 무의미한 단계가 늘어난다. Grafana 접속에 실제로 필요한(코드로 대신할 수 없는) 값은 호스트 URL과 토큰뿐이라 이 둘로 한정했다(사용자 확인, 2026-07-19). 이 결정을 계기로 `~/.claude/guidelines/go-cli.md`에 "필요한 값만 입력받는 `config init` 서브커맨드" 관례를 일반 규칙으로 추가했다.
 - **기본값을 `config.yaml`로 컴파일해(embed) 갖고 있지 않은 이유**: 논의 중 "기본 설정을 YAML로 컴파일해 내장하는 게 낫지 않냐"는 질문이 나왔으나, `internal/config/config.go`의 `defaultConfig()`(Go 코드)가 이미 기본값의 단일 진실 공급원이다. YAML을 추가로 embed하면 같은 값(timeout=30 등)을 두 곳(Go 구조체 + 임베드된 YAML)에서 관리하게 되어 드리프트 위험만 생기고 실질적 이득이 없다(사용자 확인, 2026-07-19). `config.yaml.example`은 런타임 기본값이 아니라 사람이 읽는 문서 목적이라 이 논의와 성격이 다르다 — 소스를 clone하지 않고 바이너리만 받아 쓰는 소비자를 지원하게 되면 그때 `go:embed`로 `config.yaml.example`을 내장해 `config example` 같은 커맨드로 노출하는 방안을 검토할 수 있다(현재는 필요 없어 보류).
-- **`config init`이 기존 파일을 덮어쓰지 않고 병합하는 이유**: 처음엔 `build.sh`처럼 파일 전체를 heredoc으로 새로 쓰는 방식도 고려했으나, `config init`은 최초 설치 때뿐 아니라 토큰 로테이션 등으로 재실행될 수 있다. 그때마다 사용자가 `config.yaml.example`을 참고해 직접 추가해둔 `output.*`/`agent.*` 설정이 사라지면 놀라운 데이터 손실이 된다. `SaveDefault`는 기존 파일을 맵으로 읽어 `default` 섹션만 갱신하는 방식으로 이를 피한다 — 대신 YAML 주석은 라운드트립 과정에서 사라진다(`gopkg.in/yaml.v3`가 일반 맵을 통한 재직렬화에서 주석을 보존하지 않음, 사소한 트레이드오프로 감수).
+- **`config init`이 기존 파일을 덮어쓰지 않고 병합하는 이유**: 처음엔 `build.sh`처럼 파일 전체를 heredoc으로 새로 쓰는 방식도 고려했으나, `config init`은 최초 설치 때뿐 아니라 토큰 로테이션 등으로 재실행될 수 있다. 그때마다 사용자가 `config.yaml.example`을 참고해 직접 추가해둔 `output.*`/`agent.*` 설정이 사라지면 놀라운 데이터 손실이 된다. `SaveProfile`은 기존 파일을 맵으로 읽어 `default` 섹션만 갱신하는 방식으로 이를 피한다 — 대신 YAML 주석은 라운드트립 과정에서 사라진다(`gopkg.in/yaml.v3`가 일반 맵을 통한 재직렬화에서 주석을 보존하지 않음, 사소한 트레이드오프로 감수).
 - **생성·수정·삭제 커맨드를 아예 두지 않은 이유**: `go-gitlab-cli`는 GitLab API에 있는 삭제를 정책적으로 감싸지 않거나(`comment delete` 등, SDK가 삭제를 지원하지 않음) 되돌릴 수 없는 작업이라 항상 거부하는 스텁(`project delete` 등)을 둔다. 이 CLI는 그 두 경우 어느 쪽도 아니다 — 내부 SDK(`pkg/grafana`)가 조회 함수만 제공해서, 쓰기 계열 함수 자체가 호출할 대상이 없다. 스텁을 만들 이유가 없어 만들지 않았다(사용자 확인, 2026-07-19).
 - **`loki` 커맨드만 `cfg.Output.DateFormat`을 따르지 않는 이유**: 다른 모든 도메인(dashboard/folder/datasource)은 분 단위 타임스탬프로도 충분하지만, 로그는 같은 초 안에서도 여러 줄이 기록되는 경우가 흔해 분 단위로는 순서를 구분할 수 없다. Loki 자체가 나노초 정밀도로 타임스탬프를 반환하는 것과도 일관된다.
 - **Loki range/instant 쿼리 결과를 스트림별 그룹에서 평탄화·시간순 정렬하는 이유**: Grafana/Loki API가 반환하는 원본 구조(`{stream: {...labels}, values: [[ts, line], ...]}[]`)를 그대로 노출하면, 여러 라벨 조합에 걸친 로그를 시간순으로 훑어보려는 사람이 직접 병합해야 한다. CLI가 미리 병합해 `TIME | LABELS | LINE` 표 하나로 보여준다.

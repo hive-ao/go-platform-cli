@@ -30,6 +30,27 @@ Grafana 호스트 URL과 서비스 계정 토큰만 입력받아(토큰은 화�
 
 우선순위: `CLI 플래그 > GRAFANA_CLI_* 환경변수 > config.yaml`
 
+### 연결 프로필 (Grafana 인스턴스·조직 여럿)
+
+인스턴스·조직이 여럿이면 최상위 `profiles.<이름>`에 `host`·`token`을 적는다. **`profiles`가 없는 기존 파일은 프로필 `default`로 읽어 동작이 그대로다.**
+
+```yaml
+default:
+  profile: ops             # 기본 프로필 (생략하면 default = 아래 default.host/token)
+  host: https://grafana.example.com
+  token: glsa_xxxx
+profiles:
+  ops:
+    host: https://ops-grafana.example.com
+    token: glsa_yyyy
+```
+
+- 선택 순서: `--profile` → `GRAFANA_CLI_PROFILE` → `default.profile` → `default`. 없는 프로필은 오류(종료 코드 1, `--agent`에서는 code 400).
+- `--host`·`--token`·`GRAFANA_CLI_HOST`·`GRAFANA_CLI_TOKEN`은 선택된 프로필 값을 덮는다.
+- 프로필에 없는 필드는 `default.*`로 채우지 않는다(다른 인스턴스 토큰과 섞이지 않게). `default.timeout`·`output`·`agent`는 전역이다.
+- `grafana-cli config init --profile ops` — 그 프로필에 호스트·토큰을 저장한다.
+- `grafana-cli config profile list` — 프로필 이름·host·기본 여부(토큰은 출력하지 않는다).
+
 ## 사용법
 
 ```bash
@@ -40,7 +61,8 @@ grafana-cli --help
 
 | 커맨드 | 설명 |
 |---|---|
-| `config init [--host] [--token]` | Grafana 호스트·토큰을 입력받아(생략 시 프롬프트) 설정 파일에 저장 |
+| `config init [--host] [--token]` | Grafana 호스트·토큰을 입력받아(생략 시 프롬프트) 설정 파일(선택 프로필)에 저장 |
+| `config profile list` | 연결 프로필 이름·호스트·기본 여부 (토큰 제외) |
 | `dashboard list [--query]` | 대시보드 검색(제목/태그). 생략 시 전체 |
 | `dashboard view <uid>` | 대시보드 상세(요약). 전체 JSON 모델은 `--json` |
 | `folder list` | 폴더 목록 조회 |

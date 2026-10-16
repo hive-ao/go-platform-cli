@@ -18,9 +18,14 @@ import (
 func newInitCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "init",
-		Short: "Grafana 호스트·토큰을 입력받아 설정 파일에 저장한다",
+		Short: "Grafana 호스트·토큰을 입력받아 설정 파일에 저장한다 (--profile이면 그 프로필에)",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			path, err := config.ResolvePath(cmd.Flags())
+			if err != nil {
+				return err
+			}
+
+			profile, err := config.SelectedProfile(cmd.Flags())
 			if err != nil {
 				return err
 			}
@@ -39,11 +44,11 @@ func newInitCmd() *cobra.Command {
 				}
 			}
 
-			if err := config.SaveDefault(path, host, token); err != nil {
+			if err := config.SaveProfile(path, profile, host, token); err != nil {
 				return err
 			}
 
-			fmt.Fprintf(cmd.OutOrStdout(), "설정 저장됨: %s\n", path)
+			fmt.Fprintf(cmd.OutOrStdout(), "설정 저장됨: %s (프로필 %s)\n", path, profile)
 			return nil
 		},
 	}
