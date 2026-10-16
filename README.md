@@ -32,6 +32,28 @@ bootstrap 서버 주소(쉼표 구분)만 입력받아 저장한다. `--bootstra
 
 우선순위: `CLI 플래그 > KAFKA_CLI_* 환경변수 > config.yaml`
 
+### 연결 프로필 (클러스터 여럿)
+
+클러스터(환경)가 여럿이면 최상위 `profiles.<이름>`에 `bootstrap_servers`·`client_id`를 나눠 적는다. **`profiles`가 없는 기존 파일은 프로필 `default`로 읽어 동작이 그대로다.**
+
+```yaml
+default:
+  profile: dev             # 기본 프로필 (생략하면 default = 위 default.bootstrap_servers/client_id)
+  timeout: 30
+profiles:
+  dev:
+    bootstrap_servers: ["dev-kafka:9092"]
+  prod:
+    bootstrap_servers: ["prod-kafka-1:9092", "prod-kafka-2:9092"]
+    client_id: kafka-cli-prod
+```
+
+- 선택 순서: `--profile` → `KAFKA_CLI_PROFILE` → `default.profile` → `default`. 없는 프로필은 오류(`--agent`에서는 code `"profile"`, exit 5).
+- `--bootstrap-servers`·`--client-id`·`KAFKA_CLI_BOOTSTRAP_SERVERS`·`KAFKA_CLI_CLIENT_ID`는 선택된 프로필 값을 덮는다.
+- 프로필에 없는 필드는 `default.*`로 채우지 않는다(다른 클러스터 값과 섞이지 않게). `default.timeout`·`output`·`agent`는 전역이다.
+- `kafka-cli config profile list` — 프로필 이름·bootstrap 서버·기본 여부(`client_id`는 출력하지 않는다).
+- `config init`은 지금처럼 `default.*`(프로필 `default`)에만 저장한다. 다른 프로필은 파일에 직접 적는다.
+
 ## 사용법
 
 ```bash
@@ -43,6 +65,7 @@ kafka-cli --help
 | 커맨드 | 설명 |
 |---|---|
 | `config init [--bootstrap-servers] [--client-id]` | bootstrap 서버 주소를 입력받아(생략 시 프롬프트) 설정 파일에 저장 |
+| `config profile list` | 연결 프로필 이름·bootstrap 서버·기본 여부 조회 |
 | `cluster info` | 브로커 목록·컨트롤러·토픽 수 조회 |
 | `topic list` | 토픽 목록(파티션 수·복제 계수) 조회 |
 | `topic view <name>` | 파티션별 리더·복제본·ISR 조회 |

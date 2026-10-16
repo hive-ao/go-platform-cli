@@ -105,10 +105,16 @@ CLI 플래그 옵션 > 환경변수 > config.yaml
 # ~/.kafka-cli/config.yaml
 
 default:
-  bootstrap_servers:
+  profile: ""                       # 기본 프로필 이름 (비면 "default")
+  bootstrap_servers:                # 프로필 "default"의 연결 값
     - "localhost:9092"
   client_id: ""
-  timeout: 30
+  timeout: 30                       # 전역 — 모든 프로필에 적용
+
+profiles:                           # 선택. 없으면 위 default.*가 프로필 "default"
+  prod:
+    bootstrap_servers: ["prod-kafka-1:9092"]
+    client_id: ""
 
 output:
   format: "human"
@@ -120,12 +126,21 @@ agent:
   enabled: false
 ```
 
+### 연결 프로필
+
+- 프로필 선택 순서: `--profile` → `KAFKA_CLI_PROFILE` → `default.profile` → `default`. 프로필 `default`는 `profiles.default`가 있으면 그것, 없으면 `default.bootstrap_servers`/`default.client_id`다 — `profiles`가 없는 기존 파일은 그대로 동작한다.
+- 프로필이 담는 필드는 `bootstrap_servers`·`client_id`뿐이다. 프로필에 없는 필드는 `default.*`로 채우지 않는다 — 다른 클러스터의 값과 섞이지 않게. `timeout`·`output`·`agent`는 클러스터와 무관해 전역이다.
+- 선택된 프로필 값 위에 환경변수(`KAFKA_CLI_BOOTSTRAP_SERVERS`·`KAFKA_CLI_CLIENT_ID`), 그 위에 플래그(`--bootstrap-servers`·`--client-id`)가 덮인다.
+- 없는 프로필을 고르면 `config.ProfileError` → 에이전트 모드 code `"profile"`, exit 5. 에러 출력 형식을 정하는 에이전트 모드 판별(`cliutil.ResolveAgentMode`)은 프로필과 무관한 `config.LoadSettings`를 써서, `agent.enabled`가 파일·환경변수에서 왔어도 이 오류를 JSON으로 낸다.
+- 이 CLI는 프로필별로 나눌 로컬 상태(캐시·등록부)가 없다.
+
 ### 환경변수 매핑
 
 | 환경변수 | 설명 | config.yaml 대응 |
 |---|---|---|
-| `KAFKA_CLI_BOOTSTRAP_SERVERS` | bootstrap 서버 주소, 쉼표 구분 | `default.bootstrap_servers` |
-| `KAFKA_CLI_CLIENT_ID` | 클라이언트 ID | `default.client_id` |
+| `KAFKA_CLI_PROFILE` | 연결 프로필 이름 | `default.profile` |
+| `KAFKA_CLI_BOOTSTRAP_SERVERS` | bootstrap 서버 주소, 쉼표 구분 | 선택된 프로필의 `bootstrap_servers`를 덮음 |
+| `KAFKA_CLI_CLIENT_ID` | 클라이언트 ID | 선택된 프로필의 `client_id`를 덮음 |
 | `KAFKA_CLI_OUTPUT` | 출력 형식 | `output.format` |
 | `KAFKA_CLI_AGENT_MODE` | AI 에이전트 모드 활성화 | `agent.enabled` |
 
@@ -163,6 +178,7 @@ agent:
 
 ```
 --config string             설정 파일 경로 (기본값: ~/.kafka-cli/config.yaml)
+--profile string            연결 프로필 이름 (기본값: KAFKA_CLI_PROFILE → default.profile → default)
 --bootstrap-servers strings Kafka bootstrap 서버 주소, 쉼표 구분 (config 오버라이드)
 --client-id string          클라이언트 ID (config 오버라이드)
 --json / --yaml              출력 형식 지정
@@ -175,7 +191,8 @@ agent:
 ### config
 
 - `config init [--bootstrap-servers] [--client-id]` — bootstrap 서버 주소를 저장한다. 플래그로 주어지지 않으면 대화형 프롬프트로 물어본다. 비대화형 실행인데 값이 없으면 에러. 토큰이 없어 `term.ReadPassword` 마스킹은 쓰지 않는다.
-- 저장 대상은 `default.bootstrap_servers`/`default.client_id`뿐이다 — `default.timeout`은 파일에 아직 없을 때만 30으로 채우고, `output.*`/`agent.*`는 파일이 이미 있으면 그대로 둔다.
+- `config profile list` — 설정 파일의 프로필 이름·`bootstrap_servers`·기본 여부를 이름순으로 출력한다. `client_id`는 내지 않는다. 없는 `--profile`을 줘도 실패하지 않는다(기본 표시가 없을 뿐).
+- `config init`의 저장 대상은 `default.bootstrap_servers`/`default.client_id`뿐이다 — `default.timeout`은 파일에 아직 없을 때만 30으로 채우고, `output.*`/`agent.*`는 파일이 이미 있으면 그대로 둔다.
 
 ### cluster
 
@@ -226,7 +243,7 @@ agent:
 }
 ```
 
-`code`는 HTTP 상태 코드가 아니라 의미 기반 문자열이다(`go-grafana-cli`와의 차이) — Kafka 에러에는 HTTP 상태가 없고, `pkg/climcp`의 `AgentError.Code`도 원래 문자열 필드다. 현재 세 값을 쓴다: `"timeout"`(`context.DeadlineExceeded` 또는 `net.Error.Timeout() == true`), `"network"`(연결 거부·리셋 등 그 외 `net.Error` — 즉시 실패라 타임아웃이 아니다), `"error"`(그 외 전부). 종료 코드 매핑: `6`=timeout/network, `1`=그 외 전부.
+`code`는 HTTP 상태 코드가 아니라 의미 기반 문자열이다(`go-grafana-cli`와의 차이) — Kafka 에러에는 HTTP 상태가 없고, `pkg/climcp`의 `AgentError.Code`도 원래 문자열 필드다. 현재 네 값을 쓴다: `"timeout"`(`context.DeadlineExceeded` 또는 `net.Error.Timeout() == true`), `"network"`(연결 거부·리셋 등 그 외 `net.Error` — 즉시 실패라 타임아웃이 아니다), `"profile"`(설정 파일에 없는 연결 프로필), `"error"`(그 외 전부). 종료 코드 매핑: `5`=profile(입력 오류, 다른 CLI의 400과 같은 번호), `6`=timeout/network, `1`=그 외 전부.
 
 ## 비자명한 설계 결정
 
