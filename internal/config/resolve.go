@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 
 	"github.com/spf13/pflag"
 	"github.com/spf13/viper"
@@ -20,9 +21,56 @@ func DefaultPath() (string, error) {
 	return filepath.Join(home, ".ga4-cli", "config.yaml"), nil
 }
 
+// ProfileError reports a selected profile that is not defined in the config
+// file. cliutil maps it to invalid_argument.
+type ProfileError struct {
+	Name      string
+	Available []string
+}
+
+func (e *ProfileError) Error() string {
+	return fmt.Sprintf("프로필 %q이(가) 설정 파일에 없습니다 (등록된 프로필: %v)", e.Name, e.Available)
+}
+
 // Load resolves the configuration by merging, in priority order,
 // CLI flags, GA4_CLI_* environment variables, and the YAML config file.
+//
+// The connection profile is chosen by --profile, GA4_CLI_PROFILE,
+// default.profile, then "default". --credentials-file/--property and
+// GA4_CLI_CREDENTIALS_FILE/GA4_CLI_PROPERTY override the selected profile's
+// values.
 func Load(flags *pflag.FlagSet) (*Config, error) {
+	cfg, err := readFile(flags)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := selectProfile(cfg, flags); err != nil {
+		return nil, err
+	}
+
+	applyOutputFlags(cfg, flags)
+	applyAgentFlag(cfg, flags)
+
+	return cfg, nil
+}
+
+// LoadSettings resolves the output and agent settings like Load, without
+// selecting a connection profile — it does not fail on an unknown
+// --profile. Connection fields hold the raw default.* values.
+func LoadSettings(flags *pflag.FlagSet) (*Config, error) {
+	cfg, err := readFile(flags)
+	if err != nil {
+		return nil, err
+	}
+	applyOutputFlags(cfg, flags)
+	applyAgentFlag(cfg, flags)
+	return cfg, nil
+}
+
+// readFile reads the YAML config file (a missing file yields defaults) and
+// binds the non-connection environment variables.
+func readFile(flags *pflag.FlagSet) (*Config, error) {
 	path, err := ResolvePath(flags)
 	if err != nil {
 		return nil, err
@@ -39,17 +87,93 @@ func Load(flags *pflag.FlagSet) (*Config, error) {
 	}
 
 	bindEnv(v)
-	bindFlags(v, flags)
 
 	cfg := defaultConfig()
 	if err := v.Unmarshal(cfg); err != nil {
 		return nil, fmt.Errorf("설정을 해석할 수 없습니다: %w", err)
 	}
-
-	applyOutputFlags(cfg, flags)
-	applyAgentFlag(cfg, flags)
-
 	return cfg, nil
+}
+
+// Profiles returns the profiles defined in the config file in name order,
+// plus the name of the one that would be selected. A file without a
+// profiles entry for "default" but with default.credentials_file or
+// default.default_property yields the profile "default" from those. It does
+// not fail on an unknown --profile.
+func Profiles(flags *pflag.FlagSet) (names []string, byName map[string]Profile, active string, err error) {
+	cfg, err := readFile(flags)
+	if err != nil {
+		return nil, nil, "", err
+	}
+	byName = map[string]Profile{}
+	for n, p := range cfg.Profiles {
+		if p != nil {
+			byName[n] = *p
+		}
+	}
+	if _, ok := byName[DefaultProfile]; !ok && (cfg.Default.CredentialsFile != "" || cfg.Default.Property != "") {
+		byName[DefaultProfile] = Profile{CredentialsFile: cfg.Default.CredentialsFile, Property: cfg.Default.Property}
+	}
+	for n := range byName {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	return names, byName, ActiveName(cfg, flags), nil
+}
+
+// ActiveName returns the profile selected by --profile, GA4_CLI_PROFILE,
+// default.profile, then "default".
+func ActiveName(cfg *Config, flags *pflag.FlagSet) string {
+	if flags != nil {
+		if p, _ := flags.GetString("profile"); p != "" {
+			return p
+		}
+	}
+	if p := os.Getenv("GA4_CLI_PROFILE"); p != "" {
+		return p
+	}
+	if cfg.Default.Profile != "" {
+		return cfg.Default.Profile
+	}
+	return DefaultProfile
+}
+
+// selectProfile fills cfg.Active and the connection fields of cfg.Default
+// from the selected profile, then applies the env and flag overrides.
+// Without a profiles entry for "default", the default.* values are used
+// unchanged.
+func selectProfile(cfg *Config, flags *pflag.FlagSet) error {
+	cfg.Active = ActiveName(cfg, flags)
+
+	if p := cfg.Profiles[cfg.Active]; p != nil {
+		cfg.Default.CredentialsFile, cfg.Default.Property = p.CredentialsFile, p.Property
+	} else if cfg.Active != DefaultProfile {
+		// "default" is always selectable: it falls back to default.*.
+		names := []string{DefaultProfile}
+		for n := range cfg.Profiles {
+			if n != DefaultProfile {
+				names = append(names, n)
+			}
+		}
+		sort.Strings(names)
+		return &ProfileError{Name: cfg.Active, Available: names}
+	}
+
+	if c := os.Getenv("GA4_CLI_CREDENTIALS_FILE"); c != "" {
+		cfg.Default.CredentialsFile = c
+	}
+	if p := os.Getenv("GA4_CLI_PROPERTY"); p != "" {
+		cfg.Default.Property = p
+	}
+	if flags != nil {
+		if c, _ := flags.GetString("credentials-file"); c != "" {
+			cfg.Default.CredentialsFile = c
+		}
+		if p, _ := flags.GetString("property"); p != "" {
+			cfg.Default.Property = p
+		}
+	}
+	return nil
 }
 
 // ResolvePath returns the config file path to use: the --config flag value
@@ -63,28 +187,17 @@ func ResolvePath(flags *pflag.FlagSet) (string, error) {
 	return DefaultPath()
 }
 
-// bindEnv wires the GA4_CLI_* environment variables to their config.yaml key.
+// bindEnv wires the GA4_CLI_* environment variables to their config.yaml
+// key. GA4_CLI_CREDENTIALS_FILE/GA4_CLI_PROPERTY are not bound: they
+// override the selected profile in selectProfile.
 func bindEnv(v *viper.Viper) {
 	envMap := map[string]string{
-		"default.credentials_file": "GA4_CLI_CREDENTIALS_FILE",
-		"default.default_property": "GA4_CLI_PROPERTY",
-		"output.format":            "GA4_CLI_OUTPUT",
-		"agent.enabled":            "GA4_CLI_AGENT_MODE",
+		"default.profile": "GA4_CLI_PROFILE",
+		"output.format":   "GA4_CLI_OUTPUT",
+		"agent.enabled":   "GA4_CLI_AGENT_MODE",
 	}
 	for key, env := range envMap {
 		_ = v.BindEnv(key, env)
-	}
-}
-
-func bindFlags(v *viper.Viper, flags *pflag.FlagSet) {
-	if flags == nil {
-		return
-	}
-	if f := flags.Lookup("credentials-file"); f != nil {
-		_ = v.BindPFlag("default.credentials_file", f)
-	}
-	if f := flags.Lookup("property"); f != nil {
-		_ = v.BindPFlag("default.default_property", f)
 	}
 }
 

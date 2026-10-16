@@ -13,6 +13,7 @@ import (
 	"cloud.google.com/go/auth"
 	"golang.org/x/oauth2"
 
+	"github.com/hive-ao/go-ga4-cli/internal/config"
 	"github.com/hive-ao/go-integrations-sdk/pkg/ga4"
 )
 
@@ -77,7 +78,8 @@ func ExitCode(err error) int {
 
 // classify reports a semantic error code and the process exit code. GA4 API
 // responses are mapped from their HTTP status; credential problems and
-// OAuth token failures (rejected key, invalid_grant) are "auth"; a net.Error is "timeout" when it reports
+// OAuth token failures (rejected key, invalid_grant) are "auth"; an unknown
+// profile is "invalid_argument"; a net.Error is "timeout" when it reports
 // Timeout() and "network" otherwise.
 func classify(err error) (code string, exitCode int) {
 	var authErr *AuthError
@@ -85,11 +87,12 @@ func classify(err error) (code string, exitCode int) {
 	var retrieveErr *oauth2.RetrieveError
 	var tokenErr *auth.Error
 	var apiErr *ga4.APIError
+	var profileErr *config.ProfileError
 
 	switch {
 	case errors.As(err, &authErr), errors.As(err, &retrieveErr), errors.As(err, &tokenErr):
 		return CodeAuth, 2
-	case errors.As(err, &argErr):
+	case errors.As(err, &argErr), errors.As(err, &profileErr):
 		return CodeInvalidArgument, 3
 	case errors.As(err, &apiErr):
 		switch apiErr.StatusCode {

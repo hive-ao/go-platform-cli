@@ -54,6 +54,8 @@ Credentials(GOOGLE_APPLICATION_CREDENTIALS 등)를 쓴다. 키 내용은 설정�
 
 설정은 --config 플래그로 지정하거나 기본값 ~/.ga4-cli/config.yaml을 사용하며,
 CLI 플래그 > 환경변수(GA4_CLI_*) > config.yaml 순으로 병합된다.
+서비스 계정·속성이 여럿이면 profiles.<이름>으로 나누고 --profile(또는 GA4_CLI_PROFILE,
+default.profile)로 고른다. 지정하지 않으면 프로필 default(default.* 값)를 쓴다.
 
 --agent 플래그를 주면 항상 JSON으로 결과를 출력해
 n8n, Claude Code 같은 자동화 도구에서 호출하기 적합하다.`,
@@ -63,6 +65,7 @@ n8n, Claude Code 같은 자동화 도구에서 호출하기 적합하다.`,
 	}
 
 	cmd.PersistentFlags().String("config", "", "설정 파일 경로 (기본값: ~/.ga4-cli/config.yaml)")
+	cmd.PersistentFlags().String("profile", "", "연결 프로필 이름 (기본값: GA4_CLI_PROFILE → default.profile → default)")
 	cmd.PersistentFlags().String("credentials-file", "", "서비스 계정 JSON 키 경로 (config 오버라이드, 비면 ADC)")
 	cmd.PersistentFlags().String("property", "", "GA4 속성 ID (123456789 또는 properties/123456789, config 오버라이드)")
 	cmd.PersistentFlags().Bool("json", false, "JSON 형식으로 출력")

@@ -4,7 +4,15 @@
 default:
   credentials_file: ""                 # 서비스 계정 JSON 키 경로. 비우면 Application Default Credentials(GOOGLE_APPLICATION_CREDENTIALS 등)
   default_property: "123456789"        # 속성 ID("123456789" 또는 "properties/123456789"). --property로 덮어쓴다
-  timeout: 30                          # 요청 타임아웃(초)
+  timeout: 30                          # 요청 타임아웃(초). 모든 프로필에 공통
+  # profile: work                      # 기본 프로필 이름 (--profile > GA4_CLI_PROFILE > 이 값 > "default")
+
+# 서비스 계정·속성이 여럿이면 프로필로 나눈다. profiles가 없으면 위 default.credentials_file·
+# default_property가 프로필 "default"다. 프로필에 없는 필드는 default.*로 채워지지 않는다.
+# profiles:
+#   work:
+#     credentials_file: ~/.ga4-cli/work-key.json
+#     default_property: "987654321"
 
 # 출력 설정 (--agent 사용 시에는 이 설정과 무관하게 항상 JSON으로 고정됨)
 output:

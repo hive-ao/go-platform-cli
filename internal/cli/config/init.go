@@ -18,7 +18,7 @@ import (
 func newInitCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "init",
-		Short: "서비스 계정 키 경로와 기본 속성을 입력받아 설정 파일에 저장한다",
+		Short: "서비스 계정 키 경로와 기본 속성을 입력받아 설정 파일에 저장한다 (--profile이면 profiles.<이름>에)",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			path, err := config.ResolvePath(cmd.Flags())
 			if err != nil {
@@ -45,7 +45,8 @@ func newInitCmd() *cobra.Command {
 				}
 			}
 
-			if err := config.SaveDefault(path, creds, property); err != nil {
+			name, _ := cmd.Flags().GetString("profile")
+			if err := config.SaveProfile(path, name, creds, property); err != nil {
 				return err
 			}
 
