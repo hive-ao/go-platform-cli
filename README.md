@@ -12,6 +12,8 @@
 
 arm64/amd64 바이너리를 `dist/`에 빌드하고, 현재 아키텍처의 것을 `~/.local/bin/cloudflare-cli`로 설치한다(`sudo` 불필요). `~/.local/bin`이 `PATH`에 있어야 한다. 설치 후 `~/.cloudflare-cli/config.yaml`이 없고 대화형 터미널이면 `config init`을 이어서 실행한다.
 
+GitHub 릴리스에는 `cloudflare-cli-<darwin|linux>-<arm64|amd64>` 바이너리가 올라가므로 linux에서는 해당 파일을 받아 쓴다.
+
 ### 로컬 개발
 
 `go.mod`는 SDK를 `pkg/cloudflare/v0.1.0` 태그로 고정하므로 `go.work` 없이 빌드된다. 비공개 모듈이라 `GOPRIVATE=github.com/hive-ao/*`가 필요하다.
