@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 2026-10-17
+- `pipeline test-report <id>` 커맨드 신설 — JUnit 테스트 리포트 합계·스위트별 개수 조회(리포트 없으면 0건). SDK `GetPipelineTestReport` 태그 후 `go.mod` 갱신 필요. 상세는 `changelog/20261017.md`
+
 ## 2026-09-10
 
 - `pipeline job play <job-id>` 커맨드 신설 — manual job(`when: manual`)을 실행한다. SDK(`pkg/gitlab`)의 `PlayJob`(2026-08-09 추가)이 이미 있었는데 이 CLI만 옮기지 않은 채 방치돼 있었다 — `gitlab-mcp`에서 "play가 없다"는 질문이 나와 발견했다. SDK 버전은 이미 최신(`v0.12.0`)이라 별도 갱신 없이 커맨드만 추가했다.
