@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-10-17
+
+연결 프로필 추가 — `--profile`·`GRAFANA_CLI_PROFILE`·`default.profile`, `profiles.<이름>.{host,token}`, `config profile list`, `config init --profile`. `profiles`가 없는 기존 설정은 프로필 `default`로 읽어 동작 불변. 상세 내용은 `changelog/20261017.md` 참고.
+
 ## 2026-10-10
 
 Grafana 주소·토큰이 비어 있으면 네트워크 오류 대신 「설정 필요」 오류로 끝나도록 수정. 상세 내용은 `changelog/20261010.md` 참고.

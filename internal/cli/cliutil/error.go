@@ -35,7 +35,8 @@ func PrintAgentError(w io.Writer, err error) {
 
 // ExitCode maps err to the exit code scheme documented in docs/design.md:
 // 2=401, 3=403, 4=404, 6=network/timeout, 1=everything else
-// (including a missing host/token, reported as error code 400).
+// (including a missing host/token or an unknown profile, reported as error
+// code 400).
 func ExitCode(err error) int {
 	_, exit := classify(err)
 	return exit
@@ -47,6 +48,10 @@ func ExitCode(err error) int {
 func classify(err error) (httpCode, exitCode int) {
 	var missing *config.MissingError
 	if errors.As(err, &missing) {
+		return http.StatusBadRequest, 1
+	}
+	var profileErr *config.ProfileError
+	if errors.As(err, &profileErr) {
 		return http.StatusBadRequest, 1
 	}
 

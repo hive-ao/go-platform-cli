@@ -4,7 +4,15 @@
 default:
   host: "https://grafana.example.com"  # Grafana 인스턴스 URL
   token: "glsa_xxxxxxxxxxxx"           # 서비스 계정 토큰(Service Account Token)
-  timeout: 30                          # HTTP 요청 타임아웃(초)
+  timeout: 30                          # HTTP 요청 타임아웃(초) — 모든 프로필 공통
+  # profile: ops                       # 기본 프로필 이름 (--profile > GRAFANA_CLI_PROFILE > 이 값 > "default")
+
+# Grafana 인스턴스·조직이 여럿이면 프로필로 나눈다. profiles가 없으면 위 default.host/token이 프로필 "default"다.
+# 프로필에 없는 필드는 default.*로 채워지지 않는다.
+# profiles:
+#   ops:
+#     host: "https://ops-grafana.example.com"
+#     token: "glsa_yyyyyyyyyyyy"
 
 # 출력 설정 (--agent 사용 시에는 이 설정과 무관하게 항상 JSON으로 고정됨)
 output:

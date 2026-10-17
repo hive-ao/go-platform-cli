@@ -10,13 +10,13 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// SaveDefault writes host/token into the "default" section of the YAML
-// config file at path, preserving any other top-level sections (output,
-// agent) and keys already present — only default.host/default.token are
-// overwritten, and default.timeout is set to 30 only if not already
-// present. Comments in an existing file are not preserved (yaml.v3 does not
-// round-trip them through a plain map).
-func SaveDefault(path, host, token string) error {
+// SaveProfile writes host/token for the connection profile name into the
+// YAML config file at path, preserving any other sections and keys already
+// present. The profile "default" without a profiles.default entry is the
+// "default" section itself (default.timeout is set to 30 only if absent);
+// any other name goes to profiles.<name>. Comments in an existing file are
+// not preserved (yaml.v3 does not round-trip them through a plain map).
+func SaveProfile(path, name, host, token string) error {
 	doc := map[string]any{}
 
 	if data, err := os.ReadFile(path); err == nil {
@@ -27,16 +27,31 @@ func SaveDefault(path, host, token string) error {
 		return fmt.Errorf("설정 파일을 읽을 수 없습니다 (%s): %w", path, err)
 	}
 
-	def, _ := doc["default"].(map[string]any)
-	if def == nil {
-		def = map[string]any{}
+	profiles, _ := doc["profiles"].(map[string]any)
+	if _, ok := profiles[name]; name == DefaultProfile && !ok {
+		def, _ := doc["default"].(map[string]any)
+		if def == nil {
+			def = map[string]any{}
+		}
+		def["host"] = host
+		def["token"] = token
+		if _, ok := def["timeout"]; !ok {
+			def["timeout"] = 30
+		}
+		doc["default"] = def
+	} else {
+		if profiles == nil {
+			profiles = map[string]any{}
+		}
+		p, _ := profiles[name].(map[string]any)
+		if p == nil {
+			p = map[string]any{}
+		}
+		p["host"] = host
+		p["token"] = token
+		profiles[name] = p
+		doc["profiles"] = profiles
 	}
-	def["host"] = host
-	def["token"] = token
-	if _, ok := def["timeout"]; !ok {
-		def["timeout"] = 30
-	}
-	doc["default"] = def
 
 	data, err := yaml.Marshal(doc)
 	if err != nil {

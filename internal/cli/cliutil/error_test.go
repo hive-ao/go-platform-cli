@@ -56,3 +56,24 @@ func TestMissingConfigIsConfigError(t *testing.T) {
 		t.Errorf("토큰 누락 오류 아님: %v", err)
 	}
 }
+
+func TestUnknownProfileIsConfigError(t *testing.T) {
+	err := error(&config.ProfileError{Name: "nope", Available: []string{"ops"}})
+	if got := ExitCode(err); got != 1 {
+		t.Errorf("exit code = %d, want 1", got)
+	}
+	var buf bytes.Buffer
+	PrintAgentError(&buf, err)
+	var env struct {
+		Error struct {
+			Code    int    `json:"code"`
+			Message string `json:"message"`
+		} `json:"error"`
+	}
+	if err := json.Unmarshal(buf.Bytes(), &env); err != nil {
+		t.Fatal(err)
+	}
+	if env.Error.Code != 400 || !strings.Contains(env.Error.Message, "nope") {
+		t.Errorf("envelope = %+v", env.Error)
+	}
+}
