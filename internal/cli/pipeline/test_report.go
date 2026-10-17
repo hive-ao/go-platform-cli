@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
-	"github.com/xanzy/go-gitlab"
 
 	"github.com/hive-ao/go-gitlab-cli/internal/cli/cliutil"
 	"github.com/hive-ao/go-gitlab-cli/internal/config"
@@ -19,6 +18,7 @@ func newTestReportCmd() *cobra.Command {
 		Use:   "test-report <id>",
 		Short: "파이프라인 테스트 리포트(JUnit) 개수를 조회한다",
 		Long: "파이프라인의 JUnit 테스트 리포트(artifacts:reports:junit) 합계와 스위트별 개수를 조회한다.\n" +
+			"GitLab이 DB에 저장한 요약을 읽으므로 JUnit 아티팩트가 만료돼도 개수가 나온다.\n" +
 			"리포트를 올리지 않은 파이프라인은 모든 개수가 0으로 나온다.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -40,7 +40,7 @@ func newTestReportCmd() *cobra.Command {
 				return err
 			}
 
-			r, err := api.GetPipelineTestReport(client, project, id)
+			r, err := api.GetPipelineTestReportSummary(cmd.Context(), client, project, id)
 			if err != nil {
 				return err
 			}
@@ -76,23 +76,22 @@ type testReportResult struct {
 	TestSuites []testSuiteResult `json:"test_suites" yaml:"test_suites"`
 }
 
-func newTestReportResult(r *gitlab.PipelineTestReport) testReportResult {
+// newTestReportResult maps the test_report_summary response onto the
+// output keys, which keep the /test_report field names (total_count, …).
+func newTestReportResult(r *api.PipelineTestReportSummary) testReportResult {
 	result := testReportResult{TestSuites: []testSuiteResult{}}
 	if r == nil {
 		return result
 	}
 	result.testCounts = testCounts{
-		TotalTime:    r.TotalTime,
-		TotalCount:   r.TotalCount,
-		SuccessCount: r.SuccessCount,
-		FailedCount:  r.FailedCount,
-		SkippedCount: r.SkippedCount,
-		ErrorCount:   r.ErrorCount,
+		TotalTime:    r.Total.Time,
+		TotalCount:   r.Total.Count,
+		SuccessCount: r.Total.Success,
+		FailedCount:  r.Total.Failed,
+		SkippedCount: r.Total.Skipped,
+		ErrorCount:   r.Total.Error,
 	}
 	for _, s := range r.TestSuites {
-		if s == nil {
-			continue
-		}
 		result.TestSuites = append(result.TestSuites, testSuiteResult{
 			Name: s.Name,
 			testCounts: testCounts{

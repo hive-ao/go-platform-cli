@@ -5,32 +5,31 @@ package pipeline
 import (
 	"bytes"
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 
-	"github.com/xanzy/go-gitlab"
 	"gopkg.in/yaml.v3"
 
 	"github.com/hive-ao/go-gitlab-cli/internal/output"
+	api "github.com/hive-ao/go-integrations-sdk/pkg/gitlab"
 )
 
 func TestNewTestReportResult(t *testing.T) {
-	t.Run("합계와 스위트별 개수를 옮긴다", func(t *testing.T) {
-		r := &gitlab.PipelineTestReport{
-			TotalTime: 1.5, TotalCount: 5, SuccessCount: 3, FailedCount: 1, SkippedCount: 1,
-			TestSuites: []*gitlab.PipelineTestSuites{
-				{Name: "unit", TotalTime: 1, TotalCount: 4, SuccessCount: 3, FailedCount: 1,
-					TestCases: []*gitlab.PipelineTestCases{{Name: "case"}}},
-				nil,
+	t.Run("요약의 합계와 스위트별 개수를 옮긴다", func(t *testing.T) {
+		r := &api.PipelineTestReportSummary{
+			Total: api.PipelineTestReportSummaryTotal{Time: 1.5, Count: 5, Success: 3, Failed: 1, Skipped: 1},
+			TestSuites: []api.PipelineTestReportSummarySuite{
+				{Name: "unit", TotalTime: 1, TotalCount: 4, SuccessCount: 3, FailedCount: 1, BuildIDs: []int{7}},
 				{Name: "e2e", TotalTime: 0.5, TotalCount: 1, SkippedCount: 1, ErrorCount: 0},
 			},
 		}
 		got := newTestReportResult(r)
-		if got.TotalCount != 5 || got.SuccessCount != 3 || got.FailedCount != 1 || got.SkippedCount != 1 || got.ErrorCount != 0 {
+		if got.TotalTime != 1.5 || got.TotalCount != 5 || got.SuccessCount != 3 || got.FailedCount != 1 || got.SkippedCount != 1 || got.ErrorCount != 0 {
 			t.Errorf("합계 = %+v", got.testCounts)
 		}
 		if len(got.TestSuites) != 2 {
-			t.Fatalf("스위트 수 = %d, want 2 (nil은 건너뛴다)", len(got.TestSuites))
+			t.Fatalf("스위트 수 = %d, want 2", len(got.TestSuites))
 		}
 		if s := got.TestSuites[0]; s.Name != "unit" || s.TotalCount != 4 || s.FailedCount != 1 {
 			t.Errorf("unit 스위트 = %+v", s)
@@ -41,7 +40,7 @@ func TestNewTestReportResult(t *testing.T) {
 	})
 
 	t.Run("리포트가 없으면 0건이고 test_suites는 빈 배열", func(t *testing.T) {
-		for _, r := range []*gitlab.PipelineTestReport{nil, {}} {
+		for _, r := range []*api.PipelineTestReportSummary{nil, {}} {
 			got := newTestReportResult(r)
 			if got.TotalCount != 0 || got.TestSuites == nil || len(got.TestSuites) != 0 {
 				t.Errorf("빈 리포트 = %+v", got)
@@ -50,10 +49,45 @@ func TestNewTestReportResult(t *testing.T) {
 	})
 }
 
+func TestTestReportResult_Keys(t *testing.T) {
+	b, err := json.Marshal(newTestReportResult(&api.PipelineTestReportSummary{
+		TestSuites: []api.PipelineTestReportSummarySuite{{Name: "unit"}},
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var m map[string]any
+	if err := json.Unmarshal(b, &m); err != nil {
+		t.Fatal(err)
+	}
+	counts := []string{"total_time", "total_count", "success_count", "failed_count", "skipped_count", "error_count"}
+	if got, want := sortedKeys(m), sorted(append([]string{"test_suites"}, counts...)); !slices.Equal(got, want) {
+		t.Errorf("최상위 키 = %v, want %v", got, want)
+	}
+	suite := m["test_suites"].([]any)[0].(map[string]any)
+	if got, want := sortedKeys(suite), sorted(append([]string{"name"}, counts...)); !slices.Equal(got, want) {
+		t.Errorf("스위트 키 = %v, want %v", got, want)
+	}
+}
+
+func sortedKeys(m map[string]any) []string {
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	return sorted(keys)
+}
+
+func sorted(s []string) []string {
+	s = slices.Clone(s)
+	slices.Sort(s)
+	return s
+}
+
 func TestTestReportResult_Output(t *testing.T) {
-	r := newTestReportResult(&gitlab.PipelineTestReport{
-		TotalCount: 2, SuccessCount: 1, FailedCount: 1,
-		TestSuites: []*gitlab.PipelineTestSuites{{Name: "unit", TotalCount: 2, SuccessCount: 1, FailedCount: 1}},
+	r := newTestReportResult(&api.PipelineTestReportSummary{
+		Total:      api.PipelineTestReportSummaryTotal{Count: 2, Success: 1, Failed: 1},
+		TestSuites: []api.PipelineTestReportSummarySuite{{Name: "unit", TotalCount: 2, SuccessCount: 1, FailedCount: 1}},
 	})
 
 	t.Run("JSON은 GitLab 필드 이름을 평평하게 쓴다", func(t *testing.T) {
