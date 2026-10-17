@@ -55,6 +55,7 @@ join하지 않는다 — 운영 컨슈머의 오프셋을 건드릴 방법이 �
 
 설정은 --config 플래그로 지정하거나 기본값 ~/.kafka-cli/config.yaml을 사용하며,
 CLI 플래그 > 환경변수(KAFKA_CLI_*) > config.yaml 순으로 병합된다.
+클러스터가 여럿이면 config.yaml의 profiles.<이름>에 나눠 적고 --profile로 고른다.
 
 --agent 플래그를 주면 항상 JSON으로 결과를 출력해
 n8n, Claude Code 같은 자동화 도구에서 호출하기 적합하다.`,
@@ -64,6 +65,7 @@ n8n, Claude Code 같은 자동화 도구에서 호출하기 적합하다.`,
 	}
 
 	cmd.PersistentFlags().String("config", "", "설정 파일 경로 (기본값: ~/.kafka-cli/config.yaml)")
+	cmd.PersistentFlags().String("profile", "", "연결 프로필 이름 (기본값: KAFKA_CLI_PROFILE → default.profile → default)")
 	cmd.PersistentFlags().StringSlice("bootstrap-servers", nil, "Kafka bootstrap 서버 주소, 쉼표 구분 (config 오버라이드)")
 	cmd.PersistentFlags().String("client-id", "", "클라이언트 ID (config 오버라이드)")
 	cmd.PersistentFlags().Bool("json", false, "JSON 형식으로 출력")

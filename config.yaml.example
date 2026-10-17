@@ -5,7 +5,17 @@ default:
   bootstrap_servers:                   # Kafka bootstrap 서버 주소 목록
     - "localhost:9092"
   client_id: ""                        # 클라이언트 ID (생략 가능)
-  timeout: 30                          # 요청 타임아웃(초)
+  timeout: 30                          # 요청 타임아웃(초). 모든 프로필에 적용
+  # profile: prod                      # 기본 프로필 이름 (--profile > KAFKA_CLI_PROFILE > 이 값 > "default")
+
+# 클러스터(환경)가 여럿이면 프로필로 나눈다. profiles가 없으면 위 default.*가 프로필 "default"다.
+# 프로필에 없는 필드는 default.*로 채워지지 않는다.
+# profiles:
+#   prod:
+#     bootstrap_servers:
+#       - "prod-kafka-1:9092"
+#       - "prod-kafka-2:9092"
+#     client_id: ""
 
 # 출력 설정 (--agent 사용 시에는 이 설정과 무관하게 항상 JSON으로 고정됨)
 output:

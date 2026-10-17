@@ -8,6 +8,8 @@ import (
 	"errors"
 	"io"
 	"net"
+
+	"github.com/hive-ao/go-kafka-cli/internal/config"
 )
 
 type errorEnvelope struct {
@@ -34,7 +36,7 @@ func PrintAgentError(w io.Writer, err error) {
 }
 
 // ExitCode maps err to the exit code scheme documented in docs/design.md:
-// 6=network/timeout, 1=everything else.
+// 5=존재하지 않는 프로필 지정, 6=network/timeout, 1=everything else.
 func ExitCode(err error) int {
 	_, exit := classify(err)
 	return exit
@@ -52,6 +54,10 @@ func ExitCode(err error) int {
 // dialing a refused port surfaces as *net.OpError, which satisfies
 // net.Error unconditionally regardless of the actual failure reason).
 func classify(err error) (code string, exitCode int) {
+	var profileErr *config.ProfileError
+	if errors.As(err, &profileErr) {
+		return "profile", 5
+	}
 	if errors.Is(err, context.DeadlineExceeded) {
 		return "timeout", 6
 	}
