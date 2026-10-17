@@ -101,7 +101,7 @@ gitlab-cli --help
 | `pipeline view <id>` | 파이프라인 상세 조회 |
 | `pipeline retry <id>` | 파이프라인 내 실패/취소된 job을 모두 재시도 |
 | `pipeline cancel <id>` | 파이프라인 내 실행 중인 job을 모두 취소 |
-| `pipeline test-report <id>` | 파이프라인 JUnit 테스트 리포트 개수 조회 — 합계 다음 스위트별(total·success·failed·skipped·error), 리포트가 없으면 0건 |
+| `pipeline test-report <id>` | 파이프라인 JUnit 테스트 리포트 개수 조회 — 합계 다음 스위트별(total·success·failed·skipped·error), GitLab 요약(`test_report_summary`)을 읽어 아티팩트가 만료돼도 나온다, 리포트가 없으면 0건 |
 | `pipeline job view <job-id>` | job 상세 조회 |
 | `pipeline job list <pipeline-id>` | 파이프라인 내 job 목록 조회 |
 | `pipeline job retry <job-id>` | job 재시도 |
