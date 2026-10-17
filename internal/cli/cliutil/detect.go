@@ -13,7 +13,7 @@ import (
 // ResolveAgentMode determines whether AI 에이전트 모드 is active, using the
 // same priority as config.Load (Flag > SLACK_CLI_AGENT_MODE > config.yaml).
 // It only looks at the global persistent flags (--agent, --config,
-// --bot-token), so it can run once before Cobra dispatches to a
+// --profile, --bot-token), so it can run once before Cobra dispatches to a
 // subcommand — every subcommand shares the same agent/config resolution.
 func ResolveAgentMode(args []string) bool {
 	fs := pflag.NewFlagSet("slack-cli-agent-detect", pflag.ContinueOnError)
@@ -24,6 +24,7 @@ func ResolveAgentMode(args []string) bool {
 	fs.SetOutput(io.Discard)
 	fs.ParseErrorsAllowlist.UnknownFlags = true
 	fs.String("config", "", "")
+	fs.String("profile", "", "")
 	fs.String("bot-token", "", "")
 	fs.Bool("agent", false, "")
 

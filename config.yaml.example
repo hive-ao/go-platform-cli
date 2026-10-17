@@ -3,7 +3,14 @@
 # 기본 연결 설정
 default:
   bot_token: "xoxb-xxxxxxxxxxxx"        # Slack 봇 토큰 (Bot User OAuth Token)
-  timeout: 30                            # 요청 타임아웃(초)
+  timeout: 30                            # 요청 타임아웃(초) — 프로필과 무관한 전역 값
+  # profile: work                        # 기본 프로필 이름 (--profile > SLACK_CLI_PROFILE > 이 값 > "default")
+
+# 워크스페이스(봇 토큰)가 여럿이면 프로필로 나눈다. profiles가 없으면 위 default.bot_token이 프로필 "default"다.
+# 프로필에 bot_token이 없으면 default.bot_token으로 채워지지 않는다.
+# profiles:
+#   work:
+#     bot_token: "xoxb-work-xxxxxxxx"
 
 # 출력 설정 (--agent 사용 시에는 이 설정과 무관하게 항상 JSON으로 고정됨)
 output:

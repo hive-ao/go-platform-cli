@@ -80,8 +80,8 @@ go-slack-cli/
 │   │       └── send.go       dm send
 │   ├── config/
 │   │   ├── config.go         config 구조체, 코드 기본값(defaultConfig)
-│   │   ├── resolve.go        우선순위 병합 로직 + ResolvePath()
-│   │   └── save.go           SaveDefault() — default.bot_token만 갱신, 나머지 섹션 보존
+│   │   ├── resolve.go        우선순위 병합 로직 + 프로필 선택(Profiles·ProfileError) + ResolvePath()
+│   │   └── save.go           SaveDefault() — 선택된 프로필의 bot_token만 갱신, 나머지 섹션 보존
 │   └── output/
 │       ├── formatter.go      human / json / yaml 출력
 │       └── table.go          테이블 렌더러
@@ -114,6 +114,11 @@ CLI 플래그 옵션 > 환경변수 > config.yaml
 default:
   bot_token: "xoxb-xxxxxxxxxxxx"
   timeout: 30
+  # profile: work                 # 선택, 기본 프로필 이름
+
+# profiles:                       # 선택, 워크스페이스 여럿. 각 프로필은 default.bot_token을 물려받지 않는다
+#   work:
+#     bot_token: "xoxb-work-..."
 
 output:
   format: "human"
@@ -125,11 +130,22 @@ agent:
   enabled: false
 ```
 
+### 연결 프로필
+
+`profiles.<이름>.bot_token` + `default.profile`(기본 프로필 이름). 선택 순서 `--profile` → `SLACK_CLI_PROFILE` → `default.profile` → `default`. `Load`가 선택된 프로필의 토큰을 `cfg.Default.BotToken`에 채우므로 명령 코드는 그대로 `cfg.Default.BotToken`을 읽는다(`cfg.Active`가 선택된 이름).
+
+- `profiles`가 없거나 `profiles.default`가 없으면 `default.bot_token` 자체가 프로필 `default`다 — 기존 파일 동작 불변.
+- 프로필에 없는 토큰은 `default.bot_token`으로 채우지 않는다. `--bot-token`·`SLACK_CLI_BOT_TOKEN`이 선택된 프로필 값을 덮는다. `default.timeout`·`output`·`agent`는 프로필과 무관한 전역 값이다.
+- 없는 프로필은 `config.ProfileError` → exit 5, `--agent` code `invalid_argument`.
+- `config init`은 선택된 프로필에 쓴다 — `default`(그리고 `profiles.default`가 없을 때)면 `default.bot_token`, 그 외는 `profiles.<이름>.bot_token`.
+- `config profile list`는 이름·기본 여부만 출력한다. 계정에 묶인 로컬 상태(캐시·등록부)가 없어 프로필별 경로 분리는 없다.
+
 ### 환경변수 매핑
 
 | 환경변수 | 설명 | config.yaml 대응 |
 |---|---|---|
-| `SLACK_CLI_BOT_TOKEN` | Slack 봇 토큰 | `default.bot_token` |
+| `SLACK_CLI_PROFILE` | 연결 프로필 선택 | `default.profile` |
+| `SLACK_CLI_BOT_TOKEN` | Slack 봇 토큰 | 선택된 프로필의 `bot_token`을 덮음 |
 | `SLACK_CLI_OUTPUT` | 출력 형식 | `output.format` |
 | `SLACK_CLI_AGENT_MODE` | AI 에이전트 모드 활성화 | `agent.enabled` |
 
@@ -163,6 +179,7 @@ agent:
 
 ```
 --config string    설정 파일 경로 (기본값: ~/.slack-cli/config.yaml)
+--profile string   연결 프로필 이름 (기본값: SLACK_CLI_PROFILE → default.profile → default)
 --bot-token string  Slack 봇 토큰 (config 오버라이드)
 --json / --yaml      출력 형식 지정
 --no-color            컬러 출력 비활성화
@@ -171,7 +188,8 @@ agent:
 
 ### config
 
-- `config init [--bot-token]` — 봇 토큰을 저장한다. 플래그로 주어지지 않으면 대화형 프롬프트로 물어본다(`term.ReadPassword`로 에코 없이 입력). 비대화형 실행인데 값이 없으면 에러.
+- `config profile list` — 연결 프로필 이름·기본 여부. 봇 토큰은 출력하지 않는다. `--profile`이 없는 이름이어도 실패하지 않는다.
+- `config init [--bot-token]` — 봇 토큰을 선택된 프로필에 저장한다. 플래그로 주어지지 않으면 대화형 프롬프트로 물어본다(`term.ReadPassword`로 에코 없이 입력). 비대화형 실행인데 값이 없으면 에러.
 
 ### channel
 
@@ -227,7 +245,7 @@ agent:
 }
 ```
 
-`code`는 HTTP 상태 코드가 아니라 의미 기반 문자열이다(`go-kafka-cli`와 동일한 체계) — Slack Web API는 거의 항상 HTTP 200에 `{"ok":false,"error":"..."}` 형태로 실패를 담아 보내, HTTP 상태 코드가 실패 여부를 가리키지 않는다. 세 값을 쓴다: `"timeout"`(`context.DeadlineExceeded` 또는 `net.Error.Timeout() == true`), `"network"`(연결 거부·리셋 등 그 외 `net.Error`), `"error"`(그 외 전부 — Slack이 반환하는 `invalid_auth`, `channel_not_found`, rate limit 등 `{"ok":false}` 오류가 전부 여기 속한다). 종료 코드 매핑: `6`=timeout/network, `1`=그 외 전부.
+`code`는 HTTP 상태 코드가 아니라 의미 기반 문자열이다(`go-kafka-cli`와 동일한 체계) — Slack Web API는 거의 항상 HTTP 200에 `{"ok":false,"error":"..."}` 형태로 실패를 담아 보내, HTTP 상태 코드가 실패 여부를 가리키지 않는다. 네 값을 쓴다: `"invalid_argument"`(설정 파일에 없는 프로필 지정), `"timeout"`(`context.DeadlineExceeded` 또는 `net.Error.Timeout() == true`), `"network"`(연결 거부·리셋 등 그 외 `net.Error`), `"error"`(그 외 전부 — Slack이 반환하는 `invalid_auth`, `channel_not_found`, rate limit 등 `{"ok":false}` 오류가 전부 여기 속한다). 종료 코드 매핑: `5`=invalid_argument, `6`=timeout/network, `1`=그 외 전부.
 
 ## 비자명한 설계 결정
 
