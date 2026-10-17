@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-10-17
+
+연결 프로필 — `--profile`·`GA4_CLI_PROFILE`·`default.profile`로 `profiles.<이름>`의 서비스 계정·속성을 고르고,
+`config profile list`로 이름·기본 여부를 본다. 상세 내용은 `changelog/20261017.md` 참고.
+
 ## 2026-10-09
 
 저장소 초기 구현 — `go-integrations-sdk/pkg/ga4`(조회 전용 클라이언트) 위에 얹은 GA4 조회 CLI. 상세 내용은

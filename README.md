@@ -48,10 +48,12 @@ CLI는 서비스 계정 키(JSON)로 인증한다. Google Cloud와 GA에서 한 
 ```bash
 ga4-cli config init      # 키 경로·기본 속성을 프롬프트로 입력
 ga4-cli config init --credentials-file ~/.ga4-cli/key.json --property 123456789
+ga4-cli --profile work config init --credentials-file ~/.ga4-cli/work-key.json --property 987654321
 ```
 
 | config.yaml | 환경변수 | 플래그 |
 |---|---|---|
+| `default.profile` | `GA4_CLI_PROFILE` | `--profile` |
 | `default.credentials_file` | `GA4_CLI_CREDENTIALS_FILE` | `--credentials-file` |
 | `default.default_property` | `GA4_CLI_PROPERTY` | `--property` |
 | `output.format` | `GA4_CLI_OUTPUT` | `--json` · `--yaml` |
@@ -59,11 +61,22 @@ ga4-cli config init --credentials-file ~/.ga4-cli/key.json --property 123456789
 
 우선순위: `CLI 플래그 > GA4_CLI_* 환경변수 > config.yaml`. 속성은 `123456789`와 `properties/123456789` 둘 다 받는다.
 
+### 연결 프로필
+
+서비스 계정·속성이 여럿이면 `profiles.<이름>.{credentials_file,default_property}`로 나누고 `--profile`로 고른다.
+
+- 선택 순서: `--profile` → `GA4_CLI_PROFILE` → `default.profile` → `default`.
+- `profiles`가 없는 파일은 `default.*`가 프로필 `default`다 — 기존 파일은 그대로 동작한다.
+- 프로필에 없는 필드는 `default.*`로 채우지 않는다(다른 계정 값과 섞이지 않게). `--credentials-file`·`--property`와 같은 이름의 환경변수는 고른 프로필 값을 덮는다. `timeout`·`output`·`agent`는 프로필과 무관하다.
+- 없는 프로필을 고르면 `invalid_argument`(종료 코드 3)다.
+- `ga4-cli config profile list`는 이름과 기본 여부만 출력한다 — 키 경로·속성은 없다.
+
 ## 명령
 
 | 명령 | 설명 |
 |---|---|
-| `config init [--credentials-file] [--property]` | 키 경로·기본 속성 저장 |
+| `config init [--credentials-file] [--property]` | 키 경로·기본 속성 저장(`--profile`이면 `profiles.<이름>`에) |
+| `config profile list` | 프로필 이름·기본 여부 |
 | `account summaries` | 접근 가능한 계정·속성 ID·이름 |
 | `property view [property]` | 속성의 시간대·통화·생성일 |
 | `metadata [--query] [--kind dimension\|metric]` | 쓸 수 있는 차원·측정항목. 필터 없이 부르면 API 이름만 |
@@ -100,7 +113,7 @@ ga4-cli report realtime --metrics activeUsers --dimensions country --minutes 5
 | code | 원인 | 종료 코드 |
 |---|---|---|
 | `auth` | 키 파일 없음·형식 오류·ADC 없음, 토큰 거절, HTTP 401/403 | 2 |
-| `invalid_argument` | 속성 미지정, 잘못된 `--filter`/`--order-by`/`--kind`, HTTP 400 | 3 |
+| `invalid_argument` | 없는 프로필, 속성 미지정, 잘못된 `--filter`/`--order-by`/`--kind`, HTTP 400 | 3 |
 | `not_found` | HTTP 404 | 4 |
 | `quota` | HTTP 429 | 5 |
 | `timeout` · `network` | 요청 시간 초과 · 연결 실패 | 6 |

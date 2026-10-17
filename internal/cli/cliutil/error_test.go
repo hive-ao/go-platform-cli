@@ -11,6 +11,7 @@ import (
 	"cloud.google.com/go/auth"
 	"golang.org/x/oauth2"
 
+	"github.com/hive-ao/go-ga4-cli/internal/config"
 	"github.com/hive-ao/go-integrations-sdk/pkg/ga4"
 )
 
@@ -37,6 +38,7 @@ func TestClassify(t *testing.T) {
 		{"400", &ga4.APIError{StatusCode: 400}, "invalid_argument", 3},
 		{"500", &ga4.APIError{StatusCode: 500}, "error", 1},
 		{"arg error", &ArgError{Err: errors.New("bad filter")}, "invalid_argument", 3},
+		{"unknown profile", fmt.Errorf("load: %w", &config.ProfileError{Name: "x"}), "invalid_argument", 3},
 		{"deadline", context.DeadlineExceeded, "timeout", 6},
 		{"net timeout", &fakeNetError{timeout: true}, "timeout", 6},
 		{"net refused", &fakeNetError{}, "network", 6},
