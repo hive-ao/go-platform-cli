@@ -32,7 +32,7 @@ func newRerunCmd() *cobra.Command {
 				return err
 			}
 
-			client, err := api.NewClient(cfg.Default.Token, cfg.Default.Timeout)
+			client, err := api.NewClientWithBaseURL(cfg.Default.Token, cfg.Default.Timeout, cfg.Default.Host)
 			if err != nil {
 				return err
 			}

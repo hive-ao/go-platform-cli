@@ -34,7 +34,7 @@ func newReviewListCmd() *cobra.Command {
 			page, _ := flags.GetInt("page")
 			perPage, _ := flags.GetInt("per-page")
 
-			client, err := api.NewClient(cfg.Default.Token, cfg.Default.Timeout)
+			client, err := api.NewClientWithBaseURL(cfg.Default.Token, cfg.Default.Timeout, cfg.Default.Host)
 			if err != nil {
 				return err
 			}

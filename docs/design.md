@@ -2,7 +2,7 @@
 
 ## 개요
 
-`go-github-cli`는 공개 GitHub(github.com)를 대상으로 터미널에서 저장소·이슈·PR(Pull Request)·라벨·댓글·코드리뷰를 관리하는 CLI 도구다. `go-gitlab-cli`(`/Volumes/Develop/workspace/devtools/go-gitlab-cli`)의 구조·관례를 표준 참고 프로젝트로 삼아 그대로 따르되, GitHub API와 기반 SDK(`pkg/github`)의 실제 차이를 반영해 커맨드 구성을 다시 설계했다. 사람이 직접 쓰는 대화형 모드와 AI 에이전트(n8n, Claude Code 등)가 호출하는 비대화형 모드(`--agent`)를 모두 지원한다.
+`go-github-cli`는 GitHub(github.com, 연결 프로필로 GitHub Enterprise Server)를 대상으로 터미널에서 저장소·이슈·PR(Pull Request)·라벨·댓글·코드리뷰를 관리하는 CLI 도구다. `go-gitlab-cli`(`/Volumes/Develop/workspace/devtools/go-gitlab-cli`)의 구조·관례를 표준 참고 프로젝트로 삼아 그대로 따르되, GitHub API와 기반 SDK(`pkg/github`)의 실제 차이를 반영해 커맨드 구성을 다시 설계했다. 사람이 직접 쓰는 대화형 모드와 AI 에이전트(n8n, Claude Code 등)가 호출하는 비대화형 모드(`--agent`)를 모두 지원한다.
 
 이 문서 작성 시점(2026-07-12)에는 코드가 전혀 없다 — `docs/design.md`만 먼저 작성해 아키텍처를 확정하고, 구현은 별도 작업으로 진행한다.
 
@@ -13,9 +13,9 @@
 | 모듈명(레포) | `go-github-cli` |
 | 설치 바이너리명 | `github-cli` |
 | 언어 | Go |
-| GitHub API | REST API v3(공식 SDK `google/go-github/v69`), 공개 github.com 전용 |
+| GitHub API | REST API v3(공식 SDK `google/go-github/v69`), 기본 github.com |
 | 설정 파일 | `~/.github-cli/config.yaml` |
-| 지원 GitHub | github.com(SaaS)만 지원. GitHub Enterprise(자체 호스팅)는 대상 아님 |
+| 지원 GitHub | github.com(SaaS) 기본, GitHub Enterprise Server는 프로필 `host`로 |
 | 출력 형식 | human-readable(기본), JSON(`--json`), YAML(`--yaml`) |
 
 ## 운영 환경·제약
@@ -23,7 +23,7 @@
 - 전역 설치형 CLI 도구다. `go-gitlab-cli`의 `build.sh`(arm64/amd64 빌드 → `dist/` → 현재 아키텍처 바이너리를 `~/.local/bin/github-cli`로 자동 복사, 최초 실행 시 대화형이면 토큰만 물어 최소 설정 생성)를 그대로 이식한다. 서버에 배포되지 않는다.
 - CI는 GitHub Actions(`.github/workflows/ci.yml`)다. `push`/`pull_request`마다 `go vet`·`go test`·`go build`를 돌고, 태그(`v*`) push 시에는 darwin arm64/amd64 바이너리를 GitHub Release로 발행한다(`github-cli-darwin-arm64`·`github-cli-darwin-amd64`). 기존 `.gitlab-ci.yml`은 GitLab 시절 설정이라 남아 있을 뿐 현재 CI는 아니다.
 - 설정 파일 경로는 Go CLI 공통 지침의 기본값(`~/.config/<앱명>/config.yaml`)이 아니라 `~/.github-cli/config.yaml`을 쓴다 — `go-gitlab-cli`가 전역 설치형이라는 이유로 예외를 둔 것과 동일한 근거(`~/.claude/guidelines/go-cli.md`의 "설정 파일" 절 참고)이며, 두 CLI의 관례를 맞추는 의미도 있다.
-- **GitHub Enterprise(자체 호스팅)는 지원하지 않는다** — 기반 SDK(`pkg/github`)가 공개 github.com 전용으로 단순화되어 있어(baseURL 파라미터 없음), CLI도 동일하게 단순화한다. `go-gitlab-cli`가 self-hosted 전용이라 `host`가 필수값이었던 것과 반대로, 이 CLI는 host 개념 자체가 없다 — `default.token`만 있으면 된다.
+- **host는 선택값이다** — 비우면 github.com, GitHub Enterprise Server면 `default.host` 또는 프로필 `host`에 적는다. 모든 명령이 `pkg/github.NewClientWithBaseURL(token, timeout, host)`(SDK `pkg/github/v0.8.0`)로 클라이언트를 만든다. `go-gitlab-cli`와 달리 `--host` 플래그·`GITHUB_CLI_HOST`는 없다 — 호스트는 계정(토큰)에 묶이므로 프로필로만 바꾼다.
 - 기반 라이브러리는 `google/go-github/v69 v69.2.0`(SDK가 이미 고정한 버전)을 그대로 따른다.
 
 ## 컴포넌트 역할과 현재 상태
@@ -162,7 +162,14 @@ CLI 플래그 옵션 > 환경변수 > config.yaml
 # 기본 연결 설정
 default:
   token: "ghp_xxxxxxxxxxxx"            # Personal Access Token
-  timeout: 30                          # HTTP 요청 타임아웃(초)
+  timeout: 30                          # HTTP 요청 타임아웃(초) — 모든 프로필 공통
+  # host: "https://github.example.com/" # 선택, GitHub Enterprise Server. 비우면 github.com
+  # profile: work                      # 선택, 기본 프로필 이름
+
+# profiles:                            # 선택, 계정·호스트 여럿. 각 프로필은 default.*를 물려받지 않는다
+#   work:
+#     token: "ghp_work"
+#     host: ""                         # 비우면 github.com
 
 # 출력 설정
 output:
@@ -201,16 +208,27 @@ agent:
 
 `repo` 섹션의 값은 `repo create`/`repo update` 실행 시 기본값으로 채워지고, 플래그로 덮어쓸 수 있다. `webhooks`/`protected_branches`는 두 커맨드 모두에서 공유하며, 실행할 때마다 config와 실제 GitHub 설정 간의 차이(drift)를 재적용해 교정한다(`applyExtras`, go-gitlab-cli의 `project.applyExtras`와 동일한 패턴). SDK(`pkg/github/v0.2.0`)에 `UpdateRepo`/`ApplyProtectedBranches`가 추가되며 지원됐다 — v0.1.0 시점엔 둘 다 없었다.
 
+### 연결 프로필
+
+`profiles.<이름>.{token,host}` + `default.profile`(기본 프로필 이름). 선택 순서 `--profile` → `GITHUB_CLI_PROFILE` → `default.profile` → `default`. `Load`가 선택된 프로필 값을 `cfg.Default.Token/Host`에 채우므로 명령 코드는 그대로 `cfg.Default.*`를 읽는다(`cfg.Active`가 선택된 이름).
+
+- `profiles`가 없거나 `profiles.default`가 없으면 `default.token/host` 자체가 프로필 `default`다 — 기존 파일 동작 불변.
+- 프로필에 없는 필드는 `default.*`로 채우지 않는다(host가 없으면 github.com). `--token`·`GITHUB_CLI_TOKEN`이 선택된 프로필 토큰을 덮는다.
+- 없는 프로필은 `config.ProfileError` → exit 5, `--agent` code 400.
+- 계정에 묶인 로컬 상태(캐시·등록부)는 없어 프로필별 파일 분리도 없다.
+- `config profile list`는 이름·host(있을 때만)·기본 여부만 출력한다.
+
 ### 환경변수 매핑
 
 | 환경변수 | 설명 | config.yaml 대응 |
 |---|---|---|
-| `GITHUB_CLI_TOKEN` | Personal Access Token | `default.token` |
+| `GITHUB_CLI_PROFILE` | 연결 프로필 선택 | `default.profile` |
+| `GITHUB_CLI_TOKEN` | Personal Access Token | 선택된 프로필의 `token`을 덮음 |
 | `GITHUB_CLI_REPO` | 대상 저장소(`owner/repo`) | 실행 시 저장소 선택(저장값 아님) |
 | `GITHUB_CLI_OUTPUT` | 출력 형식 | `output.format` |
 | `GITHUB_CLI_AGENT_MODE` | AI 에이전트 모드 활성화 | `agent.enabled` |
 
-`go-gitlab-cli`의 `GITLAB_CLI_HOST`에 대응하는 것은 없다 — host 개념 자체가 없기 때문이다.
+`go-gitlab-cli`의 `GITLAB_CLI_HOST`에 대응하는 것은 없다 — host는 프로필(계정)에 묶여 있어 프로필로만 바꾼다.
 
 ## 컴포넌트 간 데이터 흐름
 
@@ -247,6 +265,7 @@ agent:
 
 ```
 --config string       설정 파일 경로 (기본값: ~/.github-cli/config.yaml)
+--profile string      연결 프로필 이름 (GITHUB_CLI_PROFILE → default.profile → default)
 --token string        Personal Access Token (config 오버라이드)
 --repo string          저장소(owner/repo 형식, issue/pr/label/webhook 커맨드에서 사용)
 --json / --yaml         출력 형식 지정
@@ -255,7 +274,7 @@ agent:
 --debug                 HTTP 요청/응답 디버그 출력
 ```
 
-`go-gitlab-cli`의 `--host` 플래그는 없다 — GitHub Enterprise를 지원하지 않아 host가 고정(`api.github.com`)이기 때문이다.
+`go-gitlab-cli`의 `--host` 플래그는 없다 — GitHub Enterprise Server 호스트는 프로필 `host`로 지정한다.
 
 ### repo
 

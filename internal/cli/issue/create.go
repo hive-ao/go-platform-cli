@@ -33,7 +33,7 @@ func newCreateCmd() *cobra.Command {
 			labels, _ := flags.GetStringSlice("label")
 			milestone, _ := flags.GetInt("milestone")
 
-			client, err := api.NewClient(cfg.Default.Token, cfg.Default.Timeout)
+			client, err := api.NewClientWithBaseURL(cfg.Default.Token, cfg.Default.Timeout, cfg.Default.Host)
 			if err != nil {
 				return err
 			}
