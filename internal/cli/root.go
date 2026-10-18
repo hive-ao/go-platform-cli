@@ -9,6 +9,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/hive-ao/go-aws-cli/internal/cli/cliutil"
+	configcmd "github.com/hive-ao/go-aws-cli/internal/cli/config"
 	"github.com/hive-ao/go-aws-cli/internal/cli/ec2"
 	"github.com/hive-ao/go-aws-cli/internal/cli/ecs"
 	"github.com/hive-ao/go-aws-cli/internal/cli/logs"
@@ -48,9 +49,10 @@ CLI로, 공식 aws 명령과 겹치지 않도록 이름을 달리했다. STS·EC
 
 조회 전용이다 — 생성·수정·삭제는 하지 않는다. S3 객체 본문과 SSM 파라미터 값은 읽지 않는다.
 
-인증은 AWS 표준 자격증명 체인(환경변수·~/.aws/credentials·SSO·인스턴스 역할)이다.
---profile(또는 AWS_PROFILE), --region(또는 AWS_REGION)으로 고른다. 이 도구는 자격증명을
-저장하지 않고 설정 파일도 없다.
+인증은 aws-ro-cli 설정 파일(~/.aws-ro-cli/config.yaml, 권한 600, --config로 바꿈)의 프로필만 쓴다.
+환경변수 AWS_*·~/.aws·SSO·인스턴스 역할은 보지 않는다. 프로필은 --profile → AWS_RO_CLI_PROFILE →
+default.profile → default 순으로 고르고, 'aws-ro-cli config init --profile <이름>'으로 넣는다.
+--region은 그 호출만 프로필의 리전을 덮는다.
 
 --agent 플래그(또는 AWS_RO_CLI_AGENT_MODE=true)를 주면 항상 JSON으로 결과를 출력해
 n8n, Claude Code, MCP 서버가 호출하기 적합하다.`,
@@ -61,6 +63,7 @@ n8n, Claude Code, MCP 서버가 호출하기 적합하다.`,
 
 	cliutil.AddGlobalFlags(cmd.PersistentFlags())
 
+	cmd.AddCommand(configcmd.NewCommand())
 	cmd.AddCommand(whoami.NewCommand())
 	cmd.AddCommand(ec2.NewCommand())
 	cmd.AddCommand(ecs.NewCommand())

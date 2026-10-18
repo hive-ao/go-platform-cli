@@ -5,6 +5,7 @@ package cliutil
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"os"
 	"strings"
@@ -13,6 +14,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
+	"github.com/hive-ao/go-aws-cli/internal/config"
 	"github.com/hive-ao/go-aws-cli/internal/output"
 	awscli "github.com/hive-ao/go-integrations-sdk/pkg/aws"
 )
@@ -33,8 +35,9 @@ type successEnvelope struct {
 
 // AddGlobalFlags registers the persistent flags every command shares.
 func AddGlobalFlags(fs *pflag.FlagSet) {
-	fs.String("profile", "", "AWS 공유 설정의 프로필 (비면 AWS_PROFILE, 없으면 기본 자격증명 체인)")
-	fs.String("region", "", "AWS 리전 (비면 AWS_REGION, 프로필 설정)")
+	fs.String("config", "", "설정 파일 경로 (기본값: ~/.aws-ro-cli/config.yaml)")
+	fs.String("profile", "", "aws-ro-cli 설정의 프로필 (비면 AWS_RO_CLI_PROFILE, default.profile, default 순)")
+	fs.String("region", "", "이 호출만 쓸 AWS 리전 (비면 프로필의 region)")
 	fs.Duration("timeout", DefaultTimeout, "명령 하나의 제한 시간")
 	fs.Bool("json", false, "JSON 형식으로 출력")
 	fs.Bool("yaml", false, "YAML 형식으로 출력")
@@ -64,13 +67,43 @@ func agentFromEnv() bool {
 	return false
 }
 
-// Run builds the SDK client from the global flags, runs fn under the
-// command timeout and writes its result. fn returns the data (a
+// Credentials resolves the SDK options from the aws-ro-cli config file only:
+// the profile chosen by --profile, AWS_RO_CLI_PROFILE, default.profile or
+// "default", with --region overriding the profile's region. A missing profile
+// or key is an auth error (*config.ProfileError); no region is an ArgError.
+func Credentials(fl *pflag.FlagSet) (awscli.Options, error) {
+	path, err := config.ResolvePath(fl)
+	if err != nil {
+		return awscli.Options{}, err
+	}
+	cfg, err := config.Load(path)
+	if err != nil {
+		return awscli.Options{}, err
+	}
+	flagProfile, _ := fl.GetString("profile")
+	name := cfg.SelectName(flagProfile, os.Getenv(config.ProfileEnv))
+	p, err := cfg.Credentials(name, path)
+	if err != nil {
+		return awscli.Options{}, err
+	}
+	if r, _ := fl.GetString("region"); r != "" {
+		p.Region = r
+	}
+	if p.Region == "" {
+		return awscli.Options{}, &ArgError{Err: errors.New("리전이 없습니다 — 프로필 " + name + "에 region을 넣거나 --region을 주세요")}
+	}
+	return awscli.Options{AccessKeyID: p.AccessKeyID, SecretAccessKey: p.SecretAccessKey, Region: p.Region}, nil
+}
+
+// Run builds the SDK client from the config file (see Credentials), runs fn
+// under the command timeout and writes its result. fn returns the data (a
 // output.Tabler for human tables) and optional meta.
 func Run(cmd *cobra.Command, fn func(ctx context.Context, c *awscli.Client) (any, *Meta, error)) error {
 	fl := cmd.Flags()
-	profile, _ := fl.GetString("profile")
-	region, _ := fl.GetString("region")
+	opts, err := Credentials(fl)
+	if err != nil {
+		return err
+	}
 	timeout, _ := fl.GetDuration("timeout")
 	if timeout <= 0 {
 		timeout = DefaultTimeout
@@ -79,7 +112,7 @@ func Run(cmd *cobra.Command, fn func(ctx context.Context, c *awscli.Client) (any
 	ctx, cancel := context.WithTimeout(cmd.Context(), timeout)
 	defer cancel()
 
-	client, err := awscli.New(ctx, awscli.Options{Profile: profile, Region: region})
+	client, err := awscli.New(ctx, opts)
 	if err != nil {
 		return err
 	}
