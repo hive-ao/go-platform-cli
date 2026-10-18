@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-10-18
+
+`codedeploy deployments <app> <group> [--limit]` 추가 — 배포 그룹의 최근 배포를 최신 순으로 조회. 상세 내용은
+`changelog/20261018.md` 참고.
+
 ## 2026-10-17
 
 자격증명을 aws-ro-cli 설정 파일(`~/.aws-ro-cli/config.yaml`)의 프로필에서만 읽는다 — `AWS_*`·`~/.aws`·SSO 표준 체인

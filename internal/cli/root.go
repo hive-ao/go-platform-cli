@@ -9,6 +9,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/hive-ao/go-aws-cli/internal/cli/cliutil"
+	"github.com/hive-ao/go-aws-cli/internal/cli/codedeploy"
 	configcmd "github.com/hive-ao/go-aws-cli/internal/cli/config"
 	"github.com/hive-ao/go-aws-cli/internal/cli/ec2"
 	"github.com/hive-ao/go-aws-cli/internal/cli/ecs"
@@ -67,6 +68,7 @@ n8n, Claude Code, MCP 서버가 호출하기 적합하다.`,
 	cmd.AddCommand(whoami.NewCommand())
 	cmd.AddCommand(ec2.NewCommand())
 	cmd.AddCommand(ecs.NewCommand())
+	cmd.AddCommand(codedeploy.NewCommand())
 	cmd.AddCommand(logs.NewCommand())
 	cmd.AddCommand(s3.NewCommand())
 	cmd.AddCommand(rds.NewCommand())
