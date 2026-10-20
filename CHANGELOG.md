@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 2026-10-20
+- `project archive·unarchive <group/project>` 추가 — 읽기 전용 전환·해제(데이터 유지). SDK 의존성을 `pkg/gitlab v0.12.4` → `v0.13.0`(`ArchiveProject`·`UnarchiveProject`)으로 갱신
+
 ## 2026-10-17
 - `pipeline test-report`가 `/test_report` 대신 요약 엔드포인트(`/test_report_summary`)를 읽는다 — JUnit 아티팩트가 만료되면 0이 나오던 문제. 출력 키는 그대로. SDK 의존성을 `pkg/gitlab v0.12.3` → `v0.12.4`(`GetPipelineTestReportSummary`)로 갱신
 - `pipeline test-report <id>` 커맨드 신설 — JUnit 테스트 리포트 합계·스위트별 개수 조회(리포트 없으면 0건). SDK 의존성을 `pkg/gitlab v0.12.0` → `v0.12.3`(`GetPipelineTestReport`)으로 갱신. 상세는 `changelog/20261017.md`

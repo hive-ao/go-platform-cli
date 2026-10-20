@@ -27,6 +27,7 @@ which gitlab-cli
 |---|---|
 | `project list [group]` / `project view <group/project>` | 프로젝트 조회 |
 | `project create <name>` / `project update <group/project>` | 생성/수정(protected_branches·webhooks·variables 함께 적용, `--group`으로 이동) |
+| `project archive <group/project>` / `project unarchive <group/project>` | 아카이브(읽기 전용, 데이터 유지)/해제 — 삭제 대신 쓴다 |
 | `group list [--search]` / `group create <name> [--parent]` / `group update <group>` | 그룹 조회/생성/수정 |
 | `mr list [--project\|--group]` / `mr view <iid>` | MR 조회 |
 | `mr diff <iid>` | MR 변경 코드(diff) — **AI 코드리뷰용** |
