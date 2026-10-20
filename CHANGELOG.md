@@ -1,6 +1,7 @@
 # CHANGELOG
 
 ## 2026-10-20
+- - `repo view` 출력에 `archived` 필드 추가(json/yaml `archived`, human `Archived:` 줄). 상세는 `changelog/20261020.md`.
 
 - `repo archive <owner/repo>` 신설 — 저장소를 아카이브(읽기 전용)한다. 해제(unarchive)는 GitHub API가 지원하지 않아 웹(Settings › Danger Zone)에서만 가능. SDK `pkg/github v0.8.0` → `v0.9.0`(`ArchiveRepo`). 상세는 `changelog/20261020.md`.
 
