@@ -15,14 +15,14 @@ import (
 )
 
 // NewCommand returns the `repo` command with its list/view/create/update/
-// delete subcommands.
+// archive/delete subcommands.
 func NewCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "repo",
-		Short: "GitHub 저장소를 조회·생성·수정한다",
+		Short: "GitHub 저장소를 조회·생성·수정·아카이브한다",
 	}
 
-	cmd.AddCommand(newListCmd(), newViewCmd(), newCreateCmd(), newUpdateCmd(), newDeleteCmd())
+	cmd.AddCommand(newListCmd(), newViewCmd(), newCreateCmd(), newUpdateCmd(), newArchiveCmd(), newDeleteCmd())
 
 	return cmd
 }
