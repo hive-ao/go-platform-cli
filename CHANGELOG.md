@@ -1,7 +1,7 @@
 # CHANGELOG
 
 ## 2026-10-20
-- - `project view` 출력에 `archived` 필드 추가(human 출력은 `Archived:` 줄)
+- `project view` 출력에 `archived` 필드 추가(human 출력은 `Archived:` 줄)
 - `project archive·unarchive <group/project>` 추가 — 읽기 전용 전환·해제(데이터 유지). SDK 의존성을 `pkg/gitlab v0.12.4` → `v0.13.0`(`ArchiveProject`·`UnarchiveProject`)으로 갱신
 
 ## 2026-10-17
