@@ -87,13 +87,14 @@ type repoResult struct {
 	URL           string `json:"url" yaml:"url"`
 	Visibility    string `json:"visibility" yaml:"visibility"`
 	DefaultBranch string `json:"default_branch" yaml:"default_branch"`
+	Archived      bool   `json:"archived" yaml:"archived"`
 }
 
 // String renders repoResult for human-mode output (used via fmt's %v).
 func (r repoResult) String() string {
 	return fmt.Sprintf(
-		"Name:           %s\nFull Name:      %s\nURL:            %s\nVisibility:     %s\nDefault Branch: %s",
-		r.Name, r.FullName, r.URL, r.Visibility, r.DefaultBranch,
+		"Name:           %s\nFull Name:      %s\nURL:            %s\nVisibility:     %s\nDefault Branch: %s\nArchived:       %t",
+		r.Name, r.FullName, r.URL, r.Visibility, r.DefaultBranch, r.Archived,
 	)
 }
 
@@ -104,6 +105,7 @@ func newRepoResult(r *github.Repository) repoResult {
 		URL:           r.GetHTMLURL(),
 		Visibility:    visibilityOf(r),
 		DefaultBranch: r.GetDefaultBranch(),
+		Archived:      r.GetArchived(),
 	}
 }
 
