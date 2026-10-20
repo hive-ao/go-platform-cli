@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 2026-10-20
+
+- `repo archive <owner/repo>` 신설 — 저장소를 아카이브(읽기 전용)한다. 해제(unarchive)는 GitHub API가 지원하지 않아 웹(Settings › Danger Zone)에서만 가능. SDK `pkg/github v0.8.0` → `v0.9.0`(`ArchiveRepo`). 상세는 `changelog/20261020.md`.
+
 ## 2026-10-17
 
 - 연결 프로필 추가 — `--profile`·`GITHUB_CLI_PROFILE`·`default.profile`, `profiles.<이름>.{token,host}`, `config profile list`. `host`(또는 `default.host`)로 GitHub Enterprise Server를 지정한다(비우면 github.com). `profiles`가 없는 기존 설정은 프로필 `default`로 읽어 동작 불변. SDK `pkg/github v0.7.0` → `v0.8.0`. 상세는 `changelog/20261017.md`.
