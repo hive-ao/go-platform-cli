@@ -80,6 +80,8 @@ gitlab-cli --help
 | `project view <group/project>` | 프로젝트 상세 조회 |
 | `project create <name>` | 프로젝트 생성 (`config.yaml`의 `project.*` 기본값 + `protected_branches`/`webhooks`/`variables` 함께 적용) |
 | `project update <group/project>` | 프로젝트 설정 변경 (지정한 플래그만 반영, 나머지는 기존 값 유지). `--group`으로 다른 그룹으로 이동 |
+| `project archive <group/project>` | 프로젝트 아카이브(읽기 전용, 데이터는 그대로). `project unarchive`로 되돌린다 |
+| `project unarchive <group/project>` | 아카이브 해제 |
 | `project delete` | 커맨드는 있지만 **항상 거부**함 — 아래 참고 |
 | `group list` | 접근 가능한 그룹 목록 조회 (`--search`) |
 | `group create <name>` | 그룹 생성 (`--parent`로 하위 그룹 생성) |
@@ -166,6 +168,7 @@ gitlab-cli project view my-org/my-service
 gitlab-cli project create my-service --group my-org
 gitlab-cli project update my-org/my-service --visibility internal
 gitlab-cli project update my-org/my-service --group other-org   # 다른 그룹으로 이동
+gitlab-cli project archive my-org/my-service     # 읽기 전용으로 (unarchive로 되돌림)
 
 # 그룹 조회/생성/수정
 gitlab-cli group list --search my-org
