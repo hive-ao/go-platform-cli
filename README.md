@@ -65,6 +65,7 @@ github-cli --help
 | `repo view <owner/repo>` | 저장소 상세 조회 |
 | `repo create <name>` | 저장소 생성 (`config.yaml`의 `repo.*` 기본값 + `webhooks`/`protected_branches`/`secrets` 함께 적용) |
 | `repo update <owner/repo>` | 저장소 설정 수정 (`--name`/`--description`/`--visibility`/`--default-branch`, 생략한 값은 유지). `webhooks`/`protected_branches`/`secrets` 재적용(drift 교정) |
+| `repo archive <owner/repo>` | 저장소 아카이브(읽기 전용). **해제는 GitHub 웹(Settings › Danger Zone)에서만 가능** — API가 해제를 지원하지 않는다 |
 | `repo delete` | 커맨드는 있지만 **항상 거부**함 — 아래 참고 |
 | `issue list` | 이슈 목록 조회 (`--repo` 단일 저장소만) |
 | `issue view <number>` | 이슈 상세 조회 |
@@ -111,6 +112,7 @@ github-cli repo list --org my-org
 github-cli repo view my-org/my-service
 github-cli repo create my-service --org my-org --visibility private
 github-cli repo update my-org/my-service --description "새 설명" --visibility public
+github-cli repo archive my-org/old-service
 
 # 이슈 조회/생성/수정/종료
 github-cli issue list --repo my-org/my-service

@@ -27,6 +27,7 @@ which github-cli
 |---|---|
 | `repo list [--org\|--user]` / `repo view <owner/repo>` | 저장소 조회 |
 | `repo create <name>` / `repo update <owner/repo>` | 저장소 생성/수정(webhooks·protected_branches·secrets 함께 적용) |
+| `repo archive <owner/repo>` | 저장소 아카이브(읽기 전용). 해제는 API가 지원하지 않아 GitHub 웹(Settings > Danger Zone)에서 사람이 한다 |
 | `issue list --repo` / `issue view <number>` | 이슈 조회 |
 | `issue create` / `issue update <number>` | 이슈 생성/수정 |
 | `issue close/reopen <number>` | 이슈 상태 변경 |
