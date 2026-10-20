@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 2026-10-20
+
+- `workflow run <file|id> --ref <branch|tag> [--input KEY=VALUE]` 신설 — workflow_dispatch로 워크플로우를 수동 실행. 숫자 인자는 ID, 그 외는 파일명. 확인 프롬프트(`--yes`·`--agent`면 생략). 결과 `{workflow, ref, dispatched, runs_url}`(API가 새 run ID를 주지 않음). SDK는 그대로 두고 go-github client를 직접 호출. 상세는 `changelog/20261020.md`.
+
 ## 2026-10-17
 
 - 연결 프로필 추가 — `--profile`·`GITHUB_CLI_PROFILE`·`default.profile`, `profiles.<이름>.{token,host}`, `config profile list`. `host`(또는 `default.host`)로 GitHub Enterprise Server를 지정한다(비우면 github.com). `profiles`가 없는 기존 설정은 프로필 `default`로 읽어 동작 불변. SDK `pkg/github v0.7.0` → `v0.8.0`. 상세는 `changelog/20261017.md`.

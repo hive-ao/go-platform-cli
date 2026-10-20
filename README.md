@@ -84,6 +84,7 @@ github-cli --help
 | `pr review list <pr-number>` | 인라인 diff 코드리뷰 댓글 목록 |
 | `pr review create <pr-number>` | 리뷰 제출 (`--event` 필수, `--comment path:line:body` 반복 지정으로 인라인 댓글 포함) |
 | `workflow list` | 레포의 워크플로우 정의 목록 조회 |
+| `workflow run <file\|id> --ref <branch\|tag>` | 워크플로우 수동 실행(workflow_dispatch) — `--input KEY=VALUE` 반복, 확인 프롬프트(`--yes`·`--agent`면 생략). 새 run ID는 주지 않으니 `run list --branch <ref> --event workflow_dispatch`로 찾는다 |
 | `run list` | 레포 전체 워크플로우 실행 이력 조회 (`--status`/`--branch`/`--event`/`--actor` 필터) |
 | `run view <id>` | 워크플로우 실행 상세 조회 |
 | `run rerun <id>` | run 내 실패한 job을 모두 재시도 |
@@ -136,10 +137,12 @@ github-cli pr merge --repo my-org/my-service 42 --merge-method squash
 # PR 변경 파일·diff 조회 (AI 코드리뷰용)
 github-cli pr diff --repo my-org/my-service 42
 
-# 워크플로우 정의 조회 (조회 전용)
+# 워크플로우 정의 조회·수동 실행(workflow_dispatch)
 github-cli workflow list --repo my-org/my-service
+github-cli workflow run --repo my-org/my-service deploy.yml --ref main --input env=prod
+github-cli run list --repo my-org/my-service --branch main --event workflow_dispatch  # 방금 실행한 run 찾기
 
-# run 조회/재시도/취소 (트리거는 지원하지 않음)
+# run 조회/재시도/취소 (새 실행은 workflow run)
 github-cli run list --repo my-org/my-service --status failure
 github-cli run view --repo my-org/my-service 123456789
 github-cli run rerun --repo my-org/my-service 123456789   # 실패한 job만 재시도

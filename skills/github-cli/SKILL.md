@@ -39,7 +39,8 @@ which github-cli
 | `pr comment list/create/update <pr-number>` | PR 대화형 댓글 |
 | `pr review list <pr-number>` | 인라인 코드리뷰 댓글 목록 |
 | `pr review create <pr-number> --event --comment path:line:body` | 리뷰 제출(인라인 댓글 반복 지정) |
-| `workflow list` / `run list [--status]` / `run view <id>` / `run jobs <id>` / `run job <job-id>` | Actions 조회 전용 |
+| `workflow list` / `run list [--status]` / `run view <id>` / `run jobs <id>` / `run job <job-id>` | Actions 조회 |
+| `workflow run <file\|id> --ref <branch\|tag> [--input KEY=VALUE]` | 워크플로우 수동 실행(workflow_dispatch) — 확인 프롬프트(`--yes`·`--agent`면 생략). 결과에 run ID가 없으니 `run list --branch <ref> --event workflow_dispatch`로 찾는다 |
 | `label list/view/create/update` | 라벨 조회/생성/수정 |
 | `webhook apply [--url]` | config의 `repo.webhooks` 또는 단일 webhook을 선언적으로 등록 |
 | `file get <path> [--ref]` | 파일 전체 내용 조회 |
