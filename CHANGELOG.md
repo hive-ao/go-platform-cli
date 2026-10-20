@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 2026-10-20
+- `pipeline create --ref <branch|tag> [--var KEY=VALUE]` 추가 — ref로 새 파이프라인 실행(확인 프롬프트, --yes/--agent로 skip)
+
 ## 2026-10-10
 - 연결 프로필(--profile·GITLAB_CLI_PROFILE·config profile list) 추가 — 호스트 여럿 지원, 기존 설정 파일 호환
 

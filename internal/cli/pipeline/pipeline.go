@@ -10,15 +10,15 @@ import (
 	"github.com/xanzy/go-gitlab"
 )
 
-// NewCommand returns the `pipeline` command with its list/view/retry/
+// NewCommand returns the `pipeline` command with its list/view/create/retry/
 // cancel/job subcommands.
 func NewCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "pipeline",
-		Short: "GitLab 파이프라인을 조회·재시도·취소한다",
+		Short: "GitLab 파이프라인을 조회·실행·재시도·취소한다",
 	}
 
-	cmd.AddCommand(newListCmd(), newViewCmd(), newRetryCmd(), newCancelCmd(), newJobCmd())
+	cmd.AddCommand(newListCmd(), newViewCmd(), newCreateCmd(), newRetryCmd(), newCancelCmd(), newJobCmd())
 
 	return cmd
 }

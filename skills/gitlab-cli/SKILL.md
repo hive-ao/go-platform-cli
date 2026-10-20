@@ -38,6 +38,7 @@ which gitlab-cli
 | `mr time get/estimate/spend/reset-estimate/reset-spend <iid>` | MR 시간 추적 |
 | `mr events <iid> [--type label\|state\|milestone]` | MR 라벨/상태/마일스톤 변경 이력(read-only) |
 | `pipeline list [--status]` / `pipeline view <id>` | 파이프라인 조회 |
+| `pipeline create --ref <branch\|tag> [--var KEY=VALUE]` | 새 파이프라인 실행 — 결과의 id·status·url로 이어서 추적. 배포 job이 돌 수 있어 사람 모드는 확인 프롬프트(`--yes`로 skip) |
 | `pipeline retry <id>` / `pipeline cancel <id>` | 파이프라인 내 job 전체 재시도/취소 |
 | `pipeline job view <job-id>` / `pipeline job list <pipeline-id>` | job 조회 |
 | `pipeline job retry/cancel <job-id>` | job 재시도/취소 — 서로 되돌릴 수 있어 확인 프롬프트 없음 |

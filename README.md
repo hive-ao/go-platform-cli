@@ -99,6 +99,7 @@ gitlab-cli --help
 | `mr events <iid>` | 라벨/상태/마일스톤 변경 이력 조회 (`--type`) |
 | `pipeline list` | 프로젝트 파이프라인 목록 조회 (`--status`/`--ref`/`--sha`/`--source` 필터) |
 | `pipeline view <id>` | 파이프라인 상세 조회 |
+| `pipeline create --ref <branch\|tag>` | ref로 새 파이프라인 실행 (`--var KEY=VALUE` 반복 지정, 확인 프롬프트 — `--yes`/`--agent`로 skip) |
 | `pipeline retry <id>` | 파이프라인 내 실패/취소된 job을 모두 재시도 |
 | `pipeline cancel <id>` | 파이프라인 내 실행 중인 job을 모두 취소 |
 | `pipeline job view <job-id>` | job 상세 조회 |
@@ -193,6 +194,7 @@ gitlab-cli mr diff --project my-org/my-service 42
 # 파이프라인 조회/재시도/취소 (트리거는 지원하지 않음)
 gitlab-cli pipeline list --project my-org/my-service --status failed
 gitlab-cli pipeline view --project my-org/my-service 12345
+gitlab-cli pipeline create --project my-org/my-service --ref develop --var DEPLOY_ENV=dev   # 새 파이프라인 실행
 gitlab-cli pipeline retry --project my-org/my-service 12345    # 실패/취소된 job만 재시도
 gitlab-cli pipeline cancel --project my-org/my-service 12345   # 실행 중인 job 모두 취소
 
@@ -256,6 +258,7 @@ gitlab-cli discussion resolve --project my-org/my-service 42 <discussion-id> --u
 | `mr approve` | 해당 없음(승인 취소는 SDK 미제공) | 없음 | 파괴적이지 않은 긍정적 액션 |
 | `mr merge` | ❌ **불가능** — GitLab에 병합 취소 API가 없음 | **있음**(`--yes`로 skip) | 이 표의 다른 항목과 달리 되돌릴 수 없는 유일한 MR 커맨드 |
 | `pipeline retry` / `pipeline cancel`, `pipeline job retry` / `pipeline job cancel` / `pipeline job play` | ✅ 가능 (재시도로 취소를, 취소로 실행 중인 재시도를 되돌릴 수 있음) | 없음 | 실행 상태를 바꿀 뿐 데이터가 사라지지 않음 |
+| `pipeline create` | ⚠️ 부분적 — `pipeline cancel`로 멈출 수 있지만 이미 끝난 배포 job의 효과는 되돌릴 수 없음 | **있음**(`--yes`·`--agent`로 skip) | ref의 `.gitlab-ci.yml` 전체가 돈다 — 배포 job이 있으면 배포가 일어난다 |
 | `issue close` / `issue reopen` | ✅ 가능 (서로 되돌릴 수 있음) | 없음 | 삭제가 아니라 상태 변경일 뿐 |
 | `discussion resolve` / `--unresolve` | ✅ 가능 | 없음 | 삭제가 아니라 해결 상태 토글일 뿐 |
 | `release create` | ⚠️ 부분적 — 릴리스 자체는 재실행으로 덮어쓸 수 없지만, tag가 없던 경우 자동 생성된 태그는 이 CLI로 지울 수 없음 | 없음 | 존재하지 않는 tag를 지정하면 `--ref` 기준으로 **태그를 자동 생성**하는 부작용이 있다(GitLab API 자체 동작). 이미 있는 tag를 지정하면 이 부작용이 없다 |
