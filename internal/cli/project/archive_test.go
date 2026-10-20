@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/spf13/cobra"
@@ -67,9 +68,16 @@ func TestArchiveCommands(t *testing.T) {
 			if err := json.Unmarshal(out.Bytes(), &got); err != nil {
 				t.Fatalf("JSON 파싱 실패: %v (%s)", err, out.String())
 			}
-			if got.Status != "success" || got.Data.Path != "my-org/my-service" || got.Data.DefaultBranch != "main" {
+			if got.Status != "success" || got.Data.Path != "my-org/my-service" || got.Data.DefaultBranch != "main" || !got.Data.Archived {
 				t.Errorf("결과 = %s", out.String())
 			}
 		})
+	}
+}
+
+func TestProjectResultString_Archived(t *testing.T) {
+	r := projectResult{Name: "svc", Archived: true}
+	if !strings.Contains(r.String(), "Archived:       true") {
+		t.Errorf("String() = %q, Archived 줄이 없다", r.String())
 	}
 }
