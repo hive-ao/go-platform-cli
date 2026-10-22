@@ -1,0 +1,8 @@
+# go-platform-cli 프로젝트 지침
+
+공통 지침은 `~/.claude/CLAUDE.md`·`~/.claude/guidelines/`(Go: `go.md`·`go-cli.md`·`go-monorepo.md`)를 따른다. 여기는 이 저장소에서만 참인 것만 적는다.
+
+- CLI는 `cli/<이름>/`의 독립 모듈이다. 새 CLI·모듈은 `go.work`의 `use`와 `Makefile`의 `CLIS`에 같이 등록한다 — [docs/design.md](docs/design.md) 「새 CLI를 더할 때」.
+- 빌드·검사는 저장소 루트에서 `make build vet test`. 루트에서 `go build ./...`는 통하지 않는다.
+- API 클라이언트는 이 저장소에 만들지 않고 `../go-integrations-sdk`의 `pkg/<이름>`을 쓴다. SDK에 없는 것이 필요하면 SDK 저장소 몫이다.
+- 다른 CLI의 `internal/`을 import하지 않는다.
