@@ -1,0 +1,9 @@
+dist/
+cli/*/mariadb-cli
+
+# Etc
+*~
+.DS_Store
+.idea/
+.vscode/
+.claude/
