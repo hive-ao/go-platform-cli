@@ -25,7 +25,8 @@
 |---|---|
 | MCP가 아니라 CLI | 하이브 CLI 노드가 그대로 exec한다. MCP가 필요하면 `go-mcp-server`가 CLI를 감싸는 기존 길이 있다 |
 | 차단은 `pkg/mariadb` 가드가 한다. CLI는 가드를 다시 구현하지 않는다 | 차단 규칙이 한 곳에 있어야 CLI·다른 소비자가 같은 규칙을 쓴다. CLI는 **접속 전에** 가드를 부르는 순서만 책임진다 |
-| 차단 대상: `DELETE`·`DROP`·`TRUNCATE`, 여러 문장(`;`로 이은 것) | 요구 "delete drop 금지"에 `TRUNCATE`(전부 지우는 같은 효과)를 더한 것은 계획자 판단. 규칙의 정본은 `pkg/mariadb` 문서다 |
+| 차단은 **선두 키워드 허용 목록**이다 — 공백·주석·여는 괄호를 건너뛴 첫 단어가 `SELECT`·`SHOW`·`DESC`·`DESCRIBE`·`EXPLAIN`·`WITH`·`VALUES`·`HELP`·`INSERT`·`UPDATE`가 아니면 거절. `WITH`는 괄호 깊이 0에서 처음 나오는 문장 키워드가 `SELECT`일 때만 통과 | 거부 목록은 `EXECUTE IMMEDIATE CONCAT('DR','OP …')`·`CREATE OR REPLACE TABLE`·`CALL`·`RENAME`·`ALTER`·`REPLACE`·`LOAD`·`HANDLER`로 우회됐다(#8d0c0870). `SET`·`USE`는 실행마다 접속 하나라 남는 효과가 없고 `SET GLOBAL`·`SET PASSWORD`는 서버·계정을 바꿔 뺐다. `ANALYZE`(뒤 문장을 실행)·`CHECK`·`CHECKSUM`·`TABLE`은 노드가 쓸 일이 없어 뺐다 — 필요하면 더한다 |
+| 위치와 무관하게 거절하는 토큰(문자열·주석 밖): `DELETE`·`DROP`·`TRUNCATE`·`EXECUTE`·`PREPARE`·`CALL`·`OUTFILE`·`DUMPFILE`. 여러 문장(`;`로 이은 것)·실행 주석(`/*! */`)·닫히지 않은 문자열·주석도 거절 | 요구 "delete drop 금지"에 `TRUNCATE`를 더한 것과 동적 SQL·프로시저·서버 파일 쓰기를 막은 것은 계획자 판단. 계정 권한에서 DROP·DELETE·ALTER·CREATE·EXECUTE를 빼는 이중 방어는 하이브 노드 DB 계정의 몫 |
 | 설정 파일·`config init` 없음 | 접속 값은 하이브가 MCP 서버 env로 넘긴다. 비밀번호를 파일에 둘 이유가 없다 |
 | 비밀번호는 환경변수로만 받는다(`--password` 플래그 없음) | 플래그는 `ps`·셸 이력에 남는다 |
 | `pkg/mariadb`는 `require … v0.0.0` + `replace … => ../../pkg/mariadb`로 물린다 | 같은 저장소 모듈이라 태그 없이 빌드된다. `use`만으로는 `v0.0.0` go.mod를 원격에서 찾아 실패해 `replace`가 필요하다 |
@@ -69,7 +70,7 @@ mariadb-cli query --sql "<SQL 한 문장>" [--host H] [--port P] [--user U] [--d
 
 | `error.code` | 뜻 | exit |
 |---|---|---|
-| `blocked` | 가드가 거절(DELETE·DROP·TRUNCATE·여러 문장) | 2 |
+| `blocked` | 가드가 거절(허용 목록 밖 선두 키워드·금지 토큰·여러 문장) | 2 |
 | `usage` | 명령행 오류 — `--sql` 누락·빈 값, 모르는 플래그 | 1 |
 | `config` | 필수 접속 값(호스트·사용자)이 비었다 | 1 |
 | `network` | 접속 실패·타임아웃·인증 실패(접속 확인 단계에서 나므로 같은 코드) | 6 |
