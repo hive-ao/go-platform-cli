@@ -73,7 +73,7 @@ func (t table) Rows() [][]string {
 func NewCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "query",
-		Short: "SQL 한 문장을 실행한다 (DELETE·DROP·TRUNCATE·여러 문장은 거절)",
+		Short: "SQL 한 문장을 실행한다 (허용 목록 밖 문장·DELETE·DROP 등·여러 문장은 거절)",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			sql, _ := cmd.Flags().GetString("sql")

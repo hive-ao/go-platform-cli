@@ -2,7 +2,7 @@
 
 [`pkg/mariadb`](../../pkg/mariadb) 위에 얹은 CLI다. MariaDB에 SQL 한 문장을 보내 결과를 돌려준다. 주 소비자는 하이브 devops 파이프라인의 `mariadb-sql` 노드이고(`--agent` JSON을 읽는다), 사람이 터미널에서 직접 써도 된다.
 
-**`DELETE`·`DROP`·`TRUNCATE`와 여러 문장은 DB에 접속하기 전에 거절한다.** 차단 규칙은 `pkg/mariadb` 가드(`mariadb.CheckStatement`)가 정하고, 이 CLI는 가드를 접속보다 먼저 부른다. 배경은 [`docs/design.md`](docs/design.md).
+**`SELECT`·`SHOW`·`DESC`·`DESCRIBE`·`EXPLAIN`·`WITH … SELECT`·`VALUES`·`HELP`·`INSERT`·`UPDATE`로 시작하는 문장만 받고, `DELETE`·`DROP`·`TRUNCATE`·`EXECUTE`·`PREPARE`·`CALL`·`OUTFILE`·`DUMPFILE`이 들어 있거나 여러 문장이면 DB에 접속하기 전에 거절한다.** 차단 규칙은 `pkg/mariadb` 가드(`mariadb.CheckStatement`)가 정하고, 이 CLI는 가드를 접속보다 먼저 부른다. 배경은 [`docs/design.md`](docs/design.md).
 
 ## 빌드 및 설치
 
@@ -51,7 +51,7 @@ mariadb-cli query --sql "UPDATE users SET name = 'b' WHERE id = 1" --agent
 
 | `error.code` | 뜻 | exit |
 |---|---|---|
-| `blocked` | 가드가 거절(DELETE·DROP·TRUNCATE·여러 문장 등) — 접속하지 않는다 | 2 |
+| `blocked` | 가드가 거절(허용 목록 밖 선두 키워드·금지 토큰·여러 문장 등) — 접속하지 않는다 | 2 |
 | `config` | 필수 접속 값(호스트·사용자)이 비었거나 포트·timeout이 잘못됐다 | 1 |
 | `network` | 접속 실패(인증 실패 포함)·타임아웃 | 6 |
 | `query` | DB가 문장 실행을 거절(문법 오류·권한 등) | 1 |

@@ -44,6 +44,13 @@ func TestBlockedBeforeConnect(t *testing.T) {
 		"TRUNCATE TABLE users",
 		"SELECT 1; SELECT 2",
 		"select 1; delete from users",
+		"EXECUTE IMMEDIATE CONCAT('DR','OP TABLE t')",
+		"CREATE OR REPLACE TABLE t (id INT)",
+		"CALL purge_all()",
+		"RENAME TABLE a TO b",
+		"SET GLOBAL max_connections = 1",
+		"WITH x AS (SELECT 1) UPDATE t SET a = 1",
+		"SELECT * FROM t INTO OUTFILE '/tmp/x'",
 	}
 	for _, sql := range cases {
 		t.Run(sql, func(t *testing.T) {

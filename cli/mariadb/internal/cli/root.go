@@ -50,7 +50,9 @@ func newRootCmd() *cobra.Command {
 		Long: `mariadb-cli는 go-platform-cli/pkg/mariadb 위에 얹은 CLI로, MariaDB에 SQL 한 문장을
 보내 결과를 돌려준다.
 
-DELETE·DROP·TRUNCATE와 여러 문장은 DB에 접속하기 전에 거절한다(SDK 가드).
+SELECT·SHOW·DESC·DESCRIBE·EXPLAIN·WITH(…SELECT)·VALUES·HELP·INSERT·UPDATE로 시작하는 문장만
+받는다. DELETE·DROP·TRUNCATE·EXECUTE·PREPARE·CALL·OUTFILE·DUMPFILE이 들어 있거나 여러
+문장이면 DB에 접속하기 전에 거절한다(pkg/mariadb 가드).
 
 접속 값은 플래그 > 환경변수(MARIADB_HOST·MARIADB_PORT·MARIADB_USER·MARIADB_DATABASE) > 기본값
 순으로 정한다. 비밀번호는 MARIADB_PASSWORD 환경변수로만 받는다.
