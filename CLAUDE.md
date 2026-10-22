@@ -4,5 +4,5 @@
 
 - CLI는 `cli/<이름>/`의 독립 모듈이다. 새 CLI·모듈은 `go.work`의 `use`와 `Makefile`의 `CLIS`에 같이 등록한다 — [docs/design.md](docs/design.md) 「새 CLI를 더할 때」.
 - 빌드·검사는 저장소 루트에서 `make build vet test`. 루트에서 `go build ./...`는 통하지 않는다.
-- API 클라이언트는 이 저장소에 만들지 않고 `../go-integrations-sdk`의 `pkg/<이름>`을 쓴다. SDK에 없는 것이 필요하면 SDK 저장소 몫이다.
+- 새 CLI의 API 클라이언트는 이 저장소 `pkg/<이름>`(독립 모듈)에 둔다. 이미 태그가 있는 `go-integrations-sdk` 패키지는 그 태그로 쓴다. 클라이언트에 `Delete*` 메서드를 만들지 않는다(SDK와 같은 규칙).
 - 다른 CLI의 `internal/`을 import하지 않는다.

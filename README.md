@@ -10,5 +10,4 @@
 
 ## 개발
 
-- 형제 디렉터리에 `go-integrations-sdk`가 있어야 한다(`../go-integrations-sdk`).
 - 루트에서 `make build vet test`. CLI 설치는 `cd cli/<이름> && ./build.sh`.

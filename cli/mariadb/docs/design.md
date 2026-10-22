@@ -2,7 +2,7 @@
 
 ## 개요
 
-`cli/mariadb`(바이너리 `mariadb-cli`)는 `go-integrations-sdk/pkg/mariadb` 위에 얹은 CLI로, MariaDB에 SQL 한 문장을 보내 결과를 JSON으로 돌려준다. 주 소비자는 하이브 devops 파이프라인의 `mariadb-sql` 노드다 — 노드가 `mariadb-cli`를 exec하고 `--agent` JSON을 읽는다. 사람이 터미널에서 직접 써도 된다.
+`cli/mariadb`(바이너리 `mariadb-cli`)는 `pkg/mariadb` 위에 얹은 CLI로, MariaDB에 SQL 한 문장을 보내 결과를 JSON으로 돌려준다. 주 소비자는 하이브 devops 파이프라인의 `mariadb-sql` 노드다 — 노드가 `mariadb-cli`를 exec하고 `--agent` JSON을 읽는다. 사람이 터미널에서 직접 써도 된다.
 
 요구(사람 원문, 하이브 #2af69203): "mariadb sql 은 mcp나 cli 를 만들어야한다. delete drop 금지를 해야하므로 프로그램에서 명령을 차단해야한다."
 
@@ -15,7 +15,7 @@
 | 모듈 | `github.com/hive-ao/go-platform-cli/cli/mariadb` (2026-10-22 `go-mariadb-cli` `a62c2c6`에서 옮김) |
 | 설치 바이너리 | `mariadb-cli` (`cli/mariadb/build.sh` → `~/.local/bin/mariadb-cli`) |
 | 언어 | Go 1.25, Cobra |
-| 내부 클라이언트 | `github.com/hive-ao/go-integrations-sdk/pkg/mariadb` — 문장 가드 포함 |
+| 내부 클라이언트 | `github.com/hive-ao/go-platform-cli/pkg/mariadb` — 문장 가드 포함(`go-integrations-sdk` `4b7ffb0`에서 옮김) |
 | 구조 참고 | `/Volumes/Develop/workspace/devtools/go-grafana-cli` (`cmd/` · `internal/cli/` · `internal/cli/cliutil` · `internal/config` · `internal/output`) |
 | 설정 파일 | 없음 — 환경변수 + 플래그 |
 
@@ -24,11 +24,11 @@
 | 결정 | 이유 |
 |---|---|
 | MCP가 아니라 CLI | 하이브 CLI 노드가 그대로 exec한다. MCP가 필요하면 `go-mcp-server`가 CLI를 감싸는 기존 길이 있다 |
-| 차단은 SDK(`pkg/mariadb`) 가드가 한다. CLI는 가드를 다시 구현하지 않는다 | 차단 규칙이 한 곳에 있어야 CLI·다른 소비자가 같은 규칙을 쓴다. CLI는 **접속 전에** 가드를 부르는 순서만 책임진다 |
-| 차단 대상: `DELETE`·`DROP`·`TRUNCATE`, 여러 문장(`;`로 이은 것) | 요구 "delete drop 금지"에 `TRUNCATE`(전부 지우는 같은 효과)를 더한 것은 계획자 판단. 규칙의 정본은 SDK 문서다 |
+| 차단은 `pkg/mariadb` 가드가 한다. CLI는 가드를 다시 구현하지 않는다 | 차단 규칙이 한 곳에 있어야 CLI·다른 소비자가 같은 규칙을 쓴다. CLI는 **접속 전에** 가드를 부르는 순서만 책임진다 |
+| 차단 대상: `DELETE`·`DROP`·`TRUNCATE`, 여러 문장(`;`로 이은 것) | 요구 "delete drop 금지"에 `TRUNCATE`(전부 지우는 같은 효과)를 더한 것은 계획자 판단. 규칙의 정본은 `pkg/mariadb` 문서다 |
 | 설정 파일·`config init` 없음 | 접속 값은 하이브가 MCP 서버 env로 넘긴다. 비밀번호를 파일에 둘 이유가 없다 |
 | 비밀번호는 환경변수로만 받는다(`--password` 플래그 없음) | 플래그는 `ps`·셸 이력에 남는다 |
-| SDK는 `require … v0.0.0` + `replace`로 물린다 — 저장소 루트 `go.work`는 `../go-integrations-sdk/pkg/mariadb`, `cli/mariadb/go.mod`는 `../../../go-integrations-sdk/pkg/mariadb` | `pkg/mariadb`는 아직 태그가 없다. `use`만으로는 `v0.0.0` go.mod를 원격에서 찾아 실패해 `replace`가 필요하다. 태그가 나오면 `go.mod`의 require를 그 버전으로 바꾸고 두 `replace`를 지운다 |
+| `pkg/mariadb`는 `require … v0.0.0` + `replace … => ../../pkg/mariadb`로 물린다 | 같은 저장소 모듈이라 태그 없이 빌드된다. `use`만으로는 `v0.0.0` go.mod를 원격에서 찾아 실패해 `replace`가 필요하다 |
 | 결과 집합을 돌려줄지 `rows_affected`를 돌려줄지는 문장 선두 키워드로 가른다 — `SELECT`·`SHOW`·`DESC`·`EXPLAIN`·`WITH`·`VALUES`·`TABLE`·`HELP`·`ANALYZE`·`CHECK`·`CHECKSUM`이면 결과 집합, 그 밖은 `rows_affected` | 드라이버가 문장 종류를 알려 주지 않는다. 한계는 「알려진 한계」 |
 
 ## 명령
@@ -47,7 +47,7 @@ mariadb-cli query --sql "<SQL 한 문장>" [--host H] [--port P] [--user U] [--d
 | 비밀번호 | `MARIADB_PASSWORD` | — | 빈 값 허용 |
 | 데이터베이스 | `MARIADB_DATABASE` | `--database` | 없음(선택) |
 
-처리 순서: 플래그 파싱 → **SDK 가드로 문장 검사(거절이면 여기서 끝, 접속하지 않는다)** → 접속 값 검사 → 접속·실행 → 출력.
+처리 순서: 플래그 파싱 → **`pkg/mariadb` 가드로 문장 검사(거절이면 여기서 끝, 접속하지 않는다)** → 접속 값 검사 → 접속·실행 → 출력.
 
 ## 출력 계약 (`--agent`)
 
