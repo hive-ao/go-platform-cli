@@ -3,6 +3,7 @@
 ## 2026-10-24
 
 - Actions 설정 커맨드 신설 — `variable list|get|set|delete`(저장소 변수, `delete`만 확인 프롬프트·지운 값 반환), `workflow enable|disable`, `actions permission view|update`(Actions 사용 여부·허용 액션·GITHUB_TOKEN 기본 권한, 지정한 플래그가 속한 API만 호출). SDK는 그대로 두고 go-github client를 직접 호출. 상세는 `changelog/20261024.md`.
+- SDK `pkg/github v0.8.0` → `v0.9.0` — `repo archive`의 `api.ArchiveRepo`가 v0.9.0에 있어 CI(go.work 없음) 빌드가 실패하던 것을 수정.
 
 ## 2026-10-20
 
