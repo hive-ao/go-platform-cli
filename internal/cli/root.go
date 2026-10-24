@@ -8,6 +8,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/hive-ao/go-github-cli/internal/cli/actions"
 	"github.com/hive-ao/go-github-cli/internal/cli/cliutil"
 	clicfg "github.com/hive-ao/go-github-cli/internal/cli/config"
 	"github.com/hive-ao/go-github-cli/internal/cli/file"
@@ -16,6 +17,7 @@ import (
 	"github.com/hive-ao/go-github-cli/internal/cli/pr"
 	"github.com/hive-ao/go-github-cli/internal/cli/repo"
 	"github.com/hive-ao/go-github-cli/internal/cli/run"
+	"github.com/hive-ao/go-github-cli/internal/cli/variable"
 	"github.com/hive-ao/go-github-cli/internal/cli/webhook"
 	"github.com/hive-ao/go-github-cli/internal/cli/workflow"
 )
@@ -81,6 +83,8 @@ n8n, Claude Code 같은 자동화 도구에서 호출하기 적합하다.`,
 	cmd.AddCommand(file.NewCommand())
 	cmd.AddCommand(workflow.NewCommand())
 	cmd.AddCommand(run.NewCommand())
+	cmd.AddCommand(variable.NewCommand())
+	cmd.AddCommand(actions.NewCommand())
 
 	return cmd
 }

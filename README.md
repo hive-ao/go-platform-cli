@@ -85,6 +85,13 @@ github-cli --help
 | `pr review list <pr-number>` | 인라인 diff 코드리뷰 댓글 목록 |
 | `pr review create <pr-number>` | 리뷰 제출 (`--event` 필수, `--comment path:line:body` 반복 지정으로 인라인 댓글 포함) |
 | `workflow list` | 레포의 워크플로우 정의 목록 조회 |
+| `workflow run <file\|id> --ref <branch\|tag>` | 워크플로우 수동 실행(workflow_dispatch) — `--input KEY=VALUE` 반복, 확인 프롬프트(`--yes`·`--agent`면 생략). 새 run ID는 주지 않으니 `run list --branch <ref> --event workflow_dispatch`로 찾는다 |
+| `workflow enable\|disable <file\|id>` | 워크플로우 활성화/비활성화 — 서로 되돌려 확인 프롬프트 없음 |
+| `variable list` / `variable get <name>` | 저장소 Actions 변수 조회 |
+| `variable set <name> --value <v>` | 변수 설정(없으면 생성, 있으면 수정) — 결과 `created` |
+| `variable delete <name>` | 변수 삭제 — 확인 프롬프트(`--yes`·`--agent`면 생략), 지운 값을 결과로 돌려줘 `set`으로 되살릴 수 있다 |
+| `actions permission view` | Actions 사용 여부·허용 액션·GITHUB_TOKEN 기본 권한 조회 |
+| `actions permission update` | `--enabled`·`--allowed-actions`·`--github-owned-allowed`·`--verified-allowed`·`--patterns-allowed`·`--default-workflow-permissions`·`--can-approve-pull-request-reviews` — 지정한 플래그가 속한 API만 호출 |
 | `run list` | 레포 전체 워크플로우 실행 이력 조회 (`--status`/`--branch`/`--event`/`--actor` 필터) |
 | `run view <id>` | 워크플로우 실행 상세 조회 |
 | `run rerun <id>` | run 내 실패한 job을 모두 재시도 |
@@ -138,10 +145,17 @@ github-cli pr merge --repo my-org/my-service 42 --merge-method squash
 # PR 변경 파일·diff 조회 (AI 코드리뷰용)
 github-cli pr diff --repo my-org/my-service 42
 
-# 워크플로우 정의 조회 (조회 전용)
+# 워크플로우 정의 조회·수동 실행(workflow_dispatch)
 github-cli workflow list --repo my-org/my-service
+github-cli workflow run --repo my-org/my-service deploy.yml --ref main --input env=prod
+github-cli run list --repo my-org/my-service --branch main --event workflow_dispatch  # 방금 실행한 run 찾기
 
-# run 조회/재시도/취소 (트리거는 지원하지 않음)
+# Actions 저장소 변수·워크플로우 켜기/끄기·Actions 권한
+github-cli variable set --repo my-org/my-service DEPLOY_ENV --value prod
+github-cli workflow disable --repo my-org/my-service deploy.yml
+github-cli actions permission update --repo my-org/my-service --default-workflow-permissions read
+
+# run 조회/재시도/취소 (새 실행은 workflow run)
 github-cli run list --repo my-org/my-service --status failure
 github-cli run view --repo my-org/my-service 123456789
 github-cli run rerun --repo my-org/my-service 123456789   # 실패한 job만 재시도

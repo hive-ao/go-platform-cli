@@ -318,7 +318,16 @@ agent:
   - `job list <run-id>` — 특정 run 내 job 목록 조회.
   - `job rerun <job-id>` — job 하나 재시도(`RerunWorkflowJob`).
   - `job log <job-id>` — job 로그 조회(`GetWorkflowJobLogsURL`로 presigned URL을 받은 뒤 이 CLI가 직접 GET해 내용을 출력).
-- 트리거(`CreateWorkflowDispatchEvent*`)·아티팩트·전체 로그(zip) 다운로드만 여전히 없다 — SDK(`pkg/github/workflow.go`)가 감싸지 않는다.
+- `workflow run <file|id> --ref <ref> [--input K=V]` — workflow_dispatch 실행. 배포를 일으킬 수 있어 확인 프롬프트(`--yes`)가 있다. API가 새 run ID를 주지 않아 `run list --event workflow_dispatch`로 찾는다.
+- `workflow enable|disable <file|id>` — 서로 되돌릴 수 있어 프롬프트 없음.
+- 위 셋과 아래 `variable`·`actions`는 SDK가 감싸지 않아 `go-github` 클라이언트(`client.Actions`·`client.Repositories`)를 직접 부른다 — SDK를 먼저 고치는 원칙의 예외다. 감싸 봐야 얇은 위임뿐이고 SDK 태그·의존성 갱신만 늘어난다.
+- 아티팩트·전체 로그(zip) 다운로드는 없다.
+
+### variable / actions
+
+- `variable list|get|set|delete <name>` — Actions **저장소** 변수. `set`은 있으면 수정, 없으면 생성. `delete`는 확인 프롬프트(`--yes`)가 있고 지운 값을 결과로 돌려준다 — 그 값으로 `set`하면 되살아나므로 `label delete`처럼 막지 않는다. 조직·환경 변수, 시크릿은 다루지 않는다.
+- `actions permission view|update` — 저장소 Actions 켜기·허용 범위(`allowed_actions`, selected면 허용 목록)·GITHUB_TOKEN 기본 권한·PR 승인 허용. `update`는 지정한 플래그가 속한 API만 부르고, PUT이 객체 전체를 바꾸므로 지정 안 한 필드는 현재 값으로 채운다. 되돌릴 수 있는 설정이라 프롬프트 없음.
+- 스케줄은 워크플로 YAML `on.schedule`이라 대응 API가 없다.
 - 재시도·취소는 확인 프롬프트(`--yes`)가 없다 — 재시도로 취소를, 취소로 실행 중이던 재시도를 서로 되돌릴 수 있어 `pr merge`류의 비가역적 위험이 없다고 판단했다(SDK `go-integrations-sdk/pkg/github` 세션에서 이미 확인된 판단을 그대로 따름, 2026-07-22).
 
 ### label
@@ -349,6 +358,7 @@ GitHub 라벨(이름·색상·설명)은 **저장소 단위로만** 존재한다
 | `issue close`/`issue reopen` | 가능 (서로 되돌릴 수 있음) | 없음 | 상태 변경일 뿐, 삭제 아님 |
 | `pr close`/`pr reopen` | 가능 (서로 되돌릴 수 있음) | 없음 | 상태 변경일 뿐, 삭제 아님 |
 | `pr merge` | ❌ **불가능** — GitHub에 병합 취소 API가 없음 | **있음**(`--yes`로 skip) | 이 표의 다른 항목과 달리 되돌릴 수 없는 유일한 PR 커맨드 |
+| `variable delete` | 가능 — 결과로 돌려준 값으로 `variable set` | **있음**(`--yes`로 skip) | 그 저장소 변수 하나 |
 | `repo delete` | — | 해당 없음 | **커맨드 자체가 항상 거부** (저장소 전체) |
 | `label delete` | — | 해당 없음 | **커맨드 자체가 항상 거부** (그 라벨이 붙은 모든 이슈/PR 연결이 사라짐) |
 | `issue delete` | — | — | **커맨드가 존재하지 않음** — GitHub REST API 자체에 없음(GraphQL 전용) |
@@ -387,7 +397,7 @@ GitHub 라벨(이름·색상·설명)은 **저장소 단위로만** 존재한다
 - ~~`pkg/github`에 버전 태그가 없다~~ — 구현 착수 당시(2026-07-12)에는 미태그 상태라 로컬 `go.work` 오버레이로 개발을 시작했으나, 작업 도중 `pkg/github/v0.1.0` 태그가 발행됐고 이후 `UpdateRepo`/`ApplyProtectedBranches` 추가와 함께 `pkg/github/v0.2.0`으로 다시 태그됐다(`go.mod`가 그때마다 태그 버전을 `require`. 오버레이 자체는 계속 유지 — SDK 쪽 변경을 로컬에서 바로 반영하기 위함).
 - ~~`pr reopen`이 없다~~ — SDK가 `ReopenPullRequest`를 추가하며(`pkg/github/v0.4.0`) `pr reopen <number>` 커맨드로 구현 완료.
 - ~~PR 병합 실행이 없다~~ — SDK가 `MergePullRequest`를 추가하며(`pkg/github/v0.4.0`) `pr merge <number>` 커맨드로 구현 완료.
-- ~~GitHub Actions 조회가 없다~~ — SDK가 `workflow.go`를 추가하며(`pkg/github/v0.3.0`) `workflow list`/`run list`/`run view`/`run jobs`/`run job` 커맨드로 구현했고, 이후(`pkg/github/v0.7.0`, 2026-07-22) `run rerun`/`run cancel`/`run job rerun`/`run job log`도 추가했다. 트리거, Release, Organization/Team 관리는 여전히 SDK README에 명시된 범위 밖이라 다루지 않는다.
+- ~~GitHub Actions 조회가 없다~~ — SDK가 `workflow.go`를 추가하며(`pkg/github/v0.3.0`) `workflow list`/`run list`/`run view`/`run jobs`/`run job` 커맨드로 구현했고, 이후(`pkg/github/v0.7.0`, 2026-07-22) `run rerun`/`run cancel`/`run job rerun`/`run job log`도 추가했다. 트리거·워크플로 켜기/끄기·저장소 변수·Actions 권한은 go-github 직접 호출로 구현했다(위 「workflow / run」). Release, Organization/Team 관리는 여전히 SDK README에 명시된 범위 밖이라 다루지 않는다.
 
 ## 비자명한 설계 결정
 

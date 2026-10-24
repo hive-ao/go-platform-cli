@@ -40,7 +40,12 @@ which github-cli
 | `pr comment list/create/update <pr-number>` | PR 대화형 댓글 |
 | `pr review list <pr-number>` | 인라인 코드리뷰 댓글 목록 |
 | `pr review create <pr-number> --event --comment path:line:body` | 리뷰 제출(인라인 댓글 반복 지정) |
-| `workflow list` / `run list [--status]` / `run view <id>` / `run jobs <id>` / `run job <job-id>` | Actions 조회 전용 |
+| `workflow list` / `run list [--status]` / `run view <id>` / `run jobs <id>` / `run job <job-id>` | Actions 조회 |
+| `workflow run <file\|id> --ref <branch\|tag> [--input KEY=VALUE]` | 워크플로우 수동 실행(workflow_dispatch) — 확인 프롬프트(`--yes`·`--agent`면 생략). 결과에 run ID가 없으니 `run list --branch <ref> --event workflow_dispatch`로 찾는다 |
+| `workflow enable\|disable <file\|id>` | 워크플로우 활성화/비활성화(서로 되돌려 프롬프트 없음) |
+| `variable list` / `variable get <name>` / `variable set <name> --value <v>` | 저장소 Actions 변수 조회·설정(없으면 생성) |
+| `variable delete <name>` | 변수 삭제 — 확인 프롬프트(`--yes`·`--agent`면 생략), 결과의 `value`로 `variable set`하면 되살린다 |
+| `actions permission view` / `actions permission update [--enabled] [--allowed-actions all\|local_only\|selected] [--github-owned-allowed] [--verified-allowed] [--patterns-allowed P] [--default-workflow-permissions read\|write] [--can-approve-pull-request-reviews]` | Actions 권한 조회·수정 — 지정한 플래그가 속한 API만 호출, 프롬프트 없음 |
 | `label list/view/create/update` | 라벨 조회/생성/수정 |
 | `webhook apply [--url]` | config의 `repo.webhooks` 또는 단일 webhook을 선언적으로 등록 |
 | `file get <path> [--ref]` | 파일 전체 내용 조회 |
