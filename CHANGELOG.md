@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 2026-10-24
+- `pipeline schedule list|view|create|update|run` 추가 — 스케줄 조회·생성·수정(cron·ref·inputs·변수)·즉시 실행(run은 확인 프롬프트)
+- `project ci view|update <group/project>` 추가 — CI/CD 설정 조회·수정(`--pipeline-variables-minimum-override-role` 등)
+
 ## 2026-10-20
 - - `project archive·unarchive <group/project>` 추가 — 읽기 전용 전환·해제(데이터 유지)
 - `pipeline create --ref <branch|tag> [--var KEY=VALUE]` 추가 — ref로 새 파이프라인 실행(확인 프롬프트, --yes/--agent로 skip)

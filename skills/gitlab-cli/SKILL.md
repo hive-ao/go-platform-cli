@@ -28,6 +28,7 @@ which gitlab-cli
 | `project list [group]` / `project view <group/project>` | 프로젝트 조회 |
 | `project create <name>` / `project update <group/project>` | 생성/수정(protected_branches·webhooks·variables 함께 적용, `--group`으로 이동) |
 | `project archive <group/project>` / `project unarchive <group/project>` | 아카이브(읽기 전용, 데이터 유지)/해제 — 삭제 대신 쓴다 |
+| `project ci view <group/project>` / `project ci update <group/project> [--pipeline-variables-minimum-override-role no_one_allowed\|developer\|maintainer\|owner] [--ci-config-path] [--build-timeout] [--default-git-depth]` | CI/CD 설정 조회/수정 — 준 플래그만 바뀐다. 잘못된 role은 API 호출 전에 오류 |
 | `group list [--search]` / `group create <name> [--parent]` / `group update <group>` | 그룹 조회/생성/수정 |
 | `mr list [--project\|--group]` / `mr view <iid>` | MR 조회 |
 | `mr diff <iid>` | MR 변경 코드(diff) — **AI 코드리뷰용** |
@@ -40,6 +41,8 @@ which gitlab-cli
 | `mr events <iid> [--type label\|state\|milestone]` | MR 라벨/상태/마일스톤 변경 이력(read-only) |
 | `pipeline list [--status]` / `pipeline view <id>` | 파이프라인 조회 |
 | `pipeline create --ref <branch\|tag> [--var KEY=VALUE]` | 새 파이프라인 실행 — 결과의 id·status·url로 이어서 추적. 배포 job이 돌 수 있어 사람 모드는 확인 프롬프트(`--yes`로 skip) |
+| `pipeline schedule list` / `view <id>` / `create --ref --cron --description [--input K=V] [--var K=V]` / `update <id> [같은 플래그]` | 스케줄 조회·생성·수정(inputs·변수 포함). 삭제는 없음 |
+| `pipeline schedule run <id>` | 스케줄 즉시 실행 — 배포 job이 돌 수 있어 사람 모드는 확인 프롬프트(`--yes`로 skip) |
 | `pipeline retry <id>` / `pipeline cancel <id>` | 파이프라인 내 job 전체 재시도/취소 |
 | `pipeline job view <job-id>` / `pipeline job list <pipeline-id>` | job 조회 |
 | `pipeline job retry/cancel <job-id>` | job 재시도/취소 — 서로 되돌릴 수 있어 확인 프롬프트 없음 |

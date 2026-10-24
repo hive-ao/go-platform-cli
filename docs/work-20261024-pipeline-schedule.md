@@ -1,6 +1,6 @@
 # pipeline schedule 커맨드와 project CI/CD 설정
 
-**진행 중 (2026-10-24).** 하이브 할일 #9b9a85b0. terraform-ephemeral-env E9에서 만료 스케줄을 입력 `job=expire`로
+**구현 완료 (2026-10-24).** 하이브 할일 #9b9a85b0. terraform-ephemeral-env E9에서 만료 스케줄을 입력 `job=expire`로
 바꾸고 「Minimum role to use pipeline variables」를 `No one allowed`로 바꿔야 했는데, 스케줄 명령이 없고
 `project update`가 CI 설정을 받지 않아 사람에게 넘겼다. 뒤에 gitlab-mcp가 이 명령을 감싼다.
 
@@ -43,11 +43,11 @@
 
 ## 작업 항목
 
-- [ ] `internal/cli/pipeline/schedule*.go` 신설 + `pipeline.go`에 등록
-- [ ] `internal/cli/project/ci*.go` 신설 + `project.go`에 등록
-- [ ] 단위 테스트 — 플래그 검증·요청 본문(inputs·override role) 구성
-- [ ] `README.md` 커맨드 표·사용 예, `docs/design.md` 「커맨드 개요」 pipeline·project 절, `skills/gitlab-cli/SKILL.md`
-- [ ] `CHANGELOG.md`, `changelog/20261024.md`
+- [x] `internal/cli/pipeline/schedule*.go` 신설 + `pipeline.go`에 등록
+- [x] `internal/cli/project/ci*.go` 신설 + `project.go`에 등록
+- [x] 단위 테스트 — 플래그 검증·요청 본문(inputs·override role) 구성
+- [x] `README.md` 커맨드 표·사용 예, `docs/design.md` 「커맨드 개요」 pipeline·project 절, `skills/gitlab-cli/SKILL.md`
+- [x] `CHANGELOG.md`, `changelog/20261024.md`
 
 ## 완료 기준
 
