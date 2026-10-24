@@ -47,13 +47,14 @@ type projectResult struct {
 	URL           string `json:"url" yaml:"url"`
 	Visibility    string `json:"visibility" yaml:"visibility"`
 	DefaultBranch string `json:"default_branch" yaml:"default_branch"`
+	Archived      bool   `json:"archived" yaml:"archived"`
 }
 
 // String renders projectResult for human-mode output (used via fmt's %v).
 func (r projectResult) String() string {
 	return fmt.Sprintf(
-		"Name:           %s\nPath:           %s\nURL:            %s\nVisibility:     %s\nDefault Branch: %s",
-		r.Name, r.Path, r.URL, r.Visibility, r.DefaultBranch,
+		"Name:           %s\nPath:           %s\nURL:            %s\nVisibility:     %s\nDefault Branch: %s\nArchived:       %t",
+		r.Name, r.Path, r.URL, r.Visibility, r.DefaultBranch, r.Archived,
 	)
 }
 
@@ -64,6 +65,7 @@ func newProjectResult(p *gitlab.Project) projectResult {
 		URL:           p.WebURL,
 		Visibility:    string(p.Visibility),
 		DefaultBranch: p.DefaultBranch,
+		Archived:      p.Archived,
 	}
 }
 

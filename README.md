@@ -110,6 +110,7 @@ gitlab-cli --help
 | `pipeline schedule run <id>` | 스케줄을 지금 실행 (확인 프롬프트 — `--yes`/`--agent`로 skip) |
 | `pipeline retry <id>` | 파이프라인 내 실패/취소된 job을 모두 재시도 |
 | `pipeline cancel <id>` | 파이프라인 내 실행 중인 job을 모두 취소 |
+| `pipeline test-report <id>` | 파이프라인 JUnit 테스트 리포트 개수 조회 — 합계 다음 스위트별(total·success·failed·skipped·error), GitLab 요약(`test_report_summary`)을 읽어 아티팩트가 만료돼도 나온다, 리포트가 없으면 0건 |
 | `pipeline job view <job-id>` | job 상세 조회 |
 | `pipeline job list <pipeline-id>` | 파이프라인 내 job 목록 조회 |
 | `pipeline job retry <job-id>` | job 재시도 |
@@ -208,6 +209,7 @@ gitlab-cli pipeline schedule update 7 --project my-org/my-service --input job=ex
 gitlab-cli project ci update my-org/my-service --pipeline-variables-minimum-override-role no_one_allowed
 gitlab-cli pipeline retry --project my-org/my-service 12345    # 실패/취소된 job만 재시도
 gitlab-cli pipeline cancel --project my-org/my-service 12345   # 실행 중인 job 모두 취소
+gitlab-cli pipeline test-report --project my-org/my-service 12345 --json   # 테스트 개수
 
 # job 조회/재시도/취소/실행/로그
 gitlab-cli pipeline job list --project my-org/my-service 12345
