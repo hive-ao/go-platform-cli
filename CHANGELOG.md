@@ -1,6 +1,7 @@
 # CHANGELOG
 
 ## 2026-10-24
+- go-integrations-sdk pkg/gitlab v0.13.0으로 올림 — go.work 없이 빌드(ArchiveProject 의존)
 - `pipeline schedule list|view|create|update|run` 추가 — 스케줄 조회·생성·수정(cron·ref·inputs·변수)·즉시 실행(run은 확인 프롬프트)
 - `project ci view|update <group/project>` 추가 — CI/CD 설정 조회·수정(`--pipeline-variables-minimum-override-role` 등)
 
