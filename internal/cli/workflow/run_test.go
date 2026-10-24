@@ -102,3 +102,18 @@ func TestRunCmd_ValidationErrors(t *testing.T) {
 		})
 	}
 }
+
+func TestToggleCmdUse(t *testing.T) {
+	if got := newToggleCmd(true).Name(); got != "enable" {
+		t.Errorf("enable name = %q", got)
+	}
+	if got := newToggleCmd(false).Name(); got != "disable" {
+		t.Errorf("disable name = %q", got)
+	}
+	cmd := newToggleCmd(true)
+	cmd.SetArgs([]string{"0"})
+	cmd.SilenceUsage, cmd.SilenceErrors = true, true
+	if err := cmd.Execute(); err == nil {
+		t.Error("enable 0 err = nil, want error")
+	}
+}

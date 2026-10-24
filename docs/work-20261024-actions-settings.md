@@ -38,12 +38,12 @@ GitLab 쪽에서 CI 설정·스케줄을 CLI로 못 바꿔 사람에게 넘긴 �
 
 ## 작업 항목
 
-- [ ] `internal/cli/variable/` (신규) — `variable.go`·`list.go`·`get.go`·`set.go`·`delete.go`
-- [ ] `internal/cli/workflow/enable.go` (신규, enable·disable 둘) + `workflow.go`에 등록, Short 갱신
-- [ ] `internal/cli/actions/` (신규) — `actions.go`·`permission.go`(view·update)
-- [ ] `internal/cli/root.go` — `variable`·`actions` 등록
-- [ ] 단위 테스트 — 오프라인으로 가를 수 있는 것(인자·플래그 검증, Changed 플래그 → 부를 API 고르기, 결과 조립)
-- [ ] `README.md` 커맨드 표·예시, `skills/github-cli/SKILL.md` 명령 표, `CHANGELOG.md`, `changelog/20261024.md`
+- [x] `internal/cli/variable/` (신규) — `variable.go`·`list.go`·`get.go`·`set.go`·`delete.go`
+- [x] `internal/cli/workflow/enable.go` (신규, enable·disable 둘) + `workflow.go`에 등록, Short 갱신
+- [x] `internal/cli/actions/` (신규) — `actions.go`·`permission.go`(view·update)
+- [x] `internal/cli/root.go` — `variable`·`actions` 등록
+- [x] 단위 테스트 — 오프라인으로 가를 수 있는 것(인자·플래그 검증, Changed 플래그 → 부를 API 고르기, 결과 조립)
+- [x] `README.md` 커맨드 표·예시, `skills/github-cli/SKILL.md` 명령 표, `CHANGELOG.md`, `changelog/20261024.md`
 
 ## 완료 기준
 
@@ -53,4 +53,4 @@ GitLab 쪽에서 CI 설정·스케줄을 CLI로 못 바꿔 사람에게 넘긴 �
 
 ## 진행 상태
 
-- 할일 #720e7242 — 착수 전.
+- 할일 #720e7242 — 구현·테스트 완료, 커밋 대기.

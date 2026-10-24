@@ -9,14 +9,14 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// NewCommand returns the `workflow` command with its list and run subcommands.
+// NewCommand returns the `workflow` command with its list, run, enable and disable subcommands.
 func NewCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "workflow",
-		Short: "GitHub Actions 워크플로우를 조회·실행한다",
+		Short: "GitHub Actions 워크플로우를 조회·실행·활성화/비활성화한다",
 	}
 
-	cmd.AddCommand(newListCmd(), newRunCmd())
+	cmd.AddCommand(newListCmd(), newRunCmd(), newToggleCmd(true), newToggleCmd(false))
 
 	return cmd
 }
