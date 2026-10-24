@@ -82,6 +82,8 @@ gitlab-cli --help
 | `project update <group/project>` | 프로젝트 설정 변경 (지정한 플래그만 반영, 나머지는 기존 값 유지). `--group`으로 다른 그룹으로 이동 |
 | `project archive <group/project>` | 프로젝트 아카이브(읽기 전용, 데이터는 그대로). `project unarchive`로 되돌린다 |
 | `project unarchive <group/project>` | 아카이브 해제 |
+| `project ci view <group/project>` | CI/CD 설정 조회 (변수 사용 최소 역할·ci 설정 경로·타임아웃·clone 깊이) |
+| `project ci update <group/project>` | CI/CD 설정 수정 — `--pipeline-variables-minimum-override-role no_one_allowed\|developer\|maintainer\|owner`, `--restrict-user-defined-variables`, `--ci-config-path`, `--build-timeout`(초), `--default-git-depth`. 준 플래그만 바뀐다 |
 | `project delete` | 커맨드는 있지만 **항상 거부**함 — 아래 참고 |
 | `group list` | 접근 가능한 그룹 목록 조회 (`--search`) |
 | `group create <name>` | 그룹 생성 (`--parent`로 하위 그룹 생성) |
@@ -101,6 +103,11 @@ gitlab-cli --help
 | `mr events <iid>` | 라벨/상태/마일스톤 변경 이력 조회 (`--type`) |
 | `pipeline list` | 프로젝트 파이프라인 목록 조회 (`--status`/`--ref`/`--sha`/`--source` 필터) |
 | `pipeline view <id>` | 파이프라인 상세 조회 |
+| `pipeline create --ref <branch\|tag>` | ref로 새 파이프라인 실행 (`--var KEY=VALUE` 반복 지정, 확인 프롬프트 — `--yes`/`--agent`로 skip) |
+| `pipeline schedule list` / `view <id>` | 스케줄 목록 / 상세(입력 inputs·변수 포함) |
+| `pipeline schedule create --ref --cron --description` | 스케줄 생성 (`--cron-timezone`, `--active=false`, `--input KEY=VALUE`·`--var KEY=VALUE` 반복 지정) |
+| `pipeline schedule update <id>` | 준 플래그만 수정 — `--input`은 그 이름만 넣거나 바꾸고, `--var`는 있으면 수정·없으면 생성, `--unset-var KEY`는 스케줄 변수를 뗀다(없는 키는 오류, `--var`로 다시 붙일 수 있음). 스케줄·input 삭제는 제공하지 않는다 |
+| `pipeline schedule run <id>` | 스케줄을 지금 실행 (확인 프롬프트 — `--yes`/`--agent`로 skip) |
 | `pipeline retry <id>` | 파이프라인 내 실패/취소된 job을 모두 재시도 |
 | `pipeline cancel <id>` | 파이프라인 내 실행 중인 job을 모두 취소 |
 | `pipeline test-report <id>` | 파이프라인 JUnit 테스트 리포트 개수 조회 — 합계 다음 스위트별(total·success·failed·skipped·error), GitLab 요약(`test_report_summary`)을 읽어 아티팩트가 만료돼도 나온다, 리포트가 없으면 0건 |
@@ -197,6 +204,9 @@ gitlab-cli mr diff --project my-org/my-service 42
 # 파이프라인 조회/재시도/취소 (트리거는 지원하지 않음)
 gitlab-cli pipeline list --project my-org/my-service --status failed
 gitlab-cli pipeline view --project my-org/my-service 12345
+gitlab-cli pipeline create --project my-org/my-service --ref develop --var DEPLOY_ENV=dev   # 새 파이프라인 실행
+gitlab-cli pipeline schedule update 7 --project my-org/my-service --input job=expire   # 스케줄 입력 변경
+gitlab-cli project ci update my-org/my-service --pipeline-variables-minimum-override-role no_one_allowed
 gitlab-cli pipeline retry --project my-org/my-service 12345    # 실패/취소된 job만 재시도
 gitlab-cli pipeline cancel --project my-org/my-service 12345   # 실행 중인 job 모두 취소
 gitlab-cli pipeline test-report --project my-org/my-service 12345 --json   # 테스트 개수
@@ -251,7 +261,7 @@ gitlab-cli discussion resolve --project my-org/my-service 42 <discussion-id> --u
 
 ## ⚠️ 삭제·수정 제약 안내
 
-`gitlab-cli`는 삭제(Delete) 기능을 제공하지 않는다 — 내부적으로 사용하는 `go-integrations-sdk/pkg/gitlab`이 삭제 미제공 정책을 따르기 때문이다. 댓글(`comment delete`)·인라인 댓글(`discussion delete`)·이슈(`issue delete`)·마일스톤(`milestone delete`)·릴리스(`release delete`) 삭제 커맨드는 커맨드 자체가 존재하지 않는다(`comment`/`discussion`은 과거에는 확인 프롬프트와 함께 제공했으나 완전히 제거했고, 나머지는 SDK가 처음부터 제공하지 않아 애초에 만들지 않았다). 마일스톤을 닫으려면 `milestone update --state close`를 사용한다.
+`gitlab-cli`는 삭제(Delete) 기능을 제공하지 않는다 — 내부적으로 사용하는 `go-integrations-sdk/pkg/gitlab`이 삭제 미제공 정책을 따르기 때문이다. 댓글(`comment delete`)·인라인 댓글(`discussion delete`)·이슈(`issue delete`)·마일스톤(`milestone delete`)·릴리스(`release delete`) 삭제 커맨드는 커맨드 자체가 존재하지 않는다(`comment`/`discussion`은 과거에는 확인 프롬프트와 함께 제공했으나 완전히 제거했고, 나머지는 SDK가 처음부터 제공하지 않아 애초에 만들지 않았다). 마일스톤을 닫으려면 `milestone update --state close`를 사용한다. 예외 하나: `pipeline schedule update --unset-var KEY`는 스케줄 자체가 아니라 스케줄 설정 한 항목(변수)을 떼는 것이라 제공한다 — `view`로 값을 보고 `--var`로 다시 붙일 수 있다.
 
 `mr delete`/`project delete`/`group delete`는 SDK와 무관하게 애초에 항상 거부하도록 설계됐다(저장소·MR이 통째로 사라지는 되돌릴 수 없는 작업이라 이 CLI에서 의도적으로 막아둔 것). 실행 전 반드시 아래 표로 위험도를 확인한다.
 
@@ -261,6 +271,9 @@ gitlab-cli discussion resolve --project my-org/my-service 42 <discussion-id> --u
 | `mr approve` | 해당 없음(승인 취소는 SDK 미제공) | 없음 | 파괴적이지 않은 긍정적 액션 |
 | `mr merge` | ❌ **불가능** — GitLab에 병합 취소 API가 없음 | **있음**(`--yes`로 skip) | 이 표의 다른 항목과 달리 되돌릴 수 없는 유일한 MR 커맨드 |
 | `pipeline retry` / `pipeline cancel`, `pipeline job retry` / `pipeline job cancel` / `pipeline job play` | ✅ 가능 (재시도로 취소를, 취소로 실행 중인 재시도를 되돌릴 수 있음) | 없음 | 실행 상태를 바꿀 뿐 데이터가 사라지지 않음 |
+| `pipeline create` | ⚠️ 부분적 — `pipeline cancel`로 멈출 수 있지만 이미 끝난 배포 job의 효과는 되돌릴 수 없음 | **있음**(`--yes`·`--agent`로 skip) | ref의 `.gitlab-ci.yml` 전체가 돈다 — 배포 job이 있으면 배포가 일어난다 |
+| `pipeline schedule run` | ⚠️ 부분적 — `pipeline cancel`로 멈출 수 있지만 이미 끝난 배포 job의 효과는 되돌릴 수 없음 | **있음**(`--yes`·`--agent`로 skip) | 스케줄 ref의 `.gitlab-ci.yml`이 스케줄 입력·변수로 돈다 — 배포 job이 있으면 배포가 일어난다 |
+| `pipeline schedule create` / `update`, `project ci update` | ✅ 가능 (이전 값으로 다시 수정) | 없음 | 스케줄·CI 설정 변경일 뿐 — 스케줄 변수는 지우지 못하므로 웹 UI에서 지운다 |
 | `issue close` / `issue reopen` | ✅ 가능 (서로 되돌릴 수 있음) | 없음 | 삭제가 아니라 상태 변경일 뿐 |
 | `discussion resolve` / `--unresolve` | ✅ 가능 | 없음 | 삭제가 아니라 해결 상태 토글일 뿐 |
 | `release create` | ⚠️ 부분적 — 릴리스 자체는 재실행으로 덮어쓸 수 없지만, tag가 없던 경우 자동 생성된 태그는 이 CLI로 지울 수 없음 | 없음 | 존재하지 않는 tag를 지정하면 `--ref` 기준으로 **태그를 자동 생성**하는 부작용이 있다(GitLab API 자체 동작). 이미 있는 tag를 지정하면 이 부작용이 없다 |

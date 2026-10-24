@@ -71,7 +71,8 @@ go-gitlab-cli/
 │   │   │   ├── view.go       project view
 │   │   │   ├── create.go     project create
 │   │   │   ├── update.go     project update (--group으로 그룹 이동)
-│   │   │   └── delete.go     project delete (항상 거부)
+│   │   │   ├── delete.go     project delete (항상 거부)
+│   │   │   └── ci.go         project ci view/update — CI/CD 설정(ci_pipeline_variables_minimum_override_role 등), 자체 구조체로 projects/:id 호출
 │   │   ├── group/
 │   │   │   ├── group.go      group 서브커맨드 진입점
 │   │   │   ├── list.go       group list
@@ -101,7 +102,10 @@ go-gitlab-cli/
 │   │   │   ├── job_retry.go  pipeline job retry — job 재시도
 │   │   │   ├── job_cancel.go pipeline job cancel — job 취소
 │   │   │   ├── job_play.go   pipeline job play — manual job(when: manual) 실행
-│   │   │   └── job_trace.go  pipeline job trace — job 로그(trace) 조회, 원문 텍스트 출력
+│   │   │   ├── job_trace.go  pipeline job trace — job 로그(trace) 조회, 원문 텍스트 출력
+│   │   │   ├── schedule.go      pipeline schedule — 서브그룹 진입점, KEY=VALUE 파서·create 검증
+│   │   │   ├── schedule_api.go  스케줄 요청·응답 구조체(inputs 포함)와 client.NewRequest 호출 — go-gitlab에 inputs가 없어 자체 구조체
+│   │   │   └── schedule_cmds.go list/view/create/update/run 커맨드와 결과 타입
 │   │   ├── issue/              (delete 없음 — SDK 미제공)
 │   │   │   ├── issue.go        issue 서브커맨드 진입점, issueResult/issueListResult
 │   │   │   ├── list.go
@@ -323,6 +327,8 @@ agent:
 - `project update` — 기존 프로젝트 설정 변경. 동일한 플래그 세트를 참조하되 기본적으로는 명시한 플래그만 GitLab에 전송하고 생략한 플래그는 기존 값을 유지한다. `--apply-config`를 주면 `project create`처럼 config의 `visibility`/`default_branch`/`settings.*`를 기본값으로 사용하고(개별 플래그로 그 값을 다시 덮어쓸 수 있음), `--group`(그룹 이동 대상)·`--readme`(생성 시 초기화)처럼 생성 전용이거나 이동처럼 부수효과가 큰 플래그는 `--apply-config`의 영향을 받지 않는다 — 이미 생성된 프로젝트에 config의 초기 설정을 다시 적용하고 싶을 때 쓰는 옵트인 플래그다. `project create`와 마찬가지로 `protected_branches`/`webhooks`/`variables`는 `--apply-config` 여부와 무관하게 매번 재적용해 config와의 drift를 교정한다. `--group`을 주면 GitLab의 `TransferProject` API로 프로젝트를 다른 그룹으로 이동한 뒤, 나머지 플래그로 설정을 이어서 변경한다(별도의 `project move` 커맨드를 만들지 않고 `update`에 통합). `default_branch`로 지정할 브랜치가 저장소에 실제로 없으면(예: 아직 `main`을 push하지 않은 프로젝트) GitLab의 `EditProject`가 요청 전체를 거부하므로, `UpdateProject` 호출 전에 `BranchExists`로 존재를 확인해 없으면 stderr에 경고만 출력하고 `default_branch` 필드만 제외한 채(다른 필드는 그대로) 나머지 설정을 계속 적용한다.
 - **`protected_branches`/`webhooks`/`variables`는 config로만 설정한다(플래그 없음)** — `project.protected_branches`(브랜치 보호 규칙 목록)·`project.webhooks`(webhook 목록)는 `go-gitlab-clone`과 동일한 스키마다. `project.variables`(CI/CD 변수 목록, 2026-07-13 신설)는 `Key`로 매칭해 기존 값과 `Value`/`Protected`/`Masked`/`VariableType`이 모두 같으면 건너뛴다. 브랜치 보호는 기존 설정과 다를 때만 해제 후 재설정(idempotent), webhook은 URL 기준으로 이미 있으면 스킵한다(업데이트는 지원 안 함).
 - `approval_rule`(MR 승인 규칙)과 CI/CD 변수는 여전히 범위 밖이다 — 여러 프로젝트를 일괄 온보딩하는 `go-gitlab-clone`의 `setup` 영역이며, 필요해지면 별도로 추가한다.
+- `project ci view|update <group/project>` — CI/CD 설정 조회·수정. `ci_pipeline_variables_minimum_override_role`(`no_one_allowed|developer|maintainer|owner`, 값 검증)·`restrict_user_defined_variables`·`ci_config_path`·`build_timeout`·`ci_default_git_depth`를 다루며 준 플래그만 보낸다. `project update`의 `--apply-config`가 섞이지 않게 분리했고, go-gitlab v0.108.0에 override role 필드가 없어 `projects/:id`를 자체 구조체로 읽고 쓴다.
+- `pipeline schedule list|view|create|update|run` — `--project`로 대상 지정. `--input KEY=VALUE`는 스케줄 inputs(`[{name,value}]`), `--var`는 스케줄 변수(create는 스케줄 생성 뒤 변수를 추가, update는 있으면 수정·없으면 생성). inputs가 go-gitlab에 없어 자체 구조체로 호출한다. `run`은 확인 프롬프트(`--yes`·`--agent`로 skip). `update --unset-var KEY`(여러 번)는 스케줄 변수를 떼는 `DELETE …/variables/:key` — 리소스가 아니라 설정 한 항목이라 삭제 정책의 예외이며 `--var`로 다시 붙일 수 있다(없는 키·`--var`와 겹친 키는 호출 전 오류). 스케줄·input 삭제와 소유권 가져오기는 제공하지 않는다.
 - `project delete <group/project>` — **항상 거부한다.** `--help`에는 나오지만 `RunE`가 GitLab API를 호출하지 않고 바로 에러를 반환한다. 저장소·이슈·위키·CI 설정이 통째로 사라지는 되돌릴 수 없는 작업이라, `mr`/`comment`의 삭제(확인 프롬프트로 완화 가능한 수준)와 달리 이 CLI에서는 지원하지 않기로 결정했다. 프로젝트 삭제는 GitLab 웹 UI(Settings > General > Advanced)에서 직접 하도록 안내한다.
 
 ### group
