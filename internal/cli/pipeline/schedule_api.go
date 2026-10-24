@@ -3,7 +3,9 @@
 package pipeline
 
 import (
+	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/xanzy/go-gitlab"
 )
@@ -128,6 +130,49 @@ func upsertScheduleVariables(client *gitlab.Client, project string, id int, exis
 		}
 		if err != nil {
 			return fmt.Errorf("스케줄 변수 %s: %w", kv.Key, err)
+		}
+	}
+	return nil
+}
+
+// checkUnsetVars rejects empty keys and keys also given to --var.
+func checkUnsetVars(unset []string, vars []keyValue) error {
+	set := make(map[string]bool, len(vars))
+	for _, kv := range vars {
+		set[kv.Key] = true
+	}
+	for _, k := range unset {
+		if strings.TrimSpace(k) == "" {
+			return errors.New("--unset-var는 KEY여야 합니다")
+		}
+		if set[k] {
+			return fmt.Errorf("--var와 --unset-var에 같은 키를 함께 줄 수 없습니다: %q", k)
+		}
+	}
+	return nil
+}
+
+// requireScheduleVariables fails when a key to unset is not on the schedule.
+func requireScheduleVariables(existing []scheduleVariable, keys []string) error {
+	have := make(map[string]bool, len(existing))
+	for _, v := range existing {
+		have[v.Key] = true
+	}
+	for _, k := range keys {
+		if !have[k] {
+			return fmt.Errorf("스케줄에 없는 변수입니다: %q", k)
+		}
+	}
+	return nil
+}
+
+// unsetScheduleVariables detaches the variables from the schedule; the
+// schedule itself is untouched and the variable can be re-added with --var.
+func unsetScheduleVariables(client *gitlab.Client, project string, id int, keys []string) error {
+	for _, k := range keys {
+		path := schedulePath(project, id) + "/variables/" + gitlab.PathEscape(k)
+		if _, err := call(client, "DELETE", path, nil, nil); err != nil {
+			return fmt.Errorf("스케줄 변수 %s 떼기: %w", k, err)
 		}
 	}
 	return nil

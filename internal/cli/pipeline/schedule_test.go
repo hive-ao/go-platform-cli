@@ -106,7 +106,12 @@ func TestScheduleUpdateEditsExistingVariableAndInput(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Execute() error = %v", err)
 	}
-	put := reqs[0]
+	var put recordedReq
+	for _, r := range reqs {
+		if r.Method == "PUT" && strings.HasSuffix(r.Path, "/pipeline_schedules/7") {
+			put = r
+		}
+	}
 	if put.Method != "PUT" || !strings.HasSuffix(put.Path, "/pipeline_schedules/7") || put.Body["active"] != false {
 		t.Errorf("update 요청 = %+v", put)
 	}
@@ -127,6 +132,51 @@ func TestScheduleUpdateEditsExistingVariableAndInput(t *testing.T) {
 	}
 	if !gotEdit || !gotCreate {
 		t.Errorf("A 수정=%t, B 생성=%t, 요청=%+v", gotEdit, gotCreate, reqs)
+	}
+}
+
+func TestScheduleUpdateUnsetVarDeletesVariable(t *testing.T) {
+	reqs, _, err := runSchedule(t, "update", "7", "--unset-var", "A")
+	if err != nil {
+		t.Fatalf("Execute() error = %v", err)
+	}
+	var del *recordedReq
+	for i, r := range reqs {
+		if r.Method == "DELETE" {
+			del = &reqs[i]
+		}
+		if r.Method == "PUT" && !strings.Contains(r.Path, "/variables/") {
+			t.Errorf("스케줄 본문 PUT이 나갔다: %+v", r)
+		}
+	}
+	if del == nil || !strings.HasSuffix(del.Path, "/pipeline_schedules/7/variables/A") {
+		t.Fatalf("DELETE 요청이 없다: %+v", reqs)
+	}
+	if reqs[len(reqs)-1].Method != "GET" {
+		t.Errorf("마지막 요청은 갱신된 스케줄 GET이어야 한다: %+v", reqs)
+	}
+}
+
+func TestScheduleUnsetVarErrors(t *testing.T) {
+	// 스케줄에 없는 키: 기존 목록 GET까지만, DELETE 없음.
+	reqs, _, err := runSchedule(t, "update", "7", "--unset-var", "MISSING")
+	if err == nil {
+		t.Error("없는 키: 에러를 기대했지만 nil")
+	}
+	for _, r := range reqs {
+		if r.Method != "GET" {
+			t.Errorf("없는 키인데 쓰기 요청이 나갔다: %+v", r)
+		}
+	}
+	// --var와 겹침·빈 키: API 호출 전 차단.
+	for _, args := range [][]string{
+		{"update", "7", "--var", "A=1", "--unset-var", "A"},
+		{"update", "7", "--unset-var", " "},
+	} {
+		reqs, _, err := runSchedule(t, args...)
+		if err == nil || len(reqs) != 0 {
+			t.Errorf("%v: err=%v reqs=%+v", args, err, reqs)
+		}
 	}
 }
 

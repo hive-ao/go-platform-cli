@@ -106,7 +106,7 @@ gitlab-cli --help
 | `pipeline create --ref <branch\|tag>` | ref로 새 파이프라인 실행 (`--var KEY=VALUE` 반복 지정, 확인 프롬프트 — `--yes`/`--agent`로 skip) |
 | `pipeline schedule list` / `view <id>` | 스케줄 목록 / 상세(입력 inputs·변수 포함) |
 | `pipeline schedule create --ref --cron --description` | 스케줄 생성 (`--cron-timezone`, `--active=false`, `--input KEY=VALUE`·`--var KEY=VALUE` 반복 지정) |
-| `pipeline schedule update <id>` | 준 플래그만 수정 — `--input`은 그 이름만 넣거나 바꾸고, `--var`는 있으면 수정·없으면 생성. 삭제(스케줄·변수·input)는 제공하지 않는다 |
+| `pipeline schedule update <id>` | 준 플래그만 수정 — `--input`은 그 이름만 넣거나 바꾸고, `--var`는 있으면 수정·없으면 생성, `--unset-var KEY`는 스케줄 변수를 뗀다(없는 키는 오류, `--var`로 다시 붙일 수 있음). 스케줄·input 삭제는 제공하지 않는다 |
 | `pipeline schedule run <id>` | 스케줄을 지금 실행 (확인 프롬프트 — `--yes`/`--agent`로 skip) |
 | `pipeline retry <id>` | 파이프라인 내 실패/취소된 job을 모두 재시도 |
 | `pipeline cancel <id>` | 파이프라인 내 실행 중인 job을 모두 취소 |
@@ -259,7 +259,7 @@ gitlab-cli discussion resolve --project my-org/my-service 42 <discussion-id> --u
 
 ## ⚠️ 삭제·수정 제약 안내
 
-`gitlab-cli`는 삭제(Delete) 기능을 제공하지 않는다 — 내부적으로 사용하는 `go-integrations-sdk/pkg/gitlab`이 삭제 미제공 정책을 따르기 때문이다. 댓글(`comment delete`)·인라인 댓글(`discussion delete`)·이슈(`issue delete`)·마일스톤(`milestone delete`)·릴리스(`release delete`) 삭제 커맨드는 커맨드 자체가 존재하지 않는다(`comment`/`discussion`은 과거에는 확인 프롬프트와 함께 제공했으나 완전히 제거했고, 나머지는 SDK가 처음부터 제공하지 않아 애초에 만들지 않았다). 마일스톤을 닫으려면 `milestone update --state close`를 사용한다.
+`gitlab-cli`는 삭제(Delete) 기능을 제공하지 않는다 — 내부적으로 사용하는 `go-integrations-sdk/pkg/gitlab`이 삭제 미제공 정책을 따르기 때문이다. 댓글(`comment delete`)·인라인 댓글(`discussion delete`)·이슈(`issue delete`)·마일스톤(`milestone delete`)·릴리스(`release delete`) 삭제 커맨드는 커맨드 자체가 존재하지 않는다(`comment`/`discussion`은 과거에는 확인 프롬프트와 함께 제공했으나 완전히 제거했고, 나머지는 SDK가 처음부터 제공하지 않아 애초에 만들지 않았다). 마일스톤을 닫으려면 `milestone update --state close`를 사용한다. 예외 하나: `pipeline schedule update --unset-var KEY`는 스케줄 자체가 아니라 스케줄 설정 한 항목(변수)을 떼는 것이라 제공한다 — `view`로 값을 보고 `--var`로 다시 붙일 수 있다.
 
 `mr delete`/`project delete`/`group delete`는 SDK와 무관하게 애초에 항상 거부하도록 설계됐다(저장소·MR이 통째로 사라지는 되돌릴 수 없는 작업이라 이 CLI에서 의도적으로 막아둔 것). 실행 전 반드시 아래 표로 위험도를 확인한다.
 

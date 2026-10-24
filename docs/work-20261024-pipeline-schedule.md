@@ -31,7 +31,7 @@
    - `update`: 준 플래그만 보낸다. `--input`은 그 이름만 넣거나 바꾼다. `--var`는 스케줄에 그 키가 있으면 수정, 없으면 생성.
    - `view`·`list`·`create`·`update` 결과에 inputs·variables가 보인다(`view`는 inputs를 위해 응답을 자체 구조체로 읽는다).
    - `run`은 남의 CI를 돌리므로 `pipeline create`처럼 확인 프롬프트, `--yes`/`--agent`면 건너뛴다.
-   - **삭제 없음** — 스케줄 삭제·스케줄 변수 삭제·input 제거(`destroy`) 모두 만들지 않는다(저장소 정책). 소유권 가져오기(take ownership)도 이번엔 없다.
+   - **삭제 거의 없음** — 스케줄 삭제·input 제거(`destroy`)는 만들지 않는다(저장소 정책). 스케줄 변수 떼기만 `update --unset-var KEY`로 허용한다(설정 한 항목, `--var`로 되붙임 — 할일 #c6c6af04). 소유권 가져오기(take ownership)도 이번엔 없다.
 3. **CI/CD 설정은 `project ci view <project>` · `project ci update <project>`.** `project update`에 섞지 않는다 —
    그쪽은 `--apply-config`(config.yaml 기본값 일괄 반영)가 붙어 있어 CI 필드가 섞이면 의도치 않게 덮인다.
    - 다루는 필드: `ci_pipeline_variables_minimum_override_role`(`no_one_allowed|developer|maintainer|owner`, 값 검증),

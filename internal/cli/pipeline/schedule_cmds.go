@@ -150,7 +150,11 @@ func newScheduleUpdateCmd() *cobra.Command {
 				Active:       cliutil.OptionalBool(f, "active"),
 				Inputs:       inputs,
 			}
-			if body.empty() && len(vars) == 0 {
+			unset, _ := f.GetStringArray("unset-var")
+			if err := checkUnsetVars(unset, vars); err != nil {
+				return err
+			}
+			if body.empty() && len(vars) == 0 && len(unset) == 0 {
 				return errScheduleNothingToUpdate
 			}
 
@@ -158,19 +162,27 @@ func newScheduleUpdateCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			var cur *scheduleDTO
+			if len(vars) > 0 || len(unset) > 0 {
+				if cur, err = getSchedule(client, project, id); err != nil {
+					return err
+				}
+				if err := requireScheduleVariables(cur.Variables, unset); err != nil {
+					return err
+				}
+			}
 			if !body.empty() {
 				if _, err := call(client, "PUT", schedulePath(project, id), body, nil); err != nil {
 					return err
 				}
 			}
 			if len(vars) > 0 {
-				cur, err := getSchedule(client, project, id)
-				if err != nil {
-					return err
-				}
 				if err := upsertScheduleVariables(client, project, id, cur.Variables, vars); err != nil {
 					return err
 				}
+			}
+			if err := unsetScheduleVariables(client, project, id, unset); err != nil {
+				return err
 			}
 			out, err := getSchedule(client, project, id)
 			if err != nil {
@@ -187,6 +199,7 @@ func newScheduleUpdateCmd() *cobra.Command {
 	cmd.Flags().Bool("active", true, "활성 여부 (--active=false로 비활성)")
 	cmd.Flags().StringArray("input", nil, "스케줄 입력 KEY=VALUE — 그 이름만 넣거나 바꾼다 (여러 번 지정 가능)")
 	cmd.Flags().StringArray("var", nil, "스케줄 변수 KEY=VALUE — 있으면 수정, 없으면 생성 (여러 번 지정 가능)")
+	cmd.Flags().StringArray("unset-var", nil, "스케줄 변수 KEY 떼기 — 스케줄에 있는 키만, --var로 다시 붙일 수 있다 (여러 번 지정 가능)")
 
 	return cmd
 }
