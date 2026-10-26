@@ -78,18 +78,22 @@ aws-ro-cli config profile list --agent    # {"status":"success","data":[{"name",
 | `ecs services <cluster> [--limit]` | ECS ListServices+DescribeServices | 원하는 수·실행 수·배포 상태 |
 | `ecs tasks <cluster> [--service] [--limit]` | ECS ListTasks+DescribeTasks | 태스크 상태·중지 사유 |
 | `codedeploy deployments <app> <group> [--limit]` | CodeDeploy ListDeployments+BatchGetDeployments | 배포 그룹의 최근 배포(최신 순) — 상태·시각·생성 주체·리비전·오류. 기본 10건, 최대 100건 |
+| `ecr repos <name>...` | ECR DescribeRepositories | 이름 필수(권한이 리포 ARN으로 좁혀짐). 없는 리포는 `found=false`로 표시 |
+| `ecr images <repo> [--limit]` | ECR DescribeImages | 이미지의 태그·digest·push 시각(최신 순). 기본 20건, 최대 1000건 |
 | `logs tail <group> [--since 15m] [--filter] [--limit]` | CloudWatch Logs FilterLogEvents | 기본 최근 15분·100줄 |
 | `s3 ls <bucket> [--prefix] [--limit]` | S3 ListObjectsV2 | 키·크기·수정 시각 |
 | `rds list [--limit]` | RDS DescribeDBInstances | DB 인스턴스 |
 | `ssm list [--path] [--limit]` | SSM DescribeParameters | 이름·타입·버전·수정 시각 (값 없음) |
 
-목록은 기본 50건, 최대 500건(`--limit`) — `codedeploy deployments`만 기본 10건, 최대 100건.
+목록은 기본 50건, 최대 500건(`--limit`) — `codedeploy deployments`만 기본 10건·최대 100건, `ecr images`는 기본 20건·최대 1000건.
 
 ```bash
 aws-ro-cli whoami --profile dev --region ap-northeast-2
 aws-ro-cli ec2 list --state running --tag env=prod
 aws-ro-cli ecs services my-cluster --agent
 aws-ro-cli codedeploy deployments my-app my-group --limit 3 --agent
+aws-ro-cli ecr repos my/repo other/repo --agent
+aws-ro-cli ecr images my/repo --limit 3 --agent
 aws-ro-cli logs tail /ecs/my-app --since 1h --filter ERROR --limit 50
 aws-ro-cli ssm list --path /app/prod/
 ```
