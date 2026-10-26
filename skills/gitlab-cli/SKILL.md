@@ -29,6 +29,8 @@ which gitlab-cli
 | `project create <name>` / `project update <group/project>` | 생성/수정(protected_branches·webhooks·variables 함께 적용, `--group`으로 이동) |
 | `project archive <group/project>` / `project unarchive <group/project>` | 아카이브(읽기 전용, 데이터 유지)/해제 — 삭제 대신 쓴다 |
 | `project ci view <group/project>` / `project ci update <group/project> [--pipeline-variables-minimum-override-role no_one_allowed\|developer\|maintainer\|owner] [--ci-config-path] [--build-timeout] [--default-git-depth]` | CI/CD 설정 조회/수정 — 준 플래그만 바뀐다. 잘못된 role은 API 호출 전에 오류 |
+| `project trigger list <group/project>` / `project trigger create <group/project> --description <d> --out <파일>` | 트리거 토큰 조회(뒤 4자리만)/생성. 토큰은 `--out` 파일(0600, 기존 파일 거부)로만 받는다 — `--agent`에서 `--out` 없으면 호출 전 오류. 수정·삭제 없음 |
+| `project variable list <group/project>` / `project variable set <group/project> <KEY> (--value <v>\|--value-file <파일\|->) [--masked] [--protected] [--raw] [--type env_var\|file] [--environment-scope *]` | CI 변수 조회/등록(있으면 수정). 값은 출력에 나오지 않는다. 비밀 값은 `--value-file -`(stdin)로 넘긴다. 삭제 없음 |
 | `group list [--search]` / `group create <name> [--parent]` / `group update <group>` | 그룹 조회/생성/수정 |
 | `mr list [--project\|--group]` / `mr view <iid>` | MR 조회 |
 | `mr diff <iid>` | MR 변경 코드(diff) — **AI 코드리뷰용** |

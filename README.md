@@ -84,6 +84,10 @@ gitlab-cli --help
 | `project unarchive <group/project>` | 아카이브 해제 |
 | `project ci view <group/project>` | CI/CD 설정 조회 (변수 사용 최소 역할·ci 설정 경로·타임아웃·clone 깊이) |
 | `project ci update <group/project>` | CI/CD 설정 수정 — `--pipeline-variables-minimum-override-role no_one_allowed\|developer\|maintainer\|owner`, `--restrict-user-defined-variables`, `--ci-config-path`, `--build-timeout`(초), `--default-git-depth`. 준 플래그만 바뀐다 |
+| `project trigger list <group/project>` | 파이프라인 트리거 토큰 목록 — 토큰은 뒤 4자리만(`****abcd`) |
+| `project trigger create <group/project> --description <d> [--out <파일>]` | 트리거 토큰 생성. `--out`을 주면 토큰을 그 파일에 0600으로 쓰고(이미 있으면 거부) 출력에서 뺀다. `--agent`에서는 `--out` 필수 |
+| `project variable list <group/project>` | CI/CD 변수 목록 — 키·type·protected·masked·raw·scope (값 제외) |
+| `project variable set <group/project> <KEY>` | CI/CD 변수 등록(같은 KEY·scope가 있으면 수정) — `--value` 또는 `--value-file`(`-`=stdin) 중 하나, `--protected`, `--masked`, `--raw`, `--type env_var\|file`, `--environment-scope`(기본 `*`). 출력에 값이 나오지 않는다 |
 | `project delete` | 커맨드는 있지만 **항상 거부**함 — 아래 참고 |
 | `group list` | 접근 가능한 그룹 목록 조회 (`--search`) |
 | `group create <name>` | 그룹 생성 (`--parent`로 하위 그룹 생성) |
@@ -207,6 +211,9 @@ gitlab-cli pipeline view --project my-org/my-service 12345
 gitlab-cli pipeline create --project my-org/my-service --ref develop --var DEPLOY_ENV=dev   # 새 파이프라인 실행
 gitlab-cli pipeline schedule update 7 --project my-org/my-service --input job=expire   # 스케줄 입력 변경
 gitlab-cli project ci update my-org/my-service --pipeline-variables-minimum-override-role no_one_allowed
+gitlab-cli project trigger create my-org/my-service --description notify --out /tmp/trigger-token   # 토큰은 파일로만
+gitlab-cli project variable set my-org/my-service NOTIFY_URL --value https://example.com --masked --protected
+printf %s "$SECRET" | gitlab-cli project variable set my-org/my-service NOTIFY_TOKEN --value-file - --masked
 gitlab-cli pipeline retry --project my-org/my-service 12345    # 실패/취소된 job만 재시도
 gitlab-cli pipeline cancel --project my-org/my-service 12345   # 실행 중인 job 모두 취소
 gitlab-cli pipeline test-report --project my-org/my-service 12345 --json   # 테스트 개수
@@ -274,6 +281,7 @@ gitlab-cli discussion resolve --project my-org/my-service 42 <discussion-id> --u
 | `pipeline create` | ⚠️ 부분적 — `pipeline cancel`로 멈출 수 있지만 이미 끝난 배포 job의 효과는 되돌릴 수 없음 | **있음**(`--yes`·`--agent`로 skip) | ref의 `.gitlab-ci.yml` 전체가 돈다 — 배포 job이 있으면 배포가 일어난다 |
 | `pipeline schedule run` | ⚠️ 부분적 — `pipeline cancel`로 멈출 수 있지만 이미 끝난 배포 job의 효과는 되돌릴 수 없음 | **있음**(`--yes`·`--agent`로 skip) | 스케줄 ref의 `.gitlab-ci.yml`이 스케줄 입력·변수로 돈다 — 배포 job이 있으면 배포가 일어난다 |
 | `pipeline schedule create` / `update`, `project ci update` | ✅ 가능 (이전 값으로 다시 수정) | 없음 | 스케줄·CI 설정 변경일 뿐 — 스케줄 변수는 지우지 못하므로 웹 UI에서 지운다 |
+| `project trigger create`, `project variable set` | ⚠️ 부분적 — 변수는 이전 값으로 다시 `set`할 수 있지만 이 CLI에는 삭제가 없다(트리거 토큰·변수 삭제는 웹 UI) | 없음 | 마스킹 변수·토큰 값은 되살릴 근거가 없어 삭제·수정 명령을 만들지 않았다. 값은 출력하지 않는다 |
 | `issue close` / `issue reopen` | ✅ 가능 (서로 되돌릴 수 있음) | 없음 | 삭제가 아니라 상태 변경일 뿐 |
 | `discussion resolve` / `--unresolve` | ✅ 가능 | 없음 | 삭제가 아니라 해결 상태 토글일 뿐 |
 | `release create` | ⚠️ 부분적 — 릴리스 자체는 재실행으로 덮어쓸 수 없지만, tag가 없던 경우 자동 생성된 태그는 이 CLI로 지울 수 없음 | 없음 | 존재하지 않는 tag를 지정하면 `--ref` 기준으로 **태그를 자동 생성**하는 부작용이 있다(GitLab API 자체 동작). 이미 있는 tag를 지정하면 이 부작용이 없다 |

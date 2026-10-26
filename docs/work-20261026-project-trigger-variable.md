@@ -35,10 +35,10 @@ CI 변수 `EPH_NOTIFY_URL`·`EPH_NOTIFY_TOKEN`을 등록해야 하는데, gitlab
 
 ## 작업 항목
 
-- [ ] `internal/cli/project/trigger*.go`, `internal/cli/project/variable*.go` 신설 + `project.go` 등록
-- [ ] 단위 테스트 — `--out` 파일 권한·기존 파일 거부·에이전트 모드 `--out` 강제, `--value`/`--value-file` 배타, httptest로 Create/Update 분기·scope
-- [ ] `README.md` 커맨드 표·사용 예·위험도 표, `docs/design.md` 「커맨드 개요」 project 절, `skills/gitlab-cli/SKILL.md`
-- [ ] `CHANGELOG.md`, `changelog/20261026.md`
+- [x] `internal/cli/project/trigger*.go`, `internal/cli/project/variable*.go` 신설 + `project.go` 등록
+- [x] 단위 테스트 — `--out` 파일 권한·기존 파일 거부·에이전트 모드 `--out` 강제, `--value`/`--value-file` 배타, httptest로 Create/Update 분기·scope
+- [x] `README.md` 커맨드 표·사용 예·위험도 표, `docs/design.md` 「커맨드 개요」 project 절, `skills/gitlab-cli/SKILL.md`
+- [x] `CHANGELOG.md`, `changelog/20261026.md`
 
 ## 완료 기준
 

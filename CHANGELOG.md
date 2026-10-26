@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 2026-10-26
+- `project trigger list|create` 추가 — 트리거 토큰 조회(뒤 4자리만)·생성(`--out` 0600 파일, 에이전트 모드는 필수)
+- `project variable list|set` 추가 — CI 변수 조회·등록(`--value|--value-file`, `--masked·--protected·--raw·--type·--environment-scope`), 값은 출력하지 않음
+
 ## 2026-10-24
 - `pipeline schedule update --unset-var KEY` 추가 — 스케줄 변수 떼기(삭제 정책 예외, `--var`로 되붙임 가능)
 - go-integrations-sdk pkg/gitlab v0.13.0으로 올림 — go.work 없이 빌드(ArchiveProject 의존)
