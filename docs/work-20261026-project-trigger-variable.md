@@ -48,12 +48,12 @@ CI 변수 `EPH_NOTIFY_URL`·`EPH_NOTIFY_TOKEN`을 등록해야 하는데, gitlab
 
 ## 남은 것
 
-- 릴리스 v0.8.0, MCP 도구(go-mcp-server), devops-terraform 실제 등록(go-devopsman 계획자)
+- MCP 도구(go-mcp-server), devops-terraform 실제 등록(go-devopsman 계획자)
 
 ## 릴리스 (사람 승인 10-26 17:00, 결정 답 「추천대로」)
 
 #7d57513b 완료 뒤 계획자가 실행한다.
 
-- [ ] `feat/project-trigger-variable` push → main으로 PR, CI 통과 시 머지
-- [ ] 머지 뒤 main에 `v0.8.0` 태그 push
-- [ ] #056c7a18(go-mcp-server MCP 도구) 선행 풀림 확인
+- [x] `feat/project-trigger-variable` push → main으로 PR, CI 통과 시 머지 — hive-ao PR #9 머지 3beb02e
+- [x] 머지 뒤 main에 `v0.8.0` 태그 push — GitHub 릴리스 게시(run 40290255834). 설치본(`~/.local/bin/gitlab-cli`) 교체는 사람 몫
+- [x] #056c7a18(go-mcp-server MCP 도구) 선행 풀림 확인
