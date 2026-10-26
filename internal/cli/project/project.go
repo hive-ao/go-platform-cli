@@ -13,14 +13,14 @@ import (
 )
 
 // NewCommand returns the `project` command with its list/view/create/
-// update/archive/unarchive/delete/ci subcommands.
+// update/archive/unarchive/delete/ci/trigger/variable subcommands.
 func NewCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "project",
 		Short: "GitLab 프로젝트를 조회·생성·수정·아카이브한다",
 	}
 
-	cmd.AddCommand(newListCmd(), newViewCmd(), newCreateCmd(), newUpdateCmd(), newArchiveCmd(), newUnarchiveCmd(), newDeleteCmd(), newCICmd())
+	cmd.AddCommand(newListCmd(), newViewCmd(), newCreateCmd(), newUpdateCmd(), newArchiveCmd(), newUnarchiveCmd(), newDeleteCmd(), newCICmd(), newTriggerCmd(), newVariableCmd())
 
 	return cmd
 }
