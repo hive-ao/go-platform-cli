@@ -3,7 +3,7 @@
 - 원문: #f7f9866d (abfi-simulator 계획자가 넘김)
 - 선행: go-integrations-sdk `pkg/aws` Secrets Manager 조회 추가 + 새 태그(v0.6.0 예상) — 넘긴 몫 id는 「할일」 줄
 - 할일: #d3ab819d (선행 go-integrations-sdk #21dfc8e0)
-- 상태: 구현 완료(7292972, 설치됨). 실측이 IAM AccessDenied(GetSecretValue·ListSecrets)로 막힘 — 사람이 권한을 붙이면 완료 기준 확인만 남음
+- 상태: ✅ 완료(7292972) — IAM 부여 뒤 완료 기준 실측 통과
 
 ## 요구
 
@@ -34,7 +34,7 @@
 
 ## 완료 기준
 
-- [ ] `aws-ro-cli --profile frefins secrets get abfi/dev/application --key DOORAY_MESSENGER_CREDENTIAL`가 값을 낸다(할일 스레드엔 값을 적지 말고 성공·길이만)
-- [ ] `secrets list --prefix abfi/`가 이름 목록을 낸다
-- [ ] 없는 키·JSON 아닌 값·없는 시크릿이 값 노출 없이 오류로 끝난다
-- [ ] `go test ./...` 통과 → 커밋 → `build.sh`로 `~/.local/bin/aws-ro-cli` 설치 → 할일 스레드에 결과
+- [x] `aws-ro-cli --profile frefins secrets get abfi/dev/application --key DOORAY_MESSENGER_CREDENTIAL`가 값을 낸다(할일 스레드엔 값을 적지 말고 성공·길이만)
+- [x] `secrets list --prefix abfi/`가 이름 목록을 낸다
+- [x] 없는 키·JSON 아닌 값·없는 시크릿이 값 노출 없이 오류로 끝난다
+- [x] `go test ./...` 통과 → 커밋 → `build.sh`로 `~/.local/bin/aws-ro-cli` 설치 → 할일 스레드에 결과
