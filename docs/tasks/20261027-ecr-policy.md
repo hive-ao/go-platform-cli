@@ -1,7 +1,7 @@
 # ECR 리포 정책 조회 — `ecr policy`
 
 - 할일: #85914f62 (선행: go-integrations-sdk #05f41508 → 구현 #827fcf65, 커밋 3b0dcff)
-- 상태: 계획 완료, SDK 태그 대기 — 3b0dcff는 `feat/aws-ecr-policy` 브랜치에만 있고 `pkg/aws/v0.5.0` 태그가 없다(머지·태그는 사람)
+- 상태: 계획 완료, 착수 가능 — SDK PR #15 머지(659a4f1), `pkg/aws/v0.5.0` 태그 있음
 
 ## 요구
 
