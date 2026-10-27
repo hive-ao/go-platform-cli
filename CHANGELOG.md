@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-10-27 (2)
+
+`secrets list [--prefix] [--limit]`·`secrets get <secret-id> [--key]` 추가 — Secrets Manager 시크릿 조회(값은 get만). 상세 내용은
+`changelog/20261027.md` 참고.
+
 ## 2026-10-27
 
 `ecr policy <repo>... [--registry-id]` 추가 — ECR 리포 정책 조회. 상세 내용은 `changelog/20261027.md` 참고.

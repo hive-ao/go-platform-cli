@@ -17,6 +17,7 @@ import (
 	"github.com/hive-ao/go-aws-cli/internal/cli/logs"
 	"github.com/hive-ao/go-aws-cli/internal/cli/rds"
 	"github.com/hive-ao/go-aws-cli/internal/cli/s3"
+	"github.com/hive-ao/go-aws-cli/internal/cli/secrets"
 	"github.com/hive-ao/go-aws-cli/internal/cli/ssm"
 	"github.com/hive-ao/go-aws-cli/internal/cli/whoami"
 )
@@ -74,6 +75,7 @@ n8n, Claude Code, MCP 서버가 호출하기 적합하다.`,
 	cmd.AddCommand(logs.NewCommand())
 	cmd.AddCommand(s3.NewCommand())
 	cmd.AddCommand(rds.NewCommand())
+	cmd.AddCommand(secrets.NewCommand())
 	cmd.AddCommand(ssm.NewCommand())
 
 	return cmd

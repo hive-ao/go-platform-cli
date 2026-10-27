@@ -4,7 +4,7 @@ go 1.25.0
 
 require (
 	github.com/aws/smithy-go v1.28.6
-	github.com/hive-ao/go-integrations-sdk/pkg/aws v0.5.0
+	github.com/hive-ao/go-integrations-sdk/pkg/aws v0.6.0
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.0.10
 	golang.org/x/term v0.45.0
@@ -29,6 +29,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/internal/s3shared v1.20.5 // indirect
 	github.com/aws/aws-sdk-go-v2/service/rds v1.130.2 // indirect
 	github.com/aws/aws-sdk-go-v2/service/s3 v1.114.2 // indirect
+	github.com/aws/aws-sdk-go-v2/service/secretsmanager v1.44.0 // indirect
 	github.com/aws/aws-sdk-go-v2/service/ssm v1.79.2 // indirect
 	github.com/aws/aws-sdk-go-v2/service/sts v1.51.3 // indirect
 	github.com/inconshreveable/mousetrap v1.1.0 // indirect

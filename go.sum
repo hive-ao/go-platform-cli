@@ -38,6 +38,8 @@ github.com/aws/aws-sdk-go-v2/service/rds v1.130.2 h1:xUrDT9RRstdSCi08ihpHaa4fWtD
 github.com/aws/aws-sdk-go-v2/service/rds v1.130.2/go.mod h1:jK8xnMCX96uF0DIp5LzwO53xbUPVz866OENZAUb4GOk=
 github.com/aws/aws-sdk-go-v2/service/s3 v1.114.2 h1:BOB0aJVVaZzjOz7czfgrEJNObTMvu+DEaBrNR+Up4VU=
 github.com/aws/aws-sdk-go-v2/service/s3 v1.114.2/go.mod h1:n0cd8OKteromGbGyZfQXziazjV0q+QHDHwlB3miEKw0=
+github.com/aws/aws-sdk-go-v2/service/secretsmanager v1.44.0 h1:pFFG4fjjuxCrCnAQJg/O33h947MBR8dvQb+FX93Ed+k=
+github.com/aws/aws-sdk-go-v2/service/secretsmanager v1.44.0/go.mod h1:62iixi6C/4RcKklwtnn+LATl9ZyisVjf6ahGmITBpYA=
 github.com/aws/aws-sdk-go-v2/service/ssm v1.79.2 h1:L9dkWa5S8eaN12TEIk2le1azmxeYrdAleePZDJuY8m0=
 github.com/aws/aws-sdk-go-v2/service/ssm v1.79.2/go.mod h1:7w+zPpW89GCyX9csNiKY8cm1KW6NmHfandgqxbQhE44=
 github.com/aws/aws-sdk-go-v2/service/sts v1.51.3 h1:L5w+LXVzMaacz3iotdx2fWtU/O+TIrplsK2JVMNbXeA=
@@ -53,6 +55,8 @@ github.com/hive-ao/go-integrations-sdk/pkg/aws v0.4.0 h1:s1z1/47s8aSeJFRBWc0+C+o
 github.com/hive-ao/go-integrations-sdk/pkg/aws v0.4.0/go.mod h1:4nJlCalAUsXSy9DZhrnVnnYB7ec8DS0WGOO8QCG8rlg=
 github.com/hive-ao/go-integrations-sdk/pkg/aws v0.5.0 h1:kSVy8U3rZ02wig/Kh9o7ZG4rFOAL5Qq3dH1FvwKWjTg=
 github.com/hive-ao/go-integrations-sdk/pkg/aws v0.5.0/go.mod h1:4nJlCalAUsXSy9DZhrnVnnYB7ec8DS0WGOO8QCG8rlg=
+github.com/hive-ao/go-integrations-sdk/pkg/aws v0.6.0 h1:HLL2CuttkjLhNGpp63ixyIozJDbCa9Uwix3QYViRD2w=
+github.com/hive-ao/go-integrations-sdk/pkg/aws v0.6.0/go.mod h1:z/XVM+Pq4TO1buwfTIwGZyDfwxcA8UGSjEpMPB0APQQ=
 github.com/inconshreveable/mousetrap v1.1.0 h1:wN+x4NVGpMsO7ErUn/mUI3vEoE6Jt13X2s0bqwp9tc8=
 github.com/inconshreveable/mousetrap v1.1.0/go.mod h1:vpF70FUmC8bwa3OWnCshd2FqLfsEA9PFc4w1p2J65bw=
 github.com/russross/blackfriday/v2 v2.1.0/go.mod h1:+Rmxgy9KzJVeS9/2gXHxylqXiyQDYRxCVz55jmeOWTM=
