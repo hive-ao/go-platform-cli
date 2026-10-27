@@ -38,3 +38,7 @@
 - [x] `secrets list --prefix abfi/`가 이름 목록을 낸다
 - [x] 없는 키·JSON 아닌 값·없는 시크릿이 값 노출 없이 오류로 끝난다
 - [x] `go test ./...` 통과 → 커밋 → `build.sh`로 `~/.local/bin/aws-ro-cli` 설치 → 할일 스레드에 결과
+
+## 사후 기록
+
+- 2026-10-27 계획자 확인 중 zsh MULTIOS(`2>&1 >/dev/null | …`)로 `DOORAY_MESSENGER_CREDENTIAL` 값이 세션 대화 기록에 노출됐다. 사람 답: 토큰 재발급 안 함 — "그냥 써라." 값이 든 임시 파일은 삭제됨.
