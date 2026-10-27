@@ -15,8 +15,8 @@ import (
 
 // NewCommand returns the `ecr` command group.
 func NewCommand() *cobra.Command {
-	cmd := &cobra.Command{Use: "ecr", Short: "ECR 리포지토리·이미지를 조회한다"}
-	cmd.AddCommand(newReposCmd(), newImagesCmd())
+	cmd := &cobra.Command{Use: "ecr", Short: "ECR 리포지토리·이미지·정책을 조회한다"}
+	cmd.AddCommand(newReposCmd(), newImagesCmd(), newPolicyCmd())
 	return cmd
 }
 
@@ -101,5 +101,79 @@ func newImagesCmd() *cobra.Command {
 		},
 	}
 	cmd.Flags().IntVar(&limit, "limit", 0, "최대 건수 (기본 20, 최대 1000)")
+	return cmd
+}
+
+// Policy statuses of one `ecr policy` row.
+const (
+	statusPolicy       = "policy"
+	statusNoPolicy     = "no_policy"
+	statusNoRepository = "no_repository"
+)
+
+// policyRow is one repository's policy lookup. Text is the policy JSON exactly as ECR returned it.
+type policyRow struct {
+	Repository string `json:"repository"`
+	RegistryID string `json:"registryId,omitempty"`
+	Status     string `json:"status"`
+	Found      bool   `json:"found"`
+	Text       string `json:"text,omitempty"`
+}
+
+type policyResult struct {
+	Policies []policyRow `json:"policies"`
+}
+
+// Header implements output.Tabler.
+func (r policyResult) Header() []string {
+	return []string{"REPOSITORY", "STATUS", "POLICY"}
+}
+
+// Rows implements output.Tabler. The policy text is collapsed to one line; --agent keeps it verbatim.
+func (r policyResult) Rows() [][]string {
+	rows := make([][]string, 0, len(r.Policies))
+	for _, p := range r.Policies {
+		rows = append(rows, []string{p.Repository, p.Status, strings.Join(strings.Fields(p.Text), " ")})
+	}
+	return rows
+}
+
+// lookupPolicies reads each repository's policy in argument order. A missing repository becomes a
+// no_repository row; any other error fails the whole call.
+func lookupPolicies(ctx context.Context, c *awscli.Client, repos []string, registryID string) ([]policyRow, error) {
+	rows := make([]policyRow, 0, len(repos))
+	for _, repo := range repos {
+		p, err := c.GetECRRepositoryPolicy(ctx, repo, registryID)
+		switch {
+		case err == nil && p.Found:
+			rows = append(rows, policyRow{p.Repository, p.RegistryID, statusPolicy, true, p.Text})
+		case err == nil:
+			rows = append(rows, policyRow{Repository: repo, RegistryID: registryID, Status: statusNoPolicy})
+		case awscli.IsNotFound(err):
+			rows = append(rows, policyRow{Repository: repo, RegistryID: registryID, Status: statusNoRepository})
+		default:
+			return nil, err
+		}
+	}
+	return rows, nil
+}
+
+func newPolicyCmd() *cobra.Command {
+	var registryID string
+	cmd := &cobra.Command{
+		Use:   "policy <repo>...",
+		Short: "리포지토리 정책 조회 — 정책 없음(no_policy)·리포 없음(no_repository)은 행으로 구분",
+		Args:  cobra.MinimumNArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return cliutil.Run(cmd, func(ctx context.Context, c *awscli.Client) (any, *cliutil.Meta, error) {
+				rows, err := lookupPolicies(ctx, c, args, registryID)
+				if err != nil {
+					return nil, nil, err
+				}
+				return policyResult{rows}, &cliutil.Meta{Total: len(rows)}, nil
+			})
+		},
+	}
+	cmd.Flags().StringVar(&registryID, "registry-id", "", "리포가 속한 계정 ID (기본: 자격증명의 계정)")
 	return cmd
 }

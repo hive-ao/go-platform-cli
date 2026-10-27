@@ -80,6 +80,7 @@ aws-ro-cli config profile list --agent    # {"status":"success","data":[{"name",
 | `codedeploy deployments <app> <group> [--limit]` | CodeDeploy ListDeployments+BatchGetDeployments | 배포 그룹의 최근 배포(최신 순) — 상태·시각·생성 주체·리비전·오류. 기본 10건, 최대 100건 |
 | `ecr repos <name>...` | ECR DescribeRepositories | 이름 필수(권한이 리포 ARN으로 좁혀짐). 없는 리포는 `found=false`로 표시 |
 | `ecr images <repo> [--limit]` | ECR DescribeImages | 이미지의 태그·digest·push 시각(최신 순). 기본 20건, 최대 1000건 |
+| `ecr policy <repo>... [--registry-id]` | ECR GetRepositoryPolicy | 리포별 정책 원문. 행마다 `status`로 `policy`·`no_policy`(정책 없음)·`no_repository`(리포 없음)를 구분. 필요 권한 `ecr:GetRepositoryPolicy` |
 | `logs tail <group> [--since 15m] [--filter] [--limit]` | CloudWatch Logs FilterLogEvents | 기본 최근 15분·100줄 |
 | `s3 ls <bucket> [--prefix] [--limit]` | S3 ListObjectsV2 | 키·크기·수정 시각 |
 | `rds list [--limit]` | RDS DescribeDBInstances | DB 인스턴스 |
@@ -94,6 +95,7 @@ aws-ro-cli ecs services my-cluster --agent
 aws-ro-cli codedeploy deployments my-app my-group --limit 3 --agent
 aws-ro-cli ecr repos my/repo other/repo --agent
 aws-ro-cli ecr images my/repo --limit 3 --agent
+aws-ro-cli ecr policy my/repo other/repo --agent
 aws-ro-cli logs tail /ecs/my-app --since 1h --filter ERROR --limit 50
 aws-ro-cli ssm list --path /app/prod/
 ```

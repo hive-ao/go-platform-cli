@@ -51,6 +51,8 @@ github.com/hive-ao/go-integrations-sdk/pkg/aws v0.3.0 h1:q/V9hTSZqIXAWqhWekr6qdw
 github.com/hive-ao/go-integrations-sdk/pkg/aws v0.3.0/go.mod h1:Okgcxr05sPLAvFU37avjq/TD3/tES8xlgwiyHOlSD3I=
 github.com/hive-ao/go-integrations-sdk/pkg/aws v0.4.0 h1:s1z1/47s8aSeJFRBWc0+C+o/GOi4uHgwxOKJ/4VliS4=
 github.com/hive-ao/go-integrations-sdk/pkg/aws v0.4.0/go.mod h1:4nJlCalAUsXSy9DZhrnVnnYB7ec8DS0WGOO8QCG8rlg=
+github.com/hive-ao/go-integrations-sdk/pkg/aws v0.5.0 h1:kSVy8U3rZ02wig/Kh9o7ZG4rFOAL5Qq3dH1FvwKWjTg=
+github.com/hive-ao/go-integrations-sdk/pkg/aws v0.5.0/go.mod h1:4nJlCalAUsXSy9DZhrnVnnYB7ec8DS0WGOO8QCG8rlg=
 github.com/inconshreveable/mousetrap v1.1.0 h1:wN+x4NVGpMsO7ErUn/mUI3vEoE6Jt13X2s0bqwp9tc8=
 github.com/inconshreveable/mousetrap v1.1.0/go.mod h1:vpF70FUmC8bwa3OWnCshd2FqLfsEA9PFc4w1p2J65bw=
 github.com/russross/blackfriday/v2 v2.1.0/go.mod h1:+Rmxgy9KzJVeS9/2gXHxylqXiyQDYRxCVz55jmeOWTM=

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-10-27
+
+`ecr policy <repo>... [--registry-id]` 추가 — ECR 리포 정책 조회. 상세 내용은 `changelog/20261027.md` 참고.
+
 ## 2026-10-26
 
 `ecr repos <name>...`·`ecr images <repo> [--limit]` 추가 — ECR 리포 존재·이미지 push 조회. 상세 내용은
