@@ -3,7 +3,7 @@
 - 원문: #f7f9866d (abfi-simulator 계획자가 넘김)
 - 선행: go-integrations-sdk `pkg/aws` Secrets Manager 조회 추가 + 새 태그(v0.6.0 예상) — 넘긴 몫 id는 「할일」 줄
 - 할일: #d3ab819d (선행 go-integrations-sdk #21dfc8e0)
-- 상태: SDK PR #16 머지(ebd2045)·pkg/aws/v0.6.0 태그 — #d3ab819d 착수 가능
+- 상태: 구현 완료(7292972, 설치됨). 실측이 IAM AccessDenied(GetSecretValue·ListSecrets)로 막힘 — 사람이 권한을 붙이면 완료 기준 확인만 남음
 
 ## 요구
 
