@@ -26,6 +26,7 @@
 - `secrets list`: ListSecrets — 이름·설명·마지막 변경 시각(값 없음). `--prefix`는 이름 접두 필터. 목록 기본 50·최대 500 규칙을 따른다.
 - 시크릿 없음(ResourceNotFound)은 `not_found`류 기존 오류 분류를 따른다. AccessDenied(`secretsmanager:GetSecretValue`·`ListSecrets`)면 IAM은 사람 몫 — `todo abort --note "결정 필요: <프로필 frefins>에 <권한> 부여"`로 넘긴다.
 - SDK는 go-integrations-sdk `pkg/aws`에 Secrets Manager 조회가 들어간 새 태그가 나온 뒤 go.mod를 그 태그로 올린다. 태그가 없으면 go.mod를 고치지 않고 `todo abort --note "결정 필요: pkg/aws 새 태그"`.
+- SDK API(go-integrations-sdk #c698ac9b): `ListSecrets(ctx, SecretsOptions{Prefix,Limit}) []Secret` · `GetSecretValue(ctx, secretID, versionStage) SecretValue{Name,ARN,VersionID,VersionStages,CreatedDate,SecretString,Binary}`. SecretString은 원문 그대로 오므로 `--key` JSON 추출은 CLI가 한다. versionStage는 빈 값(AWSCURRENT)으로 부른다.
 
 ## 소유 파일
 
