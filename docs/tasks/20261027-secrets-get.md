@@ -2,7 +2,7 @@
 
 - 원문: #f7f9866d (abfi-simulator 계획자가 넘김)
 - 선행: go-integrations-sdk `pkg/aws` Secrets Manager 조회 추가 + 새 태그(v0.6.0 예상) — 넘긴 몫 id는 「할일」 줄
-- 할일: (등록 뒤 채움)
+- 할일: #d3ab819d (선행 go-integrations-sdk #21dfc8e0)
 - 상태: 계획 완료, SDK 선행 대기
 
 ## 요구
