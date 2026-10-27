@@ -2,4 +2,5 @@
 
 | 문서 | 할일 | 상태 |
 |---|---|---|
-| [20261026-ecr-query.md](20261026-ecr-query.md) | #597ec5c3 ECR 조회 명령 | 선행 대기(SDK #f9903732) |
+| [20261026-ecr-query.md](20261026-ecr-query.md) | #597ec5c3 ECR 조회 명령 | ✅ 완료(3febeeb) |
+| [20261027-ecr-policy.md](20261027-ecr-policy.md) | #85914f62 ECR 리포 정책 조회 | SDK pkg/aws v0.5.0 태그 대기 |
