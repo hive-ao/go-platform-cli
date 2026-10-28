@@ -2,7 +2,7 @@
 
 `go-integrations-sdk/pkg/aws`(공식 `aws-sdk-go-v2` 기반 조회 클라이언트) 위에 얹은 읽기 전용 CLI다. 바이너리 이름은 공식 `aws` 명령과 겹치지 않게 `aws-ro-cli`다. 사람이 쓰는 모드와, n8n·Claude Code·MCP 서버가 호출하는 AI 에이전트 모드(`--agent`)를 함께 지원한다.
 
-**조회 전용이다.** 생성·수정·삭제는 없다. S3 객체 본문과 SSM 파라미터 값은 읽지 않는다. 쓰기 기능은 필요가 생길 때 하나씩 더한다.
+**조회 전용이다.** 생성·수정·삭제는 없다. S3 객체 본문과 SSM 파라미터 값은 읽지 않는다. 값을 읽는 것은 `secrets get`(Secrets Manager) 하나뿐이다. 쓰기 기능은 필요가 생길 때 하나씩 더한다.
 
 ## 빌드 및 설치
 
@@ -77,19 +77,31 @@ aws-ro-cli config profile list --agent    # {"status":"success","data":[{"name",
 | `ec2 list [--state] [--tag k=v] [--limit]` | EC2 DescribeInstances | 인스턴스. `--state`는 쉼표 구분, `--tag`는 반복(AND) |
 | `ecs services <cluster> [--limit]` | ECS ListServices+DescribeServices | 원하는 수·실행 수·배포 상태 |
 | `ecs tasks <cluster> [--service] [--limit]` | ECS ListTasks+DescribeTasks | 태스크 상태·중지 사유 |
+| `codedeploy deployments <app> <group> [--limit]` | CodeDeploy ListDeployments+BatchGetDeployments | 배포 그룹의 최근 배포(최신 순) — 상태·시각·생성 주체·리비전·오류. 기본 10건, 최대 100건 |
+| `ecr repos <name>...` | ECR DescribeRepositories | 이름 필수(권한이 리포 ARN으로 좁혀짐). 없는 리포는 `found=false`로 표시 |
+| `ecr images <repo> [--limit]` | ECR DescribeImages | 이미지의 태그·digest·push 시각(최신 순). 기본 20건, 최대 1000건 |
+| `ecr policy <repo>... [--registry-id]` | ECR GetRepositoryPolicy | 리포별 정책 원문. 행마다 `status`로 `policy`·`no_policy`(정책 없음)·`no_repository`(리포 없음)를 구분. 필요 권한 `ecr:GetRepositoryPolicy` |
 | `logs tail <group> [--since 15m] [--filter] [--limit]` | CloudWatch Logs FilterLogEvents | 기본 최근 15분·100줄 |
 | `s3 ls <bucket> [--prefix] [--limit]` | S3 ListObjectsV2 | 키·크기·수정 시각 |
 | `rds list [--limit]` | RDS DescribeDBInstances | DB 인스턴스 |
 | `ssm list [--path] [--limit]` | SSM DescribeParameters | 이름·타입·버전·수정 시각 (값 없음) |
+| `secrets list [--prefix] [--limit]` | Secrets Manager ListSecrets | 이름·설명·변경 시각 (값 없음). 필요 권한 `secretsmanager:ListSecrets` |
+| `secrets get <secret-id> [--key <JSON 키>]` | Secrets Manager GetSecretValue | 값만 표준 출력(파이프용). `--key`는 JSON 객체 시크릿의 키 하나만 — JSON이 아니거나 키가 없으면 `invalid_argument`(오류에 값을 싣지 않는다). `--agent`는 `{name, version_id, [key], value}`. 바이너리 시크릿은 지원하지 않는다. 필요 권한 `secretsmanager:GetSecretValue` |
 
-목록은 기본 50건, 최대 500건(`--limit`).
+목록은 기본 50건, 최대 500건(`--limit`) — `codedeploy deployments`만 기본 10건·최대 100건, `ecr images`는 기본 20건·최대 1000건.
 
 ```bash
 aws-ro-cli whoami --profile dev --region ap-northeast-2
 aws-ro-cli ec2 list --state running --tag env=prod
 aws-ro-cli ecs services my-cluster --agent
+aws-ro-cli codedeploy deployments my-app my-group --limit 3 --agent
+aws-ro-cli ecr repos my/repo other/repo --agent
+aws-ro-cli ecr images my/repo --limit 3 --agent
+aws-ro-cli ecr policy my/repo other/repo --agent
 aws-ro-cli logs tail /ecs/my-app --since 1h --filter ERROR --limit 50
 aws-ro-cli ssm list --path /app/prod/
+aws-ro-cli secrets list --prefix abfi/
+aws-ro-cli secrets get abfi/dev/application --key SOME_KEY
 ```
 
 ## AI 에이전트 모드
