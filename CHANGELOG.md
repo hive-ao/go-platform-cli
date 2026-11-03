@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-11-04
+
+`release.yml` 추가 — main 머지 때 자동 태그 + garble 빌드본 공개 릴리스(`aws-cli/vX.Y.Z`), ci.yml release 잡 삭제. 상세 내용은
+`changelog/20261104.md` 참고.
+
 ## 2026-10-27 (2)
 
 `secrets list [--prefix] [--limit]`·`secrets get <secret-id> [--key]` 추가 — Secrets Manager 시크릿 조회(값은 get만). 상세 내용은
