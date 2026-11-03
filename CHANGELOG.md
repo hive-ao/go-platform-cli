@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-11-04
+
+공개 릴리스 자동화 — main 머지 때 자동 태그 + garble 빌드본을 공개 저장소에 올린다. 상세 내용은 `changelog/20261104.md` 참고.
+
 ## 2026-10-17
 
 연결 프로필 — `--profile`·`GA4_CLI_PROFILE`·`default.profile`로 `profiles.<이름>`의 서비스 계정·속성을 고르고,

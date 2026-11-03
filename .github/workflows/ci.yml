@@ -3,7 +3,6 @@ name: ci
 on:
   push:
     branches: ["**"]
-    tags: ["v*"]
   pull_request:
 
 env:
@@ -23,28 +22,3 @@ jobs:
       - run: go vet ./...
       - run: go test ./...
       - run: go build ./...
-
-  release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-          cache: false
-      - name: private module 인증
-        run: git config --global url."https://x-access-token:${{ secrets.SDK_GITHUB_TOKEN }}@github.com/hive-ao/".insteadOf "https://github.com/hive-ao/"
-      - name: darwin·linux 바이너리 빌드
-        run: |
-          GOOS=darwin GOARCH=arm64 go build -ldflags="-s -w" -o ga4-cli-darwin-arm64 ./cmd/
-          GOOS=darwin GOARCH=amd64 go build -ldflags="-s -w" -o ga4-cli-darwin-amd64 ./cmd/
-          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -ldflags="-s -w" -o ga4-cli-linux-arm64 ./cmd/
-          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-s -w" -o ga4-cli-linux-amd64 ./cmd/
-      - name: GitHub Release 발행
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "${{ github.ref_name }}" ga4-cli-darwin-arm64 ga4-cli-darwin-amd64 ga4-cli-linux-arm64 ga4-cli-linux-amd64 --title "${{ github.ref_name }}" --generate-notes
