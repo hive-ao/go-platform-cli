@@ -20,7 +20,7 @@
 - `go-integrations-sdk/pkg/slack`가 Socket Mode(이벤트 수신)와 메시지 삭제를 제공하지 않으므로, 이 CLI에도 그런 커맨드가 없다. Socket Mode는 상시 연결이 필요한 daemon형 작업이라 이 CLI의 성격(단발 실행)과 다르다.
 - **앱 토큰(`xapp-`)은 받지 않는다.** 봇 토큰(`xoxb-`)만으로 충분하다 — 앱 토큰은 Socket Mode 전용이다.
 - 전역 설치형 CLI 도구다. `build.sh`가 arm64/amd64를 모두 빌드해 `dist/`에 저장하고, 현재 실행 중인 아키텍처에 맞는 바이너리를 `~/.local/bin/slack-cli`로 자동 복사한다.
-- CI는 GitHub Actions(`.github/workflows/ci.yml`)다. `push`/`pull_request`마다 `go vet`·`go test`·`go build`를 돌고, 태그(`v*`) push 시에는 darwin arm64/amd64 바이너리를 GitHub Release로 발행한다(`slack-cli-darwin-arm64`·`slack-cli-darwin-amd64`). 비공개 SDK는 `GOPRIVATE=github.com/hive-ao/*`와 `SDK_GITHUB_TOKEN`(hive-ao 저장소 read 권한 토큰, Actions 시크릿)으로 받는다. 로컬은 `gh auth login` 자격증명으로 충분하다.
+- CI는 GitHub Actions(`.github/workflows/ci.yml`)다. `push`/`pull_request`마다 `go vet`·`go test`·`go build`를 돌고, 릴리스는 `.github/workflows/release.yml`이 맡는다 — main push 때 릴리스 대상 변경이 있으면 자동 태그 `vX.Y.Z` → 일반 빌드(이 저장소 Release) + garble 빌드(`scripts/release/check-strings.sh` 문자열 점검·`json-diff.sh` JSON 대조 통과 뒤 hive-ao/hive-releases `slack-cli/vX.Y.Z`, Latest 아님). 비공개 SDK는 `GOPRIVATE=github.com/hive-ao/*`와 `SDK_GITHUB_TOKEN`(hive-ao 저장소 read 권한 토큰, Actions 시크릿)으로 받는다. 로컬은 `gh auth login` 자격증명으로 충분하다.
 - 설정 파일 경로는 Go 공통 지침의 기본값이 아닌 `~/.slack-cli/config.yaml`을 명시적으로 사용한다 — `go-grafana-cli`/`go-kafka-cli`와 동일한 관례.
 
 ## 컴포넌트 역할과 현재 상태

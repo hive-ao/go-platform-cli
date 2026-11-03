@@ -46,4 +46,4 @@
 ## 진행 상태
 
 - [x] release.yml·ci.yml·점검 스크립트 (작업자, 8f5e39c — 태그는 빌드·점검 통과 뒤에 단다, xox 패턴 그대로)
-- [ ] 머지·첫 실행 확인 (계획자) — PR #5 열림(go-mcp-server 계획자, 사전 결정 6772e8b1 「CLI 13개 머지」 승인). 머지는 분류기 거부 결정(github-cli#8) 답 대기, 머지 뒤 workflow_dispatch 첫 실행
+- [x] 머지·첫 실행 확인 (계획자) — PR #5 머지 055ccf3. push 실행 41683815188은 v0.2.0 이후 코드 변경 없음 notice로 종료(문서만 머지 기준 확인). workflow_dispatch 실행 41684308965 success, 잡 약 9분 — v0.2.1 · 비공개 Release · hive-releases slack-cli/v0.2.1
