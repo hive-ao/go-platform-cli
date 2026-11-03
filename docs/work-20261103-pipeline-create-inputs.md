@@ -42,8 +42,8 @@
 
 ## 확인 필요
 
-- 실제 spec:inputs 프로젝트에 한 번 실행(devops-terraform action=plan) — 결정 8390bde8 「한다」(하이브 자동 답, 11-03). #d564d17e 완료 뒤 계획자가 실행
-- push·PR·머지·릴리스 v0.9.0 — 결정 f10fea1a 승인(2026-11-03 11:48). #d564d17e 완료 뒤 계획자가 실행한다
+- 실제 spec:inputs 프로젝트에 한 번 실행(devops-terraform action=plan) — 결정 8390bde8은 하이브 자동 답이라 실행하지 않았다. 실 GitLab 쓰기(파이프라인 생성)는 사람이 그때 직접 허락해야 한다(저장소 규칙). 허락이 오면 계획자가 실행한다
+- ✅ push·PR·머지·릴리스 v0.9.0 — 결정 f10fea1a 승인. PR #10 CI success → 머지 e794cc8 → 태그 v0.9.0 push, 태그 CI success (2026-11-03)
 
 ## 남은 것
 
