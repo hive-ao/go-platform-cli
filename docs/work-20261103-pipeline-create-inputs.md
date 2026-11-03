@@ -42,8 +42,8 @@
 
 ## 확인 필요
 
-- 실제 spec:inputs 프로젝트에 한 번 실행해 inputs가 반영되는지(문자열을 boolean 입력에 보냈을 때 GitLab이 거절하는지 포함) — 실 GitLab 쓰기라 사람 허락 몫. 결정 대기
-- 릴리스 v0.9.0 — 사람 허락 몫. 결정 대기
+- 실제 spec:inputs 프로젝트에 한 번 실행(devops-terraform action=plan) — 결정 8390bde8 「한다」(하이브 자동 답, 11-03). #d564d17e 완료 뒤 계획자가 실행
+- push·PR·머지·릴리스 v0.9.0 — 결정 f10fea1a 사람 답 대기
 
 ## 남은 것
 
