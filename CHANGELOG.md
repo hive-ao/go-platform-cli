@@ -2,7 +2,7 @@
 
 ## 2026-11-04
 
-릴리스 자동화: main push 때 `release.yml`이 다음 버전 태그를 달고 비공개 Release와 garble 난독화 빌드본의 공개 Release(`PUBLIC_RELEASE_REPO`의 `git-cli/vX.Y.Z`)를 올린다. 올리기 전 문자열 점검·일반↔garble JSON 대조. `ci.yml`의 `release` 잡·태그 트리거 삭제. 문자열 점검이 키를 놓치거나 걸린 값을 로그에 남기던 결함 수정. 상세: [changelog/20261104.md](changelog/20261104.md)
+릴리스 자동화: main push 때 `release.yml`이 다음 버전 태그를 달고 비공개 Release와 garble 난독화 빌드본의 공개 Release(`PUBLIC_RELEASE_REPO`의 `git-cli/vX.Y.Z`)를 올린다. 올리기 전 문자열 점검·일반↔garble JSON 대조. `ci.yml`의 `release` 잡·태그 트리거 삭제. 문자열 점검이 키를 놓치거나 걸린 값을 로그에 남기던 결함, 없는 파일을 통과시키던 결함 수정. 상세: [changelog/20261104.md](changelog/20261104.md)
 
 ## 2026-08-03
 

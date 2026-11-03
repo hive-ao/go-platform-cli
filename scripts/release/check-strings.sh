@@ -32,6 +32,11 @@ fi
 
 fail=0
 for f in "$@"; do
+  if [ ! -f "$f" ]; then
+    echo "::error::$f 파일이 없다" >&2
+    fail=1
+    continue
+  fi
   rc=0
   count="$(strings -a "$f" | grep -E -c -- "$regex")" || rc=$?
   if [ "$rc" -gt 1 ]; then
