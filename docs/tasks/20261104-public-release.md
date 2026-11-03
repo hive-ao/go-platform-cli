@@ -42,3 +42,5 @@
 
 - [ ] 작업자 할일 #2f358e72 — release.yml·check-strings·JSON 대조·ci.yml 정리
 - [ ] 머지 → 첫 실행 확인(계획자)
+
+참고(11-04, go-mcp-server 계획자): 원본 go-mcp-server 첫 `workflow_dispatch` run 41684009867 성공 → `v0.10.1`·hive-releases `mcp/v0.10.1`. `HIVE_RELEASES_TOKEN`·`SDK_GITHUB_TOKEN` 동작 확인. 같은 형태로 먼저 끝난 CLI: `github-cli/v0.5.1`·`kafka-cli/v0.2.1`·`slack-cli/v0.2.1`. Latest 여부·잡 시간은 그쪽도 미확인 — 첫 실행 때 `github-cli`로 본다.
