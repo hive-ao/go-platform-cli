@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 2026-11-04
+
+릴리스 자동화: main push 때 `release.yml`이 다음 버전 태그를 달고 비공개 Release와 garble 난독화 빌드본의 공개 Release(`PUBLIC_RELEASE_REPO`의 `git-cli/vX.Y.Z`)를 올린다. 올리기 전 문자열 점검·일반↔garble JSON 대조. `ci.yml`의 `release` 잡·태그 트리거 삭제. 상세: [changelog/20261104.md](changelog/20261104.md)
+
 ## 2026-08-03
 
 `--baseDir`를 `--path`로 개명하고, `repo add`/`repo remove`/`repo list`로 저장소 등록 목록(`~/.git-cli/repos.yaml`)을 관리하는 기능을 추가 — `--path` 없이 실행하면 등록된 저장소 전체가 기본 대상이 된다. 터미널 출력 헤더를 `>>> <repo>`에서 `📁 <경로> | ⎇ <브랜치>`로 변경, 브랜치 조회는 `.git/HEAD` 파일을 직접 읽는 방식으로 전환(에이전트 모드 JSON은 변경 없음). 상세: [changelog/20260803.md](changelog/20260803.md)
