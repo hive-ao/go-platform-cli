@@ -2,4 +2,4 @@
 
 | 날짜 | 문서 | 상태 |
 |---|---|---|
-| 2026-11-04 | [공개 릴리스 — 자동 태그 + garble 빌드본을 hive-releases에](20261104-public-release.md) | 진행 중 — #6aada2cc (선행 go-mcp-server #1dbb54b3) |
+| 2026-11-04 | [공개 릴리스 — 자동 태그 + garble 빌드본을 hive-releases에](20261104-public-release.md) | 구현 완료(6df9e42) — PR·머지·첫 실행 대기 |

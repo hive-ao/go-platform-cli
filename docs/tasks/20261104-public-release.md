@@ -52,5 +52,5 @@
 
 ## 진행 상태
 
-- [ ] #6aada2cc 워크플로·스크립트 (선행 go-mcp-server #1dbb54b3)
-- [ ] PR 머지 → 첫 실행 확인 — 계획자
+- [x] #6aada2cc 워크플로·스크립트 — 6df9e42 (release.yml · check-strings.sh · json-diff.sh, actionlint 미설치로 생략)
+- [ ] PR 머지 → 첫 실행 확인 — 계획자. v0.1.2 이후 cmd·internal·go 변경이 없어 머지 push는 notice로 끝난다 — 첫 실제 릴리스는 workflow_dispatch(→ v0.1.3 태그)로 연다
