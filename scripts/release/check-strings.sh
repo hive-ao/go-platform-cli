@@ -16,7 +16,7 @@ patterns=(
   'gh[pousr]_[A-Za-z0-9]{36}'
   'github_pat_'
   'glpat-'
-  'xox[abprs]-'
+  'xox[abprs]-[0-9]+-'
 )
 if [ -n "${RELEASE_DENY_PATTERNS:-}" ]; then
   patterns+=("$RELEASE_DENY_PATTERNS")

@@ -6,7 +6,7 @@ name: release
 #
 #   - 변수 PUBLIC_RELEASE_REPO: 없으면 공개 릴리스는 notice 후 건너뛴다.
 #   - 시크릿 HIVE_RELEASES_TOKEN: 공개 저장소 contents:write 토큰. 변수가 있는데 없으면 실패한다.
-#   - 변수 RELEASE_DENY_PATTERNS(선택): garble 빌드본 문자열 점검에 더할 ERE.
+#   - 변수 RELEASE_DENY_PATTERNS(선택): 바이너리 문자열 점검에 더할 ERE.
 #   - workflow_dispatch: HEAD에 v* 태그가 있으면 그 태그의 빌드·업로드만 다시 하고(이미 있는 Release는
 #     자산을 덮어쓴다), 없으면 변경 경로 검사 없이 다음 버전 태그를 단다.
 #
@@ -102,9 +102,9 @@ jobs:
             done
           done
 
-      - name: 바이너리 문자열 점검 (garble 빌드본)
+      - name: 바이너리 문자열 점검 (일반·garble 빌드본)
         if: steps.version.outputs.skip != 'true'
-        run: scripts/release/check-strings.sh dist/garble/*
+        run: scripts/release/check-strings.sh dist/plain/* dist/garble/*
 
       - name: JSON 출력 대조 (일반 ↔ garble)
         if: steps.version.outputs.skip != 'true'
