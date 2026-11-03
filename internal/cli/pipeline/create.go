@@ -3,6 +3,7 @@
 package pipeline
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -35,7 +36,13 @@ func newCreateCmd() *cobra.Command {
 			flags := cmd.Flags()
 			ref, _ := flags.GetString("ref")
 			vars, _ := flags.GetStringArray("var")
+			inputArgs, _ := flags.GetStringArray("input")
+			inputJSONArgs, _ := flags.GetStringArray("input-json")
 			opts, err := buildCreatePipelineOptions(ref, vars)
+			if err != nil {
+				return err
+			}
+			inputs, err := buildCreateInputs(inputArgs, inputJSONArgs)
 			if err != nil {
 				return err
 			}
@@ -56,7 +63,12 @@ func newCreateCmd() *cobra.Command {
 				return err
 			}
 
-			p, _, err := client.Pipelines.CreatePipeline(project, opts)
+			var p *gitlab.Pipeline
+			if len(inputs) == 0 {
+				p, _, err = client.Pipelines.CreatePipeline(project, opts)
+			} else {
+				p, err = createPipelineWithInputs(client, project, opts, inputs)
+			}
 			if err != nil {
 				return err
 			}
@@ -67,6 +79,8 @@ func newCreateCmd() *cobra.Command {
 
 	cmd.Flags().String("ref", "", "파이프라인을 실행할 브랜치 또는 태그 (필수)")
 	cmd.Flags().StringArray("var", nil, "파이프라인 변수 KEY=VALUE (여러 번 지정 가능, 값에 '='·','가 있어도 된다)")
+	cmd.Flags().StringArray("input", nil, "spec:inputs 값 KEY=VALUE, 문자열로 보낸다 (여러 번 지정 가능)")
+	cmd.Flags().StringArray("input-json", nil, "spec:inputs 값 KEY=<JSON>, 형 그대로 보낸다 (예: --input-json force=true)")
 	cmd.Flags().Bool("yes", false, "확인 프롬프트 건너뜀")
 
 	return cmd
@@ -99,4 +113,53 @@ func buildCreatePipelineOptions(ref string, vars []string) (*gitlab.CreatePipeli
 	opts.Variables = &variables
 
 	return opts, nil
+}
+
+// buildCreateInputs merges --input (string values) and --input-json (values
+// parsed as JSON and sent as-is) into one inputs object. A key given twice
+// across both flags, or a value that is not valid JSON, is an error.
+func buildCreateInputs(entries, jsonEntries []string) (map[string]any, error) {
+	inputs := map[string]any{}
+	kvs, err := parseKeyValues("input", entries)
+	if err != nil {
+		return nil, err
+	}
+	for _, kv := range kvs {
+		if _, dup := inputs[kv.Key]; dup {
+			return nil, fmt.Errorf("input %q가 중복 지정되었습니다", kv.Key)
+		}
+		inputs[kv.Key] = kv.Value
+	}
+	jkvs, err := parseKeyValues("input-json", jsonEntries)
+	if err != nil {
+		return nil, err
+	}
+	for _, kv := range jkvs {
+		if _, dup := inputs[kv.Key]; dup {
+			return nil, fmt.Errorf("input %q가 중복 지정되었습니다", kv.Key)
+		}
+		var v any
+		if err := json.Unmarshal([]byte(kv.Value), &v); err != nil {
+			return nil, fmt.Errorf("--input-json %s의 값이 올바른 JSON이 아닙니다: %w", kv.Key, err)
+		}
+		inputs[kv.Key] = v
+	}
+	return inputs, nil
+}
+
+// createPipelineBody is the POST /projects/:id/pipeline body. go-gitlab's
+// CreatePipelineOptions has no inputs field, so inputs are sent through this.
+type createPipelineBody struct {
+	Ref       *string                            `json:"ref"`
+	Variables *[]*gitlab.PipelineVariableOptions `json:"variables,omitempty"`
+	Inputs    map[string]any                     `json:"inputs"`
+}
+
+func createPipelineWithInputs(client *gitlab.Client, project string, opts *gitlab.CreatePipelineOptions, inputs map[string]any) (*gitlab.Pipeline, error) {
+	body := createPipelineBody{Ref: opts.Ref, Variables: opts.Variables, Inputs: inputs}
+	var p gitlab.Pipeline
+	if _, err := call(client, "POST", fmt.Sprintf("projects/%s/pipeline", gitlab.PathEscape(project)), body, &p); err != nil {
+		return nil, err
+	}
+	return &p, nil
 }

@@ -96,6 +96,7 @@ go-gitlab-cli/
 │   │   │   ├── pipeline.go   pipeline 서브커맨드 진입점, 결과 타입(jobTraceResult 포함)
 │   │   │   ├── list.go       pipeline list
 │   │   │   ├── view.go       pipeline view
+│   │   │   ├── create.go     pipeline create — inputs(--input·--input-json)가 있을 때만 call 헬퍼로 `inputs` 객체를 직접 보냄(go-gitlab에 필드 없음)
 │   │   │   ├── retry.go      pipeline retry — 파이프라인 내 실패/취소 job 전체 재시도
 │   │   │   ├── cancel.go     pipeline cancel — 파이프라인 내 실행 중 job 전체 취소
 │   │   │   ├── job.go        pipeline job — job 서브그룹 진입점(view/list/retry/cancel/play/trace)

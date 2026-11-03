@@ -42,7 +42,7 @@ which gitlab-cli
 | `mr time get/estimate/spend/reset-estimate/reset-spend <iid>` | MR 시간 추적 |
 | `mr events <iid> [--type label\|state\|milestone]` | MR 라벨/상태/마일스톤 변경 이력(read-only) |
 | `pipeline list [--status]` / `pipeline view <id>` | 파이프라인 조회 |
-| `pipeline create --ref <branch\|tag> [--var KEY=VALUE]` | 새 파이프라인 실행 — 결과의 id·status·url로 이어서 추적. 배포 job이 돌 수 있어 사람 모드는 확인 프롬프트(`--yes`로 skip) |
+| `pipeline create --ref <branch\|tag> [--var KEY=VALUE] [--input KEY=VALUE] [--input-json KEY=<JSON>]` | 새 파이프라인 실행(`--input`은 spec:inputs 문자열, `--input-json`은 true·3·["a"] 같은 형 그대로, 같은 키 중복·잘못된 JSON은 호출 전 오류) — 결과의 id·status·url로 이어서 추적. 배포 job이 돌 수 있어 사람 모드는 확인 프롬프트(`--yes`로 skip) |
 | `pipeline schedule list` / `view <id>` / `create --ref --cron --description [--input K=V] [--var K=V]` / `update <id> [같은 플래그] [--unset-var KEY]` | 스케줄 조회·생성·수정(inputs·변수 포함). `--unset-var`는 스케줄 변수 떼기(없는 키는 오류, `--var`로 되붙임). 스케줄 삭제는 없음 |
 | `pipeline schedule run <id>` | 스케줄 즉시 실행 — 배포 job이 돌 수 있어 사람 모드는 확인 프롬프트(`--yes`로 skip) |
 | `pipeline retry <id>` / `pipeline cancel <id>` | 파이프라인 내 job 전체 재시도/취소 |

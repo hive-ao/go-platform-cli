@@ -107,7 +107,7 @@ gitlab-cli --help
 | `mr events <iid>` | 라벨/상태/마일스톤 변경 이력 조회 (`--type`) |
 | `pipeline list` | 프로젝트 파이프라인 목록 조회 (`--status`/`--ref`/`--sha`/`--source` 필터) |
 | `pipeline view <id>` | 파이프라인 상세 조회 |
-| `pipeline create --ref <branch\|tag>` | ref로 새 파이프라인 실행 (`--var KEY=VALUE` 반복 지정, 확인 프롬프트 — `--yes`/`--agent`로 skip) |
+| `pipeline create --ref <branch\|tag>` | ref로 새 파이프라인 실행 (`--var KEY=VALUE` 반복 지정, spec:inputs는 `--input KEY=VALUE`(문자열)·`--input-json KEY=<JSON>`(형 그대로), 확인 프롬프트 — `--yes`/`--agent`로 skip) |
 | `pipeline schedule list` / `view <id>` | 스케줄 목록 / 상세(입력 inputs·변수 포함) |
 | `pipeline schedule create --ref --cron --description` | 스케줄 생성 (`--cron-timezone`, `--active=false`, `--input KEY=VALUE`·`--var KEY=VALUE` 반복 지정) |
 | `pipeline schedule update <id>` | 준 플래그만 수정 — `--input`은 그 이름만 넣거나 바꾸고, `--var`는 있으면 수정·없으면 생성, `--unset-var KEY`는 스케줄 변수를 뗀다(없는 키는 오류, `--var`로 다시 붙일 수 있음). 스케줄·input 삭제는 제공하지 않는다 |
@@ -209,6 +209,7 @@ gitlab-cli mr diff --project my-org/my-service 42
 gitlab-cli pipeline list --project my-org/my-service --status failed
 gitlab-cli pipeline view --project my-org/my-service 12345
 gitlab-cli pipeline create --project my-org/my-service --ref develop --var DEPLOY_ENV=dev   # 새 파이프라인 실행
+gitlab-cli pipeline create --project my-org/my-service --ref main --input action=plan --input-json force=true   # spec:inputs 지정
 gitlab-cli pipeline schedule update 7 --project my-org/my-service --input job=expire   # 스케줄 입력 변경
 gitlab-cli project ci update my-org/my-service --pipeline-variables-minimum-override-role no_one_allowed
 gitlab-cli project trigger create my-org/my-service --description notify --out /tmp/trigger-token   # 토큰은 파일로만
