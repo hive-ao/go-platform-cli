@@ -25,9 +25,10 @@ regex="$(IFS='|'; echo "${patterns[*]}")"
 
 fail=0
 for f in "$@"; do
-  if hit="$(strings -a "$f" | grep -E -m3 -- "$regex")"; then
-    echo "::error::$f 에 금지 패턴이 들어 있다:" >&2
-    echo "$hit" | sed 's/^/    /' >&2
+  if hit="$(strings -a "$f" | grep -E -o -m3 -- "$regex")"; then
+    # 비밀 값이 CI 로그에 남지 않도록 매치의 앞 4글자만 보인다.
+    echo "::error::$f 에 금지 패턴이 들어 있다 (매치 $(printf '%s\n' "$hit" | wc -l | tr -d ' ')건, 앞 4글자만 표시):" >&2
+    printf '%s\n' "$hit" | cut -c1-4 | sed 's/$/***/; s/^/    /' >&2
     fail=1
   fi
 done
