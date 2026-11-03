@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-11-04
+
+릴리스 자동화 — main push 때 `release.yml`이 다음 버전 태그를 달고 비공개 Release와 garble 난독화 빌드본의 공개 Release(`grafana-cli/vX.Y.Z`)를 올린다. 문자열 점검·출력 대조 포함, `ci.yml`의 `release` 잡 삭제. 상세 내용은 `changelog/20261104.md` 참고.
+
 ## 2026-10-17
 
 연결 프로필 추가 — `--profile`·`GRAFANA_CLI_PROFILE`·`default.profile`, `profiles.<이름>.{host,token}`, `config profile list`, `config init --profile`. `profiles`가 없는 기존 설정은 프로필 `default`로 읽어 동작 불변. 상세 내용은 `changelog/20261017.md` 참고.
