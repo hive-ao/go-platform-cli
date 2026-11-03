@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 2026-11-03
+- `pipeline create --input KEY=VALUE`·`--input-json KEY=<JSON>` 추가 — GitLab spec:inputs 지정(문자열/형 그대로). 상세는 `changelog/20261103.md`
+
 ## 2026-10-26
 - `project trigger list|create` 추가 — 트리거 토큰 조회(뒤 4자리만)·생성(`--out` 0600 파일, 에이전트 모드는 필수)
 - `project variable list|set` 추가 — CI 변수 조회·등록(`--value|--value-file`, `--masked·--protected·--raw·--type·--environment-scope`), 값은 출력하지 않음
