@@ -29,10 +29,10 @@
 
 ## 작업 항목
 
-- [ ] `internal/cli/pipeline/create.go` — `--input`·`--input-json` 플래그, 본문 구성, inputs 있을 때 자체 요청
-- [ ] `internal/cli/pipeline/create_test.go` — 본문에 `inputs` 객체가 형 그대로 실린다·중복 키 오류·잘못된 JSON 오류·inputs 없으면 기존 본문(httptest)
-- [ ] `README.md` 커맨드 표·사용 예, `skills/gitlab-cli/SKILL.md` pipeline create 줄, `docs/design.md` pipeline 절(있으면)
-- [ ] `CHANGELOG.md`, `changelog/20261103.md`
+- [x] `internal/cli/pipeline/create.go` — `--input`·`--input-json` 플래그, 본문 구성, inputs 있을 때 자체 요청
+- [x] `internal/cli/pipeline/create_test.go` — 본문에 `inputs` 객체가 형 그대로 실린다·중복 키 오류·잘못된 JSON 오류·inputs 없으면 기존 본문(httptest)
+- [x] `README.md` 커맨드 표·사용 예, `skills/gitlab-cli/SKILL.md` pipeline create 줄, `docs/design.md` pipeline 절(있으면)
+- [x] `CHANGELOG.md`, `changelog/20261103.md`
 
 ## 완료 기준
 
@@ -43,7 +43,7 @@
 ## 확인 필요
 
 - 실제 spec:inputs 프로젝트에 한 번 실행(devops-terraform action=plan) — 결정 8390bde8 「한다」(하이브 자동 답, 11-03). #d564d17e 완료 뒤 계획자가 실행
-- push·PR·머지·릴리스 v0.9.0 — 결정 f10fea1a 사람 답 대기
+- push·PR·머지·릴리스 v0.9.0 — 결정 f10fea1a 승인(2026-11-03 11:48). #d564d17e 완료 뒤 계획자가 실행한다
 
 ## 남은 것
 
