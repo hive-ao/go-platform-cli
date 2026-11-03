@@ -45,5 +45,5 @@
 
 ## 계획자 몫
 
-- [ ] PR → 머지 → 첫 실제 실행 확인(run id·잡 시간·hive-releases `gitlab-cli/vX.Y.Z` Release)
+- [ ] PR → 머지 → 첫 실제 실행 확인(run id·잡 시간·hive-releases `gitlab-cli/vX.Y.Z` Release) — 사람 승인(2026-11-04 02:04), #49ea6c83 완료 뒤 계획자가 실행한다
 - [ ] 결과를 go-mcp-server 계획자에게 알린다
