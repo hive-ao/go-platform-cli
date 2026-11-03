@@ -40,5 +40,6 @@
 
 ## 진행 상태
 
-- [ ] 작업자: release.yml·check-strings·JSON 대조·ci.yml 정리, 브랜치 push (#749c0ed0)
+- [x] 작업자: release.yml·check-strings·JSON 대조·ci.yml 정리, 브랜치 push (#749c0ed0, 커밋 2b42b03 — 로컬 garble 빌드 darwin-arm64 1개 30초, actionlint 미설치로 생략)
 - [ ] 계획자: PR 머지 허락 → 첫 실제 실행 확인 → 묶음 계획자에게 알림
+  - 🔴 이 PR은 `.github/`·`scripts/`·문서만 바꿔 머지 push로는 notice 후 끝난다(릴리스 대상 변경 없음). 첫 실행은 머지 뒤 `workflow_dispatch`(run-request)로 연다 → HEAD에 태그가 없으니 `v0.1.2`(feat 없음 → patch)를 단다.
