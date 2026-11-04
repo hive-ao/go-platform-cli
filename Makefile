@@ -1,5 +1,5 @@
 PKGS    := pkg/agent pkg/guard pkg/mariadb pkg/output
-CLIS    := cli/aws cli/cloudflare cli/docker cli/dooray cli/ga4 cli/git cli/github cli/gitlab cli/grafana cli/kafka cli/mariadb cli/quality cli/slack cli/sonar cli/youtube
+CLIS    := cli/aws cli/client cli/cloudflare cli/docker cli/dooray cli/ga4 cli/git cli/github cli/gitlab cli/grafana cli/kafka cli/mariadb cli/quality cli/slack cli/sonar cli/youtube
 MODULES := $(PKGS) $(CLIS)
 
 build:

@@ -16,6 +16,7 @@
 #
 # name	bin	prefix	first	paths	gogarble	heavy	deny
 aws	aws-ro-cli	aws-cli	0.3.2	pkg/agent pkg/guard pkg/output	github.com/hive-ao/*	-	aws-temp-access-key=ASIA[0-9A-Z]{16}
+client	client-cli	client-cli	0.1.0	pkg/agent pkg/guard pkg/output	github.com/hive-ao/*	-	-
 cloudflare	cloudflare-cli	cloudflare-cli	0.1.3	pkg/agent pkg/guard pkg/output	github.com/hive-ao/*	-	cloudflare-origin-ca-key=v1\.0-[0-9a-f]{24}-[0-9a-f]{146}
 docker	docker-cli	docker-cli	0.1.0	pkg/agent pkg/guard pkg/output	github.com/hive-ao/*	-	-
 dooray	dooray-cli	dooray-cli	0.5.1	pkg/agent pkg/guard pkg/output	github.com/hive-ao/*	-	-

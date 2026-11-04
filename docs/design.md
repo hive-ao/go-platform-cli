@@ -83,6 +83,7 @@ go-platform-cli/
 | CLI | 바이너리 | 설계 | 출처 |
 |---|---|---|---|
 | `cli/aws` | `aws-ro-cli` | [cli/aws/README.md](../cli/aws/README.md) | `go-aws-cli` main `0669e72`에서 subtree로 옮김(이력 보존), `7bfcccf`까지 동기화 |
+| `cli/client` | `client-cli` | [cli/client/docs/design.md](../cli/client/docs/design.md) | 새로 만듦(2026-11-04, curl 대체) |
 | `cli/cloudflare` | `cloudflare-cli` | [cli/cloudflare/README.md](../cli/cloudflare/README.md) | `go-cloudflare-cli` main `d71d081`에서 subtree로 옮김(이력 보존) |
 | `cli/docker` | `docker-cli` | [cli/docker/docs/design.md](../cli/docker/docs/design.md) | 새로 만듦(2026-11-04) — 설치된 `docker`를 감싼다 |
 | `cli/dooray` | `dooray-cli` | [cli/dooray/docs/design.md](../cli/dooray/docs/design.md) | `go-dooray-cli` main `d007f96`에서 subtree로 옮김, `02ee288`까지 동기화 |
