@@ -7,7 +7,7 @@ import (
 	"io"
 
 	"github.com/hive-ao/go-platform-cli/cli/dooray/internal/config"
-	"github.com/hive-ao/go-platform-cli/cli/dooray/internal/output"
+	"github.com/hive-ao/go-platform-cli/pkg/output"
 )
 
 // Meta carries pagination info for agent-mode list responses.

@@ -7,7 +7,7 @@ import (
 	"io"
 
 	"github.com/hive-ao/go-platform-cli/cli/gitlab/internal/config"
-	"github.com/hive-ao/go-platform-cli/cli/gitlab/internal/output"
+	"github.com/hive-ao/go-platform-cli/pkg/output"
 )
 
 // Meta carries pagination info for agent-mode list responses.

@@ -15,7 +15,7 @@ import (
 	"github.com/spf13/pflag"
 
 	"github.com/hive-ao/go-platform-cli/cli/aws/internal/config"
-	"github.com/hive-ao/go-platform-cli/cli/aws/internal/output"
+	"github.com/hive-ao/go-platform-cli/pkg/output"
 	awscli "github.com/hive-ao/go-integrations-sdk/pkg/aws"
 )
 
@@ -139,7 +139,7 @@ func WriteResult(cmd *cobra.Command, data any, meta *Meta) error {
 		return output.Write(w, output.FormatJSON, data)
 	}
 	if y, _ := fl.GetBool("yaml"); y {
-		return output.Write(w, output.FormatYAML, data)
+		return output.Write(w, output.FormatYAML, data, output.YAMLViaJSON())
 	}
 	return output.Write(w, output.FormatHuman, data)
 }

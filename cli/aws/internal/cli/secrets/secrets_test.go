@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/hive-ao/go-platform-cli/cli/aws/internal/cli/cliutil"
-	"github.com/hive-ao/go-platform-cli/cli/aws/internal/output"
+	"github.com/hive-ao/go-platform-cli/pkg/output"
 	awscli "github.com/hive-ao/go-integrations-sdk/pkg/aws"
 )
 

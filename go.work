@@ -15,5 +15,8 @@ use (
 	./cli/slack
 	./cli/sonar
 	./cli/youtube
+	./pkg/agent
+	./pkg/guard
 	./pkg/mariadb
+	./pkg/output
 )

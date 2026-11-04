@@ -11,7 +11,7 @@ import (
 	api "github.com/hive-ao/go-integrations-sdk/pkg/gitlab"
 	"github.com/hive-ao/go-platform-cli/cli/gitlab/internal/cli/cliutil"
 	"github.com/hive-ao/go-platform-cli/cli/gitlab/internal/config"
-	"github.com/hive-ao/go-platform-cli/cli/gitlab/internal/output"
+	"github.com/hive-ao/go-platform-cli/pkg/output"
 )
 
 func newListCmd() *cobra.Command {

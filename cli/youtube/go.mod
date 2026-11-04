@@ -47,3 +47,11 @@ require (
 	google.golang.org/grpc v1.75.1 // indirect
 	google.golang.org/protobuf v1.36.9 // indirect
 )
+
+require github.com/hive-ao/go-platform-cli/pkg/output v0.0.0
+
+replace github.com/hive-ao/go-platform-cli/pkg/output => ../../pkg/output
+
+replace github.com/hive-ao/go-platform-cli/pkg/agent => ../../pkg/agent
+
+replace github.com/hive-ao/go-platform-cli/pkg/guard => ../../pkg/guard

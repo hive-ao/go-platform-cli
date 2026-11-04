@@ -12,6 +12,15 @@ require (
 	filippo.io/edwards25519 v1.1.0 // indirect
 	github.com/go-sql-driver/mysql v1.8.1 // indirect
 	github.com/inconshreveable/mousetrap v1.1.0 // indirect
+	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
 
 replace github.com/hive-ao/go-platform-cli/pkg/mariadb => ../../pkg/mariadb
+
+require github.com/hive-ao/go-platform-cli/pkg/output v0.0.0
+
+replace github.com/hive-ao/go-platform-cli/pkg/output => ../../pkg/output
+
+replace github.com/hive-ao/go-platform-cli/pkg/agent => ../../pkg/agent
+
+replace github.com/hive-ao/go-platform-cli/pkg/guard => ../../pkg/guard

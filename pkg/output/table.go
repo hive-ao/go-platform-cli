@@ -1,5 +1,3 @@
-// @author Seok Kyun. Choi.
-// @since 2026-10-09
 package output
 
 import (
@@ -9,8 +7,7 @@ import (
 	"text/tabwriter"
 )
 
-// Tabler is implemented by domain types that can render as a human-readable
-// table (e.g. dashboard list, folder list).
+// Tabler is implemented by results that can render as a human-readable table.
 type Tabler interface {
 	Header() []string
 	Rows() [][]string
@@ -30,4 +27,14 @@ func writeTable(w io.Writer, t Tabler) error {
 	}
 
 	return tw.Flush()
+}
+
+// WriteHuman renders data for a person: a table when data implements Tabler,
+// otherwise its default string form on one line.
+func WriteHuman(w io.Writer, data any) error {
+	if t, ok := data.(Tabler); ok {
+		return writeTable(w, t)
+	}
+	_, err := fmt.Fprintf(w, "%v\n", data)
+	return err
 }

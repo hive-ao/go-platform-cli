@@ -9,7 +9,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
-	"github.com/hive-ao/go-platform-cli/cli/mariadb/internal/output"
+	"github.com/hive-ao/go-platform-cli/pkg/output"
 )
 
 type successEnvelope struct {
@@ -43,7 +43,7 @@ func ResolveAgentMode(args []string) bool {
 // for a person via output.Write.
 func WriteResult(w io.Writer, agent bool, data any) error {
 	if !agent {
-		return output.Write(w, data)
+		return output.WriteHuman(w, data)
 	}
 	enc := json.NewEncoder(w)
 	enc.SetEscapeHTML(false)
