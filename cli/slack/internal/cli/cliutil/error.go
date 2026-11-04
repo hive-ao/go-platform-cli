@@ -9,7 +9,7 @@ import (
 	"io"
 	"net"
 
-	"github.com/hive-ao/go-slack-cli/internal/config"
+	"github.com/hive-ao/go-platform-cli/cli/slack/internal/config"
 )
 
 type errorEnvelope struct {

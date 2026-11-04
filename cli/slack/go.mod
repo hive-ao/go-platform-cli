@@ -1,4 +1,4 @@
-module github.com/hive-ao/go-slack-cli
+module github.com/hive-ao/go-platform-cli/cli/slack
 
 go 1.25.0
 

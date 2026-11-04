@@ -12,5 +12,6 @@ use (
 	./cli/kafka
 	./cli/mariadb
 	./cli/quality
+	./cli/slack
 	./pkg/mariadb
 )

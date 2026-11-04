@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/hive-ao/go-slack-cli/internal/config"
+	"github.com/hive-ao/go-platform-cli/cli/slack/internal/config"
 )
 
 // fakeNetError implements net.Error for classify's timeout/network split,
