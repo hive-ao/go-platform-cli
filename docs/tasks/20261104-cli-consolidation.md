@@ -1,0 +1,103 @@
+# 기존 go-*-cli 13개를 go-platform-cli로 옮기기
+
+목적: 파편화된 CLI 저장소 13개를 이 저장소 한곳에 모아 관리한다. 옮겨진 옛 저장소는 사람이 보관(archive)으로 돌린다.
+구조·결정: [docs/design.md](../design.md) — 이 문서는 그 위에서 할 일만 적는다.
+
+## 전제
+
+- 이 저장소는 비공개다(사람이 전환, 2026-11-04). 공개는 garble 난독화 빌드본만 공개 저장소 `hive-ao/hive-releases`의 Release로 올린다.
+- 소비자는 바꾸지 않는다 — 바이너리 이름, 공개 자산 이름(`<태그접두>-{os}-{arch}`), 공개 태그(`<태그접두>/vX.Y.Z`)는 지금과 같다.
+- 옛 저장소에서도 작업이 계속된다. 옮기기 직전과 보관 전에 옛 저장소 `main`을 다시 받아 반영한다(`git subtree pull`).
+- 커밋은 하되 push·태그·병합·Release 생성은 사람 허락을 받고 한다.
+
+## 대상 (옛 저장소, 전부 비공개 `hive-ao/<이름>`, 조사 2026-11-04)
+
+바이너리 이름·공개 태그 접두는 옛 `build.sh`·`release.yml`에서 그대로 읽었다. 「이어 올릴 버전」은 옛 비공개 태그와 hive-releases 공개 태그 중 높은 쪽 — 모노레포 첫 태그는 그보다 크다.
+
+| 디렉터리 | 옛 저장소 | 바이너리 | 공개 태그 접두 | 옛 마지막 태그 | 공개 Release | 이어 올릴 버전 |
+|---|---|---|---|---|---|---|
+| `cli/aws` | go-aws-cli | `aws-ro-cli` | `aws-cli` | v0.3.0 | 없음 | 0.3.0 |
+| `cli/cloudflare` | go-cloudflare-cli | `cloudflare-cli` | `cloudflare-cli` | v0.1.1 | 없음 | 0.1.1 |
+| `cli/dooray` | go-dooray-cli | `dooray-cli` | `dooray-cli` | v0.4.0 | v0.3.1 | 0.4.0 |
+| `cli/ga4` | go-ga4-cli | `ga4-cli` | `ga4-cli` | v0.2.1 | v0.2.1 | 0.2.1 |
+| `cli/git` | go-git-cli | `git-cli` | `git-cli` | v0.1.3 | v0.1.3 | 0.1.3 |
+| `cli/github` | go-github-cli | `github-cli` | `github-cli` | v0.5.1 | v0.5.1 | 0.5.1 |
+| `cli/gitlab` | go-gitlab-cli | `gitlab-cli` | `gitlab-cli` | v0.9.1 | v0.9.1 | 0.9.1 |
+| `cli/grafana` | go-grafana-cli | `grafana-cli` | `grafana-cli` | v0.2.0 | 없음 | 0.2.0 |
+| `cli/kafka` | go-kafka-cli | `kafka-cli` | `kafka-cli` | v0.2.1 | v0.2.1 | 0.2.1 |
+| `cli/quality` | go-quality-cli | `quality-cli` | `quality-cli` | v0.1.3 | v0.1.3 | 0.1.3 |
+| `cli/slack` | go-slack-cli | `slack-cli` | `slack-cli` | v0.2.1 | v0.2.1 | 0.2.1 |
+| `cli/sonar` | go-sonar-cli | `sonar-cli` | `sonar-cli` | v0.1.2 | v0.1.2 | 0.1.2 |
+| `cli/youtube` | go-youtube-cli | `youtube-cli` | `youtube-cli` | v0.1.2 | v0.1.2 | 0.1.2 |
+
+- `aws`는 바이너리가 `aws-ro-cli`, 공개 태그 접두는 `aws-cli`다(옛 release.yml 그대로). 그래서 공개 자산 이름은 바이너리 이름을 따라 `aws-ro-cli-{os}-{arch}`다.
+- `dooray`의 v0.4.0은 옛 `main`이 아니라 브랜치 `feat/dooray-profile`(`03f7cf4`)에 달렸다. 옮기는 것은 `main`이라 프로필 기능은 아직 들어오지 않는다 — 그 브랜치가 옛 main에 병합되면 subtree pull로 반영한다. 버전은 0.4.0보다 크게 이어 간다(같은 번호 재사용 방지).
+- `dooray-cli/v0.3.1`은 공개 태그에만 있다(옛 저장소에 그 태그가 없다). 이어 올릴 버전에는 영향이 없다.
+
+대상 아님: go-mcp-server(공개 태그 `mcp/vX.Y.Z` 그대로), go-integrations-sdk(그대로 두고 태그로 require).
+
+## 1. 설계 문서 바로잡기 (첫 커밋)
+
+- `docs/design.md`: 요구 인용을 사람 원문으로, 「사내 플랫폼 CLI」 삭제, 목적(모아 관리·옮긴 저장소 보관) 추가, origin 「비공개」.
+- 이 계획 문서와 `docs/tasks/README.md` 한 줄.
+
+## 2. CLI 하나씩 옮기기 (CLI당 커밋 하나)
+
+- 옮기기 직전 옛 `main` 최신을 받는다. 이력을 살려 `git subtree add --prefix=cli/<x> https://github.com/hive-ao/go-<x>-cli main`.
+  나중에 옛 저장소에 더 들어온 변경은 `git subtree pull --prefix=cli/<x> https://github.com/hive-ao/go-<x>-cli main`.
+- subtree add가 병합 커밋을 만들므로 「CLI당 커밋 하나」는 subtree 병합 + 그 위 정리 커밋 하나(`feat: <x>-cli를 cli/<x>로 옮김`)다.
+- 정리 커밋:
+  - `go.mod` 모듈 경로 → `github.com/hive-ao/go-platform-cli/cli/<x>`, 그 경로를 쓰는 import 전부(기계 치환).
+  - 루트 `go.work` `use`, `Makefile` `CLIS`, 루트 `README.md`·`docs/design.md` CLI 목록에 한 줄.
+  - `cli/<x>/CHANGELOG.md`·`cli/<x>/changelog/` → 루트 `changelog/`로 합치고 항목 앞에 CLI 이름을 붙인다(`changelog/<날짜>.md`의 `## <x> — …`, `CHANGELOG.md`의 `- <x>: …`).
+  - `cli/<x>/.github`·`.gitlab-ci.yml`은 지운다(3단계 통합 워크플로가 대신한다). `cli/<x>/scripts/release`는 루트 `scripts/release/` 하나로 모은다(3단계).
+  - `cli/<x>/go.work`·`.gitignore`처럼 모듈 밖 저장소 파일은 지우고 루트 것으로 덮는다.
+- 기능·출력은 바꾸지 않는다. 공통 헬퍼(`cliutil`·`output`)를 `pkg/`로 빼는 것은 이전이 다 끝난 뒤 별도 작업.
+- Go 버전: 루트 `go.work`를 `go 1.26.2`로 올린다 — `go-git-cli`의 `go.mod`가 `go 1.26.2`라 그보다 낮은 `go.work`로는 워크스페이스가 그 모듈을 받지 않는다. 옛 CI도 1.26.x였다. 각 모듈 `go.mod`의 `go` 줄은 옛 값 그대로 둔다(옮기기만).
+- CLI마다 확인: `make build vet test` · `GOWORK=off go build ./...` · 옛/새 바이너리의 `--help`(하위 명령 전부)와 접속 없이 되는 대표 명령의 `--agent`/JSON 출력이 같다 · 바이너리 이름이 같다.
+
+## 3. 릴리스 워크플로 통합 (`.github/workflows/release.yml`·`ci.yml` 각 하나)
+
+- 본뜬 것: 옛 `go-github-cli/.github/workflows/release.yml`(버전 계산 → 일반 빌드 → garble 빌드 → 문자열 점검 → 출력 대조 → 태그 → Release → 공개 업로드).
+- CLI 목록·바이너리·공개 태그 접두·이어 올릴 버전·CLI별 금지 패턴은 `scripts/release/clis.tsv` 한 곳에 둔다.
+- 트리거: `main` push(develop 병합), `workflow_dispatch`(CLI 이름 입력 — 변경 검사 없이 그 CLI를 강제 실행).
+- 대상 고르기: `cli/<x>/`의 `cmd/`·`internal/`·`go.mod`·`go.sum`(그리고 그 CLI가 쓰는 `pkg/<y>/`)이 그 CLI의 마지막 태그 `cli/<x>/vX.Y.Z` 이후 바뀐 CLI만. 커밋 종류로 버전 올림(feat → minor, 그 밖 → patch). 문서·CI 파일만 바뀌면 건너뛴다.
+- 태그: 비공개 `cli/<x>/vX.Y.Z`, 공개 `<태그접두>/vX.Y.Z`. 모노레포 태그가 아직 없으면 `clis.tsv`의 이어 올릴 버전에서 올린다. hive-releases에 같은 공개 태그가 이미 있으면 실패.
+- 빌드: CLI × os(darwin·linux) × arch(arm64·amd64) 매트릭스 잡 — 한 잡이 garble 빌드 하나만 한다(go-aws-cli의 러너 자원 초과 회피; 옛 저장소에는 아직 고친 방식이 없다, 조사 2026-11-04).
+- 문자열 점검 `scripts/release/check-strings.sh`: 옛 저장소 판들(main과 미병합 `fix/check-strings*` 브랜치 — github·grafana·kafka·quality·slack·youtube)을 대조해 한 벌로. 끝까지 읽기(`grep -m` 금지), 값은 로그에 찍지 않고 파일·패턴 이름만, 없는/빈 파일 실패, 일반·garble 둘 다, 공통 + CLI별 패턴. `scripts/release/check-strings_test.sh`로 확인.
+- 순서: 빌드·문자열 점검·출력 대조가 모두 통과한 뒤 태그 → 비공개 Release → 공개 Release(`--latest=false`).
+- 설정: 변수 `PUBLIC_RELEASE_REPO=hive-ao/hive-releases`, 시크릿 `HIVE_RELEASES_TOKEN`·`SDK_GITHUB_TOKEN`. 변수가 없으면 공개 업로드는 notice 후 건너뛴다.
+- `ci.yml`: 모듈 순회 build·vet·test(`make`), 릴리스 스크립트 테스트.
+- 비용: 무료 플랜 비공개 저장소 Actions 월 2,000분. 매트릭스는 잡 수만큼 분이 는다 — 바뀐 CLI만 빌드한다. 첫 실행만 14개 CLI × 4 = 56잡이 돈다.
+
+## 4. mariadb-cli 설치 경로
+
+- 비공개가 되어 `go install`이 막힌다. 다른 CLI처럼 hive-releases 공개 Release(`mariadb-cli/vX.Y.Z`)로 받게 한다 — `cli/mariadb/README.md`.
+- `hive-ao/hive-node-packages`의 `packages/mariadb-sql.json`도 고친다(별도 저장소·별도 커밋, push는 공개 Release가 생긴 뒤).
+
+## 5. 옛 저장소 정리 (보관 전)
+
+- CLI마다 모노레포 워크플로로 첫 공개 Release(hive-releases `<태그접두>/vX.Y.Z`, 자산 4개)가 나왔는지 확인.
+- 옛 `main`을 마지막으로 subtree pull 해 빠진 커밋이 없는지 확인.
+- 옛 `release.yml`을 끈다 · 옛 저장소 시크릿 `HIVE_RELEASES_TOKEN`·변수 `PUBLIC_RELEASE_REPO`를 지운다 · 옛 README 맨 위에 「go-platform-cli/cli/<x>로 옮겼다」 한 줄.
+
+## 완료 기준
+
+- 13개 모두: `cli/<x>/` 빌드·테스트 통과, 옛 바이너리와 출력이 같다, 모노레포 워크플로로 공개 Release가 나왔다.
+- 옛 저장소 13개: release가 꺼졌고 키가 지워져 보관할 준비가 됐다.
+
+## 사람만 할 것
+
+- [x] go-platform-cli 비공개 전환(2026-11-04).
+- [ ] 시크릿 `HIVE_RELEASES_TOKEN`·`SDK_GITHUB_TOKEN`, 변수 `PUBLIC_RELEASE_REPO` 넣기.
+- [ ] `develop` → `main` 병합 승인, 첫 실행 허락.
+- [ ] 하이브에서 MCP를 토큰 없이 설치해 보는 확인.
+- [ ] 옛 저장소 13개 보관.
+
+## 진행 상태
+
+- [x] 1. 설계 문서 바로잡기
+- [ ] 2. CLI 옮기기
+- [ ] 3. 릴리스 워크플로 통합
+- [ ] 4. mariadb-cli 설치 경로
+- [ ] 5. 옛 저장소 정리

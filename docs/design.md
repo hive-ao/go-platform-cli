@@ -2,9 +2,11 @@
 
 ## 개요
 
-사내 플랫폼 CLI(`mariadb-cli` 등)를 한 저장소에서 Go 멀티 모듈로 만든다. CLI 하나가 모듈 하나이고 바이너리 하나다.
+CLI(`mariadb-cli` 등)를 한 저장소에서 Go 멀티 모듈로 만든다. CLI 하나가 모듈 하나이고 바이너리 하나다.
 
-요구(사람 결정 2026-10-22, 그대로): "사내 플랫폼 CLI는 앞으로 이 저장소에서 모노레포(Go 멀티 모듈)로 개발한다. 새 CLI부터 여기서 만든다. 개발 기준 참고: go-*-cli 전부(go-aws-cli … go-youtube-cli)와 go-integrations-sdk."
+목적: 파편화된 CLI를 한곳에 모아 관리한다. 옮긴 저장소는 보관한다.
+
+요구(사람 결정 2026-10-22, 그대로): "새로운 cli 부터 만들어보자. 개발시 기준 참고 프로젝트는 go-*-cli 와 go-integrations-sdk 이다."
 
 ## 프로젝트 기본 정보
 
@@ -14,7 +16,7 @@
 | CLI 모듈 경로 | `github.com/hive-ao/go-platform-cli/cli/<이름>` |
 | 언어 | Go 1.25(`go.work`·각 모듈), Cobra + pflag |
 | API 클라이언트 | 이 저장소 `pkg/<이름>`, 또는 이미 태그가 있는 `go-integrations-sdk`의 `pkg/<이름>` |
-| 브랜치·원격 | `develop`에서 개발, `main`은 병합 전용. origin `https://github.com/hive-ao/go-platform-cli` (공개) |
+| 브랜치·원격 | `develop`에서 개발, `main`은 병합 전용. origin `https://github.com/hive-ao/go-platform-cli` (비공개) |
 
 ## 구조
 

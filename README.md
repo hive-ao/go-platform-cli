@@ -1,6 +1,6 @@
 # go-platform-cli
 
-사내 플랫폼 CLI 모노레포. CLI 하나가 `cli/<이름>/`의 Go 모듈 하나다. 구조와 규칙은 [docs/design.md](docs/design.md).
+CLI 모노레포. 파편화된 go-*-cli를 한곳에 모아 관리한다. CLI 하나가 `cli/<이름>/`의 Go 모듈 하나다. 구조와 규칙은 [docs/design.md](docs/design.md).
 
 ## CLI
 
