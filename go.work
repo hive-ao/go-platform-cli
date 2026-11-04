@@ -14,5 +14,6 @@ use (
 	./cli/quality
 	./cli/slack
 	./cli/sonar
+	./cli/youtube
 	./pkg/mariadb
 )

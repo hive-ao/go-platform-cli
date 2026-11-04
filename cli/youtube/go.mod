@@ -1,4 +1,4 @@
-module github.com/hive-ao/go-youtube-cli
+module github.com/hive-ao/go-platform-cli/cli/youtube
 
 go 1.25.0
 

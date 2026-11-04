@@ -7,7 +7,7 @@ import (
 
 	"github.com/spf13/pflag"
 
-	"github.com/hive-ao/go-youtube-cli/internal/config"
+	"github.com/hive-ao/go-platform-cli/cli/youtube/internal/config"
 )
 
 // ResolveAgentMode determines whether AI 에이전트 모드 is active, using the

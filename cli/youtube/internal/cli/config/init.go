@@ -12,8 +12,8 @@ import (
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
 
-	"github.com/hive-ao/go-youtube-cli/internal/cli/cliutil"
-	"github.com/hive-ao/go-youtube-cli/internal/config"
+	"github.com/hive-ao/go-platform-cli/cli/youtube/internal/cli/cliutil"
+	"github.com/hive-ao/go-platform-cli/cli/youtube/internal/config"
 )
 
 func newInitCmd() *cobra.Command {

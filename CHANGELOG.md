@@ -17,6 +17,7 @@
 - quality: 공개 릴리스 자동화 — main 머지 때 자동 태그 + garble 빌드본을 공개 저장소에 올린다. 상세는 `changelog/20261104.md` 참고.
 - slack: 릴리스 자동화 — main 머지 때 `release.yml`이 태그를 달고 일반 빌드는 이 저장소 Release에, garble 난독화 빌드는 `hive-releases`의 `slack-cli/vX.Y.Z`에 올린다. `ci.yml`의 태그 릴리스 잡은 제거. 상세는 `changelog/20261104.md`.
 - sonar: main 머지 때 자동 태그 + garble 빌드본 공개 릴리스(`release.yml`). `check-strings.sh`가 없는 파일을 통과시키던 문제 수정. 상세 내용은 `changelog/20261104.md` 참고.
+- youtube: main 머지 때 자동 태그 + garble 난독화 빌드본 공개 릴리스(`release.yml`). 상세 내용은 `changelog/20261104.md` 참고.
 
 ## 2026-11-03
 - gitlab: `pipeline create --input KEY=VALUE`·`--input-json KEY=<JSON>` 추가 — GitLab spec:inputs 지정(문자열/형 그대로). 상세는 `changelog/20261103.md`
@@ -72,6 +73,7 @@
 - cloudflare: 저장소 초기 구현 — `go-integrations-sdk/pkg/cloudflare` 위에 얹은 Cloudflare 조회 CLI. 상세 내용은 `changelog/20261009.md` 참고.
 - ga4: 저장소 초기 구현 — `go-integrations-sdk/pkg/ga4`(조회 전용 클라이언트) 위에 얹은 GA4 조회 CLI. 상세 내용은 `changelog/20261009.md` 참고.
 - quality: 저장소 초기 구현 — `go-integrations-sdk/pkg/coverage` 위에 얹은 커버리지 조회 CLI. 상세 내용은 `changelog/20261009.md` 참고.
+- youtube: 저장소 초기 구현 — `go-integrations-sdk/pkg/youtube` 위에 얹은 YouTube 업로드·조회·통계 CLI. 상세 내용은 `changelog/20261009.md` 참고.
 
 ## 2026-10-08
 - dooray: `member search` 신설(일반 토큰, `--name`/`--email`/`--user-code`) — 이름으로 organizationMemberId를 찾아 DM 대상을 특정할 수 있게 함. `messenger channel members`에 이름·이메일 열 추가, `messenger channel list --with-names`로 direct 채널 상대 이름 표시. 상세는 `changelog/20261008.md`.

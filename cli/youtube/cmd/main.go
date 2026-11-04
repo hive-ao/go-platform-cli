@@ -5,7 +5,7 @@ package main
 import (
 	"os"
 
-	"github.com/hive-ao/go-youtube-cli/internal/cli"
+	"github.com/hive-ao/go-platform-cli/cli/youtube/internal/cli"
 )
 
 func main() {

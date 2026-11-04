@@ -13,8 +13,8 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/hive-ao/go-integrations-sdk/pkg/youtube"
-	"github.com/hive-ao/go-youtube-cli/internal/config"
-	"github.com/hive-ao/go-youtube-cli/internal/tokenstore"
+	"github.com/hive-ao/go-platform-cli/cli/youtube/internal/config"
+	"github.com/hive-ao/go-platform-cli/cli/youtube/internal/tokenstore"
 )
 
 // NewClient builds the SDK client for cfg. Tests replace it to point the

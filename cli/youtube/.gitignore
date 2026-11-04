@@ -1,6 +1,0 @@
-go.work
-go.work.sum
-dist/
-/youtube-cli
-config.yaml
-/*.json

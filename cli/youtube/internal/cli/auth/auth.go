@@ -10,10 +10,10 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hive-ao/go-youtube-cli/internal/cli/cliutil"
-	"github.com/hive-ao/go-youtube-cli/internal/config"
-	"github.com/hive-ao/go-youtube-cli/internal/login"
-	"github.com/hive-ao/go-youtube-cli/internal/tokenstore"
+	"github.com/hive-ao/go-platform-cli/cli/youtube/internal/cli/cliutil"
+	"github.com/hive-ao/go-platform-cli/cli/youtube/internal/config"
+	"github.com/hive-ao/go-platform-cli/cli/youtube/internal/login"
+	"github.com/hive-ao/go-platform-cli/cli/youtube/internal/tokenstore"
 )
 
 // NewCommand returns the `auth` command with login, status and logout.

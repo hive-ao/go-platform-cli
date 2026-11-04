@@ -8,16 +8,16 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hive-ao/go-youtube-cli/internal/cli/analytics"
-	"github.com/hive-ao/go-youtube-cli/internal/cli/auth"
-	"github.com/hive-ao/go-youtube-cli/internal/cli/caption"
-	"github.com/hive-ao/go-youtube-cli/internal/cli/channel"
-	"github.com/hive-ao/go-youtube-cli/internal/cli/cliutil"
-	"github.com/hive-ao/go-youtube-cli/internal/cli/comment"
-	configcmd "github.com/hive-ao/go-youtube-cli/internal/cli/config"
-	"github.com/hive-ao/go-youtube-cli/internal/cli/playlist"
-	"github.com/hive-ao/go-youtube-cli/internal/cli/search"
-	"github.com/hive-ao/go-youtube-cli/internal/cli/video"
+	"github.com/hive-ao/go-platform-cli/cli/youtube/internal/cli/analytics"
+	"github.com/hive-ao/go-platform-cli/cli/youtube/internal/cli/auth"
+	"github.com/hive-ao/go-platform-cli/cli/youtube/internal/cli/caption"
+	"github.com/hive-ao/go-platform-cli/cli/youtube/internal/cli/channel"
+	"github.com/hive-ao/go-platform-cli/cli/youtube/internal/cli/cliutil"
+	"github.com/hive-ao/go-platform-cli/cli/youtube/internal/cli/comment"
+	configcmd "github.com/hive-ao/go-platform-cli/cli/youtube/internal/cli/config"
+	"github.com/hive-ao/go-platform-cli/cli/youtube/internal/cli/playlist"
+	"github.com/hive-ao/go-platform-cli/cli/youtube/internal/cli/search"
+	"github.com/hive-ao/go-platform-cli/cli/youtube/internal/cli/video"
 )
 
 // Execute runs the root command and returns the process exit code. On

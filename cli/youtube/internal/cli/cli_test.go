@@ -20,8 +20,8 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/hive-ao/go-integrations-sdk/pkg/youtube"
-	"github.com/hive-ao/go-youtube-cli/internal/cli/cliutil"
-	"github.com/hive-ao/go-youtube-cli/internal/config"
+	"github.com/hive-ao/go-platform-cli/cli/youtube/internal/cli/cliutil"
+	"github.com/hive-ao/go-platform-cli/cli/youtube/internal/config"
 )
 
 // run executes the CLI in-process with an isolated state dir and returns

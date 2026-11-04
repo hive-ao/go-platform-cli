@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hive-ao/go-youtube-cli/internal/config"
+	"github.com/hive-ao/go-platform-cli/cli/youtube/internal/config"
 )
 
 type item struct {

@@ -9,7 +9,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/hive-ao/go-integrations-sdk/pkg/youtube"
-	"github.com/hive-ao/go-youtube-cli/internal/cli/cliutil"
+	"github.com/hive-ao/go-platform-cli/cli/youtube/internal/cli/cliutil"
 )
 
 // NewCommand returns the `playlist` command (삭제·항목 제거는 제공하지 않는다).
