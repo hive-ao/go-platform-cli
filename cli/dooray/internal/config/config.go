@@ -5,14 +5,38 @@ package config
 // Config is the top-level configuration for go-dooray-cli, loaded from
 // ~/.config/dooray-cli/config.yaml (or the path given via --config).
 type Config struct {
-	Dooray DoorayConfig `mapstructure:"dooray"`
+	Dooray   DoorayConfig        `mapstructure:"dooray"`
+	Profiles map[string]*Profile `mapstructure:"profiles"`
+	// Active is the connection profile selected for this run. After Load,
+	// Dooray.Host/Token/Web/AdminHost/AdminToken/FileHost hold that
+	// profile's values (after --host/--token and env overrides).
+	Active string       `mapstructure:"-"`
 	Output OutputConfig `mapstructure:"output"`
 	Agent  AgentConfig  `mapstructure:"agent"`
 	Cache  CacheConfig  `mapstructure:"cache"`
 }
 
-// DoorayConfig holds Dooray API connection settings.
+// DefaultProfile is the profile used when none is selected, and the name
+// under which a file without a profiles section (only dooray.host/token)
+// is read.
+const DefaultProfile = "default"
+
+// Profile is one Dooray connection: every field is bound to one account, so
+// a profile never inherits fields from dooray.* (the "default" profile).
+type Profile struct {
+	Host       string `mapstructure:"host"`
+	Token      string `mapstructure:"token"`
+	Web        string `mapstructure:"web"`
+	AdminHost  string `mapstructure:"adminHost"`
+	AdminToken string `mapstructure:"adminToken"`
+	FileHost   string `mapstructure:"fileHost"`
+}
+
+// DoorayConfig holds Dooray API connection settings. Profile names the
+// profile used when --profile and DOORAY_CLI_PROFILE are absent; the
+// connection fields in the file are the profile "default".
 type DoorayConfig struct {
+	Profile  string `mapstructure:"profile"`
 	Host     string `mapstructure:"host"`
 	Token    string `mapstructure:"token"`
 	Web      string `mapstructure:"web"`

@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 
+	"github.com/hive-ao/go-platform-cli/cli/dooray/internal/config"
 	"github.com/hive-ao/go-integrations-sdk/pkg/dooray"
 )
 
@@ -33,7 +34,7 @@ func PrintAgentError(w io.Writer, err error) {
 }
 
 // ExitCode maps err to the exit code scheme documented in docs/design.md:
-// 2=401, 3=403, 4=404, 5=400, 6=network/timeout, 7=409, 8=429, 1=everything else.
+// 2=401, 3=403, 4=404, 5=400 또는 존재하지 않는 프로필 지정, 6=network/timeout, 7=409, 8=429, 1=everything else.
 func ExitCode(err error) int {
 	_, exit := classify(err)
 	return exit
@@ -43,6 +44,11 @@ func ExitCode(err error) int {
 // envelope (0 if err did not originate from a Dooray API response) and the
 // corresponding process exit code.
 func classify(err error) (httpCode, exitCode int) {
+	var profileErr *config.ProfileError
+	if errors.As(err, &profileErr) {
+		return http.StatusBadRequest, 5
+	}
+
 	status := httpStatusCode(err)
 
 	switch status {

@@ -133,6 +133,14 @@ dooray:
   adminToken: ""                        # 선택, 위 세 커맨드 전용 (별도 발급)
   fileHost: ""                          # 선택, drive file upload/download/update 전용 — 생략 시 SDK가 host에서 자동 유도
 
+  # profile: work                      # 선택, 기본 프로필 이름
+
+# profiles:                             # 선택, 사용자·호스트 여럿. 각 프로필은 dooray.*를 물려받지 않는다
+#   work:
+#     host: https://api.dooray.com
+#     token: "tenantId:workToken"
+#     # web / adminHost / adminToken / fileHost 도 프로필별로 지정 가능
+
 output:
   format: human                         # human | json | yaml
 
@@ -144,12 +152,23 @@ cache:
   ttl_minutes: 1440                     # 기본 24시간
 ```
 
+### 연결 프로필
+
+`profiles.<이름>.{host,token,web,adminHost,adminToken,fileHost}` + `dooray.profile`(기본 프로필 이름). 선택 순서 `--profile` → `DOORAY_CLI_PROFILE` → `dooray.profile` → `default`. `Load`가 선택된 프로필 값을 `cfg.Dooray`에 채우므로 명령 코드는 그대로 `cfg.Dooray.*`를 읽는다(`cfg.Active`가 선택된 이름).
+
+- `profiles`가 없거나 `profiles.default`가 없으면 `dooray.*` 자체가 프로필 `default`다 — 기존 파일 동작 불변.
+- 프로필에 없는 필드는 `dooray.*`로 채우지 않는다. `--host`·`--token`·`DOORAY_CLI_HOST/TOKEN`이 선택된 프로필 값을 덮는다.
+- 없는 프로필은 `config.ProfileError` → exit 5, `--agent` code 400.
+- 캐시·레지스트리: `default`는 `cache.json`·`registry.json`, 그 외는 `cache-<이름>.json`·`registry-<이름>.json`(`cliutil.profilePath`). 명시 경로(`cache.path`·`dooray.registry`·`--registry`)는 그대로 쓴다. 프로필 이름은 `[A-Za-z0-9._-]`만 파일명에 허용.
+- `config profile list`는 이름·host·기본 여부만 출력한다.
+
 ### 환경변수 매핑
 
 | 환경변수 | 대응 config 키 |
 |---|---|
-| `DOORAY_CLI_HOST` | `dooray.host` |
-| `DOORAY_CLI_TOKEN` | `dooray.token` |
+| `DOORAY_CLI_PROFILE` | `dooray.profile` (선택 프로필) |
+| `DOORAY_CLI_HOST` | 선택된 프로필의 `host`를 덮음 |
+| `DOORAY_CLI_TOKEN` | 선택된 프로필의 `token`을 덮음 |
 | `DOORAY_CLI_OUTPUT` | `output.format` |
 | `DOORAY_CLI_AGENT_MODE` | `agent.enabled` |
 | `DOORAY_CLI_PROJECT` | `--project` 플래그 대체 (저장값 아님) |

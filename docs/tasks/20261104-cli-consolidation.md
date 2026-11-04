@@ -18,7 +18,7 @@
 |---|---|---|---|---|---|---|
 | `cli/aws` | go-aws-cli | `aws-ro-cli` | `aws-cli` | v0.3.0 | 없음 | 0.3.0 |
 | `cli/cloudflare` | go-cloudflare-cli | `cloudflare-cli` | `cloudflare-cli` | v0.1.2 | v0.1.2 | 0.1.2 |
-| `cli/dooray` | go-dooray-cli | `dooray-cli` | `dooray-cli` | v0.4.0 | v0.3.1 | 0.4.0 |
+| `cli/dooray` | go-dooray-cli | `dooray-cli` | `dooray-cli` | v0.4.1 | v0.4.1 | 0.4.1 |
 | `cli/ga4` | go-ga4-cli | `ga4-cli` | `ga4-cli` | v0.2.1 | v0.2.1 | 0.2.1 |
 | `cli/git` | go-git-cli | `git-cli` | `git-cli` | v0.1.3 | v0.1.3 | 0.1.3 |
 | `cli/github` | go-github-cli | `github-cli` | `github-cli` | v0.5.1 | v0.5.1 | 0.5.1 |
@@ -31,7 +31,7 @@
 | `cli/youtube` | go-youtube-cli | `youtube-cli` | `youtube-cli` | v0.1.2 | v0.1.2 | 0.1.2 |
 
 - `aws`는 바이너리가 `aws-ro-cli`, 공개 태그 접두는 `aws-cli`다(옛 release.yml 그대로). 그래서 공개 자산 이름은 바이너리 이름을 따라 `aws-ro-cli-{os}-{arch}`다.
-- `dooray`의 v0.4.0은 옛 `main`이 아니라 브랜치 `feat/dooray-profile`(`03f7cf4`)에 달렸다. 옮기는 것은 `main`이라 프로필 기능은 아직 들어오지 않는다 — 그 브랜치가 옛 main에 병합되면 마지막 동기화로 반영한다. 버전은 0.4.0보다 크게 이어 간다(같은 번호 재사용 방지).
+- `dooray`: 옮긴 뒤 옛 저장소가 v0.4.0(연결 프로필, 원래 미병합 브랜치 `feat/dooray-profile`)을 main에 병합하고 v0.4.1을 냈다(공개 Release 포함). 2026-11-04 동기화로 `3245316`까지 반영 — 첫 버전 0.4.2.
 - `cloudflare`는 조사 도중 옛 저장소가 v0.1.2를 내고 공개 Release도 올렸다(`d71d081`, 옮긴 바로 그 커밋). 옛 저장소 릴리스가 계속 돌고 있으니 첫 실행 전에 이 표와 `clis.tsv` first를 다시 맞춘다 — 같은 공개 태그가 이미 있으면 `plan.sh`가 실패해서 막아 준다.
 - `dooray-cli/v0.3.1`은 공개 태그에만 있다(옛 저장소에 그 태그가 없다). 이어 올릴 버전에는 영향이 없다.
 
@@ -124,5 +124,5 @@ CLI마다(출처 커밋은 docs/design.md 「CLI 목록」):
 - [x] 2. CLI 옮기기 — 13개 모두(커밋마다 옛 main 커밋 기록, docs/design.md 「CLI 목록」). 확인: `make build vet test` · `GOWORK=off go build` · 옛/새 바이너리 `--help` 전 하위 명령 동일 · 각 CLI 출력 대조 스크립트(옛 바이너리 ↔ 새 바이너리) 통과 · 바이너리 이름 동일
 - [x] 3. 릴리스 워크플로 통합 — `.github/workflows/release.yml`·`ci.yml`, `scripts/release/`. 로컬 확인: actionlint·shellcheck, `check-strings_test.sh`(옛 판 2개는 실패함을 확인), `plan_test.sh`, 14개 CLI 일반 빌드 점검(오탐 없음), garble 빌드 + 점검 + 출력 대조. GitHub에서 실제로 돌려 보는 것은 시크릿·병합 뒤
 - [x] 4. mariadb-cli 설치 경로 — `cli/mariadb/README.md`(이 저장소). `hive-node-packages`는 범위 밖
-- [ ] 마지막 동기화(위)
+- [ ] 마지막 동기화(위) — 2026-11-04 1차: 13개 중 옮긴 뒤 바뀐 것은 dooray 하나(`d007f96..3245316`) — 반영함. 첫 릴리스 직전에 한 번 더 비교한다
 - [ ] 5. 옛 저장소 정리 — 범위 밖(첫 공개 Release 확인 뒤 사람)

@@ -17,6 +17,7 @@
 - slack: 릴리스 자동화 — main 머지 때 `release.yml`이 태그를 달고 일반 빌드는 이 저장소 Release에, garble 난독화 빌드는 `hive-releases`의 `slack-cli/vX.Y.Z`에 올린다. `ci.yml`의 태그 릴리스 잡은 제거. 상세는 `changelog/20261104.md`.
 - sonar: main 머지 때 자동 태그 + garble 빌드본 공개 릴리스(`release.yml`). `check-strings.sh`가 없는 파일을 통과시키던 문제 수정. 상세 내용은 `changelog/20261104.md` 참고.
 - youtube: main 머지 때 자동 태그 + garble 난독화 빌드본 공개 릴리스(`release.yml`). 상세 내용은 `changelog/20261104.md` 참고.
+- dooray: 릴리스 버전 기준 태그를 HEAD에서 닿는 semver 최대 태그로 변경, v0.4.0(연결 프로필)을 main에 머지해 공개 릴리스 역행(v0.3.1<v0.4.0)을 바로잡음 — 다음 릴리스는 v0.4.1.
 
 ## 2026-11-03
 - gitlab: `pipeline create --input KEY=VALUE`·`--input-json KEY=<JSON>` 추가 — GitLab spec:inputs 지정(문자열/형 그대로). 상세는 `changelog/20261103.md`
@@ -61,6 +62,9 @@
 - grafana: 연결 프로필 추가 — `--profile`·`GRAFANA_CLI_PROFILE`·`default.profile`, `profiles.<이름>.{host,token}`, `config profile list`, `config init --profile`. `profiles`가 없는 기존 설정은 프로필 `default`로 읽어 동작 불변. 상세 내용은 `changelog/20261017.md` 참고.
 - kafka: 연결 프로필 추가 — `--profile`·`KAFKA_CLI_PROFILE`·`default.profile`, `profiles.<이름>.{bootstrap_servers,client_id}`, `config profile list`. `profiles`가 없는 기존 설정은 프로필 `default`로 읽어 동작 불변. 상세는 `changelog/20261017.md`.
 - slack: 연결 프로필 추가 — `--profile`·`SLACK_CLI_PROFILE`·`default.profile`, `profiles.<이름>.bot_token`, `config profile list`. `profiles`가 없는 기존 설정은 프로필 `default`로 읽어 동작 불변. 상세는 `changelog/20261017.md`.
+
+## 2026-10-14
+- dooray: 연결 프로필 추가 — `--profile`·`DOORAY_CLI_PROFILE`·`dooray.profile`, `profiles.<이름>.{host,token,web,adminHost,adminToken,fileHost}`, `config profile list`. `profiles`가 없는 기존 설정은 프로필 `default`로 읽어 동작 불변. 캐시·레지스트리는 default 외 프로필에서 `cache-<이름>.json`·`registry-<이름>.json`으로 분리. 상세는 `changelog/20261014.md`.
 
 ## 2026-10-10
 - gitlab: 연결 프로필(--profile·GITLAB_CLI_PROFILE·config profile list) 추가 — 호스트 여럿 지원, 기존 설정 파일 호환

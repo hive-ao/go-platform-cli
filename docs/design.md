@@ -77,7 +77,7 @@ go-platform-cli/
 |---|---|---|---|
 | `cli/aws` | `aws-ro-cli` | [cli/aws/README.md](../cli/aws/README.md) | `go-aws-cli` main `0669e72`에서 subtree로 옮김(이력 보존) |
 | `cli/cloudflare` | `cloudflare-cli` | [cli/cloudflare/README.md](../cli/cloudflare/README.md) | `go-cloudflare-cli` main `d71d081`에서 subtree로 옮김(이력 보존) |
-| `cli/dooray` | `dooray-cli` | [cli/dooray/docs/design.md](../cli/dooray/docs/design.md) | `go-dooray-cli` main `d007f96`에서 subtree로 옮김(이력 보존) |
+| `cli/dooray` | `dooray-cli` | [cli/dooray/docs/design.md](../cli/dooray/docs/design.md) | `go-dooray-cli` main `d007f96`에서 subtree로 옮김, `3245316`까지 동기화 |
 | `cli/ga4` | `ga4-cli` | [cli/ga4/README.md](../cli/ga4/README.md) | `go-ga4-cli` main `7d2f6bb`에서 subtree로 옮김(이력 보존) |
 | `cli/git` | `git-cli` | [cli/git/docs/design.md](../cli/git/docs/design.md) | `go-git-cli` main `d79367d`에서 subtree로 옮김(이력 보존) |
 | `cli/github` | `github-cli` | [cli/github/docs/design.md](../cli/github/docs/design.md) | `go-github-cli` main `7b3a0c4`에서 subtree로 옮김(이력 보존) |

@@ -13,12 +13,21 @@ import (
 	"github.com/hive-ao/go-platform-cli/cli/dooray/internal/config"
 )
 
-// CachePath resolves the cache file path: cache.path config value, falling
-// back to cache.DefaultPath(). Unlike the registry, there is no dedicated
+// CachePath resolves the cache file path: cache.path config value (used as
+// is, without profile separation), falling back to the profile's default
+// path (cache.json for the "default" profile, cache-<profile>.json
+// otherwise). Unlike the registry, there is no dedicated
 // --cache flag — the cache is TTL-bound, so there is little need to point
 // it elsewhere per invocation.
 func CachePath(cfg *config.Config) (string, error) {
-	return cache.ResolvePath("", cfg.Cache.Path)
+	if cfg.Cache.Path != "" {
+		return cfg.Cache.Path, nil
+	}
+	def, err := cache.DefaultPath()
+	if err != nil {
+		return "", err
+	}
+	return profilePath(def, cfg.Active)
 }
 
 func cacheTTL(cfg *config.Config) time.Duration {

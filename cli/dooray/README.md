@@ -14,7 +14,7 @@ arm64/amd64 바이너리를 모두 `dist/`에 빌드한다. 현재 아키텍처�
 
 ## 릴리스 (GitHub Release)
 
-`git tag v*`를 push하면 GitHub Actions(`.github/workflows/ci.yml`)가 darwin arm64/amd64 바이너리를 빌드해 이 저장소의 GitHub Release에 `dooray-cli-darwin-arm64`·`dooray-cli-darwin-amd64`로 올린다. main push만으로는 발행되지 않는다. 비공개 SDK는 저장소 시크릿 `SDK_GITHUB_TOKEN`(hive-ao 저장소 read 권한 토큰)으로 받는다.
+`git tag v*`를 push하면 GitHub Actions(`.github/workflows/ci.yml`)가 darwin·linux × arm64/amd64 바이너리를 빌드해 이 저장소의 GitHub Release에 `dooray-cli-<os>-<arch>`(`dooray-cli-darwin-arm64`·`dooray-cli-darwin-amd64`·`dooray-cli-linux-arm64`·`dooray-cli-linux-amd64`)로 올린다. linux에서도 받을 수 있다. main push만으로는 발행되지 않는다. 비공개 SDK는 저장소 시크릿 `SDK_GITHUB_TOKEN`(hive-ao 저장소 read 권한 토큰)으로 받는다.
 
 ## 설정
 
@@ -39,6 +39,25 @@ cp config.yaml.example ~/.config/dooray-cli/config.yaml
 | `cache.path` | 캐시 파일 경로 — 기본값: `~/.config/dooray-cli/cache.json` | |
 
 우선순위: `CLI 플래그 > DOORAY_CLI_* 환경변수 > config.yaml`
+
+### 연결 프로필 (사용자·호스트 여럿)
+
+토큰(사용자) 하나가 아니라 여럿을 쓰려면 최상위 `profiles.<이름>`에 `host`·`token`·`web`·`adminHost`·`adminToken`·`fileHost`를 적는다. **`profiles`가 없는 기존 파일은 프로필 `default`로 읽어 동작이 그대로다.**
+
+```yaml
+dooray:
+  profile: work            # 기본 프로필 (생략하면 default = 위 dooray.host/token)
+profiles:
+  work:
+    host: https://api.dooray.com
+    token: "tenantId:workToken"
+```
+
+- 선택 순서: `--profile` → `DOORAY_CLI_PROFILE` → `dooray.profile` → `default`. 없는 프로필은 오류(`--agent`에서는 code 400, exit 5).
+- `--host`·`--token`·`DOORAY_CLI_HOST`·`DOORAY_CLI_TOKEN`은 선택된 프로필 값을 덮는다.
+- 프로필에 없는 필드는 `dooray.*`로 채우지 않는다(다른 사람 토큰과 섞이지 않게). `output`·`agent`·`cache.ttl_minutes`는 전역이다.
+- 캐시·레지스트리는 `default` 외 프로필에서 `cache-<이름>.json`·`registry-<이름>.json`으로 나뉜다. `cache.path`·`dooray.registry`·`--registry`를 직접 지정하면 그 경로를 그대로 쓰고 프로필별로 나뉘지 않는다.
+- `dooray-cli config profile list` — 프로필 이름·host·기본 여부(토큰·adminToken은 출력하지 않는다).
 
 ### 레지스트리
 
