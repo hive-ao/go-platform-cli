@@ -14,9 +14,11 @@ use (
 	./cli/quality
 	./cli/slack
 	./cli/sonar
+	./cli/sqlite
 	./cli/youtube
 	./pkg/agent
 	./pkg/guard
 	./pkg/mariadb
 	./pkg/output
+	./pkg/sqlite
 )
