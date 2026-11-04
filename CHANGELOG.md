@@ -1,6 +1,7 @@
 # CHANGELOG
 
 ## 2026-11-04
+- 되돌릴 수 없는 명령을 허용 목록(`~/.config/hive-cli/allow.yaml`, `pkg/guard`)으로 — 기본은 막고 사람이 연다. github·gitlab의 항상 거부던 삭제는 허용 목록에 있으면 실제로 지우고, 병합·초기화·강제 push 등도 허용 목록에 있어야 한다. 공통 출력·봉투를 `pkg/output`·`pkg/agent`로 뺐다(출력 불변). 취약 의존성 올림, CI에 govulncheck. 상세는 `changelog/20261104.md`.
 - go-*-cli 13개(aws·cloudflare·dooray·ga4·git·github·gitlab·grafana·kafka·quality·slack·sonar·youtube)를 cli/<이름>으로 옮김(git subtree, 이력 보존). 릴리스는 루트 release.yml 하나 — 바뀐 CLI만 cli/<이름>/vX.Y.Z 태그와 hive-releases 공개 Release(공개 태그·자산 이름은 그대로). 상세는 `changelog/20261104.md`.
 - cloudflare: main 머지 때 자동 태그 + garble 빌드본 공개 릴리스(`release.yml`). 상세 내용은 `changelog/20261104.md` 참고. 문자열 점검(`check-strings.sh`)의 fail-open·값 노출·없는 파일 통과 수정.
 - ga4: 공개 릴리스 자동화 — main 머지 때 자동 태그 + garble 빌드본을 공개 저장소에 올린다. 상세 내용은 `changelog/20261104.md` 참고. 이어서 `check-strings.sh`의 fail-open(키 놓침)·값 노출을 고쳤다.

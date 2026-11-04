@@ -88,11 +88,11 @@ gitlab-cli --help
 | `project trigger create <group/project> --description <d> [--out <파일>]` | 트리거 토큰 생성. `--out`을 주면 토큰을 그 파일에 0600으로 쓰고(이미 있으면 거부) 출력에서 뺀다. `--agent`에서는 `--out` 필수 |
 | `project variable list <group/project>` | CI/CD 변수 목록 — 키·type·protected·masked·raw·scope (값 제외) |
 | `project variable set <group/project> <KEY>` | CI/CD 변수 등록(같은 KEY·scope가 있으면 수정) — `--value` 또는 `--value-file`(`-`=stdin) 중 하나, `--protected`, `--masked`, `--raw`, `--type env_var\|file`, `--environment-scope`(기본 `*`). 출력에 값이 나오지 않는다 |
-| `project delete` | 커맨드는 있지만 **항상 거부**함 — 아래 참고 |
+| `project delete` | **기본으로 막힘** — 허용 목록에 있으면 확인 뒤 실행(아래 참고) |
 | `group list` | 접근 가능한 그룹 목록 조회 (`--search`) |
 | `group create <name>` | 그룹 생성 (`--parent`로 하위 그룹 생성) |
 | `group update <group>` | 그룹명/경로/visibility/설명 변경 |
-| `group delete` | 커맨드는 있지만 **항상 거부**함 — 아래 참고 |
+| `group delete` | **기본으로 막힘** — 허용 목록에 있으면 확인 뒤 실행(아래 참고) |
 | `mr list` | MR 목록 조회. `--project` 하나 또는 `--group`으로 그룹 전체 |
 | `mr view <iid>` | MR 상세 조회 |
 | `mr diff <iid>` | MR 변경 코드(diff) 조회 — AI 코드리뷰용 |
@@ -102,7 +102,7 @@ gitlab-cli --help
 | `mr reopen <iid>` | 닫힌 MR을 다시 열기 |
 | `mr approve <iid>` | MR 승인 (`--sha`로 승인 대상 커밋 고정 가능) |
 | `mr merge <iid>` | MR 병합 실행 (**되돌릴 수 없음** — `--squash`/`--remove-source-branch`/`--when-pipeline-succeeds` 등 지원) |
-| `mr delete` | 커맨드는 있지만 **항상 거부**함 — 대신 `mr close`를 사용 |
+| `mr delete` | **기본으로 막힘** — 허용 목록에 있으면 실행. 대부분은 `mr close`로 충분 |
 | `mr time get/estimate/reset-estimate/spend/reset-spend <iid>` | MR 시간 추적 (추정치/소요 시간 조회·기록·초기화) |
 | `mr events <iid>` | 라벨/상태/마일스톤 변경 이력 조회 (`--type`) |
 | `pipeline list` | 프로젝트 파이프라인 목록 조회 (`--status`/`--ref`/`--sha`/`--source` 필터) |
@@ -149,7 +149,7 @@ gitlab-cli --help
 | `label view <name>` | 라벨 상세 조회 |
 | `label create` | 라벨 생성 (`--name`/`--color` 필수) |
 | `label update <name>` | 라벨 수정 (이름/색상/설명/우선순위) |
-| `label delete` | 커맨드는 있지만 **항상 거부**함 — 아래 참고 |
+| `label delete` | **기본으로 막힘** — 허용 목록에 있으면 확인 뒤 실행(아래 참고) |
 | `comment list <mr-iid>` | MR 댓글 목록 조회 |
 | `comment create <mr-iid>` | 댓글 작성 (`--body` 없으면 `$EDITOR`) |
 | `comment update <mr-iid> <note-id>` | 댓글 수정 |
@@ -287,12 +287,12 @@ gitlab-cli discussion resolve --project my-org/my-service 42 <discussion-id> --u
 | `discussion resolve` / `--unresolve` | ✅ 가능 | 없음 | 삭제가 아니라 해결 상태 토글일 뿐 |
 | `release create` | ⚠️ 부분적 — 릴리스 자체는 재실행으로 덮어쓸 수 없지만, tag가 없던 경우 자동 생성된 태그는 이 CLI로 지울 수 없음 | 없음 | 존재하지 않는 tag를 지정하면 `--ref` 기준으로 **태그를 자동 생성**하는 부작용이 있다(GitLab API 자체 동작). 이미 있는 tag를 지정하면 이 부작용이 없다 |
 | `commit status set` | ✅ 가능 (같은 name/context로 재호출하면 덮어씀) | 없음 | 외부 상태 표시만 바뀔 뿐 커밋·코드에는 영향 없음 |
-| `mr delete` | — | 해당 없음 | **커맨드 자체가 항상 거부한다.** 대부분의 경우 목적은 `mr close`(닫기, 다시 열 수 있음)로 충분하다. 정말 삭제가 필요하면 GitLab 웹 UI에서 직접 삭제해야 한다 |
-| `label delete` | — | 해당 없음 | **커맨드 자체가 항상 거부한다.** 그 라벨이 붙어 있던 모든 이슈·MR에서 연결이 되돌릴 수 없이 사라지는 작업이라 이 CLI에서 실행 자체를 막아뒀다. GitLab 웹 UI에서 직접 삭제해야 한다 |
-| `project delete` | — | 해당 없음 | **커맨드 자체가 항상 거부한다.** 저장소·이슈·위키·CI 설정이 통째로 사라지는 작업이라 이 CLI에서 실행 자체를 막아뒀다. GitLab 웹 UI(Settings > General > Advanced)에서 직접 삭제해야 한다 |
-| `group delete` | — | 해당 없음 | **커맨드 자체가 항상 거부한다.** 그룹에 속한 모든 프로젝트·하위 그룹이 함께 사라지는 작업이라 이 CLI에서 실행 자체를 막아뒀다. GitLab 웹 UI(Settings > General > Advanced)에서 직접 삭제해야 한다 |
+| `mr delete` | — | 해당 없음 | **기본으로 막는다 — 허용 목록에 있으면 확인 뒤 실행한다.** 대부분의 경우 목적은 `mr close`(닫기, 다시 열 수 있음)로 충분하다. 정말 삭제가 필요하면 GitLab 웹 UI에서 직접 삭제해야 한다 |
+| `label delete` | — | 해당 없음 | **기본으로 막는다 — 허용 목록에 있으면 확인 뒤 실행한다.** 그 라벨이 붙어 있던 모든 이슈·MR에서 연결이 되돌릴 수 없이 사라지는 작업이라 이 CLI에서 실행 자체를 막아뒀다. GitLab 웹 UI에서 직접 삭제해야 한다 |
+| `project delete` | — | 해당 없음 | **기본으로 막는다 — 허용 목록에 있으면 확인 뒤 실행한다.** 저장소·이슈·위키·CI 설정이 통째로 사라지는 작업이라 이 CLI에서 실행 자체를 막아뒀다. GitLab 웹 UI(Settings > General > Advanced)에서 직접 삭제해야 한다 |
+| `group delete` | — | 해당 없음 | **기본으로 막는다 — 허용 목록에 있으면 확인 뒤 실행한다.** 그룹에 속한 모든 프로젝트·하위 그룹이 함께 사라지는 작업이라 이 CLI에서 실행 자체를 막아뒀다. GitLab 웹 UI(Settings > General > Advanced)에서 직접 삭제해야 한다 |
 
-`mr delete`/`project delete`/`group delete`는 에이전트 모드 여부와 무관하게 항상 거부되며, 이 동작은 플래그로 바꿀 수 없다.
+`mr delete`/`project delete`/`group delete`는 에이전트 모드 여부와 무관하게 기본으로 막힌다. 여는 방법은 플래그·환경변수가 아니라 사람이 `~/.config/hive-cli/allow.yaml`에 명령 경로를 넣는 것뿐이다(예: `github-cli:` 아래 `- repo delete`). 열려도 확인 프롬프트가 있다(`--yes`·`--agent`면 생략).
 
 ## 출력 형식
 

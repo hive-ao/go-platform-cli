@@ -32,8 +32,11 @@ go-platform-cli/
 │       ├── build.sh           ./dist 빌드 + ~/.local/bin 설치 — cli/<이름>에서 실행(개발용)
 │       ├── README.md          그 CLI의 사용법
 │       └── docs/design.md     그 CLI의 명령·출력 계약·결정
-├── pkg/
-│   └── <이름>/                 새 CLI가 쓰는 API 클라이언트(독립 모듈)
+├── pkg/                       독립 모듈들
+│   ├── agent/                 --agent JSON 봉투(성공·오류)·Meta
+│   ├── guard/                 되돌릴 수 없는 명령의 허용 목록(~/.config/hive-cli/allow.yaml)
+│   ├── output/                표·JSON·YAML 출력
+│   └── <이름>/                 새 CLI가 쓰는 API 클라이언트
 ├── .github/workflows/         ci.yml(모듈 순회 build·vet·test) · release.yml(바뀐 CLI만 태그·Release)
 ├── scripts/release/           clis.tsv(CLI 목록) · plan.sh(대상·버전) · check-strings.sh(비밀 문자열 점검)
 │                              · output-diff/<이름>.sh(일반↔garble 출력 대조) · *_test.sh
@@ -53,7 +56,9 @@ go-platform-cli/
 | 이미 태그가 있는 `go-integrations-sdk` 패키지는 그 태그로 `require`해 쓴다 | 다른 CLI·서버가 이미 그 태그를 소비한다. 같은 클라이언트를 두 벌 두지 않는다 |
 | 새 CLI가 쓰는 새 클라이언트는 이 저장소 `pkg/<이름>/`(독립 모듈 `github.com/hive-ao/go-platform-cli/pkg/<이름>`)에 둔다 | 사람 답(결정 #45a12f7f): "go-integrations-sdk 가 아닌 …go-platform-cli 여기다", SDK 태그는 만들지 않는다. 태그 없는 SDK 패키지는 저장소 밖 `replace`로만 물려 공개 저장소에서 `go install`이 안 된다 |
 | `cli/<이름>`이 `pkg/<이름>`을 쓸 때는 `require … v0.0.0` + `replace … => ../../pkg/<이름>`(`go.mod`), `go.work`에 둘 다 `use` | `go-monorepo.md` 「로컬 모듈 참조」 — `GOWORK=off`에서도 빌드되게 |
-| CLI 공통 헬퍼(`cliutil`·`output`)를 아직 `pkg/`로 빼지 않는다. go-*-cli 13개 이전이 다 끝난 뒤 별도 작업으로 대조해 `pkg/cliutil`·`pkg/output`(독립 모듈)으로 뺀다 | 이전은 옮기기만 한다(기능·출력 불변). 기존 go-*-cli에도 같은 헬퍼가 저장소마다 조금씩 다르다 |
+| CLI 공통 부품은 `pkg/output`(표·JSON·YAML)·`pkg/agent`(--agent 봉투·Meta)·`pkg/guard`(허용 목록)로 뺐다(2026-11-04). 오류 분류·종료 코드는 CLI마다 계약이 달라(숫자 HTTP 코드·문자열 코드, quality의 `"ok"` 봉투) CLI에 남긴다 | 14개 CLI가 같은 코드를 복사해 쓰고 있었다. 빼면서 출력은 한 글자도 바꾸지 않았다(바꾸기 전·뒤 바이너리의 `--help` 전 명령·출력 대조 동일) |
+| **되돌릴 수 없는 명령은 기본으로 막고, 사람이 허용 목록에 넣은 것만 연다** — 삭제·파괴, 병합, API로 풀 수 없는 아카이브, 초기화(reset), 강제·삭제 push, 값까지 지우는 변수 떼기(앞으로: terraform apply/destroy, docker rm·prune, HTTP DELETE). 허용 목록은 모든 CLI·MCP 공용 파일 `~/.config/hive-cli/allow.yaml`(바이너리 이름 → 명령 경로, `HIVE_CLI_ALLOW_FILE`로 경로만 바꿈). 없으면 전부 막힘, 깨진 파일은 오류(열지 않음), 와일드카드 없음, 환경변수·플래그로는 열 수 없다. 열린 삭제도 확인 프롬프트가 있다(`--yes`·`--agent`면 생략) | 사람 결정 2026-11-04: "명령에서 되돌릴수 없는 기능을 제공해서는 안된다. 특히 삭제 기능은 제공하지 않는 다 … 기본은 삭제는 제공하지 않지만 설정으로 허가한다면 열어주는 거다 … 이미 개발된 것들도 포함". CLI마다 설정 위치가 달라(mariadb·quality는 없음) 파일 하나로 — MCP는 CLI를 서브프로세스로 부르니 저절로 같은 규칙을 따른다. 계획: [docs/tasks/20261104-guard-and-new-clis.md](tasks/20261104-guard-and-new-clis.md) |
+| SDK(go-integrations-sdk)에는 Delete를 두지 않는다 — 허용 목록으로 연 삭제는 CLI가 go-github·go-gitlab 클라이언트를 직접 부른다 | SDK 규칙 그대로 |
 | 변경 로그는 저장소 루트 하나 | `hivectl commit --changelog`가 루트 `changelog/`에 쓴다. 항목 제목에 CLI 이름을 붙여 가른다 |
 | 기존 go-*-cli는 `git subtree add`로 옮겼다(이력 보존). 그 뒤 이력 전체의 작성자를 `syaku@naver.com`으로 맞춰 다시 썼다(사람 결정 2026-11-04). 옛 저장소에 그 뒤 들어온 변경은 옛 diff를 `cli/<이름>`에 적용해 더했고, 2026-11-04 옛 저장소 main 병합을 멈춘 뒤 마지막으로 맞췄다(출처 커밋은 아래 「CLI 목록」). 이전용 스크립트(`scripts/migrate/`)는 이전이 끝나 지웠다 — git 이력에 있다 | 옛 저장소는 보관한다. 새 작업은 이 저장소에서만 한다. 계획: [docs/tasks/20261104-cli-consolidation.md](tasks/20261104-cli-consolidation.md) |
 | `go.work`는 `go 1.26.2` | `go.work`의 `go` 줄은 모든 `use` 모듈의 `go` 줄 이상이어야 한다 — `cli/git`의 `go.mod`가 1.26.2다. 옛 CI도 1.26.x였다 |
@@ -70,7 +75,8 @@ go-platform-cli/
 2. `go.work`의 `use`와 `Makefile`의 `CLIS`(클라이언트는 `PKGS`)에 같이 등록한다.
 3. 클라이언트는 위 결정대로 — 태그 있는 SDK면 `require`, 없으면 `pkg/<이름>`을 만든다.
 4. `cli/<이름>/docs/design.md`(계획자)·`cli/<이름>/README.md`를 둔다. 루트 `README.md` 목록에 한 줄.
-5. 릴리스 등록 — `scripts/release/clis.tsv`에 한 줄(바이너리·공개 접두·첫 버전·CLI별 금지 패턴), 접속 없이 도는 명령으로 일반↔garble 출력을 대조하는 `scripts/release/output-diff/<이름>.sh`. 빠지면 `ci.yml`이 실패한다.
+5. 결과·오류 출력은 `pkg/output`·`pkg/agent`, 되돌릴 수 없는 명령은 `RunE` 맨 앞에서 `pkg/guard`(`guard.Check(<바이너리>, guard.Op(cmd.CommandPath()), <이유>)`)로 막는다. 문자열 오류 코드를 쓰면 막힌 명령은 `not_allowed`.
+6. 릴리스 등록 — `scripts/release/clis.tsv`에 한 줄(바이너리·공개 접두·첫 버전·CLI별 금지 패턴), 접속 없이 도는 명령으로 일반↔garble 출력을 대조하는 `scripts/release/output-diff/<이름>.sh`. 빠지면 `ci.yml`이 실패한다.
 
 ## CLI 목록
 

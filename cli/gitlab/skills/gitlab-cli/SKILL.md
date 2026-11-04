@@ -71,7 +71,11 @@ which gitlab-cli
 | `discussion create <mr-iid> --file --line --body` | diff 특정 줄에 인라인 댓글 |
 | `discussion resolve <mr-iid> <discussion-id> [--unresolve]` | 인라인 댓글 해결/취소 |
 
-## 항상 거부되는 커맨드
+## 기본으로 막힌 커맨드 (허용 목록)
+
+아래 커맨드는 되돌릴 수 없어 기본으로 막혀 있다. 막히면 `not_allowed`/거부 메시지가 「어느 파일에 무엇을 넣으면 열리는지」를 알려 준다. **에이전트는 허용 목록 파일(`~/.config/hive-cli/allow.yaml`)을 직접 고치지 않는다** — 막힌 이유와 메시지를 사용자에게 그대로 전하고, 열지는 사람이 정한다. 사람이 `gitlab-cli:` 아래에 명령 경로를 넣으면 그 명령만 열린다.
+
+옛 설명(그 전에는 항상 거부):
 
 | 커맨드 | 이유 |
 |---|---|

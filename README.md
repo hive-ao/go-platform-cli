@@ -21,6 +21,22 @@ CLI 모노레포. 파편화된 go-*-cli를 한곳에 모아 관리한다. CLI �
 | [cli/sonar](cli/sonar) | `sonar-cli` | SonarQube(Server·Cloud) 품질 게이트·이슈·커버리지 조회 |
 | [cli/youtube](cli/youtube) | `youtube-cli` | YouTube 채널·영상 업로드·재생목록·댓글·통계 |
 
+## 되돌릴 수 없는 명령 — 허용 목록
+
+삭제·병합·초기화·강제 push처럼 되돌릴 수 없는 명령은 **기본으로 막혀 있다.** 사람이 `~/.config/hive-cli/allow.yaml`에 바이너리 이름 아래로 명령 경로를 넣으면 그 명령만 열린다(MCP도 같은 파일을 따른다).
+
+```yaml
+github-cli:
+  - repo delete
+gitlab-cli:
+  - mr merge
+  - pipeline schedule update --unset-var
+git-cli:
+  - reset --hard
+```
+
+막힌 명령은 어느 파일에 무엇을 넣으면 열리는지 메시지로 알려 준다. 규칙은 [docs/design.md](docs/design.md) 「결정」.
+
 ## 개발
 
 - 루트에서 `make build vet test`. 개발 중 설치는 `cd cli/<이름> && ./build.sh`.

@@ -84,7 +84,7 @@ MCP는 `hive-ao/go-mcp-server`의 `services/<이름>-mcp`(별도 저장소·별�
 
 ## 진행 상태
 
-- [ ] 1. 기반
+- [x] 1. 기반 — pkg/output·pkg/agent·pkg/guard, 14개 CLI 적용(출력 불변 확인), github·gitlab·git 되돌릴 수 없는 명령에 허용 목록(github·gitlab 삭제는 허용 시 실제 삭제), 취약 의존성 올림·CI govulncheck(남은 것: x/crypto v0.58.0 모듈 수준 1건 — 정식 수정판 없음). Actions에서만 취약점 DB에 닿는다(이 세션 환경은 vuln.go.dev·OSV 막힘)
 - [ ] 2. 확장
 - [ ] 3. sqlite·client
 - [ ] 4. docker·terraform

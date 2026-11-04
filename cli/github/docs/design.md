@@ -1,5 +1,7 @@
 # go-github-cli 설계 문서
 
+> **허용 목록(2026-11-04)**: 되돌릴 수 없는 명령은 기본으로 막고, 사람이 `~/.config/hive-cli/allow.yaml`(모든 CLI 공용, `pkg/guard`)의 `github-cli` 목록에 명령 경로를 넣었을 때만 연다. 이 문서의 「항상 거부」 설명은 그 전 기록이다 — 지금은 `repo delete`·`label delete`가 「기본 막힘 — 허용 목록에 있으면 확인 뒤 실행」이고, `variable delete`·`pr merge`·`repo archive`도 허용 목록에 있어야 실행한다. 규칙은 저장소 루트 [docs/design.md](../../../docs/design.md) 「허용 목록」.
+
 ## 개요
 
 `go-github-cli`는 GitHub(github.com, 연결 프로필로 GitHub Enterprise Server)를 대상으로 터미널에서 저장소·이슈·PR(Pull Request)·라벨·댓글·코드리뷰를 관리하는 CLI 도구다. `go-gitlab-cli`(`/Volumes/Develop/workspace/devtools/go-gitlab-cli`)의 구조·관례를 표준 참고 프로젝트로 삼아 그대로 따르되, GitHub API와 기반 SDK(`pkg/github`)의 실제 차이를 반영해 커맨드 구성을 다시 설계했다. 사람이 직접 쓰는 대화형 모드와 AI 에이전트(n8n, Claude Code 등)가 호출하는 비대화형 모드(`--agent`)를 모두 지원한다.

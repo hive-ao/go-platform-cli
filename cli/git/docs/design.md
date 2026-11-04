@@ -1,5 +1,7 @@
 # Design — git-cli
 
+> **허용 목록(2026-11-04)**: 되돌릴 수 없는 명령은 기본으로 막고, 사람이 `~/.config/hive-cli/allow.yaml`(모든 CLI 공용, `pkg/guard`)의 `git-cli` 목록에 명령 경로를 넣었을 때만 연다. 이 문서의 「항상 거부」 설명은 그 전 기록이다 — 지금은 —가 「기본 막힘 — 허용 목록에 있으면 확인 뒤 실행」이고, `push --force`·`push --delete`·`reset --hard`·`clean --force`·`branch --delete --force`는 모든 브랜치에서 기본으로 막히고 허용 목록에 있어야 실행한다(보호 브랜치 거부는 그 위에 그대로). 규칙은 저장소 루트 [docs/design.md](../../../docs/design.md) 「허용 목록」.
+
 ## 운영 환경 및 제약
 
 - macOS CLI 도구. 전역 설치형 (`~/.local/bin/git-cli`, `build.sh`가 자동 설치).

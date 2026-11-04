@@ -66,7 +66,7 @@ github-cli --help
 | `repo create <name>` | 저장소 생성 (`config.yaml`의 `repo.*` 기본값 + `webhooks`/`protected_branches`/`secrets` 함께 적용) |
 | `repo update <owner/repo>` | 저장소 설정 수정 (`--name`/`--description`/`--visibility`/`--default-branch`, 생략한 값은 유지). `webhooks`/`protected_branches`/`secrets` 재적용(drift 교정) |
 | `repo archive <owner/repo>` | 저장소 아카이브(읽기 전용). **해제는 GitHub 웹(Settings › Danger Zone)에서만 가능** — API가 해제를 지원하지 않는다 |
-| `repo delete` | 커맨드는 있지만 **항상 거부**함 — 아래 참고 |
+| `repo delete` | **기본으로 막힘** — 허용 목록에 있으면 확인 뒤 실행(아래 참고) |
 | `issue list` | 이슈 목록 조회 (`--repo` 단일 저장소만) |
 | `issue view <number>` | 이슈 상세 조회 |
 | `issue create` | 이슈 생성 |
@@ -104,7 +104,7 @@ github-cli --help
 | `label view <name>` | 라벨 상세 조회 |
 | `label create` | 라벨 생성 (`--name`/`--color` 필수) |
 | `label update <name>` | 라벨 수정 (이름/색상/설명) |
-| `label delete` | 커맨드는 있지만 **항상 거부**함 — 아래 참고 |
+| `label delete` | **기본으로 막힘** — 허용 목록에 있으면 확인 뒤 실행(아래 참고) |
 | `webhook apply` | config의 `repo.webhooks`(또는 `--url`로 지정한 단일 webhook)를 저장소에 선언적으로 등록 |
 | `file get <path>` | 저장소 파일 전체 내용 조회 (`--ref`로 브랜치·태그·커밋 SHA 지정) |
 
@@ -206,10 +206,10 @@ github-cli file get --repo my-org/my-service src/Foo.tsx --ref abc1234
 | `pr close` / `pr reopen` | ✅ 가능 (서로 되돌릴 수 있음) | 없음 | 삭제가 아니라 상태 변경일 뿐 |
 | `pr merge` | ❌ **불가능** — GitHub에 병합 취소 API가 없음 | **있음**(`--yes`로 skip) | 이 표의 다른 항목과 달리 되돌릴 수 없는 유일한 PR 커맨드 |
 | `run rerun` / `run cancel`, `run job rerun` | ✅ 가능 (재시도로 취소를, 취소로 실행 중이던 재시도를 되돌릴 수 있음) | 없음 | 실행 상태를 바꿀 뿐 데이터가 사라지지 않음 |
-| `repo delete` | — | 해당 없음 | **커맨드 자체가 항상 거부한다.** 저장소·이슈·PR·Actions·Release가 통째로 사라지는 작업이라 이 CLI에서 실행 자체를 막아뒀다. GitHub 웹 UI(Settings > Danger Zone)에서 직접 삭제해야 한다 |
-| `label delete` | — | 해당 없음 | **커맨드 자체가 항상 거부한다.** 그 라벨이 붙어 있던 모든 이슈·PR에서 연결이 되돌릴 수 없이 사라지는 작업이라 이 CLI에서 실행 자체를 막아뒀다. GitHub 웹 UI(Issues > Labels)에서 직접 삭제해야 한다 |
+| `repo delete` | — | 해당 없음 | **기본으로 막는다 — 허용 목록에 있으면 확인 뒤 실행한다.** 저장소·이슈·PR·Actions·Release가 통째로 사라지는 작업이라 이 CLI에서 실행 자체를 막아뒀다. GitHub 웹 UI(Settings > Danger Zone)에서 직접 삭제해야 한다 |
+| `label delete` | — | 해당 없음 | **기본으로 막는다 — 허용 목록에 있으면 확인 뒤 실행한다.** 그 라벨이 붙어 있던 모든 이슈·PR에서 연결이 되돌릴 수 없이 사라지는 작업이라 이 CLI에서 실행 자체를 막아뒀다. GitHub 웹 UI(Issues > Labels)에서 직접 삭제해야 한다 |
 
-`repo delete`/`label delete`는 에이전트 모드 여부와 무관하게 항상 거부되며, 이 동작은 플래그로 바꿀 수 없다.
+`repo delete`/`label delete`는 에이전트 모드 여부와 무관하게 기본으로 막힌다. 여는 방법은 플래그·환경변수가 아니라 사람이 `~/.config/hive-cli/allow.yaml`에 명령 경로를 넣는 것뿐이다(예: `github-cli:` 아래 `- repo delete`). 열려도 확인 프롬프트가 있다(`--yes`·`--agent`면 생략).
 
 ## 출력 형식
 

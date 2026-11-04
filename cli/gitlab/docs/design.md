@@ -1,5 +1,7 @@
 # go-gitlab-cli 설계 문서
 
+> **허용 목록(2026-11-04)**: 되돌릴 수 없는 명령은 기본으로 막고, 사람이 `~/.config/hive-cli/allow.yaml`(모든 CLI 공용, `pkg/guard`)의 `gitlab-cli` 목록에 명령 경로를 넣었을 때만 연다. 이 문서의 「항상 거부」 설명은 그 전 기록이다 — 지금은 `project delete`·`group delete`·`label delete`·`mr delete`가 「기본 막힘 — 허용 목록에 있으면 확인 뒤 실행」이고, `mr merge`·`reset-estimate`·`reset-spend`·`pipeline schedule update --unset-var`도 허용 목록에 있어야 실행한다. 규칙은 저장소 루트 [docs/design.md](../../../docs/design.md) 「허용 목록」.
+
 ## 개요
 
 `go-gitlab-cli`는 GitLab REST API v4를 기반으로 터미널에서 프로젝트(레포) 생성, MR(Merge Request), 이슈, 라벨, 댓글을 관리하는 CLI 도구다. 사람이 직접 사용하는 대화형 모드와 AI 에이전트(n8n, Claude Code 등)가 자동화 워크플로우에서 호출하는 비대화형 모드를 모두 지원한다.
