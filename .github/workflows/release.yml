@@ -1,0 +1,151 @@
+name: release
+
+# main에 릴리스 대상 변경이 들어오면 다음 버전 태그를 달고, 일반 빌드는 이 저장소 Release에,
+# garble 난독화 빌드는 저장소 변수 PUBLIC_RELEASE_REPO(예: hive-ao/hive-releases)의
+# dooray-cli/vX.Y.Z Release에 올린다.
+#
+#   - 변수 PUBLIC_RELEASE_REPO: 없으면 공개 릴리스는 notice 후 건너뛴다.
+#   - 시크릿 HIVE_RELEASES_TOKEN: 공개 저장소 contents:write 토큰. 변수가 있는데 없으면 실패한다.
+#   - 변수 RELEASE_DENY_PATTERNS(선택): 바이너리 문자열 점검에 더할 ERE.
+#   - workflow_dispatch: HEAD에 v* 태그가 있으면 그 태그의 빌드·업로드만 다시 하고(이미 있는 Release는
+#     자산을 덮어쓴다), 없으면 변경 경로 검사 없이 다음 버전 태그를 단다.
+#
+# 버전: 마지막 v* 태그 이후 커밋 제목에 feat(feat:·feat(…):·feat!:)가 있으면 minor, 아니면 patch.
+# 바뀐 파일이 전부 docs/·*.md·changelog/·.github/·scripts/release/ 이면 릴리스하지 않는다.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency: { group: release, cancel-in-progress: false }
+
+env:
+  GOPRIVATE: github.com/hive-ao/*
+  GARBLE_VERSION: v0.16.0
+  PUBLIC_RELEASE_REPO: ${{ vars.PUBLIC_RELEASE_REPO }}
+  RELEASE_DENY_PATTERNS: ${{ vars.RELEASE_DENY_PATTERNS }}
+  TAG_PREFIX: dooray-cli
+  BIN: dooray-cli
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 버전 계산
+        id: version
+        run: |
+          set -euo pipefail
+          head_tag="$(git tag --points-at HEAD --list 'v[0-9]*' | sort -V | tail -1)"
+          if [ -n "$head_tag" ]; then
+            echo "HEAD에 이미 $head_tag 태그가 있다 — 그 태그로 빌드·업로드한다"
+            echo "tag=$head_tag" >> "$GITHUB_OUTPUT"; echo "create_tag=false" >> "$GITHUB_OUTPUT"; echo "skip=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          last="$(git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null || true)"
+          if [ -n "$last" ]; then range="$last..HEAD"; base="${last#v}"; else range="HEAD"; base="0.0.0"; fi
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            changed="$(git diff --name-only "${last:-$(git hash-object -t tree /dev/null)}" HEAD | grep -Ev '^(docs/|changelog/|\.github/|scripts/release/)|\.md$' || true)"
+            if [ -z "$changed" ]; then
+              echo "::notice::릴리스 대상 변경이 없다(${last:-처음} 이후 문서·CI 변경뿐) — 릴리스하지 않는다"
+              echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
+            fi
+          fi
+          IFS=. read -r major minor patch <<< "${base%%-*}"
+          if git log --no-merges --format=%s "$range" | grep -Eq '^feat(\([^)]*\))?!?:'; then
+            minor=$((minor + 1)); patch=0
+          else
+            patch=$((patch + 1))
+          fi
+          tag="v$major.$minor.$patch"
+          echo "다음 버전 $tag (이전 ${last:-없음})"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"; echo "create_tag=true" >> "$GITHUB_OUTPUT"; echo "skip=false" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-go@v5
+        if: steps.version.outputs.skip != 'true'
+        with:
+          go-version: '1.26.x'
+          cache: false
+
+      - name: private module 인증
+        if: steps.version.outputs.skip != 'true'
+        run: git config --global url."https://x-access-token:${{ secrets.SDK_GITHUB_TOKEN }}@github.com/hive-ao/".insteadOf "https://github.com/hive-ao/"
+
+      - name: 일반 빌드
+        if: steps.version.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p dist/plain
+          for os in darwin linux; do
+            for arch in arm64 amd64; do
+              CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -ldflags="-s -w" -o "dist/plain/$BIN-$os-$arch" ./cmd/
+            done
+          done
+
+      - name: garble 빌드 (공개용)
+        if: steps.version.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          go install "mvdan.cc/garble@$GARBLE_VERSION"
+          mkdir -p dist/garble
+          for os in darwin linux; do
+            for arch in arm64 amd64; do
+              CGO_ENABLED=0 GOOS=$os GOARCH=$arch garble -literals build -trimpath -ldflags "-s -w" -o "dist/garble/$BIN-$os-$arch" ./cmd/
+            done
+          done
+
+      - name: 바이너리 문자열 점검
+        if: steps.version.outputs.skip != 'true'
+        run: scripts/release/check-strings.sh dist/plain/* dist/garble/*
+
+      - name: JSON 출력 대조 (일반 ↔ garble)
+        if: steps.version.outputs.skip != 'true'
+        run: scripts/release/json-diff.sh "dist/plain/$BIN-linux-amd64" "dist/garble/$BIN-linux-amd64"
+
+      - name: 태그 올리기
+        if: steps.version.outputs.skip != 'true' && steps.version.outputs.create_tag == 'true'
+        run: |
+          git tag "${{ steps.version.outputs.tag }}"
+          git push origin "${{ steps.version.outputs.tag }}"
+
+      - name: GitHub Release 발행
+        if: steps.version.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${{ steps.version.outputs.tag }}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" dist/plain/* --clobber
+          else
+            flags=(); case "$tag" in *-*) flags+=(--prerelease) ;; esac
+            gh release create "$tag" dist/plain/* --verify-tag --title "$tag" --generate-notes "${flags[@]}"
+          fi
+
+      - name: 공개 릴리스 올리기
+        if: steps.version.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.HIVE_RELEASES_TOKEN }}
+        run: |
+          if [ -z "$PUBLIC_RELEASE_REPO" ]; then
+            echo "::notice::저장소 변수 PUBLIC_RELEASE_REPO가 없다 — 공개 릴리스는 건너뛴다"
+            exit 0
+          fi
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::시크릿 HIVE_RELEASES_TOKEN이 없다 — $PUBLIC_RELEASE_REPO에 올리지 못했다"
+            exit 1
+          fi
+          tag="${{ steps.version.outputs.tag }}"
+          pub="$TAG_PREFIX/$tag"
+          if gh release view "$pub" --repo "$PUBLIC_RELEASE_REPO" >/dev/null 2>&1; then
+            gh release upload "$pub" dist/garble/* --repo "$PUBLIC_RELEASE_REPO" --clobber
+          else
+            flags=(); case "$tag" in *-*) flags+=(--prerelease) ;; esac
+            gh release create "$pub" dist/garble/* --repo "$PUBLIC_RELEASE_REPO" --target main \
+              --title "$pub" --notes "${GITHUB_REPOSITORY#*/} $tag" --latest=false "${flags[@]}"
+          fi
