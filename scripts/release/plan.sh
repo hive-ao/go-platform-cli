@@ -23,16 +23,19 @@ here="$(cd "$(dirname "$0")" && pwd)"
 force="${1:-}"
 log() { echo "$*" >&2; }
 
+# 이 저장소 owner/name — Actions는 GITHUB_REPOSITORY, 로컬은 origin URL에서.
+self_repo="${GITHUB_REPOSITORY:-$(git remote get-url origin 2>/dev/null | sed -E 's#^.*github\.com[:/]##; s#\.git$##')}"
+
 # complete <태그> <공개 태그> <바이너리> — 비공개·공개 Release에 <바이너리>-{darwin,linux}-{arm64,amd64}가
-# 다 있으면 0. REPAIR_CHECK가 없으면 늘 0(검사 안 함).
+# 다 있으면 0. REPAIR_CHECK가 없으면 늘 0(검사 안 함). REST(gh api)로 읽는다 — gh release view는 GraphQL을 쓴다.
 complete() {
   [ "${REPAIR_CHECK:-}" = 1 ] || return 0
   local tag="$1" pub="$2" bin="$3" want n
   want="$(printf '%s\n' "$bin-darwin-amd64" "$bin-darwin-arm64" "$bin-linux-amd64" "$bin-linux-arm64")"
-  n="$(gh release view "$tag" --json assets --jq '.assets[].name' 2>/dev/null | sort | comm -12 - <(echo "$want"))"
+  n="$(gh api "repos/$self_repo/releases/tags/$tag" --jq '.assets[].name' 2>/dev/null | sort | comm -12 - <(echo "$want"))"
   [ "$(printf '%s' "$n" | grep -c .)" -eq 4 ] || { log "  $tag: 비공개 Release 자산이 4개가 아니다"; return 1; }
   if [ -n "${PUBLIC_RELEASE_REPO:-}" ]; then
-    n="$(gh release view "$pub" --repo "$PUBLIC_RELEASE_REPO" --json assets --jq '.assets[].name' 2>/dev/null | sort | comm -12 - <(echo "$want"))"
+    n="$(gh api "repos/$PUBLIC_RELEASE_REPO/releases/tags/$pub" --jq '.assets[].name' 2>/dev/null | sort | comm -12 - <(echo "$want"))"
     [ "$(printf '%s' "$n" | grep -c .)" -eq 4 ] || { log "  $pub: 공개 Release 자산이 4개가 아니다"; return 1; }
   fi
   return 0

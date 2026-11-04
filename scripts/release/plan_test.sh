@@ -33,9 +33,9 @@ check "HEAD에 태그 있으면 건너뜀" '.targets|length' '0'
 mkdir -p "$t/bin" "$t/fake"
 cat > "$t/bin/gh" <<'GH'
 #!/usr/bin/env bash
-# gh release view <tag> [--repo R] --json assets --jq ...
-tag="$3"; repo=self
-[ "${4:-}" = "--repo" ] && repo="$5"
+# gh api repos/<owner>/<name>/releases/tags/<tag> --jq ...
+path="${2#repos/}"; repo="${path%%/releases/tags/*}"; tag="${path#*/releases/tags/}"
+[ "$repo" = "$GITHUB_REPOSITORY" ] && repo=self
 f="$FAKE/$(printf '%s@%s' "$repo" "$tag" | tr '/' '_')"
 [ -f "$f" ] && cat "$f" || exit 1
 GH
@@ -46,7 +46,7 @@ all() { awk -F'\t' '!/^#/ && NF {print $1}' scripts/release/clis.tsv | while rea
   printf '%s\n' "$b-darwin-amd64" "$b-darwin-arm64" "$b-linux-amd64" "$b-linux-arm64" > "$t/fake/o_pub@${p}_v0.9.0"
 done; }
 all
-repair() { PATH="$t/bin:$PATH" FAKE="$t/fake" REPAIR_CHECK=1 PUBLIC_RELEASE_REPO=o/pub scripts/release/plan.sh 2>/dev/null | jq -c "$1"; }
+repair() { GITHUB_REPOSITORY=me/repo PATH="$t/bin:$PATH" FAKE="$t/fake" REPAIR_CHECK=1 PUBLIC_RELEASE_REPO=o/pub scripts/release/plan.sh 2>/dev/null | jq -c "$1"; }
 judge() { if [ "$2" = "$3" ]; then echo "ok   $1"; pass=$((pass + 1)); else echo "FAIL $1: $2 (기대 $3)"; failn=$((failn + 1)); fi; }
 judge "자산이 다 있으면 마무리 대상 없음" "$(repair '.targets|length')" 0
 head -2 "$t/fake/self@cli_github_v0.9.0" > "$t/fake/x" && mv "$t/fake/x" "$t/fake/self@cli_github_v0.9.0"
