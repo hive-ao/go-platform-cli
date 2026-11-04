@@ -46,3 +46,40 @@ jobs:
             grep -q "cli/$n\b" go.work || { echo "::error::go.work에 cli/$n 이 없다"; exit 1; }
             grep -q "cli/$n\b" Makefile || { echo "::error::Makefile CLIS에 cli/$n 이 없다"; exit 1; }
           done
+
+  # 모든 모듈의 취약 의존성 — 코드가 실제로 부르는 것은 실패, 가져오기만 한 것은 목록만(Dependabot과 대조용).
+  vulncheck:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.26.x'
+          cache-dependency-path: '**/go.sum'
+      - name: private module 인증
+        run: git config --global url."https://x-access-token:${{ secrets.SDK_GITHUB_TOKEN }}@github.com/hive-ao/".insteadOf "https://github.com/hive-ao/"
+      - run: go install golang.org/x/vuln/cmd/govulncheck@v1.1.4
+      - name: govulncheck (모듈마다)
+        env:
+          GOWORK: 'off'
+        run: |
+          set -uo pipefail
+          fail=0
+          for m in pkg/* cli/*; do
+            [ -f "$m/go.mod" ] || continue
+            echo "::group::$m"
+            out="$(cd "$m" && govulncheck -show verbose ./... 2>&1)"; rc=$?
+            echo "$out"
+            echo "::endgroup::"
+            if [ "$rc" -ne 0 ]; then
+              echo "::error::$m — 코드가 부르는 취약점이 있다(govulncheck 종료 $rc)"
+              fail=1
+            fi
+            printf '%s\n' "$out" | grep -E '^(Vulnerability #|  *Found in:|  *Fixed in:)' | sed "s#^#$m | #" >> "$RUNNER_TEMP/vulns.txt" || true
+          done
+          echo "## 취약 의존성(모듈 수준 포함)" >> "$GITHUB_STEP_SUMMARY"
+          if [ -s "$RUNNER_TEMP/vulns.txt" ]; then sed 's/^/    /' "$RUNNER_TEMP/vulns.txt" >> "$GITHUB_STEP_SUMMARY"; else echo "없음" >> "$GITHUB_STEP_SUMMARY"; fi
+          exit "$fail"
+
