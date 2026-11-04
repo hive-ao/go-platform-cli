@@ -135,5 +135,6 @@ CLI마다(출처 커밋은 docs/design.md 「CLI 목록」):
 - [x] 4. mariadb-cli 설치 경로 — `cli/mariadb/README.md`(이 저장소). `hive-node-packages`는 범위 밖
 - [ ] 마지막 동기화(위) — 2026-11-04 2차: aws·dooray·git·github·gitlab·grafana·kafka·quality·slack·youtube 반영(옛 커밋은 docs/design.md 「CLI 목록」), first 다시 맞춤(aws 0.3.2·dooray 0.5.1·git 0.1.5·grafana 0.2.2). kafka 옛 저장소는 공용 워크플로 hive-ao/go-workflows(@v1.0.0)로 바꿨다 — 그 워크플로는 저장소 하나 = CLI 하나(태그 `v*`, 루트 `./cmd/`) 전제라 모노레포(태그 `cli/<x>/v*`, CLI 여럿 매트릭스)에는 그대로 쓸 수 없어 루트 release.yml을 유지한다. 1차: 13개 중 옮긴 뒤 바뀐 것은 dooray 하나(`d007f96..3245316`) — 반영함. 첫 릴리스 직전에 한 번 더 비교한다
 - [ ] 첫 릴리스(2026-11-04, `main` `fbb1b2a`, 실행 41807532341) — 빌드·점검·대조 56잡 모두 통과. 릴리스 잡 14개 중 7개 완료(cloudflare·ga4·git·gitlab·grafana·sonar·youtube: 태그·비공개·공개 Release 자산 4개). 나머지 7개는 GitHub 500·502·태그 push 실패로 멈춤(aws·github·kafka·quality: 태그만, dooray·mariadb: 태그·비공개 Release·공개 Release 일부, slack: 태그도 없음). 다음 `main` push 때 plan.sh 마무리 모드가 그 태그로 마저 올리고 slack은 첫 버전으로 낸다
+  - 마무리 실행(41830359722, `main` `9597bb2`): plan.sh가 정확히 그 7개를 골라 36잡 모두 성공. 14개 모두 공개 Release 자산 4개 받아짐(hive-releases 내려받기 확인). 비공개 Release는 13개 정상, github(`cli/github/v0.5.2`)만 첫 실행 502 때 초안(draft)으로 남아 자산 4개가 초안에 있음 — 릴리스 잡이 초안을 정식으로 바꾸게 고쳤고 다음 `main` push 때 정리된다
 - [x] 4-1. go-mcp-server 참조 바꾸기 — hive-ao/go-mcp-server#30(첫 공개 Release 뒤 병합)
 - [ ] 5. 옛 저장소 정리 — 범위 밖(첫 공개 Release 확인 뒤 사람)

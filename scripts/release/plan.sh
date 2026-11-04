@@ -28,6 +28,7 @@ self_repo="${GITHUB_REPOSITORY:-$(git remote get-url origin 2>/dev/null | sed -E
 
 # complete <태그> <공개 태그> <바이너리> — 비공개·공개 Release에 <바이너리>-{darwin,linux}-{arm64,amd64}가
 # 다 있으면 0. REPAIR_CHECK가 없으면 늘 0(검사 안 함). REST(gh api)로 읽는다 — gh release view는 GraphQL을 쓴다.
+# 초안(draft) Release는 태그 이름으로 조회되지 않아(404) 덜 끝난 것으로 본다 — 릴리스 잡이 정식으로 바꾼다.
 complete() {
   [ "${REPAIR_CHECK:-}" = 1 ] || return 0
   local tag="$1" pub="$2" bin="$3" want n

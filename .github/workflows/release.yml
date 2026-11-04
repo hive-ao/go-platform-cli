@@ -261,11 +261,17 @@ jobs:
             echo "::warning::Release 만들기 실패($i) — 다시 확인"; sleep $((i * 10))
           done
           gh release view "$TAG" >/dev/null
+          up=0
           for i in 1 2 3 4 5; do
-            gh release upload "$TAG" dist/plain/* --clobber && exit 0
+            gh release upload "$TAG" dist/plain/* --clobber && { up=1; break; }
             echo "::warning::자산 올리기 실패($i) — 다시 시도"; sleep $((i * 10))
           done
-          exit 1
+          [ "$up" = 1 ] || exit 1
+          # 만들기 도중 서버 오류가 나면 초안(draft)으로 남을 수 있다(첫 실행의 github) — 초안이면 정식으로.
+          if [ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true ]; then
+            gh release edit "$TAG" --draft=false --latest=false
+            echo "초안이던 $TAG를 정식 Release로 바꿨다"
+          fi
 
       - name: 공개 Release 올리기
         env:
@@ -292,8 +298,13 @@ jobs:
             echo "::warning::공개 Release 만들기 실패($i) — 다시 확인"; sleep $((i * 10))
           done
           gh release view "$PUB" --repo "$PUBLIC_RELEASE_REPO" >/dev/null
+          up=0
           for i in 1 2 3 4 5; do
-            gh release upload "$PUB" dist/garble/* --repo "$PUBLIC_RELEASE_REPO" --clobber && exit 0
+            gh release upload "$PUB" dist/garble/* --repo "$PUBLIC_RELEASE_REPO" --clobber && { up=1; break; }
             echo "::warning::공개 자산 올리기 실패($i) — 다시 시도"; sleep $((i * 10))
           done
-          exit 1
+          [ "$up" = 1 ] || exit 1
+          if [ "$(gh release view "$PUB" --repo "$PUBLIC_RELEASE_REPO" --json isDraft --jq .isDraft)" = true ]; then
+            gh release edit "$PUB" --repo "$PUBLIC_RELEASE_REPO" --draft=false --latest=false
+            echo "초안이던 $PUB를 정식 Release로 바꿨다"
+          fi
