@@ -1,5 +1,5 @@
 PKGS    := pkg/mariadb
-CLIS    := cli/github cli/mariadb
+CLIS    := cli/aws cli/github cli/mariadb
 MODULES := $(PKGS) $(CLIS)
 
 build:

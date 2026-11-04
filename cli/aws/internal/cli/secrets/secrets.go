@@ -10,7 +10,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hive-ao/go-aws-cli/internal/cli/cliutil"
+	"github.com/hive-ao/go-platform-cli/cli/aws/internal/cli/cliutil"
 	awscli "github.com/hive-ao/go-integrations-sdk/pkg/aws"
 )
 

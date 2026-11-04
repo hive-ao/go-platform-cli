@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hive-ao/go-aws-cli/internal/cli/cliutil"
+	"github.com/hive-ao/go-platform-cli/cli/aws/internal/cli/cliutil"
 )
 
 // plantAWSEnv fills every standard AWS credential source (environment and

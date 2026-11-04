@@ -10,7 +10,7 @@ import (
 
 	"github.com/aws/smithy-go"
 
-	"github.com/hive-ao/go-aws-cli/internal/config"
+	"github.com/hive-ao/go-platform-cli/cli/aws/internal/config"
 )
 
 type fakeNetError struct{ timeout bool }

@@ -1,4 +1,4 @@
-module github.com/hive-ao/go-aws-cli
+module github.com/hive-ao/go-platform-cli/cli/aws
 
 go 1.25.0
 

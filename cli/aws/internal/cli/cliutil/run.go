@@ -14,8 +14,8 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
-	"github.com/hive-ao/go-aws-cli/internal/config"
-	"github.com/hive-ao/go-aws-cli/internal/output"
+	"github.com/hive-ao/go-platform-cli/cli/aws/internal/config"
+	"github.com/hive-ao/go-platform-cli/cli/aws/internal/output"
 	awscli "github.com/hive-ao/go-integrations-sdk/pkg/aws"
 )
 

@@ -8,18 +8,18 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hive-ao/go-aws-cli/internal/cli/cliutil"
-	"github.com/hive-ao/go-aws-cli/internal/cli/codedeploy"
-	configcmd "github.com/hive-ao/go-aws-cli/internal/cli/config"
-	"github.com/hive-ao/go-aws-cli/internal/cli/ec2"
-	"github.com/hive-ao/go-aws-cli/internal/cli/ecr"
-	"github.com/hive-ao/go-aws-cli/internal/cli/ecs"
-	"github.com/hive-ao/go-aws-cli/internal/cli/logs"
-	"github.com/hive-ao/go-aws-cli/internal/cli/rds"
-	"github.com/hive-ao/go-aws-cli/internal/cli/s3"
-	"github.com/hive-ao/go-aws-cli/internal/cli/secrets"
-	"github.com/hive-ao/go-aws-cli/internal/cli/ssm"
-	"github.com/hive-ao/go-aws-cli/internal/cli/whoami"
+	"github.com/hive-ao/go-platform-cli/cli/aws/internal/cli/cliutil"
+	"github.com/hive-ao/go-platform-cli/cli/aws/internal/cli/codedeploy"
+	configcmd "github.com/hive-ao/go-platform-cli/cli/aws/internal/cli/config"
+	"github.com/hive-ao/go-platform-cli/cli/aws/internal/cli/ec2"
+	"github.com/hive-ao/go-platform-cli/cli/aws/internal/cli/ecr"
+	"github.com/hive-ao/go-platform-cli/cli/aws/internal/cli/ecs"
+	"github.com/hive-ao/go-platform-cli/cli/aws/internal/cli/logs"
+	"github.com/hive-ao/go-platform-cli/cli/aws/internal/cli/rds"
+	"github.com/hive-ao/go-platform-cli/cli/aws/internal/cli/s3"
+	"github.com/hive-ao/go-platform-cli/cli/aws/internal/cli/secrets"
+	"github.com/hive-ao/go-platform-cli/cli/aws/internal/cli/ssm"
+	"github.com/hive-ao/go-platform-cli/cli/aws/internal/cli/whoami"
 )
 
 // Execute runs the root command and returns the process exit code. On error

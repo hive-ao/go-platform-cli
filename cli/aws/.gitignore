@@ -1,6 +1,0 @@
-go.work
-go.work.sum
-dist/
-config.yaml
-/*.json
-/aws-ro-cli

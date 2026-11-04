@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hive-ao/go-aws-cli/internal/cli/cliutil"
-	"github.com/hive-ao/go-aws-cli/internal/output"
+	"github.com/hive-ao/go-platform-cli/cli/aws/internal/cli/cliutil"
+	"github.com/hive-ao/go-platform-cli/cli/aws/internal/output"
 	awscli "github.com/hive-ao/go-integrations-sdk/pkg/aws"
 )
 

@@ -11,7 +11,7 @@ import (
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
 
-	"github.com/hive-ao/go-aws-cli/internal/config"
+	"github.com/hive-ao/go-platform-cli/cli/aws/internal/config"
 )
 
 // Environment variables config init reads the keys from. They are input to
