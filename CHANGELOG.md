@@ -3,7 +3,6 @@
 ## 2026-11-04
 - go-*-cli 13개(aws·cloudflare·dooray·ga4·git·github·gitlab·grafana·kafka·quality·slack·sonar·youtube)를 cli/<이름>으로 옮김(git subtree, 이력 보존). 릴리스는 루트 release.yml 하나 — 바뀐 CLI만 cli/<이름>/vX.Y.Z 태그와 hive-releases 공개 Release(공개 태그·자산 이름은 그대로). 상세는 `changelog/20261104.md`.
 - github: main 머지 때 자동 태그 + garble 빌드본을 공개 저장소 `github-cli/vX.Y.Z` Release로 올리는 `release.yml` 신설, `ci.yml`의 태그 release 잡 삭제. 문자열 점검·일반↔garble 출력 대조 스크립트 포함. 상세는 `changelog/20261104.md`.
-- aws: `release.yml` 추가 — main 머지 때 자동 태그 + garble 빌드본 공개 릴리스(`aws-cli/vX.Y.Z`), ci.yml release 잡 삭제. 상세 내용은 `changelog/20261104.md` 참고.
 - cloudflare: main 머지 때 자동 태그 + garble 빌드본 공개 릴리스(`release.yml`). 상세 내용은 `changelog/20261104.md` 참고. 문자열 점검(`check-strings.sh`)의 fail-open·값 노출·없는 파일 통과 수정.
 - dooray: 릴리스 문자열 점검(`check-strings.sh`) 결함 수정: SIGPIPE로 키를 놓치던 fail-open 제거, 걸린 값 로그 노출 제거, 없는 파일 거부.
 - dooray: 릴리스 자동화: `main` 머지 때 자동 태그 + 비공개 Release + garble 빌드본 공개 릴리스(`dooray-cli/vX.Y.Z`) — `.github/workflows/release.yml`. 상세는 `changelog/20261104.md`.
@@ -18,6 +17,9 @@
 - sonar: main 머지 때 자동 태그 + garble 빌드본 공개 릴리스(`release.yml`). `check-strings.sh`가 없는 파일을 통과시키던 문제 수정. 상세 내용은 `changelog/20261104.md` 참고.
 - youtube: main 머지 때 자동 태그 + garble 난독화 빌드본 공개 릴리스(`release.yml`). 상세 내용은 `changelog/20261104.md` 참고.
 - dooray: 릴리스 버전 기준 태그를 HEAD에서 닿는 semver 최대 태그로 변경, v0.4.0(연결 프로필)을 main에 머지해 공개 릴리스 역행(v0.3.1<v0.4.0)을 바로잡음 — 다음 릴리스는 v0.4.1.
+- aws: `release.yml` 추가 — main 머지 때 자동 태그 + garble 빌드본 공개 릴리스(`aws-cli/vX.Y.Z`), ci.yml release 잡 삭제. 상세 내용은 `changelog/20261104.md` 참고.
+- aws: `check-strings.sh` 없는 파일 fail-open 수정(없으면 실패). 상세 내용은 `changelog/20261104.md` 참고.
+- aws: `release.yml` garble 빌드 러너 종료 수정 — 대상별 매트릭스 잡으로 분리. 이어서 스왑·병렬도 제한 추가. 디스크 확보 단계 추가. 상세 내용은 `changelog/20261104.md` 참고.
 
 ## 2026-11-03
 - gitlab: `pipeline create --input KEY=VALUE`·`--input-json KEY=<JSON>` 추가 — GitLab spec:inputs 지정(문자열/형 그대로). 상세는 `changelog/20261103.md`
@@ -27,9 +29,9 @@
 - aws: `ecr policy <repo>... [--registry-id]` 추가 — ECR 리포 정책 조회. 상세 내용은 `changelog/20261027.md` 참고.
 
 ## 2026-10-26
-- aws: `ecr repos <name>...`·`ecr images <repo> [--limit]` 추가 — ECR 리포 존재·이미지 push 조회. 상세 내용은 `changelog/20261026.md` 참고.
 - gitlab: `project trigger list|create` 추가 — 트리거 토큰 조회(뒤 4자리만)·생성(`--out` 0600 파일, 에이전트 모드는 필수)
 - gitlab: `project variable list|set` 추가 — CI 변수 조회·등록(`--value|--value-file`, `--masked·--protected·--raw·--type·--environment-scope`), 값은 출력하지 않음
+- aws: `ecr repos <name>...`·`ecr images <repo> [--limit]` 추가 — ECR 리포 존재·이미지 push 조회. 상세 내용은 `changelog/20261026.md` 참고.
 
 ## 2026-10-24
 - github: Actions 설정 커맨드 신설 — `variable list|get|set|delete`(저장소 변수, `delete`만 확인 프롬프트·지운 값 반환), `workflow enable|disable`, `actions permission view|update`(Actions 사용 여부·허용 액션·GITHUB_TOKEN 기본 권한, 지정한 플래그가 속한 API만 호출). SDK는 그대로 두고 go-github client를 직접 호출. 상세는 `changelog/20261024.md`.
@@ -55,13 +57,13 @@
 
 ## 2026-10-17
 - github: 연결 프로필 추가 — `--profile`·`GITHUB_CLI_PROFILE`·`default.profile`, `profiles.<이름>.{token,host}`, `config profile list`. `host`(또는 `default.host`)로 GitHub Enterprise Server를 지정한다(비우면 github.com). `profiles`가 없는 기존 설정은 프로필 `default`로 읽어 동작 불변. SDK `pkg/github v0.7.0` → `v0.8.0`. 상세는 `changelog/20261017.md`.
-- aws: 자격증명을 aws-ro-cli 설정 파일(`~/.aws-ro-cli/config.yaml`)의 프로필에서만 읽는다 — `AWS_*`·`~/.aws`·SSO 표준 체인 제거, `config init`·`config profile list` 추가. 상세 내용은 `changelog/20261017.md` 참고.
 - ga4: 연결 프로필 — `--profile`·`GA4_CLI_PROFILE`·`default.profile`로 `profiles.<이름>`의 서비스 계정·속성을 고르고, `config profile list`로 이름·기본 여부를 본다. 상세 내용은 `changelog/20261017.md` 참고.
 - gitlab: `pipeline test-report`가 `/test_report` 대신 요약 엔드포인트(`/test_report_summary`)를 읽는다 — JUnit 아티팩트가 만료되면 0이 나오던 문제. 출력 키는 그대로. SDK 의존성을 `pkg/gitlab v0.12.3` → `v0.12.4`(`GetPipelineTestReportSummary`)로 갱신
 - gitlab: `pipeline test-report <id>` 커맨드 신설 — JUnit 테스트 리포트 합계·스위트별 개수 조회(리포트 없으면 0건). SDK 의존성을 `pkg/gitlab v0.12.0` → `v0.12.3`(`GetPipelineTestReport`)으로 갱신. 상세는 `changelog/20261017.md`
 - grafana: 연결 프로필 추가 — `--profile`·`GRAFANA_CLI_PROFILE`·`default.profile`, `profiles.<이름>.{host,token}`, `config profile list`, `config init --profile`. `profiles`가 없는 기존 설정은 프로필 `default`로 읽어 동작 불변. 상세 내용은 `changelog/20261017.md` 참고.
 - kafka: 연결 프로필 추가 — `--profile`·`KAFKA_CLI_PROFILE`·`default.profile`, `profiles.<이름>.{bootstrap_servers,client_id}`, `config profile list`. `profiles`가 없는 기존 설정은 프로필 `default`로 읽어 동작 불변. 상세는 `changelog/20261017.md`.
 - slack: 연결 프로필 추가 — `--profile`·`SLACK_CLI_PROFILE`·`default.profile`, `profiles.<이름>.bot_token`, `config profile list`. `profiles`가 없는 기존 설정은 프로필 `default`로 읽어 동작 불변. 상세는 `changelog/20261017.md`.
+- aws: 자격증명을 aws-ro-cli 설정 파일(`~/.aws-ro-cli/config.yaml`)의 프로필에서만 읽는다 — `AWS_*`·`~/.aws`·SSO 표준 체인 제거, `config init`·`config profile list` 추가. 상세 내용은 `changelog/20261017.md` 참고.
 
 ## 2026-10-14
 - dooray: 연결 프로필 추가 — `--profile`·`DOORAY_CLI_PROFILE`·`dooray.profile`, `profiles.<이름>.{host,token,web,adminHost,adminToken,fileHost}`, `config profile list`. `profiles`가 없는 기존 설정은 프로필 `default`로 읽어 동작 불변. 캐시·레지스트리는 default 외 프로필에서 `cache-<이름>.json`·`registry-<이름>.json`으로 분리. 상세는 `changelog/20261014.md`.
@@ -73,11 +75,11 @@
 - sonar: 저장소 초기 구현 — `go-integrations-sdk/pkg/sonarqube`(조회 전용 클라이언트) 위에 얹은 SonarQube (Server·Cloud) 조회 CLI. 상세 내용은 `changelog/20261010.md` 참고.
 
 ## 2026-10-09
-- aws: 저장소 초기 구현 — `go-integrations-sdk/pkg/aws`(조회 전용 클라이언트) 위에 얹은 AWS 조회 CLI. 상세 내용은 `changelog/20261009.md` 참고.
 - cloudflare: 저장소 초기 구현 — `go-integrations-sdk/pkg/cloudflare` 위에 얹은 Cloudflare 조회 CLI. 상세 내용은 `changelog/20261009.md` 참고.
 - ga4: 저장소 초기 구현 — `go-integrations-sdk/pkg/ga4`(조회 전용 클라이언트) 위에 얹은 GA4 조회 CLI. 상세 내용은 `changelog/20261009.md` 참고.
 - quality: 저장소 초기 구현 — `go-integrations-sdk/pkg/coverage` 위에 얹은 커버리지 조회 CLI. 상세 내용은 `changelog/20261009.md` 참고.
 - youtube: 저장소 초기 구현 — `go-integrations-sdk/pkg/youtube` 위에 얹은 YouTube 업로드·조회·통계 CLI. 상세 내용은 `changelog/20261009.md` 참고.
+- aws: 저장소 초기 구현 — `go-integrations-sdk/pkg/aws`(조회 전용 클라이언트) 위에 얹은 AWS 조회 CLI. 상세 내용은 `changelog/20261009.md` 참고.
 
 ## 2026-10-08
 - dooray: `member search` 신설(일반 토큰, `--name`/`--email`/`--user-code`) — 이름으로 organizationMemberId를 찾아 DM 대상을 특정할 수 있게 함. `messenger channel members`에 이름·이메일 열 추가, `messenger channel list --with-names`로 direct 채널 상대 이름 표시. 상세는 `changelog/20261008.md`.
