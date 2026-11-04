@@ -13,7 +13,7 @@ import os
 import re
 import sys
 
-DATE_H2 = re.compile(r'^## (\d{4}-\d{2}-\d{2})\s*$')
+DATE_H2 = re.compile(r'^## (\d{4}-\d{2}-\d{2})(?:\s.*)?$')  # '## 2026-10-27 (2)' 같은 꼬리도 같은 날짜
 
 
 def merge_detail(name, src, dst):
