@@ -7,7 +7,7 @@ import (
 
 	"github.com/spf13/pflag"
 
-	"github.com/hive-ao/go-ga4-cli/internal/config"
+	"github.com/hive-ao/go-platform-cli/cli/ga4/internal/config"
 )
 
 // ResolveAgentMode determines whether AI 에이전트 모드 is active, using the

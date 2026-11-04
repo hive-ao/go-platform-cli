@@ -9,6 +9,7 @@ CLI 모노레포. 파편화된 go-*-cli를 한곳에 모아 관리한다. CLI �
 | [cli/aws](cli/aws) | `aws-ro-cli` | AWS 읽기 전용 조회(Secrets Manager 값 조회 포함) |
 | [cli/cloudflare](cli/cloudflare) | `cloudflare-cli` | Cloudflare 존·DNS·Workers·Pages 조회, DNS 레코드 추가 |
 | [cli/dooray](cli/dooray) | `dooray-cli` | Dooray 프로젝트·업무·위키·드라이브·메신저 조회·등록·수정 |
+| [cli/ga4](cli/ga4) | `ga4-cli` | GA4 계정·속성·보고서 조회 |
 | [cli/github](cli/github) | `github-cli` | GitHub 저장소·이슈·PR·라벨·Actions 관리(GHES는 프로필) |
 | [cli/mariadb](cli/mariadb) | `mariadb-cli` | MariaDB에 SQL 한 문장 — DELETE·DROP·TRUNCATE 차단 |
 

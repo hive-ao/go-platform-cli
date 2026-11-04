@@ -1,4 +1,4 @@
-module github.com/hive-ao/go-ga4-cli
+module github.com/hive-ao/go-platform-cli/cli/ga4
 
 go 1.25.0
 

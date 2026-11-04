@@ -4,6 +4,7 @@ use (
 	./cli/aws
 	./cli/cloudflare
 	./cli/dooray
+	./cli/ga4
 	./cli/github
 	./cli/mariadb
 	./pkg/mariadb

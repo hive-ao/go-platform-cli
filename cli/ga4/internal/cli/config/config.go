@@ -5,8 +5,8 @@ package config
 import (
 	"github.com/spf13/cobra"
 
-	"github.com/hive-ao/go-ga4-cli/internal/cli/cliutil"
-	"github.com/hive-ao/go-ga4-cli/internal/config"
+	"github.com/hive-ao/go-platform-cli/cli/ga4/internal/cli/cliutil"
+	"github.com/hive-ao/go-platform-cli/cli/ga4/internal/config"
 )
 
 // NewCommand returns the `config` command with its init and profile

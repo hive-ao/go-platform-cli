@@ -13,7 +13,7 @@ import (
 	"cloud.google.com/go/auth"
 	"golang.org/x/oauth2"
 
-	"github.com/hive-ao/go-ga4-cli/internal/config"
+	"github.com/hive-ao/go-platform-cli/cli/ga4/internal/config"
 	"github.com/hive-ao/go-integrations-sdk/pkg/ga4"
 )
 

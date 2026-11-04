@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hive-ao/go-ga4-cli/internal/cli/cliutil"
+	"github.com/hive-ao/go-platform-cli/cli/ga4/internal/cli/cliutil"
 	"github.com/hive-ao/go-integrations-sdk/pkg/ga4"
 )
 

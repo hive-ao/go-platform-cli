@@ -8,12 +8,12 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hive-ao/go-ga4-cli/internal/cli/account"
-	"github.com/hive-ao/go-ga4-cli/internal/cli/cliutil"
-	configcmd "github.com/hive-ao/go-ga4-cli/internal/cli/config"
-	"github.com/hive-ao/go-ga4-cli/internal/cli/metadata"
-	"github.com/hive-ao/go-ga4-cli/internal/cli/property"
-	"github.com/hive-ao/go-ga4-cli/internal/cli/report"
+	"github.com/hive-ao/go-platform-cli/cli/ga4/internal/cli/account"
+	"github.com/hive-ao/go-platform-cli/cli/ga4/internal/cli/cliutil"
+	configcmd "github.com/hive-ao/go-platform-cli/cli/ga4/internal/cli/config"
+	"github.com/hive-ao/go-platform-cli/cli/ga4/internal/cli/metadata"
+	"github.com/hive-ao/go-platform-cli/cli/ga4/internal/cli/property"
+	"github.com/hive-ao/go-platform-cli/cli/ga4/internal/cli/report"
 )
 
 // Execute runs the root command and returns the process exit code. On

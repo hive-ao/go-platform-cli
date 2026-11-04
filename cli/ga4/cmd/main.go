@@ -5,7 +5,7 @@ package main
 import (
 	"os"
 
-	"github.com/hive-ao/go-ga4-cli/internal/cli"
+	"github.com/hive-ao/go-platform-cli/cli/ga4/internal/cli"
 )
 
 func main() {

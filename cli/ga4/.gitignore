@@ -1,6 +1,0 @@
-go.work
-go.work.sum
-dist/
-/ga4-cli
-config.yaml
-/*.json
