@@ -14,6 +14,7 @@ CLI 모노레포. 파편화된 go-*-cli를 한곳에 모아 관리한다. CLI �
 | [cli/github](cli/github) | `github-cli` | GitHub 저장소·이슈·PR·라벨·Actions 관리(GHES는 프로필) |
 | [cli/gitlab](cli/gitlab) | `gitlab-cli` | Self-hosted GitLab 프로젝트·MR·이슈·파이프라인 관리 |
 | [cli/grafana](cli/grafana) | `grafana-cli` | Grafana 대시보드·Loki·Prometheus·알림·Tempo 조회 |
+| [cli/kafka](cli/kafka) | `kafka-cli` | Kafka 클러스터·토픽·컨슈머 그룹 조회 |
 | [cli/mariadb](cli/mariadb) | `mariadb-cli` | MariaDB에 SQL 한 문장 — DELETE·DROP·TRUNCATE 차단 |
 
 ## 개발

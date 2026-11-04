@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/hive-ao/go-kafka-cli/internal/config"
+	"github.com/hive-ao/go-platform-cli/cli/kafka/internal/config"
 )
 
 // fakeNetError implements net.Error for classify's timeout/network split,

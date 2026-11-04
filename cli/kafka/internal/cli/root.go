@@ -8,12 +8,12 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hive-ao/go-kafka-cli/internal/cli/cliutil"
-	"github.com/hive-ao/go-kafka-cli/internal/cli/cluster"
-	configcmd "github.com/hive-ao/go-kafka-cli/internal/cli/config"
-	"github.com/hive-ao/go-kafka-cli/internal/cli/group"
-	"github.com/hive-ao/go-kafka-cli/internal/cli/message"
-	"github.com/hive-ao/go-kafka-cli/internal/cli/topic"
+	"github.com/hive-ao/go-platform-cli/cli/kafka/internal/cli/cliutil"
+	"github.com/hive-ao/go-platform-cli/cli/kafka/internal/cli/cluster"
+	configcmd "github.com/hive-ao/go-platform-cli/cli/kafka/internal/cli/config"
+	"github.com/hive-ao/go-platform-cli/cli/kafka/internal/cli/group"
+	"github.com/hive-ao/go-platform-cli/cli/kafka/internal/cli/message"
+	"github.com/hive-ao/go-platform-cli/cli/kafka/internal/cli/topic"
 )
 
 // Execute runs the root command and returns the process exit code. On

@@ -12,7 +12,7 @@ import (
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
 
-	"github.com/hive-ao/go-kafka-cli/internal/config"
+	"github.com/hive-ao/go-platform-cli/cli/kafka/internal/config"
 )
 
 func newInitCmd() *cobra.Command {

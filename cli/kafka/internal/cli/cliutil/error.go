@@ -9,7 +9,7 @@ import (
 	"io"
 	"net"
 
-	"github.com/hive-ao/go-kafka-cli/internal/config"
+	"github.com/hive-ao/go-platform-cli/cli/kafka/internal/config"
 )
 
 type errorEnvelope struct {

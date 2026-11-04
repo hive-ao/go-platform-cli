@@ -9,6 +9,7 @@ use (
 	./cli/github
 	./cli/gitlab
 	./cli/grafana
+	./cli/kafka
 	./cli/mariadb
 	./pkg/mariadb
 )

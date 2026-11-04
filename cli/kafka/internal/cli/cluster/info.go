@@ -9,7 +9,7 @@ import (
 	"github.com/spf13/cobra"
 
 	api "github.com/hive-ao/go-integrations-sdk/pkg/kafka"
-	"github.com/hive-ao/go-kafka-cli/internal/cli/cliutil"
+	"github.com/hive-ao/go-platform-cli/cli/kafka/internal/cli/cliutil"
 )
 
 // brokerRow is the human/JSON/YAML view of a single broker.
