@@ -6,6 +6,10 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/hive-ao/go-platform-cli/cli/github/internal/cli/apicmd"
+	"github.com/hive-ao/go-platform-cli/cli/github/internal/cli/release"
+	"github.com/hive-ao/go-platform-cli/cli/github/internal/cli/secret"
+
 	"github.com/spf13/cobra"
 
 	"github.com/hive-ao/go-platform-cli/cli/github/internal/cli/actions"
@@ -85,6 +89,9 @@ n8n, Claude Code 같은 자동화 도구에서 호출하기 적합하다.`,
 	cmd.AddCommand(run.NewCommand())
 	cmd.AddCommand(variable.NewCommand())
 	cmd.AddCommand(actions.NewCommand())
+	cmd.AddCommand(release.NewCommand())
+	cmd.AddCommand(secret.NewCommand())
+	cmd.AddCommand(apicmd.NewCommand())
 
 	return cmd
 }

@@ -49,10 +49,17 @@ which github-cli
 | `label list/view/create/update` | 라벨 조회/생성/수정 |
 | `webhook apply [--url]` | config의 `repo.webhooks` 또는 단일 webhook을 선언적으로 등록 |
 | `file get <path> [--ref]` | 파일 전체 내용 조회 |
+| `release list [--limit]` / `release view <tag>` | Release 목록·상세(본문·자산) 조회 |
+| `release create <tag> [파일…] [--title --notes\|--notes-file --generate-notes --target --draft --prerelease --latest]` | Release를 만들고 파일을 자산으로 올림 |
+| `release upload <tag> <파일…> [--clobber]` | 기존 Release에 자산 추가. 같은 이름이 있으면 거부, `--clobber`(바꾸기)는 **기본으로 막힘** — 허용 목록 `release upload --clobber` |
+| `secret list [--env]` | Actions 시크릿 이름·만든/바꾼 시각(값은 API로 읽을 수 없다). 설정·삭제는 없다 |
+| `api <경로> [-f k=v] [--paginate]` | REST API를 **GET으로만** 부른다(`{owner}`·`{repo}`는 `--repo`). 쓰기 메서드 없음 |
 
 ## 기본으로 막힌 커맨드 (허용 목록)
 
 아래 커맨드는 되돌릴 수 없어 기본으로 막혀 있다. 막히면 `not_allowed`/거부 메시지가 「어느 파일에 무엇을 넣으면 열리는지」를 알려 준다. **에이전트는 허용 목록 파일(`~/.config/hive-cli/allow.yaml`)을 직접 고치지 않는다** — 막힌 이유와 메시지를 사용자에게 그대로 전하고, 열지는 사람이 정한다. 사람이 `github-cli:` 아래에 명령 경로를 넣으면 그 명령만 열린다.
+
+막힌 커맨드: `repo delete`·`label delete`·`variable delete`·`pr merge`·`repo archive`·`release upload --clobber`.
 
 옛 설명(그 전에는 항상 거부):
 
