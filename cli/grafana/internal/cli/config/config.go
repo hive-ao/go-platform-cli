@@ -5,8 +5,8 @@ package config
 import (
 	"github.com/spf13/cobra"
 
-	"github.com/hive-ao/go-grafana-cli/internal/cli/cliutil"
-	"github.com/hive-ao/go-grafana-cli/internal/config"
+	"github.com/hive-ao/go-platform-cli/cli/grafana/internal/cli/cliutil"
+	"github.com/hive-ao/go-platform-cli/cli/grafana/internal/config"
 )
 
 // NewCommand returns the `config` command with its init and profile

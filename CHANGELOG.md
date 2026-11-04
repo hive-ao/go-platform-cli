@@ -12,6 +12,7 @@
 - git: 릴리스 자동화: main push 때 `release.yml`이 다음 버전 태그를 달고 비공개 Release와 garble 난독화 빌드본의 공개 Release(`PUBLIC_RELEASE_REPO`의 `git-cli/vX.Y.Z`)를 올린다. 올리기 전 문자열 점검·일반↔garble JSON 대조. `ci.yml`의 `release` 잡·태그 트리거 삭제. 문자열 점검이 키를 놓치거나 걸린 값을 로그에 남기던 결함, 없는 파일을 통과시키던 결함 수정. 상세: [changelog/20261104.md](changelog/20261104.md)
 - gitlab: 릴리스 자동화: main push 때 `release.yml`이 다음 버전 태그(feat→minor, 그 밖 patch)를 달고 비공개 Release와 garble 난독화 빌드본의 공개 Release(`PUBLIC_RELEASE_REPO`의 `gitlab-cli/vX.Y.Z`)를 올린다. 올리기 전 문자열 점검·JSON 대조. `ci.yml`의 `release` 잡·태그 트리거 삭제. 상세는 `changelog/20261104.md`.
 - gitlab: `check-strings.sh` 수정 — 키가 3줄 이상이면 놓치던 fail-open을 막고, 걸린 값은 로그에 남기지 않고 건수만 알림.
+- grafana: 릴리스 자동화 — main push 때 `release.yml`이 다음 버전 태그를 달고 비공개 Release와 garble 난독화 빌드본의 공개 Release(`grafana-cli/vX.Y.Z`)를 올린다. 문자열 점검·출력 대조 포함, `ci.yml`의 `release` 잡 삭제. 상세 내용은 `changelog/20261104.md` 참고.
 
 ## 2026-11-03
 - gitlab: `pipeline create --input KEY=VALUE`·`--input-json KEY=<JSON>` 추가 — GitLab spec:inputs 지정(문자열/형 그대로). 상세는 `changelog/20261103.md`
@@ -52,9 +53,11 @@
 - ga4: 연결 프로필 — `--profile`·`GA4_CLI_PROFILE`·`default.profile`로 `profiles.<이름>`의 서비스 계정·속성을 고르고, `config profile list`로 이름·기본 여부를 본다. 상세 내용은 `changelog/20261017.md` 참고.
 - gitlab: `pipeline test-report`가 `/test_report` 대신 요약 엔드포인트(`/test_report_summary`)를 읽는다 — JUnit 아티팩트가 만료되면 0이 나오던 문제. 출력 키는 그대로. SDK 의존성을 `pkg/gitlab v0.12.3` → `v0.12.4`(`GetPipelineTestReportSummary`)로 갱신
 - gitlab: `pipeline test-report <id>` 커맨드 신설 — JUnit 테스트 리포트 합계·스위트별 개수 조회(리포트 없으면 0건). SDK 의존성을 `pkg/gitlab v0.12.0` → `v0.12.3`(`GetPipelineTestReport`)으로 갱신. 상세는 `changelog/20261017.md`
+- grafana: 연결 프로필 추가 — `--profile`·`GRAFANA_CLI_PROFILE`·`default.profile`, `profiles.<이름>.{host,token}`, `config profile list`, `config init --profile`. `profiles`가 없는 기존 설정은 프로필 `default`로 읽어 동작 불변. 상세 내용은 `changelog/20261017.md` 참고.
 
 ## 2026-10-10
 - gitlab: 연결 프로필(--profile·GITLAB_CLI_PROFILE·config profile list) 추가 — 호스트 여럿 지원, 기존 설정 파일 호환
+- grafana: Grafana 주소·토큰이 비어 있으면 네트워크 오류 대신 「설정 필요」 오류로 끝나도록 수정. 상세 내용은 `changelog/20261010.md` 참고.
 
 ## 2026-10-09
 - aws: 저장소 초기 구현 — `go-integrations-sdk/pkg/aws`(조회 전용 클라이언트) 위에 얹은 AWS 조회 CLI. 상세 내용은 `changelog/20261009.md` 참고.
@@ -75,6 +78,9 @@
 - dooray: 이미 있는 파일을 다루는 명령(`file get/download/update/rename/copy/move`, `shared-link *`)은 `--project` 없이 file-id만으로 동작 — `wiki comment`와 동일하게 파일 메타 조회로 드라이브ID를 자동 해석한다.
 - dooray: `dooray.fileHost` 설정 추가(선택) — 드라이브 파일 업로드/다운로드/버전갱신 전용 호스트를 오버라이드할 때만 필요.
 - dooray: SDK(`go-integrations-sdk`)가 아직 실 토큰으로 검증되지 않아 이 CLI도 동일하게 미검증 상태. 상세 내용은 `changelog/20260908.md` 참고.
+
+## 2026-08-23
+- grafana: Prometheus/Alerting/Annotations/Tempo 커맨드 18개 추가. 조회 전용 방침 유지. 상세 내용은 `changelog/20260823.md` 참고.
 
 ## 2026-08-11
 - gitlab: SDK 의존성을 `pkg/gitlab v0.11.1` → `v0.12.0`으로 갱신(breaking). `ApplyProtectedBranches`/`ApplyWebhooks`에 스킵/덮어쓰기 모드 파라미터가 추가되어 `project update`의 `applyExtras`가 기존 동작(브랜치=덮어쓰기, webhook=스킵)을 그대로 유지하도록 모드를 명시적으로 전달하게 갱신했다. go-devopsman의 GitLab 설정 표준 프로필 일괄 적용에 모드 선택 기능을 추가하는 과정에서 SDK가 함께 고쳐졌다 — 이 CLI 쪽 동작 변화는 없음.
@@ -100,6 +106,10 @@
 ## 2026-07-20
 - gitlab: `project update --apply-config` 플래그 신설 — 이미 생성된 프로젝트에도 `create`와 동일하게 config의 `visibility`/`default_branch`/`settings.*`를 반영할 수 있게 함(개별 플래그로 재오버라이드 가능). `--group`/`--readme` 등 생성 전용·부수효과가 큰 항목은 영향받지 않음
 - gitlab: `project update`가 존재하지 않는 `default_branch`로 인해 전체 실패하던 버그 수정 — GitLab이 400을 반환하며 `visibility`/`settings.*`/`protected_branches`/`webhooks`/`variables`까지 통째로 반영되지 않던 문제. 이제 브랜치 존재 여부를 먼저 확인해 없으면 경고 후 해당 필드만 건너뛰고 나머지는 그대로 적용
+
+## 2026-07-19
+- grafana: `go-grafana-cli` 신규 저장소 생성. `go-integrations-sdk/pkg/grafana`(조회 전용 클라이언트) 위에 `dashboard`/`folder`/`datasource`/`loki` 커맨드를 얹은 CLI를 `go-gitlab-cli` 구조를 참고해 작성했다. 생성/수정/삭제 커맨드는 없다 — 내부 SDK 자체가 조회 전용이기 때문이다. `go build`/`go vet`/`gofmt` 통과. `gitlab.frefins.link/frefins/go-grafana-cli`에 원격 생성 및 push 완료.
+- grafana: `config init` 커맨드 추가 — 호스트·토큰을 대화형(또는 플래그)으로 입력받아 설정 파일에 저장, 기존 파일은 병합(다른 섹션 보존). `build.sh`는 이 커맨드를 호출하도록 단순화. 상세 내용은 `changelog/20260719.md` 참고.
 
 ## 2026-07-16
 - dooray: `workflow list` 커맨드 신설 — `post workflow --workflow-id`에 넘길 ID를 조회할 방법이 없던 공백을 메웠다(SDK `pkg/dooray v0.3.0`의 `ListWorkflows` 반영)

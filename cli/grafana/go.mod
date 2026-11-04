@@ -1,4 +1,4 @@
-module github.com/hive-ao/go-grafana-cli
+module github.com/hive-ao/go-platform-cli/cli/grafana
 
 go 1.25.0
 

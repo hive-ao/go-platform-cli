@@ -6,8 +6,8 @@ import (
 	"encoding/json"
 	"io"
 
-	"github.com/hive-ao/go-grafana-cli/internal/config"
-	"github.com/hive-ao/go-grafana-cli/internal/output"
+	"github.com/hive-ao/go-platform-cli/cli/grafana/internal/config"
+	"github.com/hive-ao/go-platform-cli/cli/grafana/internal/output"
 )
 
 // Meta carries pagination info for agent-mode list responses. None of the

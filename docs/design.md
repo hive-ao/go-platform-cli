@@ -73,4 +73,5 @@ go-platform-cli/
 | `cli/git` | `git-cli` | [cli/git/docs/design.md](../cli/git/docs/design.md) | `go-git-cli` main `d79367d`에서 subtree로 옮김(이력 보존) |
 | `cli/github` | `github-cli` | [cli/github/docs/design.md](../cli/github/docs/design.md) | `go-github-cli` main `7b3a0c4`에서 subtree로 옮김(이력 보존) |
 | `cli/gitlab` | `gitlab-cli` | [cli/gitlab/docs/design.md](../cli/gitlab/docs/design.md) | `go-gitlab-cli` main `f3e09eb`에서 subtree로 옮김(이력 보존) |
+| `cli/grafana` | `grafana-cli` | [cli/grafana/docs/design.md](../cli/grafana/docs/design.md) | `go-grafana-cli` main `a7c5566`에서 subtree로 옮김(이력 보존) |
 | `cli/mariadb` | `mariadb-cli` | [cli/mariadb/docs/design.md](../cli/mariadb/docs/design.md) | `go-mariadb-cli` `a62c2c6`에서 옮김. 클라이언트·가드 `pkg/mariadb`는 `go-integrations-sdk` `4b7ffb0`(태그 없음, 로컬 브랜치 `feat/mariadb-sdk`는 지웠다)에서 옮김 |

@@ -9,7 +9,7 @@ import (
 	"net"
 	"net/http"
 
-	"github.com/hive-ao/go-grafana-cli/internal/config"
+	"github.com/hive-ao/go-platform-cli/cli/grafana/internal/config"
 	"github.com/hive-ao/go-integrations-sdk/pkg/grafana"
 )
 

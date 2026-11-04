@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hive-ao/go-grafana-cli/internal/config"
+	"github.com/hive-ao/go-platform-cli/cli/grafana/internal/config"
 	"github.com/spf13/pflag"
 )
 

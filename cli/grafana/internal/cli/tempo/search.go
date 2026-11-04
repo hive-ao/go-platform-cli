@@ -10,8 +10,8 @@ import (
 	"github.com/spf13/cobra"
 
 	api "github.com/hive-ao/go-integrations-sdk/pkg/grafana"
-	"github.com/hive-ao/go-grafana-cli/internal/cli/cliutil"
-	"github.com/hive-ao/go-grafana-cli/internal/config"
+	"github.com/hive-ao/go-platform-cli/cli/grafana/internal/cli/cliutil"
+	"github.com/hive-ao/go-platform-cli/cli/grafana/internal/config"
 )
 
 // traceListItem is the human/JSON/YAML view of a single entry in a trace

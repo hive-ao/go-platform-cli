@@ -12,7 +12,7 @@ import (
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
 
-	"github.com/hive-ao/go-grafana-cli/internal/config"
+	"github.com/hive-ao/go-platform-cli/cli/grafana/internal/config"
 )
 
 func newInitCmd() *cobra.Command {
