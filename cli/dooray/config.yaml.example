@@ -1,0 +1,17 @@
+dooray:
+  host: https://api.dooray.com
+  token: "tenantId:apiToken"
+  web: https://xxx.dooray.com          # 웹 UI 베이스 URL (설정 시 등록/수정 후 링크 출력)
+  # registry: /path/to/registry.json   # 기본값: ~/.config/dooray-cli/registry.json
+  # adminHost: https://admin-api.dooray.com  # 기본값. member list/get·organization list 사용 시에만 필요
+  # adminToken: ""                     # Admin API 토큰 (Dooray에 이메일로 별도 발급 요청, Basic 요금제 이상)
+
+output:
+  format: human                        # human | json | yaml
+
+agent:
+  enabled: false                       # true면 --agent 플래그 없이도 항상 JSON 에이전트 모드로 동작
+
+cache:
+  ttl_minutes: 1440                    # 기본 24시간. 프로젝트/위키 조회 캐시(~/.config/dooray-cli/cache.json) 유효 기간
+  # path: /path/to/cache.json          # 기본값: ~/.config/dooray-cli/cache.json
