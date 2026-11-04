@@ -46,7 +46,7 @@ jobs:
       builds: ${{ steps.plan.outputs.builds }}
       any: ${{ steps.plan.outputs.any }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
       - name: 대상·버전 정하기
@@ -80,9 +80,9 @@ jobs:
     env:
       OUT: ${{ matrix.bin }}-${{ matrix.os }}-${{ matrix.arch }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v6
         with:
           go-version: ${{ env.GO_VERSION }}
           cache-dependency-path: cli/${{ matrix.cli }}/go.sum
@@ -92,7 +92,7 @@ jobs:
 
       - name: garble 캐시
         id: garble-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ~/go/bin/garble
           key: garble-${{ env.GARBLE_VERSION }}-${{ runner.os }}-${{ env.GO_VERSION }}
@@ -132,7 +132,7 @@ jobs:
         run: scripts/release/output-diff/${{ matrix.cli }}.sh "dist/plain/$OUT" "dist/garble/$OUT"
 
       # 위 단계가 모두 통과해야 올라간다 — release 잡은 이 아티팩트 4개가 다 있어야 태그를 단다.
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: rel-${{ matrix.cli }}-${{ matrix.os }}-${{ matrix.arch }}
           path: dist/
@@ -152,11 +152,11 @@ jobs:
         include: ${{ fromJSON(needs.plan.outputs.targets) }}
     name: release ${{ matrix.cli }} ${{ matrix.tag }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           pattern: rel-${{ matrix.cli }}-*
           path: dist
