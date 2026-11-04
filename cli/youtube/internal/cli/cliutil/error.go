@@ -4,10 +4,11 @@ package cliutil
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"io"
 	"net"
+
+	"github.com/hive-ao/go-platform-cli/pkg/agent"
 
 	"golang.org/x/oauth2"
 
@@ -54,16 +55,6 @@ func (e *ArgError) Error() string { return e.Err.Error() }
 // Unwrap returns the wrapped error.
 func (e *ArgError) Unwrap() error { return e.Err }
 
-type errorEnvelope struct {
-	Status string      `json:"status"`
-	Error  errorDetail `json:"error"`
-}
-
-type errorDetail struct {
-	Code    string `json:"code"`
-	Message string `json:"message"`
-}
-
 // PrintAgentError writes err to w as the JSON error envelope documented in
 // README.md. An auth error carries the login hint.
 func PrintAgentError(w io.Writer, err error) {
@@ -72,10 +63,7 @@ func PrintAgentError(w io.Writer, err error) {
 	if code == CodeAuth && wantsHint(err) {
 		msg += " — " + AuthHint
 	}
-	enc := json.NewEncoder(w)
-	enc.SetEscapeHTML(false)
-	enc.SetIndent("", "  ")
-	_ = enc.Encode(errorEnvelope{Status: "error", Error: errorDetail{Code: code, Message: msg}})
+	_ = agent.WriteError(w, code, msg)
 }
 
 // HumanMessage is the plain-text error line, with the login hint for auth errors.

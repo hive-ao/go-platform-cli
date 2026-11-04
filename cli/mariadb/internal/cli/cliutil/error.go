@@ -4,10 +4,11 @@ package cliutil
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"io"
 	"net"
+
+	"github.com/hive-ao/go-platform-cli/pkg/agent"
 
 	"github.com/hive-ao/go-platform-cli/pkg/mariadb"
 
@@ -43,22 +44,10 @@ func (e *ConnectError) Unwrap() error {
 	return e.Err
 }
 
-type errorEnvelope struct {
-	Status string      `json:"status"`
-	Error  errorDetail `json:"error"`
-}
-
-type errorDetail struct {
-	Code    string `json:"code"`
-	Message string `json:"message"`
-}
-
 // PrintAgentError writes err to w as the JSON error envelope.
 func PrintAgentError(w io.Writer, err error) {
 	code, _ := classify(err)
-	enc := json.NewEncoder(w)
-	enc.SetEscapeHTML(false)
-	_ = enc.Encode(errorEnvelope{Status: "error", Error: errorDetail{Code: code, Message: err.Error()}})
+	_ = agent.WriteError(w, code, err.Error(), agent.Compact())
 }
 
 // ErrorCode returns the error.code reported for err.

@@ -3,35 +3,23 @@
 package cliutil
 
 import (
-	"encoding/json"
 	"errors"
 	"io"
 	"net"
 	"net/http"
+
+	"github.com/hive-ao/go-platform-cli/pkg/agent"
 
 	"github.com/google/go-github/v69/github"
 
 	"github.com/hive-ao/go-platform-cli/cli/github/internal/config"
 )
 
-type errorEnvelope struct {
-	Status string      `json:"status"`
-	Error  errorDetail `json:"error"`
-}
-
-type errorDetail struct {
-	Code    int    `json:"code"`
-	Message string `json:"message"`
-}
-
 // PrintAgentError writes err to w as the JSON error envelope documented in
 // docs/design.md.
 func PrintAgentError(w io.Writer, err error) {
 	code, _ := classify(err)
-	enc := json.NewEncoder(w)
-	enc.SetEscapeHTML(false)
-	enc.SetIndent("", "  ")
-	_ = enc.Encode(errorEnvelope{Status: "error", Error: errorDetail{Code: code, Message: err.Error()}})
+	_ = agent.WriteError(w, code, err.Error())
 }
 
 // ExitCode maps err to the exit code scheme documented in docs/design.md:

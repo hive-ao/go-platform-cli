@@ -4,34 +4,27 @@ package cliutil
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"io"
 	"os"
 	"strings"
 	"time"
 
+	"github.com/hive-ao/go-platform-cli/pkg/agent"
+
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
+	awscli "github.com/hive-ao/go-integrations-sdk/pkg/aws"
 	"github.com/hive-ao/go-platform-cli/cli/aws/internal/config"
 	"github.com/hive-ao/go-platform-cli/pkg/output"
-	awscli "github.com/hive-ao/go-integrations-sdk/pkg/aws"
 )
 
 // DefaultTimeout bounds one command's AWS calls.
 const DefaultTimeout = 30 * time.Second
 
 // Meta carries list info for agent-mode responses.
-type Meta struct {
-	Total int `json:"total,omitempty"`
-}
-
-type successEnvelope struct {
-	Status string `json:"status"`
-	Data   any    `json:"data"`
-	Meta   *Meta  `json:"meta,omitempty"`
-}
+type Meta = agent.Meta
 
 // AddGlobalFlags registers the persistent flags every command shares.
 func AddGlobalFlags(fs *pflag.FlagSet) {
@@ -128,12 +121,9 @@ func Run(cmd *cobra.Command, fn func(ctx context.Context, c *awscli.Client) (any
 func WriteResult(cmd *cobra.Command, data any, meta *Meta) error {
 	w := cmd.OutOrStdout()
 	fl := cmd.Flags()
-	agent, _ := fl.GetBool("agent")
-	if agent || agentFromEnv() {
-		enc := json.NewEncoder(w)
-		enc.SetEscapeHTML(false)
-		enc.SetIndent("", "  ")
-		return enc.Encode(successEnvelope{Status: "success", Data: data, Meta: meta})
+	agentMode, _ := fl.GetBool("agent")
+	if agentMode || agentFromEnv() {
+		return agent.WriteSuccess(w, data, meta)
 	}
 	if j, _ := fl.GetBool("json"); j {
 		return output.Write(w, output.FormatJSON, data)

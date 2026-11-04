@@ -4,6 +4,7 @@ go 1.25.0
 
 require (
 	github.com/hive-ao/go-integrations-sdk/pkg/coverage v0.1.0
+	github.com/hive-ao/go-platform-cli/pkg/agent v0.0.0
 	github.com/spf13/cobra v1.10.2
 )
 

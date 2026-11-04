@@ -4,35 +4,20 @@ package cliutil
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"io"
 	"net"
 
+	"github.com/hive-ao/go-platform-cli/pkg/agent"
+
 	"github.com/hive-ao/go-platform-cli/cli/kafka/internal/config"
 )
-
-type errorEnvelope struct {
-	Status string      `json:"status"`
-	Error  errorDetail `json:"error"`
-}
-
-// errorDetail's Code is a semantic string ("timeout"/"network"/"error"),
-// unlike grafana-cli's HTTP-status int — Kafka errors have no HTTP status
-// to report, and pkg/climcp's AgentError.Code is itself a string.
-type errorDetail struct {
-	Code    string `json:"code"`
-	Message string `json:"message"`
-}
 
 // PrintAgentError writes err to w as the JSON error envelope documented in
 // docs/design.md.
 func PrintAgentError(w io.Writer, err error) {
 	code, _ := classify(err)
-	enc := json.NewEncoder(w)
-	enc.SetEscapeHTML(false)
-	enc.SetIndent("", "  ")
-	_ = enc.Encode(errorEnvelope{Status: "error", Error: errorDetail{Code: code, Message: err.Error()}})
+	_ = agent.WriteError(w, code, err.Error())
 }
 
 // ExitCode maps err to the exit code scheme documented in docs/design.md:

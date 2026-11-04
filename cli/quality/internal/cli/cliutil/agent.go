@@ -3,9 +3,10 @@
 package cliutil
 
 import (
-	"encoding/json"
 	"errors"
 	"io"
+
+	"github.com/hive-ao/go-platform-cli/pkg/agent"
 
 	"github.com/spf13/cobra"
 )
@@ -54,12 +55,10 @@ func ResolveAgent(args []string) bool {
 }
 
 // Encode writes v as indented JSON without HTML escaping.
-func Encode(w io.Writer, v any) error {
-	enc := json.NewEncoder(w)
-	enc.SetEscapeHTML(false)
-	enc.SetIndent("", "  ")
-	return enc.Encode(v)
-}
+//
+// quality-cli's envelopes keep their own shape ({"status":"ok",…} as a map,
+// keys in alphabetical order) — only the encoding is shared.
+func Encode(w io.Writer, v any) error { return agent.Encode(w, v) }
 
 // WriteAgentResult writes data in the {"status":"ok","data":...} envelope.
 func WriteAgentResult(w io.Writer, data any) error {

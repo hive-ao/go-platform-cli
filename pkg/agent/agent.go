@@ -19,6 +19,9 @@ type Meta struct {
 	Total   int `json:"total,omitempty"`
 	Page    int `json:"page,omitempty"`
 	PerPage int `json:"per_page,omitempty"`
+	// Truncated is true when the server holds more matches than were returned
+	// (sonar-cli).
+	Truncated bool `json:"truncated,omitempty"`
 }
 
 type successEnvelope struct {
