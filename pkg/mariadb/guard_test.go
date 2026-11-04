@@ -152,3 +152,29 @@ func TestNewClientValidation(t *testing.T) {
 		t.Fatal("User 없으면 오류여야 함")
 	}
 }
+
+func TestCheckStatementOpen(t *testing.T) {
+	cases := []struct {
+		sql  string
+		open []string
+		ok   bool
+	}{
+		{"DELETE FROM t WHERE id = 1", nil, false},
+		{"DELETE FROM t WHERE id = 1", []string{"delete"}, true},
+		{"DELETE FROM t", []string{"DROP"}, false},
+		{"DROP TABLE t", []string{"DROP"}, true},
+		{"TRUNCATE t", []string{"TRUNCATE"}, true},
+		{"SELECT 1; DELETE FROM t", []string{"DELETE"}, false},
+		{"EXECUTE s", []string{"EXECUTE", "DELETE"}, false},
+		{"CALL p()", []string{"CALL"}, false},
+		{"SELECT * INTO OUTFILE '/x' FROM t", []string{"OUTFILE"}, false},
+		{"UPDATE t SET a = (SELECT 1) WHERE id IN (SELECT id FROM u)", nil, true},
+		{"CREATE TABLE t (a int)", []string{"CREATE"}, false},
+	}
+	for _, c := range cases {
+		err := CheckStatementOpen(c.sql, c.open...)
+		if (err == nil) != c.ok {
+			t.Errorf("%q open=%v: err=%v want ok=%v", c.sql, c.open, err, c.ok)
+		}
+	}
+}

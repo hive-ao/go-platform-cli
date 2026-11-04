@@ -64,6 +64,7 @@ SELECT·SHOW·DESC·DESCRIBE·EXPLAIN·WITH(…SELECT)·VALUES·HELP·INSERT·UP
 	}
 
 	cmd.PersistentFlags().Bool("agent", false, "AI 에이전트 모드 (결과·오류를 JSON으로 stdout에 출력)")
+	cmd.PersistentFlags().Bool("json", false, "결과를 JSON으로 출력 (--agent면 늘 JSON 봉투)")
 
 	cmd.AddCommand(query.NewCommand())
 

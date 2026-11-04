@@ -19,6 +19,7 @@ replace github.com/hive-ao/go-platform-cli/pkg/mariadb => ../../pkg/mariadb
 
 require (
 	github.com/hive-ao/go-platform-cli/pkg/agent v0.0.0
+	github.com/hive-ao/go-platform-cli/pkg/guard v0.0.0
 	github.com/hive-ao/go-platform-cli/pkg/output v0.0.0
 )
 

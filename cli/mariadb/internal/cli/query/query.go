@@ -6,7 +6,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
+
+	"github.com/hive-ao/go-platform-cli/pkg/guard"
+
+	"github.com/hive-ao/go-platform-cli/pkg/output"
 
 	"github.com/spf13/cobra"
 
@@ -83,7 +88,7 @@ func NewCommand() *cobra.Command {
 
 			// The guard runs before the connection values are even read, so a
 			// refused statement never reaches the server.
-			if err := mariadb.CheckStatement(sql); err != nil {
+			if err := checkStatement(cmd, sql); err != nil {
 				return err
 			}
 
@@ -99,6 +104,9 @@ func NewCommand() *cobra.Command {
 
 			if cliutil.AgentMode(cmd) {
 				return cliutil.WriteResult(cmd.OutOrStdout(), true, result)
+			}
+			if j, _ := cmd.Flags().GetBool("json"); j {
+				return output.Write(cmd.OutOrStdout(), output.FormatJSON, result)
 			}
 			if len(result.Columns) == 0 {
 				return cliutil.WriteResult(cmd.OutOrStdout(), false, fmt.Sprintf("%d rows affected", result.RowsAffected))
@@ -184,4 +192,27 @@ func returnsRows(stmt string) bool {
 			return rowKeywords[strings.ToUpper(s[:end])]
 		}
 	}
+}
+
+// checkStatement runs the pkg/mariadb guard. A deleting statement
+// (DELETE/DROP/TRUNCATE) is opened only when a person allowed "query <KEYWORD>"
+// for mariadb-cli in ~/.config/hive-cli/allow.yaml (pkg/guard); then the
+// statement is checked again with that keyword open, so every other rule
+// (multiple statements, EXECUTE/CALL/OUTFILE …) still applies.
+func checkStatement(cmd *cobra.Command, sql string) error {
+	err := mariadb.CheckStatement(sql)
+	var blocked *mariadb.BlockedError
+	if err == nil || !errors.As(err, &blocked) || !slices.Contains(mariadb.Openable, blocked.Keyword) {
+		return err
+	}
+	var open []string
+	for _, kw := range mariadb.Openable {
+		if guard.Check(cliutil.BinName, guard.Op(cmd.CommandPath())+" "+kw, "") == nil {
+			open = append(open, kw)
+		}
+	}
+	if !slices.Contains(open, blocked.Keyword) {
+		return guard.Check(cliutil.BinName, guard.Op(cmd.CommandPath())+" "+blocked.Keyword, blocked.Keyword+" 문장은 데이터·테이블을 지운다")
+	}
+	return mariadb.CheckStatementOpen(sql, open...)
 }

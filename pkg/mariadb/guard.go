@@ -65,8 +65,27 @@ type token struct {
 // '…' and "…" literals, `…` identifiers, "-- " and "#" line comments and
 // /* … */ block comments are skipped. A single trailing ";" is allowed.
 // Keyword in the returned error is the offending word when there is one.
-func CheckStatement(stmt string) error {
-	toks, err := tokenize(stmt)
+func CheckStatement(stmt string) error { return CheckStatementOpen(stmt) }
+
+// Openable lists the keywords a caller may open with CheckStatementOpen —
+// the deleting statements. EXECUTE, PREPARE, CALL, OUTFILE and DUMPFILE are
+// never openable (they bypass this guard), nor are multiple statements.
+var Openable = []string{"DELETE", "DROP", "TRUNCATE"}
+
+// CheckStatementOpen is CheckStatement with some Openable keywords opened —
+// mariadb-cli passes the ones a person allowed in its allow list (pkg/guard).
+// Keywords outside Openable are ignored.
+func CheckStatementOpen(stmt string, open ...string) error {
+	opened := map[string]bool{}
+	for _, w := range open {
+		w = strings.ToUpper(strings.TrimSpace(w))
+		for _, o := range Openable {
+			if w == o {
+				opened[w] = true
+			}
+		}
+	}
+	toks, err := tokenize(stmt, opened)
 	if err != nil {
 		return err
 	}
@@ -78,7 +97,7 @@ func CheckStatement(stmt string) error {
 		return blocked("", "문장이 키워드로 시작하지 않습니다")
 	}
 	word := toks[lead].text
-	if !allowedLeads[word] {
+	if !allowedLeads[word] && !opened[word] {
 		return blocked(word, word+" 문장은 허용되지 않습니다")
 	}
 	if word == "WITH" {
@@ -143,7 +162,7 @@ func checkWith(toks []token, depth int) error {
 // tokenize splits stmt into tokens, refusing blocked keywords and structural
 // problems (executable comments, multiple statements, unterminated input) in
 // the order they appear.
-func tokenize(stmt string) ([]token, error) {
+func tokenize(stmt string, opened map[string]bool) ([]token, error) {
 	var toks []token
 	depth := 0
 	n := len(stmt)
@@ -196,7 +215,7 @@ func tokenize(stmt string) ([]token, error) {
 				return nil, blocked("", "여러 문장은 허용되지 않습니다")
 			}
 			word := strings.ToUpper(stmt[start:i])
-			if blockedKeywords[word] {
+			if blockedKeywords[word] && !opened[word] {
 				return nil, blocked(word, word+" 문장은 허용되지 않습니다")
 			}
 			toks = append(toks, token{kind: tokWord, text: word, depth: depth})

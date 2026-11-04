@@ -27,7 +27,7 @@ arm64/amd64 바이너리를 `dist/`에 빌드하고 현재 아키텍처의 것�
 ## 사용
 
 ```bash
-mariadb-cli query --sql "<SQL 한 문장>" [--host H] [--port P] [--user U] [--database D] [--timeout 30s] [--agent]
+mariadb-cli query --sql "<SQL 한 문장>" [--host H] [--port P] [--user U] [--database D] [--timeout 30s] [--agent] [--json]
 ```
 
 접속 값 우선순위는 `플래그 > 환경변수 > 기본값`이다. 설정 파일은 없다.
@@ -49,6 +49,17 @@ export MARIADB_HOST=127.0.0.1 MARIADB_USER=app MARIADB_PASSWORD=...
 mariadb-cli query --sql "SELECT id, name FROM users LIMIT 2"
 mariadb-cli query --sql "UPDATE users SET name = 'b' WHERE id = 1" --agent
 ```
+
+### 지우는 문장 — 허용 목록
+
+`DELETE`·`DROP`·`TRUNCATE`는 기본으로 막힌다(`code: "blocked"`, exit 2). 사람이 `~/.config/hive-cli/allow.yaml`에 넣은 키워드만 열린다:
+
+```yaml
+mariadb-cli:
+  - query DELETE
+```
+
+열려도 다른 규칙(여러 문장, `EXECUTE`·`PREPARE`·`CALL`·`OUTFILE`·`DUMPFILE`)은 그대로 막힌다. 에이전트는 이 파일을 고치지 않는다.
 
 ## AI 에이전트 모드 (`--agent`)
 

@@ -8,6 +8,8 @@ import (
 	"io"
 	"net"
 
+	"github.com/hive-ao/go-platform-cli/pkg/guard"
+
 	"github.com/hive-ao/go-platform-cli/pkg/agent"
 
 	"github.com/hive-ao/go-platform-cli/pkg/mariadb"
@@ -64,6 +66,12 @@ func ExitCode(err error) int {
 }
 
 func classify(err error) (code string, exit int) {
+	// A deleting statement closed by the allow list keeps mariadb-cli's
+	// "blocked" contract (the hive mariadb-sql node reads it); only the message
+	// tells how a person opens it.
+	if guard.IsNotAllowed(err) {
+		return CodeBlocked, 2
+	}
 	var blocked *mariadb.BlockedError
 	if errors.As(err, &blocked) {
 		return CodeBlocked, 2

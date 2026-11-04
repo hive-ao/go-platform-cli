@@ -1,5 +1,7 @@
 # mariadb-cli 설계 문서
 
+> **허용 목록(2026-11-04)**: `DELETE`·`DROP`·`TRUNCATE`는 사람이 `~/.config/hive-cli/allow.yaml`의 `mariadb-cli` 목록에 `query DELETE` 등을 넣었을 때만 열린다(`pkg/mariadb.CheckStatementOpen`). 막히면 지금과 같은 `code: "blocked"`(exit 2)에 여는 방법을 적은 메시지. 여러 문장·`EXECUTE`·`PREPARE`·`CALL`·`OUTFILE`·`DUMPFILE`은 열 수 없다. `--json`은 MCP 공통 실행기(`--agent --json`)와 맞추려고 더했다.
+
 ## 개요
 
 `cli/mariadb`(바이너리 `mariadb-cli`)는 `pkg/mariadb` 위에 얹은 CLI로, MariaDB에 SQL 한 문장을 보내 결과를 JSON으로 돌려준다. 주 소비자는 하이브 devops 파이프라인의 `mariadb-sql` 노드다 — 노드가 `mariadb-cli`를 exec하고 `--agent` JSON을 읽는다. 사람이 터미널에서 직접 써도 된다.
