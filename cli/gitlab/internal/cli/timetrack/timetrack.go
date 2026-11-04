@@ -10,8 +10,8 @@ import (
 	"github.com/xanzy/go-gitlab"
 
 	api "github.com/hive-ao/go-integrations-sdk/pkg/gitlab"
-	"github.com/hive-ao/go-gitlab-cli/internal/cli/cliutil"
-	"github.com/hive-ao/go-gitlab-cli/internal/config"
+	"github.com/hive-ao/go-platform-cli/cli/gitlab/internal/cli/cliutil"
+	"github.com/hive-ao/go-platform-cli/cli/gitlab/internal/config"
 )
 
 // NewCommand returns a `time` command wired to entity (issue or merge

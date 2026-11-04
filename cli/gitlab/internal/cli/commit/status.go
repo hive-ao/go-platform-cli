@@ -9,7 +9,7 @@ import (
 	"github.com/xanzy/go-gitlab"
 
 	api "github.com/hive-ao/go-integrations-sdk/pkg/gitlab"
-	"github.com/hive-ao/go-gitlab-cli/internal/cli/cliutil"
+	"github.com/hive-ao/go-platform-cli/cli/gitlab/internal/cli/cliutil"
 )
 
 func newStatusCmd() *cobra.Command {

@@ -10,15 +10,26 @@
 - dooray: 릴리스 자동화: `main` 머지 때 자동 태그 + 비공개 Release + garble 빌드본 공개 릴리스(`dooray-cli/vX.Y.Z`) — `.github/workflows/release.yml`. 상세는 `changelog/20261104.md`.
 - ga4: 공개 릴리스 자동화 — main 머지 때 자동 태그 + garble 빌드본을 공개 저장소에 올린다. 상세 내용은 `changelog/20261104.md` 참고. 이어서 `check-strings.sh`의 fail-open(키 놓침)·값 노출을 고쳤다.
 - git: 릴리스 자동화: main push 때 `release.yml`이 다음 버전 태그를 달고 비공개 Release와 garble 난독화 빌드본의 공개 Release(`PUBLIC_RELEASE_REPO`의 `git-cli/vX.Y.Z`)를 올린다. 올리기 전 문자열 점검·일반↔garble JSON 대조. `ci.yml`의 `release` 잡·태그 트리거 삭제. 문자열 점검이 키를 놓치거나 걸린 값을 로그에 남기던 결함, 없는 파일을 통과시키던 결함 수정. 상세: [changelog/20261104.md](changelog/20261104.md)
+- gitlab: 릴리스 자동화: main push 때 `release.yml`이 다음 버전 태그(feat→minor, 그 밖 patch)를 달고 비공개 Release와 garble 난독화 빌드본의 공개 Release(`PUBLIC_RELEASE_REPO`의 `gitlab-cli/vX.Y.Z`)를 올린다. 올리기 전 문자열 점검·JSON 대조. `ci.yml`의 `release` 잡·태그 트리거 삭제. 상세는 `changelog/20261104.md`.
+- gitlab: `check-strings.sh` 수정 — 키가 3줄 이상이면 놓치던 fail-open을 막고, 걸린 값은 로그에 남기지 않고 건수만 알림.
+
+## 2026-11-03
+- gitlab: `pipeline create --input KEY=VALUE`·`--input-json KEY=<JSON>` 추가 — GitLab spec:inputs 지정(문자열/형 그대로). 상세는 `changelog/20261103.md`
 
 ## 2026-10-27
 - aws: `ecr policy <repo>... [--registry-id]` 추가 — ECR 리포 정책 조회. 상세 내용은 `changelog/20261027.md` 참고.
 
 ## 2026-10-26
 - aws: `ecr repos <name>...`·`ecr images <repo> [--limit]` 추가 — ECR 리포 존재·이미지 push 조회. 상세 내용은 `changelog/20261026.md` 참고.
+- gitlab: `project trigger list|create` 추가 — 트리거 토큰 조회(뒤 4자리만)·생성(`--out` 0600 파일, 에이전트 모드는 필수)
+- gitlab: `project variable list|set` 추가 — CI 변수 조회·등록(`--value|--value-file`, `--masked·--protected·--raw·--type·--environment-scope`), 값은 출력하지 않음
 
 ## 2026-10-24
 - github: Actions 설정 커맨드 신설 — `variable list|get|set|delete`(저장소 변수, `delete`만 확인 프롬프트·지운 값 반환), `workflow enable|disable`, `actions permission view|update`(Actions 사용 여부·허용 액션·GITHUB_TOKEN 기본 권한, 지정한 플래그가 속한 API만 호출). SDK는 그대로 두고 go-github client를 직접 호출. 상세는 `changelog/20261024.md`.
+- gitlab: `pipeline schedule update --unset-var KEY` 추가 — 스케줄 변수 떼기(삭제 정책 예외, `--var`로 되붙임 가능)
+- gitlab: go-integrations-sdk pkg/gitlab v0.13.0으로 올림 — go.work 없이 빌드(ArchiveProject 의존)
+- gitlab: `pipeline schedule list|view|create|update|run` 추가 — 스케줄 조회·생성·수정(cron·ref·inputs·변수)·즉시 실행(run은 확인 프롬프트)
+- gitlab: `project ci view|update <group/project>` 추가 — CI/CD 설정 조회·수정(`--pipeline-variables-minimum-override-role` 등)
 
 ## 2026-10-22
 - mariadb 가드를 선두 키워드 허용 목록으로 바꿔 EXECUTE·CREATE·CALL 등 우회를 막음
@@ -28,6 +39,9 @@
 - github: `repo view` 출력에 `archived` 필드 추가(json/yaml `archived`, human `Archived:` 줄). 상세는 `changelog/20261020.md`.
 - github: `repo archive <owner/repo>` 신설 — 저장소를 아카이브(읽기 전용)한다. 해제(unarchive)는 GitHub API가 지원하지 않아 웹(Settings › Danger Zone)에서만 가능. SDK `pkg/github v0.8.0` → `v0.9.0`(`ArchiveRepo`). 상세는 `changelog/20261020.md`.
 - github: `workflow run <file|id> --ref <branch|tag> [--input KEY=VALUE]` 신설 — workflow_dispatch로 워크플로우를 수동 실행. 숫자 인자는 ID, 그 외는 파일명. 확인 프롬프트(`--yes`·`--agent`면 생략). 결과 `{workflow, ref, dispatched, runs_url}`(API가 새 run ID를 주지 않음). SDK는 그대로 두고 go-github client를 직접 호출. 상세는 `changelog/20261020.md`.
+- gitlab: `project view` 출력에 `archived` 필드 추가(human 출력은 `Archived:` 줄)
+- gitlab: `project archive·unarchive <group/project>` 추가 — 읽기 전용 전환·해제(데이터 유지). SDK 의존성을 `pkg/gitlab v0.12.4` → `v0.13.0`(`ArchiveProject`·`UnarchiveProject`)으로 갱신
+- gitlab: `pipeline create --ref <branch|tag> [--var KEY=VALUE]` 추가 — ref로 새 파이프라인 실행(확인 프롬프트, --yes/--agent로 skip)
 
 ## 2026-10-18
 - aws: `codedeploy deployments <app> <group> [--limit]` 추가 — 배포 그룹의 최근 배포를 최신 순으로 조회. 상세 내용은 `changelog/20261018.md` 참고.
@@ -36,6 +50,11 @@
 - github: 연결 프로필 추가 — `--profile`·`GITHUB_CLI_PROFILE`·`default.profile`, `profiles.<이름>.{token,host}`, `config profile list`. `host`(또는 `default.host`)로 GitHub Enterprise Server를 지정한다(비우면 github.com). `profiles`가 없는 기존 설정은 프로필 `default`로 읽어 동작 불변. SDK `pkg/github v0.7.0` → `v0.8.0`. 상세는 `changelog/20261017.md`.
 - aws: 자격증명을 aws-ro-cli 설정 파일(`~/.aws-ro-cli/config.yaml`)의 프로필에서만 읽는다 — `AWS_*`·`~/.aws`·SSO 표준 체인 제거, `config init`·`config profile list` 추가. 상세 내용은 `changelog/20261017.md` 참고.
 - ga4: 연결 프로필 — `--profile`·`GA4_CLI_PROFILE`·`default.profile`로 `profiles.<이름>`의 서비스 계정·속성을 고르고, `config profile list`로 이름·기본 여부를 본다. 상세 내용은 `changelog/20261017.md` 참고.
+- gitlab: `pipeline test-report`가 `/test_report` 대신 요약 엔드포인트(`/test_report_summary`)를 읽는다 — JUnit 아티팩트가 만료되면 0이 나오던 문제. 출력 키는 그대로. SDK 의존성을 `pkg/gitlab v0.12.3` → `v0.12.4`(`GetPipelineTestReportSummary`)로 갱신
+- gitlab: `pipeline test-report <id>` 커맨드 신설 — JUnit 테스트 리포트 합계·스위트별 개수 조회(리포트 없으면 0건). SDK 의존성을 `pkg/gitlab v0.12.0` → `v0.12.3`(`GetPipelineTestReport`)으로 갱신. 상세는 `changelog/20261017.md`
+
+## 2026-10-10
+- gitlab: 연결 프로필(--profile·GITLAB_CLI_PROFILE·config profile list) 추가 — 호스트 여럿 지원, 기존 설정 파일 호환
 
 ## 2026-10-09
 - aws: 저장소 초기 구현 — `go-integrations-sdk/pkg/aws`(조회 전용 클라이언트) 위에 얹은 AWS 조회 CLI. 상세 내용은 `changelog/20261009.md` 참고.
@@ -45,6 +64,9 @@
 ## 2026-10-08
 - dooray: `member search` 신설(일반 토큰, `--name`/`--email`/`--user-code`) — 이름으로 organizationMemberId를 찾아 DM 대상을 특정할 수 있게 함. `messenger channel members`에 이름·이메일 열 추가, `messenger channel list --with-names`로 direct 채널 상대 이름 표시. 상세는 `changelog/20261008.md`.
 
+## 2026-09-10
+- gitlab: `pipeline job play <job-id>` 커맨드 신설 — manual job(`when: manual`)을 실행한다. SDK(`pkg/gitlab`)의 `PlayJob`(2026-08-09 추가)이 이미 있었는데 이 CLI만 옮기지 않은 채 방치돼 있었다 — `gitlab-mcp`에서 "play가 없다"는 질문이 나와 발견했다. SDK 버전은 이미 최신(`v0.12.0`)이라 별도 갱신 없이 커맨드만 추가했다.
+
 ## 2026-09-09
 - dooray: `pkg/dooray` 의존성을 `v0.3.0` → `v0.7.0`으로 갱신(`go.mod`/`go.sum`). 이 버전이 오래 방치돼 있던 탓에 원격 CI가 2026-08-22부터 계속 실패 중이었던 것을 발견해 함께 복구했다(GitLab 파이프라인 재확인, 통과). 상세 내용은 `changelog/20260909.md` 참고.
 
@@ -53,6 +75,9 @@
 - dooray: 이미 있는 파일을 다루는 명령(`file get/download/update/rename/copy/move`, `shared-link *`)은 `--project` 없이 file-id만으로 동작 — `wiki comment`와 동일하게 파일 메타 조회로 드라이브ID를 자동 해석한다.
 - dooray: `dooray.fileHost` 설정 추가(선택) — 드라이브 파일 업로드/다운로드/버전갱신 전용 호스트를 오버라이드할 때만 필요.
 - dooray: SDK(`go-integrations-sdk`)가 아직 실 토큰으로 검증되지 않아 이 CLI도 동일하게 미검증 상태. 상세 내용은 `changelog/20260908.md` 참고.
+
+## 2026-08-11
+- gitlab: SDK 의존성을 `pkg/gitlab v0.11.1` → `v0.12.0`으로 갱신(breaking). `ApplyProtectedBranches`/`ApplyWebhooks`에 스킵/덮어쓰기 모드 파라미터가 추가되어 `project update`의 `applyExtras`가 기존 동작(브랜치=덮어쓰기, webhook=스킵)을 그대로 유지하도록 모드를 명시적으로 전달하게 갱신했다. go-devopsman의 GitLab 설정 표준 프로필 일괄 적용에 모드 선택 기능을 추가하는 과정에서 SDK가 함께 고쳐졌다 — 이 CLI 쪽 동작 변화는 없음.
 
 ## 2026-08-03
 - git: `--baseDir`를 `--path`로 개명하고, `repo add`/`repo remove`/`repo list`로 저장소 등록 목록(`~/.git-cli/repos.yaml`)을 관리하는 기능을 추가 — `--path` 없이 실행하면 등록된 저장소 전체가 기본 대상이 된다. 터미널 출력 헤더를 `>>> <repo>`에서 `📁 <경로> | ⎇ <브랜치>`로 변경, 브랜치 조회는 `.git/HEAD` 파일을 직접 읽는 방식으로 전환(에이전트 모드 JSON은 변경 없음). 상세: [changelog/20260803.md](changelog/20260803.md)
@@ -65,9 +90,16 @@
 - dooray: 업무 목록 필터 전체 확장, `post children` 하위 업무 조회 추가
 - dooray: `member project-list` 담당자 후보 조회와 `milestone` 단계 관리 명령 추가
 - dooray: 첨부파일·템플릿·프로젝트 이동·상하위 관계 변경은 제외
+- gitlab: `milestone`/`search`/`commit`/`release` 커맨드 신설, `mr`/`issue`에 `time`/`events` 서브커맨드 추가, `file tree` 추가. `mr create`/`update`의 `--assignee`가 다중 지정 가능한 `StringSlice`로 변경(breaking), `--reviewer`/`--milestone-id` 신규. SDK 의존성을 `pkg/gitlab v0.10.0` → `v0.11.0`으로 갱신. 상세 내용은 `changelog/20260726.md` 참고.
+- gitlab: `cliutil.FormatError()` 추가 — 401/403 에러 메시지에 필요한 토큰 스코프·발급 경로 안내를 직접 덧붙인다(human/`--agent` 모드 공통, `gitlab-mcp`에도 자동 반영). 스코프 안내 로직은 SDK의 `pkg/gitlab.ExplainAPIError()`(`v0.11.1`)로 이동하고 CLI는 설정 파일 경로만 덧붙이도록 정리했다.
 
 ## 2026-07-22
 - github: 워크플로우 실행(run)/job 재시도·취소·로그 조회 커맨드 신설 — `run rerun`/`run cancel`, `run job`을 독립 서브그룹으로 재구성(`job view`/`job list`/`job rerun`/`job log` 신설, 기존 `run job <id>`/`run jobs <id>`는 각각 `job view`/`job list`로 이동 — 파괴적 변경). SDK 의존성을 `pkg/github v0.5.0` → `v0.7.0`으로 갱신
+- gitlab: 파이프라인/job 재시도·취소·로그 조회 커맨드 신설 — `pipeline retry`/`pipeline cancel`, `pipeline job`을 독립 서브그룹으로 재구성(`job view`/`job list`/`job retry`/`job cancel`/`job trace` 신설, 기존 `pipeline job <id>`/`pipeline jobs <id>`는 각각 `job view`/`job list`로 이동 — 파괴적 변경). SDK 의존성을 `pkg/gitlab v0.8.0` → `v0.10.0`으로 갱신
+
+## 2026-07-20
+- gitlab: `project update --apply-config` 플래그 신설 — 이미 생성된 프로젝트에도 `create`와 동일하게 config의 `visibility`/`default_branch`/`settings.*`를 반영할 수 있게 함(개별 플래그로 재오버라이드 가능). `--group`/`--readme` 등 생성 전용·부수효과가 큰 항목은 영향받지 않음
+- gitlab: `project update`가 존재하지 않는 `default_branch`로 인해 전체 실패하던 버그 수정 — GitLab이 400을 반환하며 `visibility`/`settings.*`/`protected_branches`/`webhooks`/`variables`까지 통째로 반영되지 않던 문제. 이제 브랜치 존재 여부를 먼저 확인해 없으면 경고 후 해당 필드만 건너뛰고 나머지는 그대로 적용
 
 ## 2026-07-16
 - dooray: `workflow list` 커맨드 신설 — `post workflow --workflow-id`에 넘길 ID를 조회할 방법이 없던 공백을 메웠다(SDK `pkg/dooray v0.3.0`의 `ListWorkflows` 반영)
@@ -75,6 +107,7 @@
 
 ## 2026-07-15
 - github: `pr view`/`issue view`가 본문(body)을 반환하지 않던 버그 수정 — `list`와 공유하던 결과 구조체에 애초에 해당 필드가 없었음. `list`는 기존처럼 요약만 유지
+- gitlab: `mr view`/`issue view`가 본문(description)을 반환하지 않던 버그 수정 — `list`와 공유하던 결과 구조체에 애초에 해당 필드가 없었음. `list`는 기존처럼 요약만 유지
 
 ## 2026-07-13
 - github: `pr reopen`/`pr merge` 커맨드 신설 — "SDK가 대칭 맞추느라 안 만들었다"던 근거가 실제론 근거 없는 공백이었음을 SDK 쪽에서 추적 후 채움(v0.4.0). `pr merge`는 되돌릴 수 없어 이 저장소 최초로 확인 프롬프트(`cliutil.Confirm` 신설) 적용
@@ -84,6 +117,11 @@
 - github: `repo.secrets` config 신설 — `repo create`/`update`가 GitHub Actions Secret을 `webhooks`/`protected_branches`처럼 선언적으로 적용(SDK `pkg/github v0.5.0`의 `ApplySecrets` 반영, `golang.org/x/crypto/nacl/box` 암호화). 값 비교가 불가능해 매번 덮어쓴다
 - dooray: GitLab CI에 `publish` 스테이지 추가 — 태그 push 시 GitLab Package Registry에 바이너리를 발행해 `dooray-mcp`가 소스 체크아웃 없이 받아 쓸 수 있게 함(`go-github-cli`에 먼저 적용한 패턴과 동일)
 - git: 프로젝트명을 `mgit` → `git-cli`로 변경하고, `config.yaml` 그룹 순회 방식을 `--baseDir` 자동 탐색으로 전환, Cobra 기반 구조로 재작성. 보호 브랜치(main/master/develop) 대상 강제/삭제 push 차단 가드 추가, 이후 `reset --hard`/`clean -f`/`branch -D` 같은 위험한 로컬 명령까지 차단 범위 확장. `go-mcp-server`의 `git-mcp` 연동을 위해 `gitlab-cli`/`dooray-cli`와 동일한 `--agent`/`--json` 모드 추가. GitLab CI를 신설(build+publish) — 태그 push 시 GitLab Package Registry에 바이너리를 발행해 `git-mcp`가 소스 없이 받아 쓸 수 있게 함. 상세: [changelog/20260713.md](changelog/20260713.md)
+- gitlab: `mr reopen`/`mr approve`/`mr merge` 커맨드 신설 — 이 저장소가 원래부터 갖고 있지 않던 공백을 SDK가 먼저 채운 뒤(v0.7.0) 대응 커맨드로 반영. `mr merge`는 되돌릴 수 없어 `mr close`와 동일한 확인 프롬프트 패턴(`--yes`) 적용
+- gitlab: `pipeline` 패키지 신설 — `list`/`view`/`jobs`/`job` 조회 전용 커맨드(트리거/재시도/취소 없음)
+- gitlab: SDK(`pkg/gitlab`) 의존성을 `v0.4.0` → `v0.7.0`으로 갱신
+- gitlab: `project.variables` config 신설 — `project create`/`update`가 CI/CD 변수를 `protected_branches`/`webhooks`처럼 선언적으로 적용(SDK `pkg/gitlab v0.8.0`의 `ApplyVariables` 반영). 새 프로젝트에 CI/CD 배포 토큰 등록을 깜빡해 파이프라인이 실패하는 문제를 막기 위해 추가
+- gitlab: GitLab CI에 `publish` 스테이지 추가 — 태그 push 시 GitLab Package Registry에 바이너리를 발행해 `gitlab-mcp`가 소스 없이 받아 쓸 수 있게 함
 
 ## 2026-07-12
 - github: 프로젝트 초기 세팅: `go.mod`, `cmd/main.go` + `internal/cli/root.go`(글로벌 플래그), `build.sh`, `.gitlab-ci.yml`, `.gitmessage.txt`, `config.yaml.example`
@@ -100,11 +138,24 @@
 - github: `pr diff` 커맨드 구현 — `CommitFile.Patch`로 파일별 unified diff 조회. `file get` 커맨드 구현 — 저장소 파일 전체 내용 조회(`--ref`). 두 커맨드로 AI 코드리뷰 워크플로우(diff → 인라인 댓글) 완성
 - github: `README.md` 작성 — 설치, 커맨드 전체 표, 사용 예시, 삭제 제약 안내, AI 에이전트 모드 코드리뷰 워크플로우. Phase 1~10 전부 완료
 - github: SDK가 `pkg/github/v0.2.0`에서 `UpdateRepo`/`ApplyProtectedBranches` 추가. `repo update` 커맨드 신설, `repo.protected_branches` config 지원. `repo create`/`repo update`가 `applyExtras`(webhook + 브랜치 보호 재적용)를 공유하도록 리팩터링. `webhook apply` 독립 커맨드는 그대로 유지
+- gitlab: `internal/cli/issue`의 순수 로직 함수(`parseIID`/`projectPathFromIssue`/`newIssueResult`/`newCommentResult`/`summarize` 등) 단위 테스트 추가
+- gitlab: `label list`/`view`/`create`/`update` 커맨드 신설 (프로젝트 라벨 + 그룹 라벨). `label delete`는 항상 거부
+- gitlab: SDK(`pkg/gitlab/label.go`) 의존성을 `v0.3.0` → `v0.4.0`으로 갱신
+
+## 2026-07-11
+- gitlab: `issue list`/`view`/`create`/`update`/`close`/`reopen` 커맨드 신설 (`mr`와 동일한 구조)
+- gitlab: `issue comment list`/`create`/`update` 서브커맨드 신설 (이 저장소 첫 2단계 중첩 커맨드)
+- gitlab: `comment` 패키지의 `bodyFromEditor()`를 `cliutil.BodyFromEditor()`로 공용화
+- gitlab: SDK 의존성을 `v0.1.0` → `v0.3.0`으로 갱신 (이슈 API 추가분 반영)
 
 ## 2026-07-09
 - dooray: `internal/dooray`를 제거하고 외부 SDK(`go-integrations-sdk/pkg/dooray`)로 전환
 - dooray: SDK 삭제 미제공 정책에 따라 `post comment delete`/`wiki delete`/`wiki comment delete` 커맨드 제거
 - dooray: `.gitlab-ci.yml` 신규 작성 (private module 인증 포함)
+- gitlab: `internal/api`를 제거하고 외부 SDK(`go-integrations-sdk/pkg/gitlab`)로 전환
+- gitlab: SDK 삭제 미제공 정책에 따라 `comment delete`/`discussion delete` 커맨드 제거
+- gitlab: `internal/cache`(username/그룹 ID 캐시) 제거 — SDK 구조상 캐시 지점을 가로챌 수 없어짐
+- gitlab: `.gitlab-ci.yml`에 private module 인증(`before_script`) 추가
 
 ## 2026-07-08
 - dooray: `--project`/`project get`이 프로젝트 code뿐 아니라 실제 project id도 받도록 수정 (`dooray.FindProject`)
@@ -114,6 +165,32 @@
 - dooray: Cobra + AI 에이전트 모드(`--agent`)로 전면 전환, 기존 4개 명령을 `post create`/`post update`/`wiki create`/`wiki update`로 재편
 - dooray: 프로젝트/태그/업무/댓글/위키/메신저/회원/조직 신규 도메인 추가 (Admin API 지원 포함)
 - dooray: 프로젝트·위키 조회용 임시 TTL 캐시 신설 (`internal/cache`, `--refresh`, `cache clear`)
+
+## 2026-07-02
+- gitlab: 프로젝트 초기 세팅: `go.mod`, `cmd/main.go` + `internal/cli/root.go`(글로벌 플래그, `--help`), `build.sh`, `.gitlab-ci.yml`(build 스테이지만), `config.yaml.example`
+- gitlab: 설정/API/출력 기반: `internal/config`(우선순위 병합 로드), `internal/api`(GitLab 클라이언트 생성), `internal/output`(human/json/yaml 포매터) 구현 및 테스트 추가
+- gitlab: `project create`/`project update` 커맨드 구현. 루트 커맨드 에러 출력 중복 버그 수정
+- gitlab: `mr list`/`view`/`create`/`update`/`close`/`delete` 커맨드 구현. project/mr가 공유하는 플래그 헬퍼를 `internal/cli/cliutil`로 분리
+- gitlab: `comment list`/`create`/`update`/`delete` 커맨드 구현. `$EDITOR` 연동, 확인 프롬프트 공용화(`cliutil.Confirm`), 에이전트 모드에서 프롬프트/에디터 자동 비활성화
+- gitlab: AI 에이전트 모드 완성: JSON 성공/오류 래핑(`cliutil.WriteResult`/`PrintAgentError`), exit code 매핑(0~6), `Execute()`가 exit code를 직접 반환하도록 변경
+- gitlab: `build.sh`가 `~/.local/bin`에 자동 설치하도록 변경(`sudo` 불필요). `--help`에서 내부 플래그셋 사용법이 잘못 출력되던 버그 수정
+- gitlab: `project list`/`project view` 조회 커맨드 추가 (`mr`/`comment`는 이미 조회 커맨드가 있었음)
+- gitlab: `project.protected_branches`/`project.webhooks` config 지원 추가 — `project create`/`update` 시 go-gitlab-clone과 동일한 로직으로 브랜치 보호·webhook을 적용
+- gitlab: 버그 수정: `agent.output_format`/`suppress_prompts`/`exit_on_error`가 실제로는 어디서도 읽히지 않는 죽은 필드였음을 발견해 제거. `agent`는 이제 `enabled`만 있고, 에이전트 모드는 `output.format` 설정과 무관하게 항상 JSON 고정
+- gitlab: 실 GitLab 인스턴스(frefins.link)에 프로젝트 생성 테스트 완료. `project delete` 커맨드를 추가했지만 항상 거부하도록 구현(저장소 전체 삭제는 웹 UI에서만). JSON 출력에서 `>` 등이 `>`로 이스케이프되던 것도 수정
+- gitlab: `mr diff` 커맨드 추가 — MR 변경 파일·diff 조회. `diff_refs`(sha 3개) 포함 출력으로 인라인 댓글 워크플로우 지원
+- gitlab: `discussion create` 커맨드 추가 — MR diff 특정 파일·줄에 GitLab 인라인 코드리뷰 댓글 게시. `diff_refs`는 내부 자동 조회
+- gitlab: 기능 문서 작성(`docs/feat-code-review.md`), README 업데이트(코드리뷰 워크플로우 예시 추가)
+- gitlab: `discussion delete` 커맨드 추가 — MR 인라인 댓글(discussion) 삭제
+- gitlab: `discussion list` / `discussion resolve` 커맨드 추가 — 인라인 댓글 목록 조회 및 해결 처리
+- gitlab: `file get` 커맨드 추가 — 저장소 파일 전체 내용 조회 (`--ref`로 브랜치·커밋 SHA 지정)
+- gitlab: `mr list`가 `--project` 없이 `--group`(또는 config의 `project.default_group`)으로 그룹 전체 MR을 조회할 수 있도록 개선. 결과에 `PROJECT` 필드 추가
+- gitlab: README.md 사용법을 전체 25개 커맨드 표 + 예시로 재정리 (그동안 `project list`/`view`, `mr view`/`update`/`delete`, `comment update`/`delete`, `discussion delete`, `mr list --group`이 누락돼 있었음)
+- gitlab: `internal/cache` 패키지 추가 — `--assignee`/`--group` 조회(username/그룹 경로 → ID)를 `~/.gitlab-cli/cache.json`에 host-scoped·TTL 24시간으로 캐시해 매 실행마다 나가던 API 호출을 줄임
+- gitlab: `project update --group`으로 프로젝트를 다른 그룹으로 이동 가능. `group list`/`create`/`update` 커맨드 신설, `group delete`는 `project delete`와 동일하게 커맨드는 존재하되 항상 거부
+- gitlab: README.md에 "⚠️ 삭제 기능 안내" 섹션 신설 — 커맨드별 되돌릴 수 있는지/확인 프롬프트 여부/위험 범위를 표로 정리, `--agent` 모드의 확인 프롬프트 자동 생략 위험성 명시. `docs/design.md`에도 동일한 위험도 표 추가
+- gitlab: `mr delete`를 `project delete`/`group delete`와 동일하게 "커맨드는 있지만 항상 거부"로 전환하고 `mr close` 사용을 안내. 더 이상 쓰이지 않는 `internal/api.DeleteMergeRequest`와 관련 타입 제거
+- gitlab: `build.sh`가 설치 후 `~/.gitlab-cli/config.yaml`이 없으면(대화형 실행 시) 호스트·토큰만 물어 최소 설정 파일을 자동 생성. `config.yaml.example`의 protected_branches/webhooks 예시값은 복사하지 않음(의도치 않은 적용 방지)
 
 ## 2026-06-29
 - dooray: `wiki-post` 커맨드: MD 파일로 두레이 위키 페이지 등록

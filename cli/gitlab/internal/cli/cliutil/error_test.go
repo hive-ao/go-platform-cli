@@ -11,7 +11,7 @@ import (
 
 	"github.com/xanzy/go-gitlab"
 
-	"github.com/hive-ao/go-gitlab-cli/internal/config"
+	"github.com/hive-ao/go-platform-cli/cli/gitlab/internal/config"
 )
 
 func gitlabErrorResponse(statusCode int) error {

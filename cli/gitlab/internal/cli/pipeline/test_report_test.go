@@ -11,7 +11,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/hive-ao/go-gitlab-cli/internal/output"
+	"github.com/hive-ao/go-platform-cli/cli/gitlab/internal/output"
 	api "github.com/hive-ao/go-integrations-sdk/pkg/gitlab"
 )
 

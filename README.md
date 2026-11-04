@@ -12,6 +12,7 @@ CLI 모노레포. 파편화된 go-*-cli를 한곳에 모아 관리한다. CLI �
 | [cli/ga4](cli/ga4) | `ga4-cli` | GA4 계정·속성·보고서 조회 |
 | [cli/git](cli/git) | `git-cli` | 여러 git 저장소에 같은 git 명령을 한꺼번에 |
 | [cli/github](cli/github) | `github-cli` | GitHub 저장소·이슈·PR·라벨·Actions 관리(GHES는 프로필) |
+| [cli/gitlab](cli/gitlab) | `gitlab-cli` | Self-hosted GitLab 프로젝트·MR·이슈·파이프라인 관리 |
 | [cli/mariadb](cli/mariadb) | `mariadb-cli` | MariaDB에 SQL 한 문장 — DELETE·DROP·TRUNCATE 차단 |
 
 ## 개발
