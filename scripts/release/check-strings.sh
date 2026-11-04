@@ -32,6 +32,12 @@ fi
 
 fail=0
 for f in "$@"; do
+  # 없는 파일은 strings 실패(rc=1)가 grep의 "0건"(rc=1)과 구분되지 않아 통과하므로 먼저 막는다.
+  if [ ! -f "$f" ]; then
+    echo "::error::$f 파일이 없다" >&2
+    fail=1
+    continue
+  fi
   rc=0
   count="$(strings -a "$f" | grep -E -c -- "$regex")" || rc=$?
   if [ "$rc" -gt 1 ]; then
