@@ -45,5 +45,13 @@
 
 ## 계획자 몫
 
-- [ ] PR → 머지 → 첫 실제 실행 확인(run id·잡 시간·hive-releases `gitlab-cli/vX.Y.Z` Release) — 사람 승인(2026-11-04 02:04), #49ea6c83 완료 뒤 계획자가 실행한다
-- [ ] 결과를 go-mcp-server 계획자에게 알린다
+- [x] PR #11 → 머지 ee45d6a(2026-11-04). 머지 push의 release run 41688721089는 설계대로 건너뜀(notice: v0.9.0 이후 cmd/·internal/·go.mod·go.sum 변경 없음, 약 10초)
+- [x] 첫 실제 게시 — 사람 결정 #965b64ea(채택). check-strings 수정 머지 뒤 main에서 workflow_dispatch run 41735680423 success(2026-11-04). 태그 v0.9.1(f3e09eb), https://github.com/hive-ao/go-gitlab-cli/releases/tag/v0.9.1, https://github.com/hive-ao/hive-releases/releases/tag/gitlab-cli/v0.9.1. check-strings 단계 통과 → 시크릿 `HIVE_RELEASES_TOKEN`이 들어간 것도 확인됨
+- [x] 결과를 go-mcp-server 계획자에게 알린다(#a7beb4f1 스레드)
+
+## 결함 — check-strings.sh가 fail-open (2026-11-04)
+
+- 출처: go-mcp-server 계획자(#a7beb4f1에서 같은 결함을 고치는 중)와 이 저장소 작업자가 각각 재현했다. 계획자도 코드를 읽어 확인했다.
+- 원인: 28행 `hit="$(strings -a "$f" | grep -E -m3 -- "$regex")"`. `set -o pipefail` 아래에서 `grep -m3`가 일찍 끝나면 `strings`가 SIGPIPE(141)로 끝나고, 파이프라인이 실패로 판정돼 `if`가 거짓이 된다. 출력이 큰 바이너리에서 키를 놓친다. 걸린 값을 `::error::` 로그에 그대로 찍는 것도 공개 로그에 비밀을 흘린다.
+- 고칠 할일: #a7beb4f1(go-mcp-server 계획자가 이 경로에 등록, 사람 승인 요청 중). `grep -E -c`로 끝까지 읽어 건수만 보고, 걸린 값은 출력하지 않는다. 이 계획자가 쓴 #85b2a7ef는 중복이라 중단했다.
+- [x] 해결 — #a7beb4f1 완료(a6d9651) → PR #12 CI 통과 → 머지 f3e09eb(2026-11-04, 사람 결정 #10c9a31a). 첫 workflow_dispatch는 이 머지 뒤에 돌렸다.
