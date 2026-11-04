@@ -7,6 +7,7 @@ CLI 모노레포. 파편화된 go-*-cli를 한곳에 모아 관리한다. CLI �
 | CLI | 바이너리 | 하는 일 |
 |---|---|---|
 | [cli/aws](cli/aws) | `aws-ro-cli` | AWS 읽기 전용 조회(Secrets Manager 값 조회 포함) |
+| [cli/client](cli/client) | `client-cli` | HTTP(S)·TCP·UDP·TLS·DNS·WebSocket 통신(curl 대체) — HTTP DELETE는 허용 목록 |
 | [cli/cloudflare](cli/cloudflare) | `cloudflare-cli` | Cloudflare 존·DNS·Workers·Pages 조회, DNS 레코드 추가 |
 | [cli/dooray](cli/dooray) | `dooray-cli` | Dooray 프로젝트·업무·위키·드라이브·메신저 조회·등록·수정 |
 | [cli/ga4](cli/ga4) | `ga4-cli` | GA4 계정·속성·보고서 조회 |
