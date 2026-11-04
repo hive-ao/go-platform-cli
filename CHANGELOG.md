@@ -5,6 +5,7 @@
 - aws: `release.yml` 추가 — main 머지 때 자동 태그 + garble 빌드본 공개 릴리스(`aws-cli/vX.Y.Z`), ci.yml release 잡 삭제. 상세 내용은 `changelog/20261104.md` 참고.
 - aws: ## 2026-10-27 (2)
 - aws: `secrets list [--prefix] [--limit]`·`secrets get <secret-id> [--key]` 추가 — Secrets Manager 시크릿 조회(값은 get만). 상세 내용은 `changelog/20261027.md` 참고.
+- cloudflare: main 머지 때 자동 태그 + garble 빌드본 공개 릴리스(`release.yml`). 상세 내용은 `changelog/20261104.md` 참고. 문자열 점검(`check-strings.sh`)의 fail-open·값 노출·없는 파일 통과 수정.
 
 ## 2026-10-27
 - aws: `ecr policy <repo>... [--registry-id]` 추가 — ECR 리포 정책 조회. 상세 내용은 `changelog/20261027.md` 참고.
@@ -33,6 +34,7 @@
 
 ## 2026-10-09
 - aws: 저장소 초기 구현 — `go-integrations-sdk/pkg/aws`(조회 전용 클라이언트) 위에 얹은 AWS 조회 CLI. 상세 내용은 `changelog/20261009.md` 참고.
+- cloudflare: 저장소 초기 구현 — `go-integrations-sdk/pkg/cloudflare` 위에 얹은 Cloudflare 조회 CLI. 상세 내용은 `changelog/20261009.md` 참고.
 
 ## 2026-07-22
 - github: 워크플로우 실행(run)/job 재시도·취소·로그 조회 커맨드 신설 — `run rerun`/`run cancel`, `run job`을 독립 서브그룹으로 재구성(`job view`/`job list`/`job rerun`/`job log` 신설, 기존 `run job <id>`/`run jobs <id>`는 각각 `job view`/`job list`로 이동 — 파괴적 변경). SDK 의존성을 `pkg/github v0.5.0` → `v0.7.0`으로 갱신

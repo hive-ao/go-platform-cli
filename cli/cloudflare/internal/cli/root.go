@@ -8,12 +8,12 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hive-ao/go-cloudflare-cli/internal/cli/cliutil"
-	configcmd "github.com/hive-ao/go-cloudflare-cli/internal/cli/config"
-	"github.com/hive-ao/go-cloudflare-cli/internal/cli/dns"
-	"github.com/hive-ao/go-cloudflare-cli/internal/cli/pages"
-	"github.com/hive-ao/go-cloudflare-cli/internal/cli/worker"
-	"github.com/hive-ao/go-cloudflare-cli/internal/cli/zone"
+	"github.com/hive-ao/go-platform-cli/cli/cloudflare/internal/cli/cliutil"
+	configcmd "github.com/hive-ao/go-platform-cli/cli/cloudflare/internal/cli/config"
+	"github.com/hive-ao/go-platform-cli/cli/cloudflare/internal/cli/dns"
+	"github.com/hive-ao/go-platform-cli/cli/cloudflare/internal/cli/pages"
+	"github.com/hive-ao/go-platform-cli/cli/cloudflare/internal/cli/worker"
+	"github.com/hive-ao/go-platform-cli/cli/cloudflare/internal/cli/zone"
 )
 
 // Execute runs the root command and returns the process exit code. On

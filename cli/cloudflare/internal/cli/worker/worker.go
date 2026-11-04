@@ -5,7 +5,7 @@ package worker
 import (
 	"github.com/spf13/cobra"
 
-	"github.com/hive-ao/go-cloudflare-cli/internal/cli/cliutil"
+	"github.com/hive-ao/go-platform-cli/cli/cloudflare/internal/cli/cliutil"
 	"github.com/hive-ao/go-integrations-sdk/pkg/cloudflare"
 )
 

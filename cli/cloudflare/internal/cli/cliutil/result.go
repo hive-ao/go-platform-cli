@@ -6,8 +6,8 @@ import (
 	"encoding/json"
 	"io"
 
-	"github.com/hive-ao/go-cloudflare-cli/internal/config"
-	"github.com/hive-ao/go-cloudflare-cli/internal/output"
+	"github.com/hive-ao/go-platform-cli/cli/cloudflare/internal/config"
+	"github.com/hive-ao/go-platform-cli/cli/cloudflare/internal/output"
 )
 
 // Meta carries list info for agent-mode responses.

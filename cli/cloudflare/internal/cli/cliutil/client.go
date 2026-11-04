@@ -9,7 +9,7 @@ import (
 
 	"github.com/spf13/pflag"
 
-	"github.com/hive-ao/go-cloudflare-cli/internal/config"
+	"github.com/hive-ao/go-platform-cli/cli/cloudflare/internal/config"
 	"github.com/hive-ao/go-integrations-sdk/pkg/cloudflare"
 )
 

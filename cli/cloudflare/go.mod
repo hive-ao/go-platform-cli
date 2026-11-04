@@ -1,4 +1,4 @@
-module github.com/hive-ao/go-cloudflare-cli
+module github.com/hive-ao/go-platform-cli/cli/cloudflare
 
 go 1.25.0
 

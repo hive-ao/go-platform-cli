@@ -5,7 +5,7 @@ package main
 import (
 	"os"
 
-	"github.com/hive-ao/go-cloudflare-cli/internal/cli"
+	"github.com/hive-ao/go-platform-cli/cli/cloudflare/internal/cli"
 )
 
 func main() {
