@@ -9,9 +9,9 @@ import (
 
 	"github.com/spf13/cobra"
 
+	api "github.com/hive-ao/go-integrations-sdk/pkg/gitlab"
 	"github.com/hive-ao/go-platform-cli/cli/gitlab/internal/cli/cliutil"
 	"github.com/hive-ao/go-platform-cli/cli/gitlab/internal/config"
-	api "github.com/hive-ao/go-integrations-sdk/pkg/gitlab"
 )
 
 func newScheduleListCmd() *cobra.Command {
@@ -151,6 +151,11 @@ func newScheduleUpdateCmd() *cobra.Command {
 				Inputs:       inputs,
 			}
 			unset, _ := f.GetStringArray("unset-var")
+			if len(unset) > 0 {
+				if err := cliutil.Guard(cmd, "스케줄 변수와 그 값이 사라진다", "unset-var"); err != nil {
+					return err
+				}
+			}
 			if err := checkUnsetVars(unset, vars); err != nil {
 				return err
 			}

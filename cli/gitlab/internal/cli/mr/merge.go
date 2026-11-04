@@ -18,6 +18,9 @@ func newMergeCmd() *cobra.Command {
 		Short: "MR을 병합한다 (되돌릴 수 없음)",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if err := cliutil.Guard(cmd, "병합은 되돌릴 수 없다"); err != nil {
+				return err
+			}
 			cfg, err := config.Load(cmd.Flags())
 			if err != nil {
 				return err

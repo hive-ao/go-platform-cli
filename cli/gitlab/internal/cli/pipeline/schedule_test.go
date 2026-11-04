@@ -15,6 +15,8 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/hive-ao/go-platform-cli/pkg/guard"
+
 	"github.com/spf13/cobra"
 )
 
@@ -135,7 +137,30 @@ func TestScheduleUpdateEditsExistingVariableAndInput(t *testing.T) {
 	}
 }
 
+// allowUnsetVar opens "pipeline schedule update --unset-var" through a
+// temporary allow file (pkg/guard).
+func allowUnsetVar(t *testing.T) {
+	t.Helper()
+	p := filepath.Join(t.TempDir(), "allow.yaml")
+	if err := os.WriteFile(p, []byte("gitlab-cli:\n  - pipeline schedule update --unset-var\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv(guard.EnvFile, p)
+}
+
+func TestScheduleUnsetVarClosedByDefault(t *testing.T) {
+	t.Setenv(guard.EnvFile, filepath.Join(t.TempDir(), "none.yaml"))
+	reqs, _, err := runSchedule(t, "update", "7", "--unset-var", "A")
+	if !guard.IsNotAllowed(err) {
+		t.Fatalf("허용 목록 없이 --unset-var: NotAllowedError를 기대, got %v", err)
+	}
+	if len(reqs) != 0 {
+		t.Errorf("막혔는데 요청이 나갔다: %+v", reqs)
+	}
+}
+
 func TestScheduleUpdateUnsetVarDeletesVariable(t *testing.T) {
+	allowUnsetVar(t)
 	reqs, _, err := runSchedule(t, "update", "7", "--unset-var", "A")
 	if err != nil {
 		t.Fatalf("Execute() error = %v", err)
@@ -158,6 +183,7 @@ func TestScheduleUpdateUnsetVarDeletesVariable(t *testing.T) {
 }
 
 func TestScheduleUnsetVarErrors(t *testing.T) {
+	allowUnsetVar(t)
 	// 스케줄에 없는 키: 기존 목록 GET까지만, DELETE 없음.
 	reqs, _, err := runSchedule(t, "update", "7", "--unset-var", "MISSING")
 	if err == nil {

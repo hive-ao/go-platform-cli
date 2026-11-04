@@ -11,9 +11,9 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/xanzy/go-gitlab"
 
+	api "github.com/hive-ao/go-integrations-sdk/pkg/gitlab"
 	"github.com/hive-ao/go-platform-cli/cli/gitlab/internal/cli/cliutil"
 	"github.com/hive-ao/go-platform-cli/cli/gitlab/internal/config"
-	api "github.com/hive-ao/go-integrations-sdk/pkg/gitlab"
 )
 
 // newCreateCmd returns `pipeline create`. The SDK deliberately does not wrap

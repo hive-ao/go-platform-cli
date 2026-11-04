@@ -10,9 +10,9 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/xanzy/go-gitlab"
 
+	api "github.com/hive-ao/go-integrations-sdk/pkg/gitlab"
 	"github.com/hive-ao/go-platform-cli/cli/gitlab/internal/cli/cliutil"
 	"github.com/hive-ao/go-platform-cli/cli/gitlab/internal/config"
-	api "github.com/hive-ao/go-integrations-sdk/pkg/gitlab"
 )
 
 // overrideRoles are the accepted values of ci_pipeline_variables_minimum_override_role.

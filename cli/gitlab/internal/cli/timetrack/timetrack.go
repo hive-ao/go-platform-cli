@@ -149,6 +149,9 @@ func newResetEstimateCmd(entity api.TimeTrackingEntity, idLabel string) *cobra.C
 		Short: "시간 추정치를 초기화한다",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if err := cliutil.Guard(cmd, "기록된 추정치가 사라진다"); err != nil {
+				return err
+			}
 			client, cfg, err := newClient(cmd)
 			if err != nil {
 				return err
@@ -208,6 +211,9 @@ func newResetSpendCmd(entity api.TimeTrackingEntity, idLabel string) *cobra.Comm
 		Short: "기록된 소요 시간을 초기화한다",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if err := cliutil.Guard(cmd, "기록된 소요 시간이 사라진다"); err != nil {
+				return err
+			}
 			client, cfg, err := newClient(cmd)
 			if err != nil {
 				return err

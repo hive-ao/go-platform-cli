@@ -19,6 +19,9 @@ func newArchiveCmd() *cobra.Command {
 		Short: "저장소를 아카이브한다(읽기 전용, 해제는 웹에서만 가능)",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if err := cliutil.Guard(cmd, "GitHub API로는 아카이브를 풀 수 없다(웹에서만)"); err != nil {
+				return err
+			}
 			owner, name, err := cliutil.ParseOwnerRepo(args[0])
 			if err != nil {
 				return err

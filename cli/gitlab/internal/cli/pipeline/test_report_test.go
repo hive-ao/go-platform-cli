@@ -11,8 +11,8 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/hive-ao/go-platform-cli/pkg/output"
 	api "github.com/hive-ao/go-integrations-sdk/pkg/gitlab"
+	"github.com/hive-ao/go-platform-cli/pkg/output"
 )
 
 func TestNewTestReportResult(t *testing.T) {

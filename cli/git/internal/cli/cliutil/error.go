@@ -6,6 +6,7 @@ import (
 	"io"
 
 	"github.com/hive-ao/go-platform-cli/pkg/agent"
+	"github.com/hive-ao/go-platform-cli/pkg/guard"
 )
 
 // PrintAgentError writes the {"status":"error","error":{...}} envelope
@@ -14,6 +15,11 @@ import (
 // PATH, unreadable config) — per-repository failures within a successful
 // command run are reported inside WriteAgentSuccess's data instead (see
 // runner.RepoResult, runner.CloneResult).
+// A command closed by the allow file (pkg/guard) reports code "not_allowed".
 func PrintAgentError(w io.Writer, err error) {
-	_ = agent.WriteError(w, "command_failed", err.Error())
+	code := "command_failed"
+	if guard.IsNotAllowed(err) {
+		code = guard.Code
+	}
+	_ = agent.WriteError(w, code, err.Error())
 }

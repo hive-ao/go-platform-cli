@@ -23,6 +23,9 @@ func newDeleteCmd() *cobra.Command {
 삭제 전에 값을 읽어 결과에 돌려주므로 'variable set <name> --value <값>'으로 되살릴 수 있다.`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if err := cliutil.Guard(cmd, "변수와 그 값이 사라진다"); err != nil {
+				return err
+			}
 			varName, err := validateName(args[0])
 			if err != nil {
 				return err

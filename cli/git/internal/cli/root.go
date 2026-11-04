@@ -7,6 +7,8 @@ import (
 	"os"
 	"strings"
 
+	"github.com/hive-ao/go-platform-cli/pkg/guard"
+
 	"github.com/spf13/cobra"
 
 	"github.com/hive-ao/go-platform-cli/cli/git/internal/cli/cliutil"
@@ -90,6 +92,14 @@ n8n, Claude Code 같은 자동화 도구에서 호출하기 적합하다.`,
 			agent, rest := splitAgentFlags(rest)
 			if len(rest) == 0 {
 				return cmd.Help()
+			}
+
+			// 되돌릴 수 없는 git 작업은 모든 브랜치에서 기본으로 막는다 — 허용 목록(pkg/guard)에 있어야 열린다.
+			// 보호 브랜치 거부(runner)는 그 위에 그대로 남는다.
+			if op, reason := runner.IrreversibleOp(rest); op != "" {
+				if err := guard.Check("git-cli", op, reason); err != nil {
+					return err
+				}
 			}
 
 			if err := runner.EnsureGitAvailable(); err != nil {

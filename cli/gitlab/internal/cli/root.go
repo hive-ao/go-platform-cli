@@ -10,8 +10,8 @@ import (
 
 	"github.com/hive-ao/go-platform-cli/cli/gitlab/internal/cli/cliutil"
 	"github.com/hive-ao/go-platform-cli/cli/gitlab/internal/cli/comment"
-	clicfg "github.com/hive-ao/go-platform-cli/cli/gitlab/internal/cli/config"
 	"github.com/hive-ao/go-platform-cli/cli/gitlab/internal/cli/commit"
+	clicfg "github.com/hive-ao/go-platform-cli/cli/gitlab/internal/cli/config"
 	"github.com/hive-ao/go-platform-cli/cli/gitlab/internal/cli/discussion"
 	"github.com/hive-ao/go-platform-cli/cli/gitlab/internal/cli/file"
 	"github.com/hive-ao/go-platform-cli/cli/gitlab/internal/cli/group"
