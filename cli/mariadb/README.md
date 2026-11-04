@@ -4,7 +4,17 @@
 
 **`SELECT`·`SHOW`·`DESC`·`DESCRIBE`·`EXPLAIN`·`WITH … SELECT`·`VALUES`·`HELP`·`INSERT`·`UPDATE`로 시작하는 문장만 받고, `DELETE`·`DROP`·`TRUNCATE`·`EXECUTE`·`PREPARE`·`CALL`·`OUTFILE`·`DUMPFILE`이 들어 있거나 여러 문장이면 DB에 접속하기 전에 거절한다.** 차단 규칙은 `pkg/mariadb` 가드(`mariadb.CheckStatement`)가 정하고, 이 CLI는 가드를 접속보다 먼저 부른다. 배경은 [`docs/design.md`](docs/design.md).
 
-## 빌드 및 설치
+## 설치
+
+이 저장소는 비공개다. 바이너리는 다른 CLI처럼 공개 저장소 [`hive-ao/hive-releases`](https://github.com/hive-ao/hive-releases)의 Release `mariadb-cli/vX.Y.Z`에서 받는다(garble 난독화 빌드, 자산 `mariadb-cli-{darwin,linux}-{arm64,amd64}`). `main`에 병합되면 `.github/workflows/release.yml`이 올린다.
+
+```bash
+v=0.1.0; os=$(uname -s | tr A-Z a-z); arch=$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')
+curl -fL -o ~/.local/bin/mariadb-cli "https://github.com/hive-ao/hive-releases/releases/download/mariadb-cli/v$v/mariadb-cli-$os-$arch"
+chmod +x ~/.local/bin/mariadb-cli
+```
+
+## 빌드 (개발)
 
 저장소 루트 `go.work`가 `pkg/mariadb`를 함께 쓴다(`go.mod`의 `replace … => ../../pkg/mariadb`로 `GOWORK=off`에서도 빌드된다).
 

@@ -13,7 +13,7 @@
 | 항목 | 값 |
 |---|---|
 | 모듈 | `github.com/hive-ao/go-platform-cli/cli/mariadb` (2026-10-22 `go-mariadb-cli` `a62c2c6`에서 옮김) |
-| 설치 바이너리 | `mariadb-cli` (`cli/mariadb/build.sh` → `~/.local/bin/mariadb-cli`) |
+| 설치 바이너리 | `mariadb-cli` — hive-releases Release `mariadb-cli/vX.Y.Z`(공개 garble 빌드). 개발 중에는 `cli/mariadb/build.sh` → `~/.local/bin/mariadb-cli` |
 | 언어 | Go 1.25, Cobra |
 | 내부 클라이언트 | `github.com/hive-ao/go-platform-cli/pkg/mariadb` — 문장 가드 포함(`go-integrations-sdk` `4b7ffb0`에서 옮김) |
 | 구조 참고 | `/Volumes/Develop/workspace/devtools/go-grafana-cli` (`cmd/` · `internal/cli/` · `internal/cli/cliutil` · `internal/config` · `internal/output`) |
