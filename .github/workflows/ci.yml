@@ -70,7 +70,7 @@ jobs:
           for m in pkg/* cli/*; do
             [ -f "$m/go.mod" ] || continue
             echo "::group::$m"
-            out="$(cd "$m" && govulncheck -show verbose ./... 2>&1)"; rc=$?
+            rc=0; out="$(cd "$m" && govulncheck -show verbose ./... 2>&1)" || rc=$?
             echo "$out"
             echo "::endgroup::"
             if [ "$rc" -ne 0 ]; then
