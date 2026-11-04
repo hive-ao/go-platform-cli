@@ -1,0 +1,24 @@
+name: ci
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+env:
+  GOPRIVATE: github.com/hive-ao/*
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: private module 인증
+        run: git config --global url."https://x-access-token:${{ secrets.SDK_GITHUB_TOKEN }}@github.com/hive-ao/".insteadOf "https://github.com/hive-ao/"
+      - run: go vet ./...
+      - run: go test ./...
+      - run: go build ./...
