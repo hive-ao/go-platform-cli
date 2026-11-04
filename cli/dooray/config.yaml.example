@@ -1,21 +1,28 @@
-dooray:
-  host: https://api.dooray.com
-  token: "tenantId:apiToken"
-  web: https://xxx.dooray.com          # 웹 UI 베이스 URL (설정 시 등록/수정 후 링크 출력)
-  # registry: /path/to/registry.json   # 기본값: ~/.config/dooray-cli/registry.json
-  # adminHost: https://admin-api.dooray.com  # 기본값. member list/get·organization list 사용 시에만 필요
-  # adminToken: ""                     # Admin API 토큰 (Dooray에 이메일로 별도 발급 요청, Basic 요금제 이상)
+# 연결 설정은 `dooray-cli config init --profile <이름>`으로 저장한다(토큰은 환경변수 DOORAY_CLI_INIT_TOKEN·
+# DOORAY_CLI_INIT_ADMIN_TOKEN 또는 숨김 입력). 아래는 저장되는 모양이다.
+# 옛 모양(dooray.host/token/adminToken 단일 계정, profiles.<이름>.adminToken)도 그대로 읽힌다.
 
-  # profile: work                      # 기본 프로필 이름 (--profile > DOORAY_CLI_PROFILE > 이 값 > "default")
+default:
+  profile: work                        # 기본 연결 (--profile > DOORAY_CLI_PROFILE > 이 값 > dooray.profile(옛 키) > "default")
 
-# 사용자(토큰)·호스트가 여럿이면 프로필로 나눈다. profiles가 없으면 위 dooray.*가 프로필 "default"다.
-# 프로필에 없는 필드는 dooray.*로 채워지지 않는다. default 외 프로필의 캐시·레지스트리는
-# cache-<이름>.json·registry-<이름>.json으로 나뉜다(cache.path·dooray.registry를 지정하면 그 경로 그대로).
-# profiles:
-#   work:
-#     host: https://api.dooray.com
-#     token: "tenantId:workToken"
-#     # web / adminHost / adminToken / fileHost 도 프로필별로 지정 가능
+# 연결(프로필)은 여럿 둘 수 있다. 프로필에 없는 필드는 dooray.*로 채워지지 않는다.
+# default 외 프로필의 캐시·레지스트리는 cache-<이름>.json·registry-<이름>.json으로 나뉜다.
+profiles:
+  work:
+    host: https://api.dooray.com
+    token: "tenantA:workToken"         # 회사ID(":" 앞부분)가 Admin을 고르는 열쇠다
+    web: https://xxx.dooray.com        # 웹 UI 베이스 URL (설정 시 등록/수정 후 링크 출력). 선택
+    # fileHost: ...                    # 드라이브 파일 호스트 재정의. 선택
+  bot:
+    host: https://api.dooray.com
+    token: "tenantA:botToken"
+
+# Admin 토큰은 회사(두레이 조직)당 하나다 — 키는 API 토큰의 회사ID. 같은 회사의 모든 프로필이 함께 쓴다.
+# member list/get·organization list에만 필요하다. 토큰은 Dooray에 별도 발급을 요청한다(Basic 요금제 이상).
+admins:
+  tenantA:
+    adminToken: "…"
+    # adminHost: https://admin-api.dooray.com   # 기본값
 
 output:
   format: human                        # human | json | yaml

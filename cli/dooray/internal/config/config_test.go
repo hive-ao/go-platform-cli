@@ -160,15 +160,138 @@ func TestProfiles(t *testing.T) {
 	_ = os.WriteFile(path, []byte(profilesYAML), 0o600)
 	flags := newTestFlags()
 	_ = flags.Set("config", path)
-	names, byName, active, err := Profiles(flags)
+	infos, active, err := Profiles(flags)
 	if err != nil {
 		t.Fatal(err)
 	}
 	// dooray.* 가 있으면 profiles에 default가 없어도 default 프로필로 나온다.
-	if len(names) != 3 || names[0] != "default" || names[1] != "home" || active != "work" {
-		t.Errorf("names=%v active=%q", names, active)
+	if len(infos) != 3 || infos[0].Name != "default" || infos[1].Name != "home" || active != "work" {
+		t.Errorf("infos=%v active=%q", infos, active)
 	}
-	if byName["default"].Host != "https://api.dooray.com" {
-		t.Errorf("byName = %+v", byName)
+	if infos[0].Host != "https://api.dooray.com" || !infos[0].Admin {
+		t.Errorf("infos[0] = %+v", infos[0])
+	}
+}
+
+const tenantYAML = `default:
+  profile: bot
+profiles:
+  work:
+    host: https://api.dooray.com
+    token: "tenantA:tokenW"
+  bot:
+    host: https://api.dooray.com
+    token: "tenantA:tokenB"
+  other:
+    host: https://api.dooray.com
+    token: "tenantB:tokenO"
+  old:
+    host: https://api.dooray.com
+    token: "tenantC:tokenC"
+    adminToken: own-admin
+    adminHost: https://own-admin.example.com
+admins:
+  tenantA:
+    adminToken: admin-A
+    adminHost: https://admin.a.example.com
+`
+
+func TestLoad_TenantAdminSharedBySameTenantProfiles(t *testing.T) {
+	for _, p := range []string{"work", "bot"} {
+		cfg, err := loadWith(t, tenantYAML, map[string]string{"profile": p})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if cfg.Dooray.AdminToken != "admin-A" || cfg.Dooray.AdminHost != "https://admin.a.example.com" {
+			t.Errorf("%s: Admin 해석 실패 (token 있음=%v host=%q)", p, cfg.Dooray.AdminToken != "", cfg.Dooray.AdminHost)
+		}
+	}
+	cfg, err := loadWith(t, tenantYAML, map[string]string{"profile": "other"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Dooray.AdminToken != "" {
+		t.Error("다른 회사 계정이 Admin을 물려받음")
+	}
+}
+
+func TestLoad_AccountAdminTokenStillWorksAndTenantWins(t *testing.T) {
+	cfg, err := loadWith(t, tenantYAML, map[string]string{"profile": "old"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Dooray.AdminToken != "own-admin" || cfg.Dooray.AdminHost != "https://own-admin.example.com" {
+		t.Error("v0.4.x 계정별 adminToken이 해석되지 않음")
+	}
+	// admins.<테넌트>가 계정의 옛 adminToken보다 우선한다.
+	y := tenantYAML + "  tenantC:\n    adminToken: admin-C\n"
+	cfg, err = loadWith(t, y, map[string]string{"profile": "old"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Dooray.AdminToken != "admin-C" {
+		t.Error("admins가 계정별 adminToken보다 우선하지 않음")
+	}
+}
+
+func TestLoad_TenantFollowsOverriddenToken(t *testing.T) {
+	cfg, err := loadWith(t, tenantYAML, map[string]string{"profile": "work", "token": "tenantB:zzz"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Dooray.AdminToken != "" {
+		t.Error("--token으로 다른 회사 토큰을 쓰는데 이전 회사 Admin이 남음")
+	}
+}
+
+func TestLoad_AdminKeysCaseInsensitiveTenant(t *testing.T) {
+	cfg, err := loadWith(t, "profiles:\n  a:\n    host: h\n    token: \"AbC:t\"\nadmins:\n  AbC:\n    adminToken: adm\n", map[string]string{"profile": "a"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Dooray.AdminToken != "adm" {
+		t.Error("대소문자가 섞인 테넌트 키를 못 찾음")
+	}
+}
+
+func TestLoad_DefaultProfileKeyPrecedence(t *testing.T) {
+	y := "default:\n  profile: home\n" + profilesYAML
+	cfg, err := loadWith(t, y, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Active != "home" {
+		t.Errorf("default.profile이 dooray.profile보다 우선하지 않음: %q", cfg.Active)
+	}
+	// 옛 키만 있으면 그대로 읽힌다.
+	if cfg, err = loadWith(t, profilesYAML, nil); err != nil || cfg.Active != "work" {
+		t.Errorf("dooray.profile 호환 실패: %v %v", cfg, err)
+	}
+}
+
+func TestProfiles_TenantAndAdmin(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.yaml")
+	_ = os.WriteFile(path, []byte(tenantYAML), 0o600)
+	flags := newTestFlags()
+	_ = flags.Set("config", path)
+	infos, active, err := Profiles(flags)
+	if err != nil || active != "bot" {
+		t.Fatalf("active=%q err=%v", active, err)
+	}
+	got := map[string]ProfileInfo{}
+	for _, i := range infos {
+		got[i.Name] = i
+	}
+	if g := got["work"]; g.Tenant != "tenantA" || !g.Admin {
+		t.Errorf("work = %+v", g)
+	}
+	if g := got["other"]; g.Tenant != "tenantB" || g.Admin {
+		t.Errorf("other = %+v", g)
+	}
+	if g := got["old"]; !g.Admin || g.Tenant != "tenantC" {
+		t.Errorf("old = %+v", g)
+	}
+	if !got["bot"].Default {
+		t.Error("bot이 기본으로 표시되지 않음")
 	}
 }

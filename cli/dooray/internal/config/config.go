@@ -7,6 +7,13 @@ package config
 type Config struct {
 	Dooray   DoorayConfig        `mapstructure:"dooray"`
 	Profiles map[string]*Profile `mapstructure:"profiles"`
+	// Default holds default.profile, the key the Hive connection screen
+	// reads and writes.
+	Default DefaultConfig `mapstructure:"default"`
+	// Admins holds one Admin API credential per Dooray company (tenant),
+	// keyed by the part of the API token before ":". Viper lower-cases map
+	// keys, so look entries up with strings.ToLower.
+	Admins map[string]*Admin `mapstructure:"admins"`
 	// Active is the connection profile selected for this run. After Load,
 	// Dooray.Host/Token/Web/AdminHost/AdminToken/FileHost hold that
 	// profile's values (after --host/--token and env overrides).
@@ -20,6 +27,18 @@ type Config struct {
 // under which a file without a profiles section (only dooray.host/token)
 // is read.
 const DefaultProfile = "default"
+
+// DefaultConfig selects the connection profile used when neither --profile
+// nor DOORAY_CLI_PROFILE is given.
+type DefaultConfig struct {
+	Profile string `mapstructure:"profile"`
+}
+
+// Admin is the Admin API credential shared by every profile of one tenant.
+type Admin struct {
+	AdminHost  string `mapstructure:"adminHost"`
+	AdminToken string `mapstructure:"adminToken"`
+}
 
 // Profile is one Dooray connection: every field is bound to one account, so
 // a profile never inherits fields from dooray.* (the "default" profile).

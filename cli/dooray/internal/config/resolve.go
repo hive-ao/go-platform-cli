@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 
 	"github.com/spf13/pflag"
 	"github.com/spf13/viper"
@@ -63,7 +64,9 @@ func readFile(flags *pflag.FlagSet) (*Config, error) {
 // CLI flags, DOORAY_CLI_* environment variables, and the YAML config file.
 //
 // The connection profile is chosen by --profile, DOORAY_CLI_PROFILE,
-// dooray.profile, then "default". --host/--token and DOORAY_CLI_HOST/
+// default.profile, dooray.profile (old key), then "default". The Admin token
+// is admins.<tenant of the token>, else the profile's own adminToken, else
+// (single-file config) dooray.adminToken. --host/--token and DOORAY_CLI_HOST/
 // DOORAY_CLI_TOKEN override the selected profile's host/token.
 func Load(flags *pflag.FlagSet) (*Config, error) {
 	cfg, err := readFile(flags)
@@ -88,16 +91,26 @@ func Load(flags *pflag.FlagSet) (*Config, error) {
 	return cfg, nil
 }
 
+// ProfileInfo is one profile of `config profile list`. Tokens are never
+// included.
+type ProfileInfo struct {
+	Name    string
+	Host    string
+	Tenant  string // API token's tenant ID, "" when the token has no ":"
+	Admin   bool   // an Admin token resolves for this profile
+	Default bool
+}
+
 // Profiles returns the profiles defined in the config file in name order,
 // plus the name of the one that would be selected. A file without profiles
 // yields the single profile "default". It does not fail on an unknown
 // --profile.
-func Profiles(flags *pflag.FlagSet) (names []string, byName map[string]Profile, active string, err error) {
+func Profiles(flags *pflag.FlagSet) (infos []ProfileInfo, active string, err error) {
 	cfg, err := readFile(flags)
 	if err != nil {
-		return nil, nil, "", err
+		return nil, "", err
 	}
-	byName = map[string]Profile{}
+	byName := map[string]Profile{}
 	for n, p := range cfg.Profiles {
 		if p != nil {
 			byName[n] = *p
@@ -106,11 +119,35 @@ func Profiles(flags *pflag.FlagSet) (names []string, byName map[string]Profile, 
 	if _, ok := byName[DefaultProfile]; !ok && (cfg.Dooray.Host != "" || cfg.Dooray.Token != "") {
 		byName[DefaultProfile] = legacyProfile(cfg)
 	}
-	for n := range byName {
-		names = append(names, n)
+	active = activeName(cfg, flags)
+	for n, p := range byName {
+		tenant := TenantOf(p.Token)
+		_, tok := resolveAdmin(cfg, tenant, p.AdminHost, p.AdminToken)
+		infos = append(infos, ProfileInfo{Name: n, Host: p.Host, Tenant: tenant, Admin: tok != "", Default: n == active})
 	}
-	sort.Strings(names)
-	return names, byName, activeName(cfg, flags), nil
+	sort.Slice(infos, func(i, j int) bool { return infos[i].Name < infos[j].Name })
+	return infos, active, nil
+}
+
+// TenantOf returns the tenant ID of a Dooray token: the trimmed part before
+// the first ":". It is "" when the token has no ":".
+func TenantOf(token string) string {
+	i := strings.Index(token, ":")
+	if i < 0 {
+		return ""
+	}
+	return strings.TrimSpace(token[:i])
+}
+
+// resolveAdmin picks the Admin credential: admins.<tenant>, else the
+// profile's own (host, token) pair.
+func resolveAdmin(cfg *Config, tenant, ownHost, ownToken string) (host, token string) {
+	if tenant != "" {
+		if a := cfg.Admins[strings.ToLower(tenant)]; a != nil && a.AdminToken != "" {
+			return a.AdminHost, a.AdminToken
+		}
+	}
+	return ownHost, ownToken
 }
 
 func legacyProfile(cfg *Config) Profile {
@@ -126,6 +163,9 @@ func activeName(cfg *Config, flags *pflag.FlagSet) string {
 	}
 	if p := os.Getenv("DOORAY_CLI_PROFILE"); p != "" {
 		return p
+	}
+	if cfg.Default.Profile != "" {
+		return cfg.Default.Profile
 	}
 	if cfg.Dooray.Profile != "" {
 		return cfg.Dooray.Profile
@@ -167,8 +207,15 @@ func selectProfile(cfg *Config, flags *pflag.FlagSet) error {
 			cfg.Dooray.Token = t
 		}
 	}
+
+	// The tenant comes from the final token, so a --token override from
+	// another company never picks up this profile's company Admin.
+	cfg.Dooray.AdminHost, cfg.Dooray.AdminToken = resolveAdmin(cfg, TenantOf(cfg.Dooray.Token), cfg.Dooray.AdminHost, cfg.Dooray.AdminToken)
 	return nil
 }
+
+// ResolvePath returns the config file path: --config, else DefaultPath.
+func ResolvePath(flags *pflag.FlagSet) (string, error) { return configPath(flags) }
 
 func configPath(flags *pflag.FlagSet) (string, error) {
 	if flags != nil {

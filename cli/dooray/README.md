@@ -18,11 +18,21 @@ arm64/amd64 바이너리를 모두 `dist/`에 빌드한다. 현재 아키텍처�
 
 ## 설정
 
-설정 파일 기본 경로는 `~/.config/dooray-cli/config.yaml`이며, `--config` 플래그로 다른 경로를 지정할 수 있다. [`config.yaml.example`](config.yaml.example)을 복사해 사용한다.
+설정 파일 기본 경로는 `~/.config/dooray-cli/config.yaml`이며, `--config` 플래그로 다른 경로를 지정할 수 있다. 연결(API 토큰)은 `config init`으로 저장한다 — 저장되는 모양은 [`config.yaml.example`](config.yaml.example)에 있다.
 
 ```bash
-cp config.yaml.example ~/.config/dooray-cli/config.yaml
+# 토큰은 플래그로 받지 않는다 — 환경변수로 주거나, 비우면 TTY에서 숨김 입력
+DOORAY_CLI_INIT_TOKEN='tenantA:apiToken' DOORAY_CLI_INIT_ADMIN_TOKEN='…' \
+  dooray-cli config init --profile work --host https://api.dooray.com
 ```
+
+- `config init [--profile NAME] [--host URL] [--web URL] [--admin-host URL]` — 프로필 기본 `default`, `--host` 기본은 그 프로필의 기존 값 → `https://api.dooray.com`.
+- 그 프로필(`profiles.<NAME>`)과, Admin 토큰을 줬을 때만 그 회사의 `admins.<테넌트>`를 쓴다. 다른 프로필·다른 회사 Admin·`output`·`agent`·`cache`·주석은 그대로 둔다. `default.profile`은 비어 있을 때만 NAME으로 채운다.
+- API 토큰 env가 비고 그 프로필에 이미 토큰이 있으면 기존 토큰을 둔다(Admin만 다시 넣을 때).
+- 옛 단일 파일(`dooray.host/token`)에 init하면 먼저 `profiles.default`·`admins.<테넌트>`로 옮기고 원본을 `config.yaml.bak-<시각>`으로 백업한다.
+- 토큰 값은 어떤 출력·오류에도 나오지 않는다. 파일 권한은 600.
+
+옛 모양 키(`dooray.*` 단일 계정)도 그대로 읽힌다:
 
 | 키 | 설명 | 필수 |
 |---|---|---|
@@ -30,8 +40,7 @@ cp config.yaml.example ~/.config/dooray-cli/config.yaml
 | `dooray.token` | API 토큰 (`tenantId:apiToken` 형식) | ✓ |
 | `dooray.web` | 웹 UI 베이스 URL — 설정 시 등록·수정 후 링크 출력 | |
 | `dooray.registry` | 레지스트리 파일 경로 — 기본값: `~/.config/dooray-cli/registry.json` | |
-| `dooray.adminHost` | Admin API 베이스 URL — 기본값: `https://admin-api.dooray.com`. `member list`/`get`, `organization list`에서만 사용 | |
-| `dooray.adminToken` | Admin API 토큰 — Dooray에 이메일로 별도 발급 요청 필요(Basic 요금제 이상). 위 세 커맨드 전용 | |
+| `dooray.adminHost` · `dooray.adminToken` | 옛 단일 파일의 Admin — 지금은 `admins.<테넌트>`에 둔다(아래 「Admin API」) | |
 | `dooray.fileHost` | 드라이브 파일 업로드/다운로드/버전갱신 전용 호스트 — 생략 시 SDK가 `dooray.host`에서 자동 유도(`https://api.` → `https://file-api.`). 사내 프록시 등 다른 규칙의 배포에서만 지정 | |
 | `output.format` | 기본 출력 형식(`human`\|`json`\|`yaml`) | |
 | `agent.enabled` | `true`면 `--agent` 플래그 없이도 항상 에이전트 모드로 동작 | |
@@ -42,22 +51,28 @@ cp config.yaml.example ~/.config/dooray-cli/config.yaml
 
 ### 연결 프로필 (사용자·호스트 여럿)
 
-토큰(사용자) 하나가 아니라 여럿을 쓰려면 최상위 `profiles.<이름>`에 `host`·`token`·`web`·`adminHost`·`adminToken`·`fileHost`를 적는다. **`profiles`가 없는 기존 파일은 프로필 `default`로 읽어 동작이 그대로다.**
+API 토큰(사용자) 여럿은 최상위 `profiles.<이름>`에 `host`·`token`·`web`·`fileHost`로 둔다(`config init --profile <이름>`이 쓴다). **`profiles`가 없는 옛 파일은 `dooray.*`를 프로필 `default`로 읽어 동작이 그대로다.**
 
 ```yaml
-dooray:
-  profile: work            # 기본 프로필 (생략하면 default = 위 dooray.host/token)
+default:
+  profile: work            # 기본 프로필
 profiles:
   work:
     host: https://api.dooray.com
-    token: "tenantId:workToken"
+    token: "tenantA:workToken"
+  bot:
+    host: https://api.dooray.com
+    token: "tenantA:botToken"
+admins:
+  tenantA:                 # API 토큰의 회사ID(":" 앞)
+    adminToken: "…"
 ```
 
-- 선택 순서: `--profile` → `DOORAY_CLI_PROFILE` → `dooray.profile` → `default`. 없는 프로필은 오류(`--agent`에서는 code 400, exit 5).
-- `--host`·`--token`·`DOORAY_CLI_HOST`·`DOORAY_CLI_TOKEN`은 선택된 프로필 값을 덮는다.
+- 선택 순서: `--profile` → `DOORAY_CLI_PROFILE` → `default.profile` → `dooray.profile`(옛 키) → `default`. 없는 프로필은 오류(`--agent`에서는 code 400, exit 5).
+- `--host`·`--token`·`DOORAY_CLI_HOST`·`DOORAY_CLI_TOKEN`은 선택된 프로필 값을 덮는다(회사ID는 덮은 뒤의 토큰에서 뽑는다).
 - 프로필에 없는 필드는 `dooray.*`로 채우지 않는다(다른 사람 토큰과 섞이지 않게). `output`·`agent`·`cache.ttl_minutes`는 전역이다.
 - 캐시·레지스트리는 `default` 외 프로필에서 `cache-<이름>.json`·`registry-<이름>.json`으로 나뉜다. `cache.path`·`dooray.registry`·`--registry`를 직접 지정하면 그 경로를 그대로 쓰고 프로필별로 나뉘지 않는다.
-- `dooray-cli config profile list` — 프로필 이름·host·기본 여부(토큰·adminToken은 출력하지 않는다).
+- `dooray-cli config profile list` — NAME·HOST·TENANT·ADMIN(있음/없음)·DEFAULT. 토큰 값은 출력하지 않는다.
 
 ### 레지스트리
 
@@ -73,9 +88,12 @@ profiles:
 
 ### Admin API (`member list`/`get`, `organization list`)
 
-Dooray 일반 API(`GET /common/v1/members`)는 이메일 필터가 필수라 조직 전체 회원을 자유 조회할 수 없다. 이 세 커맨드만 별도의 **Admin API**(`dooray.adminHost`, 기본 `https://admin-api.dooray.com`)와 별도 토큰(`dooray.adminToken`)을 사용한다 — 일반 `dooray.token`과는 다른 인증 정보다. Admin API 토큰은 Dooray에 이메일로 발급을 요청해야 하며 Basic 요금제 이상에서만 발급된다.
+Dooray 일반 API(`GET /common/v1/members`)는 이메일 필터가 필수라 조직 전체 회원을 자유 조회할 수 없다. 이 세 커맨드만 별도의 **Admin API**(기본 `https://admin-api.dooray.com`)와 별도 Admin 토큰을 쓴다. Admin 토큰은 Dooray에 이메일로 발급을 요청해야 하며 Basic 요금제 이상에서만 발급된다.
 
-`dooray.adminToken`이 설정되어 있지 않으면 이 세 커맨드는 네트워크 호출 전에 명확한 에러로 실패한다. `member me`(내 정보 조회)는 일반 토큰으로 동작하므로 Admin API가 필요 없다.
+**Admin 토큰은 회사(두레이 조직)당 하나다.** `admins.<테넌트ID>`에 두고, 그 회사 API 토큰을 쓰는 모든 프로필이 함께 쓴다 — 테넌트ID는 API 토큰의 첫 `:` 앞부분이다. `config init`에 `DOORAY_CLI_INIT_ADMIN_TOKEN`을 주면 어느 프로필로 넣든 그 회사 칸에 저장된다(API 토큰과 Admin 토큰의 회사가 다르면 오류).
+
+- 해석 순서(고른 프로필 기준): `admins.<테넌트>` → 그 프로필의 `adminToken`/`adminHost`(v0.4.x) → 옛 단일 파일의 `dooray.adminToken`/`adminHost`.
+- Admin 토큰이 없으면 이 세 커맨드는 네트워크 호출 전에 명확한 에러로 실패한다. `member me`(내 정보 조회)는 일반 토큰으로 동작한다.
 
 ## 사용법
 
@@ -161,6 +179,8 @@ Dooray 업무 화면은 `"DEV/42"` 같은 별칭을 클릭 한 번으로 복사�
 | `member get <member-id>` | 회원 상세 조회 (**Admin API 토큰 필요**) |
 | `organization list` | 테넌트의 하위 조직 목록 조회 (**Admin API 토큰 필요**) |
 | `cache clear` | 로컬 조회 캐시 초기화 |
+| `config init` | 연결(프로필)·회사 Admin 토큰 저장 — 토큰은 `DOORAY_CLI_INIT_TOKEN`·`DOORAY_CLI_INIT_ADMIN_TOKEN` 또는 숨김 입력 |
+| `config profile list` | 프로필 목록 (NAME·HOST·TENANT·ADMIN·DEFAULT) |
 
 각 커맨드의 전체 플래그는 `dooray-cli <커맨드> --help`로 확인한다. `wiki comment` 계열은 `wiki get`과 같은 이유로 page-id만으로 wiki-id를 내부에서 자동 조회해 `--project`가 필요 없다.
 

@@ -55,7 +55,8 @@ go-dooray-cli/
 │   │   │   └── channel/              messenger channel list/members
 │   │   ├── member/                   member me/list/get
 │   │   ├── organization/             organization list
-│   │   └── cache/                    cache clear
+│   │   ├── cache/                    cache clear
+│   │   └── config/                   config init(연결·회사 Admin 저장)/profile list
 │   ├── config/
 │   │   ├── config.go                 Config 구조체 (mapstructure 태그), defaultConfig()
 │   │   └── resolve.go                Load(flags) — viper 기반 병합 (Flag > Env > yaml)
@@ -105,7 +106,8 @@ Dooray API 클라이언트는 더 이상 이 저장소 안에 없다 — `github
 | `internal/cli/member` | 내 정보, 조직 전체 회원 목록/상세(Admin API) | 완료 |
 | `internal/cli/organization` | 테넌트 하위 조직 목록(Admin API) | 완료 |
 | `internal/cli/cache` | 캐시 초기화 | 완료 |
-| `internal/config` | YAML 로드 + viper 우선순위 병합 | 완료 |
+| `internal/cli/config` | `config init`(프로필·`admins.<테넌트>` 저장, 옛 파일 이관)·`config profile list` | 완료(v0.5.0) |
+| `internal/config` | YAML 로드 + viper 우선순위 병합, 프로필 선택·회사 Admin 해석 | 완료 |
 | `internal/cache` | 임시 TTL 캐시 | 완료 |
 | `internal/registry` | 영구 등록 이력 JSON 저장·조회 | 완료 (스키마 변경 없음) |
 | `internal/mdparse` | MD 파일 → subject + body 추출 | 완료 |
@@ -123,23 +125,26 @@ CLI 플래그 옵션 > 환경변수(DOORAY_CLI_*) > config.yaml
 
 ### config.yaml 전체 스키마
 
+`config init`이 쓰는 모양이다. 옛 모양(`dooray.host/token/adminToken` 단일 계정, `profiles.<이름>.adminToken`)도 그대로 읽힌다.
+
 ```yaml
+default:
+  profile: work                         # 기본 프로필 이름 (하이브가 읽고 고치는 키)
+
+profiles:                               # 연결(API 토큰) 여럿. 각 프로필은 dooray.*를 물려받지 않는다
+  work:
+    host: https://api.dooray.com
+    token: "tenantA:workToken"          # 회사ID(":" 앞)가 Admin을 고르는 열쇠
+    web: https://xxx.dooray.com         # 선택, 등록/수정 후 링크 출력
+    fileHost: ""                        # 선택, 생략 시 SDK가 host에서 유도
+
+admins:                                 # 회사(테넌트)당 Admin 하나 — 같은 회사 프로필이 함께 쓴다
+  tenantA:
+    adminToken: "…"
+    adminHost: https://admin-api.dooray.com   # 선택, 기본값
+
 dooray:
-  host: https://api.dooray.com          # 필수
-  token: "tenantId:apiToken"            # 필수
-  web: https://xxx.dooray.com           # 선택, 등록/수정 후 링크 출력
   registry: /path/to/registry.json      # 선택, 기본 ~/.config/dooray-cli/registry.json
-  adminHost: https://admin-api.dooray.com  # 선택, member list/get·organization list 전용
-  adminToken: ""                        # 선택, 위 세 커맨드 전용 (별도 발급)
-  fileHost: ""                          # 선택, drive file upload/download/update 전용 — 생략 시 SDK가 host에서 자동 유도
-
-  # profile: work                      # 선택, 기본 프로필 이름
-
-# profiles:                             # 선택, 사용자·호스트 여럿. 각 프로필은 dooray.*를 물려받지 않는다
-#   work:
-#     host: https://api.dooray.com
-#     token: "tenantId:workToken"
-#     # web / adminHost / adminToken / fileHost 도 프로필별로 지정 가능
 
 output:
   format: human                         # human | json | yaml
@@ -152,28 +157,40 @@ cache:
   ttl_minutes: 1440                     # 기본 24시간
 ```
 
-### 연결 프로필
+### 연결 프로필과 회사 Admin
 
-`profiles.<이름>.{host,token,web,adminHost,adminToken,fileHost}` + `dooray.profile`(기본 프로필 이름). 선택 순서 `--profile` → `DOORAY_CLI_PROFILE` → `dooray.profile` → `default`. `Load`가 선택된 프로필 값을 `cfg.Dooray`에 채우므로 명령 코드는 그대로 `cfg.Dooray.*`를 읽는다(`cfg.Active`가 선택된 이름).
+`profiles.<이름>.{host,token,web,fileHost}` + `default.profile`(기본 프로필). 선택 순서 `--profile` → `DOORAY_CLI_PROFILE` → `default.profile` → `dooray.profile`(옛 키) → `default`. `Load`가 선택된 프로필 값과 해석된 Admin을 `cfg.Dooray`에 채우므로 명령 코드는 그대로 `cfg.Dooray.*`를 읽는다(`cfg.Active`가 선택된 이름).
 
-- `profiles`가 없거나 `profiles.default`가 없으면 `dooray.*` 자체가 프로필 `default`다 — 기존 파일 동작 불변.
-- 프로필에 없는 필드는 `dooray.*`로 채우지 않는다. `--host`·`--token`·`DOORAY_CLI_HOST/TOKEN`이 선택된 프로필 값을 덮는다.
+- `profiles`가 없거나 `profiles.default`가 없으면 `dooray.*` 자체가 프로필 `default`다 — 옛 파일 동작 불변.
+- 프로필에 없는 필드는 `dooray.*`로 채우지 않는다. `--host`·`--token`·`DOORAY_CLI_HOST/TOKEN`이 선택된 프로필 값을 덮고, 테넌트는 덮은 뒤의 token에서 뽑는다.
+- **Admin 해석**(고른 프로필 기준): 테넌트 = token의 첫 `:` 앞. `admins.<테넌트>` → 그 프로필의 `adminToken/adminHost`(v0.4.x) → 프로필이 `default`이고 `profiles.default`가 없을 때 `dooray.adminToken/adminHost`.
 - 없는 프로필은 `config.ProfileError` → exit 5, `--agent` code 400.
 - 캐시·레지스트리: `default`는 `cache.json`·`registry.json`, 그 외는 `cache-<이름>.json`·`registry-<이름>.json`(`cliutil.profilePath`). 명시 경로(`cache.path`·`dooray.registry`·`--registry`)는 그대로 쓴다. 프로필 이름은 `[A-Za-z0-9._-]`만 파일명에 허용.
-- `config profile list`는 이름·host·기본 여부만 출력한다.
+- `config profile list`는 NAME·HOST·TENANT·ADMIN(있음/없음)·DEFAULT를 낸다. JSON 필드 `name`·`host`·`default`는 그대로 두고 `tenant`·`admin`을 더했다 — go-mcp-server `dooray-mcp`의 `profile_list`가 이 출력을 그대로 넘긴다.
+
+### `config init` — 하이브 연결 규약
+
+하이브 연결 화면(init 방식)이 부르는 쓰기 명령이다. 계약: `dooray-cli config init [--profile NAME] [--host URL] [--web URL] [--admin-host URL]`, 비밀값은 env `DOORAY_CLI_INIT_TOKEN`·`DOORAY_CLI_INIT_ADMIN_TOKEN`으로만(값이 있을 때만 온다).
+
+- API 토큰 env가 비면 TTY면 숨김 입력, 비TTY면 오류 — 단 그 프로필에 token이 이미 있으면 그대로 둔다.
+- Admin 테넌트 키: Admin 토큰이 `X:…`면 X, 아니면 API 토큰의 테넌트. 둘이 다르면 오류(다른 회사 Admin을 섞지 않는다).
+- `profiles.<NAME>`과 `admins.<테넌트>`만 고친다. Admin을 새로 쓰면 그 프로필의 옛 `adminToken/adminHost`를 지운다. `default.profile`은 비어 있을 때만 채운다.
+- 옛 단일 파일이면 먼저 `profiles.default`·`admins.<테넌트>`로 이관하고 원본을 `config.yaml.bak-<YYYYMMDDHHMMSS>`로 백업한다 — 하이브는 `profiles` 없는 파일에서 계정을 0개로 본다.
+- `gopkg.in/yaml.v3` 노드 단위로 고쳐 다른 키·주석을 보존하고 권한 600으로 쓴다(viper `WriteConfig`는 키와 주석을 잃는다). 토큰 값은 출력·오류에 넣지 않는다.
 
 ### 환경변수 매핑
 
 | 환경변수 | 대응 config 키 |
 |---|---|
-| `DOORAY_CLI_PROFILE` | `dooray.profile` (선택 프로필) |
+| `DOORAY_CLI_PROFILE` | `default.profile` (선택 프로필) |
+| `DOORAY_CLI_INIT_TOKEN` · `DOORAY_CLI_INIT_ADMIN_TOKEN` | `config init` 입력 전용 — 다른 명령은 읽지 않는다 |
 | `DOORAY_CLI_HOST` | 선택된 프로필의 `host`를 덮음 |
 | `DOORAY_CLI_TOKEN` | 선택된 프로필의 `token`을 덮음 |
 | `DOORAY_CLI_OUTPUT` | `output.format` |
 | `DOORAY_CLI_AGENT_MODE` | `agent.enabled` |
 | `DOORAY_CLI_PROJECT` | `--project` 플래그 대체 (저장값 아님) |
 
-Admin API(`adminHost`/`adminToken`)는 환경변수/전용 플래그 없이 config.yaml로만 설정한다 — 사용 빈도가 낮은 선택 기능이라 표면적을 최소화했다.
+Admin API(`adminHost`/`adminToken`)는 런타임 환경변수·플래그 없이 config.yaml(`admins.<테넌트>`)로만 읽는다 — 넣는 길은 `config init`뿐이다.
 
 ---
 

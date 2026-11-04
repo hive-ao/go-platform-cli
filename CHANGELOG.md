@@ -4,8 +4,6 @@
 - go-*-cli 13개(aws·cloudflare·dooray·ga4·git·github·gitlab·grafana·kafka·quality·slack·sonar·youtube)를 cli/<이름>으로 옮김(git subtree, 이력 보존). 릴리스는 루트 release.yml 하나 — 바뀐 CLI만 cli/<이름>/vX.Y.Z 태그와 hive-releases 공개 Release(공개 태그·자산 이름은 그대로). 상세는 `changelog/20261104.md`.
 - github: main 머지 때 자동 태그 + garble 빌드본을 공개 저장소 `github-cli/vX.Y.Z` Release로 올리는 `release.yml` 신설, `ci.yml`의 태그 release 잡 삭제. 문자열 점검·일반↔garble 출력 대조 스크립트 포함. 상세는 `changelog/20261104.md`.
 - cloudflare: main 머지 때 자동 태그 + garble 빌드본 공개 릴리스(`release.yml`). 상세 내용은 `changelog/20261104.md` 참고. 문자열 점검(`check-strings.sh`)의 fail-open·값 노출·없는 파일 통과 수정.
-- dooray: 릴리스 문자열 점검(`check-strings.sh`) 결함 수정: SIGPIPE로 키를 놓치던 fail-open 제거, 걸린 값 로그 노출 제거, 없는 파일 거부.
-- dooray: 릴리스 자동화: `main` 머지 때 자동 태그 + 비공개 Release + garble 빌드본 공개 릴리스(`dooray-cli/vX.Y.Z`) — `.github/workflows/release.yml`. 상세는 `changelog/20261104.md`.
 - ga4: 공개 릴리스 자동화 — main 머지 때 자동 태그 + garble 빌드본을 공개 저장소에 올린다. 상세 내용은 `changelog/20261104.md` 참고. 이어서 `check-strings.sh`의 fail-open(키 놓침)·값 노출을 고쳤다.
 - git: 릴리스 자동화: main push 때 `release.yml`이 다음 버전 태그를 달고 비공개 Release와 garble 난독화 빌드본의 공개 Release(`PUBLIC_RELEASE_REPO`의 `git-cli/vX.Y.Z`)를 올린다. 올리기 전 문자열 점검·일반↔garble JSON 대조. `ci.yml`의 `release` 잡·태그 트리거 삭제. 문자열 점검이 키를 놓치거나 걸린 값을 로그에 남기던 결함, 없는 파일을 통과시키던 결함 수정. 상세: [changelog/20261104.md](changelog/20261104.md)
 - gitlab: 릴리스 자동화: main push 때 `release.yml`이 다음 버전 태그(feat→minor, 그 밖 patch)를 달고 비공개 Release와 garble 난독화 빌드본의 공개 Release(`PUBLIC_RELEASE_REPO`의 `gitlab-cli/vX.Y.Z`)를 올린다. 올리기 전 문자열 점검·JSON 대조. `ci.yml`의 `release` 잡·태그 트리거 삭제. 상세는 `changelog/20261104.md`.
@@ -16,10 +14,13 @@
 - slack: 릴리스 자동화 — main 머지 때 `release.yml`이 태그를 달고 일반 빌드는 이 저장소 Release에, garble 난독화 빌드는 `hive-releases`의 `slack-cli/vX.Y.Z`에 올린다. `ci.yml`의 태그 릴리스 잡은 제거. 상세는 `changelog/20261104.md`.
 - sonar: main 머지 때 자동 태그 + garble 빌드본 공개 릴리스(`release.yml`). `check-strings.sh`가 없는 파일을 통과시키던 문제 수정. 상세 내용은 `changelog/20261104.md` 참고.
 - youtube: main 머지 때 자동 태그 + garble 난독화 빌드본 공개 릴리스(`release.yml`). 상세 내용은 `changelog/20261104.md` 참고.
-- dooray: 릴리스 버전 기준 태그를 HEAD에서 닿는 semver 최대 태그로 변경, v0.4.0(연결 프로필)을 main에 머지해 공개 릴리스 역행(v0.3.1<v0.4.0)을 바로잡음 — 다음 릴리스는 v0.4.1.
 - aws: `release.yml` 추가 — main 머지 때 자동 태그 + garble 빌드본 공개 릴리스(`aws-cli/vX.Y.Z`), ci.yml release 잡 삭제. 상세 내용은 `changelog/20261104.md` 참고.
 - aws: `check-strings.sh` 없는 파일 fail-open 수정(없으면 실패). 상세 내용은 `changelog/20261104.md` 참고.
 - aws: `release.yml` garble 빌드 러너 종료 수정 — 대상별 매트릭스 잡으로 분리. 이어서 스왑·병렬도 제한 추가. 디스크 확보 단계 추가. 상세 내용은 `changelog/20261104.md` 참고.
+- dooray: 회사(테넌트)별 Admin 토큰(`admins.<회사ID>`, 같은 회사 연결이 공유)과 `config init`, `default.profile`, `config profile list`의 TENANT·ADMIN 열. 옛 설정 파일은 그대로 읽히고 init이 옛 단일 파일을 `profiles.default`로 이관한다. 상세는 `changelog/20261104.md`.
+- dooray: 릴리스 버전 기준 태그를 HEAD에서 닿는 semver 최대 태그로 변경, v0.4.0(연결 프로필)을 main에 머지해 공개 릴리스 역행(v0.3.1<v0.4.0)을 바로잡음 — 다음 릴리스는 v0.4.1.
+- dooray: 릴리스 문자열 점검(`check-strings.sh`) 결함 수정: SIGPIPE로 키를 놓치던 fail-open 제거, 걸린 값 로그 노출 제거, 없는 파일 거부.
+- dooray: 릴리스 자동화: `main` 머지 때 자동 태그 + 비공개 Release + garble 빌드본 공개 릴리스(`dooray-cli/vX.Y.Z`) — `.github/workflows/release.yml`. 상세는 `changelog/20261104.md`.
 
 ## 2026-11-03
 - gitlab: `pipeline create --input KEY=VALUE`·`--input-json KEY=<JSON>` 추가 — GitLab spec:inputs 지정(문자열/형 그대로). 상세는 `changelog/20261103.md`
@@ -111,12 +112,12 @@
 - git: `build.sh`가 로컬 설치 단계에서 아키텍처뿐 아니라 OS까지 감지하도록 수정 — WSL/Linux에서 실행해도 실행 가능한 바이너리가 설치된다. PATH 안내 문구도 실제로 없을 때만 출력하도록 변경. 상세: [changelog/20260802.md](changelog/20260802.md)
 
 ## 2026-07-26
+- gitlab: `milestone`/`search`/`commit`/`release` 커맨드 신설, `mr`/`issue`에 `time`/`events` 서브커맨드 추가, `file tree` 추가. `mr create`/`update`의 `--assignee`가 다중 지정 가능한 `StringSlice`로 변경(breaking), `--reviewer`/`--milestone-id` 신규. SDK 의존성을 `pkg/gitlab v0.10.0` → `v0.11.0`으로 갱신. 상세 내용은 `changelog/20260726.md` 참고.
+- gitlab: `cliutil.FormatError()` 추가 — 401/403 에러 메시지에 필요한 토큰 스코프·발급 경로 안내를 직접 덧붙인다(human/`--agent` 모드 공통, `gitlab-mcp`에도 자동 반영). 스코프 안내 로직은 SDK의 `pkg/gitlab.ExplainAPIError()`(`v0.11.1`)로 이동하고 CLI는 설정 파일 경로만 덧붙이도록 정리했다.
 - dooray: 업무 생성·수정에 담당자·참조자·만기일·단계·태그·우선순위 플래그 추가
 - dooray: 업무 목록 필터 전체 확장, `post children` 하위 업무 조회 추가
 - dooray: `member project-list` 담당자 후보 조회와 `milestone` 단계 관리 명령 추가
 - dooray: 첨부파일·템플릿·프로젝트 이동·상하위 관계 변경은 제외
-- gitlab: `milestone`/`search`/`commit`/`release` 커맨드 신설, `mr`/`issue`에 `time`/`events` 서브커맨드 추가, `file tree` 추가. `mr create`/`update`의 `--assignee`가 다중 지정 가능한 `StringSlice`로 변경(breaking), `--reviewer`/`--milestone-id` 신규. SDK 의존성을 `pkg/gitlab v0.10.0` → `v0.11.0`으로 갱신. 상세 내용은 `changelog/20260726.md` 참고.
-- gitlab: `cliutil.FormatError()` 추가 — 401/403 에러 메시지에 필요한 토큰 스코프·발급 경로 안내를 직접 덧붙인다(human/`--agent` 모드 공통, `gitlab-mcp`에도 자동 반영). 스코프 안내 로직은 SDK의 `pkg/gitlab.ExplainAPIError()`(`v0.11.1`)로 이동하고 CLI는 설정 파일 경로만 덧붙이도록 정리했다.
 
 ## 2026-07-22
 - github: 워크플로우 실행(run)/job 재시도·취소·로그 조회 커맨드 신설 — `run rerun`/`run cancel`, `run job`을 독립 서브그룹으로 재구성(`job view`/`job list`/`job rerun`/`job log` 신설, 기존 `run job <id>`/`run jobs <id>`는 각각 `job view`/`job list`로 이동 — 파괴적 변경). SDK 의존성을 `pkg/github v0.5.0` → `v0.7.0`으로 갱신
@@ -144,13 +145,13 @@
 - github: SDK(`pkg/github`) 의존성을 `v0.2.0` → `v0.4.0`으로 갱신
 - github: git tag(`v*`) push 시 GitLab Package Registry에 바이너리를 올리는 `publish` CI 스테이지 추가 — `github-mcp`가 소스 체크아웃 없이 바이너리만 받아 쓸 수 있도록
 - github: `repo.secrets` config 신설 — `repo create`/`update`가 GitHub Actions Secret을 `webhooks`/`protected_branches`처럼 선언적으로 적용(SDK `pkg/github v0.5.0`의 `ApplySecrets` 반영, `golang.org/x/crypto/nacl/box` 암호화). 값 비교가 불가능해 매번 덮어쓴다
-- dooray: GitLab CI에 `publish` 스테이지 추가 — 태그 push 시 GitLab Package Registry에 바이너리를 발행해 `dooray-mcp`가 소스 체크아웃 없이 받아 쓸 수 있게 함(`go-github-cli`에 먼저 적용한 패턴과 동일)
 - git: 프로젝트명을 `mgit` → `git-cli`로 변경하고, `config.yaml` 그룹 순회 방식을 `--baseDir` 자동 탐색으로 전환, Cobra 기반 구조로 재작성. 보호 브랜치(main/master/develop) 대상 강제/삭제 push 차단 가드 추가, 이후 `reset --hard`/`clean -f`/`branch -D` 같은 위험한 로컬 명령까지 차단 범위 확장. `go-mcp-server`의 `git-mcp` 연동을 위해 `gitlab-cli`/`dooray-cli`와 동일한 `--agent`/`--json` 모드 추가. GitLab CI를 신설(build+publish) — 태그 push 시 GitLab Package Registry에 바이너리를 발행해 `git-mcp`가 소스 없이 받아 쓸 수 있게 함. 상세: [changelog/20260713.md](changelog/20260713.md)
 - gitlab: `mr reopen`/`mr approve`/`mr merge` 커맨드 신설 — 이 저장소가 원래부터 갖고 있지 않던 공백을 SDK가 먼저 채운 뒤(v0.7.0) 대응 커맨드로 반영. `mr merge`는 되돌릴 수 없어 `mr close`와 동일한 확인 프롬프트 패턴(`--yes`) 적용
 - gitlab: `pipeline` 패키지 신설 — `list`/`view`/`jobs`/`job` 조회 전용 커맨드(트리거/재시도/취소 없음)
 - gitlab: SDK(`pkg/gitlab`) 의존성을 `v0.4.0` → `v0.7.0`으로 갱신
 - gitlab: `project.variables` config 신설 — `project create`/`update`가 CI/CD 변수를 `protected_branches`/`webhooks`처럼 선언적으로 적용(SDK `pkg/gitlab v0.8.0`의 `ApplyVariables` 반영). 새 프로젝트에 CI/CD 배포 토큰 등록을 깜빡해 파이프라인이 실패하는 문제를 막기 위해 추가
 - gitlab: GitLab CI에 `publish` 스테이지 추가 — 태그 push 시 GitLab Package Registry에 바이너리를 발행해 `gitlab-mcp`가 소스 없이 받아 쓸 수 있게 함
+- dooray: GitLab CI에 `publish` 스테이지 추가 — 태그 push 시 GitLab Package Registry에 바이너리를 발행해 `dooray-mcp`가 소스 체크아웃 없이 받아 쓸 수 있게 함(`go-github-cli`에 먼저 적용한 패턴과 동일)
 
 ## 2026-07-12
 - github: 프로젝트 초기 세팅: `go.mod`, `cmd/main.go` + `internal/cli/root.go`(글로벌 플래그), `build.sh`, `.gitlab-ci.yml`, `.gitmessage.txt`, `config.yaml.example`
@@ -178,13 +179,13 @@
 - gitlab: SDK 의존성을 `v0.1.0` → `v0.3.0`으로 갱신 (이슈 API 추가분 반영)
 
 ## 2026-07-09
-- dooray: `internal/dooray`를 제거하고 외부 SDK(`go-integrations-sdk/pkg/dooray`)로 전환
-- dooray: SDK 삭제 미제공 정책에 따라 `post comment delete`/`wiki delete`/`wiki comment delete` 커맨드 제거
-- dooray: `.gitlab-ci.yml` 신규 작성 (private module 인증 포함)
 - gitlab: `internal/api`를 제거하고 외부 SDK(`go-integrations-sdk/pkg/gitlab`)로 전환
 - gitlab: SDK 삭제 미제공 정책에 따라 `comment delete`/`discussion delete` 커맨드 제거
 - gitlab: `internal/cache`(username/그룹 ID 캐시) 제거 — SDK 구조상 캐시 지점을 가로챌 수 없어짐
 - gitlab: `.gitlab-ci.yml`에 private module 인증(`before_script`) 추가
+- dooray: `internal/dooray`를 제거하고 외부 SDK(`go-integrations-sdk/pkg/dooray`)로 전환
+- dooray: SDK 삭제 미제공 정책에 따라 `post comment delete`/`wiki delete`/`wiki comment delete` 커맨드 제거
+- dooray: `.gitlab-ci.yml` 신규 작성 (private module 인증 포함)
 
 ## 2026-07-08
 - dooray: `--project`/`project get`이 프로젝트 code뿐 아니라 실제 project id도 받도록 수정 (`dooray.FindProject`)
