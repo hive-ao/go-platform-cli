@@ -11,6 +11,11 @@
 #   - 걸린 값은 로그에 찍지 않는다 — 파일 이름·패턴 이름·건수만.
 #   - 검사할 파일이 없거나, 비었거나, strings 출력이 비면 실패한다(빈 글롭으로 통과하지 않는다).
 #   - 패턴이 올바른 ERE가 아니면 실패한다(grep 종료 2가 "안 걸림"으로 보이지 않게).
+#   - 일치를 둘러싼 영숫자([A-Za-z0-9_]) 덩어리가 RUN_LIMIT(1000)자 이상이면 garble 난독화 이름표의 우연한
+#     일치로 보고 건수만 알린다(실패 아님). garble 빌드에는 수십만 자짜리 무작위 영숫자 덩어리가 있어
+#     gh[pousr]_+36자 같은 모양이 우연히 생긴다(cloudflare-cli, 2026-11-04). 진짜 키는 일반 빌드에 평범한
+#     문자열로 들어가 거기서 걸리므로 놓치지 않는다. 앞에 경계 문자를 요구하는 식으로 좁히지 않는다 —
+#     Go는 문자열 리터럴을 구분자 없이 이어 두므로 진짜 키 앞에도 영숫자가 붙을 수 있다.
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -68,6 +73,9 @@ for i in "${!regexes[@]}"; do
   fi
 done
 
+RUN_LIMIT="${RUN_LIMIT:-1000}"
+command -v perl >/dev/null || { echo "::error::perl이 없다" >&2; exit 2; }
+
 tmp="$(mktemp)"
 trap 'rm -f "$tmp"' EXIT
 
@@ -97,8 +105,31 @@ for f in "$@"; do
       echo "::error::$f 점검 중 오류(패턴 ${names[$i]}, grep 종료 $rc)" >&2
       fail=1
     elif [ "$count" -gt 0 ]; then
-      echo "::error::$f 에 금지 패턴 ${names[$i]}과(와) 맞는 문자열이 ${count}줄 있다" >&2
-      hit=1; fail=1
+      # 일치마다 둘러싼 영숫자 덩어리 길이를 본다. 값은 출력하지 않고 건수만 센다.
+      rc=0
+      counts="$(grep -E -- "${regexes[$i]}" "$tmp" | RE="${regexes[$i]}" LIMIT="$RUN_LIMIT" perl -ne '
+        BEGIN { $re = $ENV{RE}; $lim = $ENV{LIMIT}; $real = 0; $noise = 0 }
+        chomp;
+        while (/$re/g) {
+          my ($s, $e) = ($-[0], $+[0]);
+          my $l = $s; $l-- while $l > 0 && substr($_, $l - 1, 1) =~ /\w/;
+          my $r = $e; $r++ while $r < length($_) && substr($_, $r, 1) =~ /\w/;
+          if ($r - $l >= $lim) { $noise++ } else { $real++ }
+          pos($_) = $e > $s ? $e : $s + 1;
+        }
+        END { print "$real $noise\n" }')" || rc=$?
+      if [ "$rc" -ne 0 ] || [ -z "$counts" ]; then
+        echo "::error::$f 점검 중 오류(패턴 ${names[$i]}, 일치 분석 실패)" >&2
+        fail=1; continue
+      fi
+      read -r real noise <<< "$counts"
+      if [ "$noise" -gt 0 ]; then
+        echo "::notice::$f 패턴 ${names[$i]}: ${RUN_LIMIT}자 이상 무작위 영숫자 덩어리(난독화 이름표) 안 일치 ${noise}건은 건너뛴다" >&2
+      fi
+      if [ "$real" -gt 0 ]; then
+        echo "::error::$f 에 금지 패턴 ${names[$i]}과(와) 맞는 문자열이 ${real}건 있다" >&2
+        hit=1; fail=1
+      fi
     fi
   done
   [ "$hit" -eq 1 ] || echo "ok: $f (${#regexes[@]}개 패턴)"

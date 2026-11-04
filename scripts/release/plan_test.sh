@@ -23,8 +23,7 @@ check() { # <이름> <jq 식> <기대값> [plan 인자]
 tags() { jq -c '[.targets[] | select(.cli == "github" or .cli == "git") | .tag]'; }
 
 check "태그 없으면 clis.tsv first" '[.targets[] | select(.cli=="github") | .tag]' '["cli/github/v0.5.2"]'
-check "heavy·gogarble 열이 매트릭스로" '[.builds[] | select(.cli=="aws") | .heavy] | unique' '["yes"]'
-check "heavy 아닌 CLI" '[.builds[] | select(.cli=="github") | [.heavy, .gogarble]] | unique' '[["-","-"]]'
+check "heavy·gogarble 열이 매트릭스로" '[.builds[] | select(.cli=="aws") | [.heavy, .gogarble]] | unique' '[["-","github.com/hive-ao/*"]]'
 check "빌드 매트릭스 = 대상 × 4" '(.builds|length) == (.targets|length)*4' 'true'
 
 awk -F'\t' '!/^#/ && NF {print $1}' scripts/release/clis.tsv | while read -r n; do git tag "cli/$n/v0.9.0"; done

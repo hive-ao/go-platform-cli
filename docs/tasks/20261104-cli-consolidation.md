@@ -67,6 +67,7 @@
 - 버전 기준은 `git describe`(HEAD에서 닿는 태그)가 아니라 그 CLI의 모든 태그 중 semver 최대값(`plan.sh`) — 옛 go-dooray-cli는 v0.4.0이 main 밖 브랜치에만 있어 describe가 v0.3.0을 잡고 v0.3.1을 내 버전이 역행했다. `plan_test.sh`가 확인한다.
 - 옮기기 전(동기화 전) 옛 저장소에 main 밖 브랜치에만 있는 태그가 있는지 본다(`git tag --no-merged main`). 있으면 그 커밋이 main에 들어갔는지 확인한 뒤 옮긴다 — 2026-11-04 2차 동기화 때 13개 모두 없음.
 - 빌드: CLI × os(darwin·linux) × arch(arm64·amd64) 매트릭스 잡 — 한 잡이 garble 빌드 하나만 한다. aws는 옛 go-aws-cli `ci/public-release`(`f4b9a4b`, 2026-11-04 성공)와 같은 자원 완화(`clis.tsv` heavy)로 전체 난독화 — 매트릭스만으로는 메모리 초과, 스왑·`-p=1`만으로는 디스크 초과였다(옛 실행 `1c6061e`·`0a01ea3`). 대상당 약 40분이라 비용이 크면 gogarble 열로 우리 코드만 난독화로 바꾼다.
+- garble은 우리 코드만 난독화한다(사람 결정 2026-11-04: "aws sdk 를 왜 난독화하는 거지? 그건 우리깨아닌데") — `clis.tsv` gogarble `github.com/hive-ao/*`, heavy 끔. 첫 릴리스(전부 난독화로 돌던 중)는 그대로 끝내고 다음 릴리스부터 적용.
 - 문자열 점검 `scripts/release/check-strings.sh`: 옛 저장소 판들(main과 미병합 `fix/check-strings*` 브랜치 — github·grafana·kafka·quality·slack·youtube)을 대조해 한 벌로. 끝까지 읽기(`grep -m` 금지), 값은 로그에 찍지 않고 파일·패턴 이름만, 없는/빈 파일 실패, 일반·garble 둘 다, 공통 + CLI별 패턴. `scripts/release/check-strings_test.sh`로 확인.
 - 순서: 빌드·문자열 점검·출력 대조가 모두 통과한 뒤 태그 → 비공개 Release → 공개 Release(`--latest=false`).
 - 설정: 변수 `PUBLIC_RELEASE_REPO=hive-ao/hive-releases`, 시크릿 `HIVE_RELEASES_TOKEN`·`SDK_GITHUB_TOKEN`. 변수가 없으면 공개 업로드는 notice 후 건너뛴다.

@@ -60,8 +60,9 @@ go-platform-cli/
 | 비공개 태그 `cli/<이름>/vX.Y.Z`, 공개 태그 `<공개 접두>/vX.Y.Z`(`clis.tsv` prefix — 옛 저장소와 같다) | 모듈 경로가 `<저장소>/cli/<이름>`이라 Go가 그 접두로 태그를 찾는다. 공개 태그·자산 이름(`<바이너리>-<os>-<arch>`)이 같아 소비자는 바뀌지 않는다 |
 | 태그는 `main` push 때 `release.yml`이 단다 — 마지막 태그 뒤 그 CLI 빌드 경로(`cmd/`·`internal/`·`go.mod`·`go.sum`, `clis.tsv` paths)가 바뀐 CLI만, feat → minor·그 밖 → patch. 태그가 아직 없으면 `clis.tsv` first(옛 저장소 마지막 태그의 다음) | 옛 go-*-cli release.yml 규칙 그대로, CLI별로. 바뀐 CLI만 빌드해야 비공개 저장소 Actions 분(무료 월 2,000분)을 넘지 않는다 |
 | 빌드는 CLI × os × arch 매트릭스 잡 하나에 garble 빌드 하나. 빌드 4개·문자열 점검·출력 대조가 다 통과한 CLI만 태그·Release | 한 잡에서 4개를 garble 빌드하면 러너 자원을 넘는다(go-aws-cli). 실패한 CLI에 태그가 남지 않게 |
-| aws는 전체 난독화에 자원 완화(`clis.tsv` heavy=yes — 디스크 확보·스왑 6G·`-p=1`·`GOGC=50`·`GOMAXPROCS=2`) | 옛 go-aws-cli `ci/public-release`(`f4b9a4b`)가 이 방식으로 전체 난독화를 통과시켰다(2026-11-04, 대상당 약 40분). 로컬 4코어 실측: 약 20분, 메모리 최대 약 12GB — 7GB 러너에는 스왑 6G가 있어야 들어간다. 계획대로 옛 저장소가 고친 방식에 맞춘다. 완화 없이 한 잡에서 돌리면 `aws-sdk-go-v2/service/ec2`에서 메모리 초과(로컬 16GB에서도). 비용이 크면(aws 릴리스 한 번에 약 160분) `clis.tsv` gogarble을 `github.com/hive-ao/*`로 바꿔 우리 코드만 난독화한다(로컬 약 2분, 우리 코드 경로가 바이너리에 남지 않음을 확인) |
+| garble은 우리 코드만 난독화한다(`clis.tsv` gogarble `github.com/hive-ao/*` — CLI와 go-integrations-sdk) | 사람 결정 2026-11-04: "aws sdk 를 왜 난독화하는 거지? 그건 우리깨아닌데". 공개 OSS 의존성은 가릴 것이 없다. 전부 난독화하면 aws가 `aws-sdk-go-v2/service/ec2` 때문에 대상당 약 40분·메모리 약 12GB(2 코어·7GB 러너는 스왑 6G 필요, 옛 go-aws-cli `f4b9a4b` 방식) — 우리 코드만이면 로컬 약 2분. 14개 CLI 모두 우리 코드 경로가 garble 빌드에 남지 않고 출력 대조·문자열 점검 통과(로컬). `heavy` 열(자원 완화)은 전부 난독화가 다시 필요할 때를 위해 남긴다 |
 | 비밀 문자열 점검은 `scripts/release/check-strings.sh` 한 벌 — 공통 패턴 + `clis.tsv` deny(CLI별) | 옛 저장소마다 다르게 고친 판(키 놓침·값 노출·없는 파일 통과)을 합쳤다. `check-strings_test.sh`가 그 결함들을 확인한다 |
+| 문자열 점검은 1,000자 이상 무작위 영숫자 덩어리 안의 일치를 건너뛴다(건수만 notice) | garble 난독화 이름표(수십만 자)에서 `ghs_`+36자 모양이 우연히 생겼다(cloudflare-cli). 진짜 키는 일반 빌드에 평범한 문자열로 들어가 거기서 걸린다. 앞에 경계 문자를 요구하는 식으로 좁히지 않는다 — Go는 문자열을 구분자 없이 이어 둬 진짜 키 앞에도 영숫자가 붙는다 |
 
 ## 새 CLI를 더할 때
 
