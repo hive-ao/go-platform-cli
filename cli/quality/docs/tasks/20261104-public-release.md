@@ -53,4 +53,5 @@
 ## 진행 상태
 
 - [x] #6aada2cc 워크플로·스크립트 — 6df9e42 (release.yml · check-strings.sh · json-diff.sh, actionlint 미설치로 생략)
-- [ ] PR 머지 → 첫 실행 확인 — 계획자. v0.1.2 이후 cmd·internal·go 변경이 없어 머지 push는 notice로 끝난다 — 첫 실제 릴리스는 workflow_dispatch(→ v0.1.3 태그)로 연다
+- [x] PR #2 머지 — 090e8b7, push 실행 release 41688193565 success(대상 변경 없음 → notice)
+- [x] 첫 실제 릴리스 — workflow_dispatch 실행 41734972748 success(2026-11-04). 태그 `v0.1.3`(090e8b7) · hive-releases 태그 `quality-cli/v0.1.3` 생성 확인. main이 보호 브랜치라 하이브 run-request(흐름 노드 8cd4a2c1)는 거절되고, 사람이 `github-cli workflow run release.yml --repo hive-ao/go-quality-cli --ref main`으로 열었다 — 다음 수동 릴리스도 같은 경로다

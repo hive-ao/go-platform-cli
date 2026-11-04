@@ -4,7 +4,6 @@
 - go-*-cli 13개(aws·cloudflare·dooray·ga4·git·github·gitlab·grafana·kafka·quality·slack·sonar·youtube)를 cli/<이름>으로 옮김(git subtree, 이력 보존). 릴리스는 루트 release.yml 하나 — 바뀐 CLI만 cli/<이름>/vX.Y.Z 태그와 hive-releases 공개 Release(공개 태그·자산 이름은 그대로). 상세는 `changelog/20261104.md`.
 - cloudflare: main 머지 때 자동 태그 + garble 빌드본 공개 릴리스(`release.yml`). 상세 내용은 `changelog/20261104.md` 참고. 문자열 점검(`check-strings.sh`)의 fail-open·값 노출·없는 파일 통과 수정.
 - ga4: 공개 릴리스 자동화 — main 머지 때 자동 태그 + garble 빌드본을 공개 저장소에 올린다. 상세 내용은 `changelog/20261104.md` 참고. 이어서 `check-strings.sh`의 fail-open(키 놓침)·값 노출을 고쳤다.
-- quality: 공개 릴리스 자동화 — main 머지 때 자동 태그 + garble 빌드본을 공개 저장소에 올린다. 상세는 `changelog/20261104.md` 참고.
 - slack: 릴리스 자동화 — main 머지 때 `release.yml`이 태그를 달고 일반 빌드는 이 저장소 Release에, garble 난독화 빌드는 `hive-releases`의 `slack-cli/vX.Y.Z`에 올린다. `ci.yml`의 태그 릴리스 잡은 제거. 상세는 `changelog/20261104.md`.
 - sonar: main 머지 때 자동 태그 + garble 빌드본 공개 릴리스(`release.yml`). `check-strings.sh`가 없는 파일을 통과시키던 문제 수정. 상세 내용은 `changelog/20261104.md` 참고.
 - youtube: main 머지 때 자동 태그 + garble 난독화 빌드본 공개 릴리스(`release.yml`). 상세 내용은 `changelog/20261104.md` 참고.
@@ -25,6 +24,7 @@
 - kafka: 릴리스 자동화 — main 머지 때 다음 버전 태그를 달고 일반 빌드는 이 저장소 Release에, garble 난독화 빌드는 공개 저장소(`PUBLIC_RELEASE_REPO`)의 `kafka-cli/vX.Y.Z`에 올리는 `release.yml` 추가. 태그 push 기반 `ci.yml` release 잡 제거. 상세는 `changelog/20261104.md`.
 - kafka: `check-strings.sh` — 없는 파일을 통과시키던 문제 수정(없으면 실패).
 - kafka: `release.yml`을 공용 릴리스 워크플로 호출로 교체, `scripts/release/` 스크립트 제거. 상세는 `changelog/20261104.md`.
+- quality: 공개 릴리스 자동화 — main 머지 때 자동 태그 + garble 빌드본을 공개 저장소에 올린다. 상세는 `changelog/20261104.md` 참고. `check-strings.sh`의 fail-open·값 노출 결함도 같은 파일에 기록했다.
 
 ## 2026-11-03
 - gitlab: `pipeline create --input KEY=VALUE`·`--input-json KEY=<JSON>` 추가 — GitLab spec:inputs 지정(문자열/형 그대로). 상세는 `changelog/20261103.md`
@@ -77,17 +77,17 @@
 - dooray: 연결 프로필 추가 — `--profile`·`DOORAY_CLI_PROFILE`·`dooray.profile`, `profiles.<이름>.{host,token,web,adminHost,adminToken,fileHost}`, `config profile list`. `profiles`가 없는 기존 설정은 프로필 `default`로 읽어 동작 불변. 캐시·레지스트리는 default 외 프로필에서 `cache-<이름>.json`·`registry-<이름>.json`으로 분리. 상세는 `changelog/20261014.md`.
 
 ## 2026-10-10
-- quality: `--agent`·`--json` 전역 플래그 추가 — quality-mcp가 붙이는 인자를 받는다. 상세는 `changelog/20261010.md` 참고.
 - sonar: 저장소 초기 구현 — `go-integrations-sdk/pkg/sonarqube`(조회 전용 클라이언트) 위에 얹은 SonarQube (Server·Cloud) 조회 CLI. 상세 내용은 `changelog/20261010.md` 참고.
 - gitlab: 연결 프로필(--profile·GITLAB_CLI_PROFILE·config profile list) 추가 — 호스트 여럿 지원, 기존 설정 파일 호환
 - grafana: Grafana 주소·토큰이 비어 있으면 네트워크 오류 대신 「설정 필요」 오류로 끝나도록 수정. 상세 내용은 `changelog/20261010.md` 참고.
+- quality: `--agent`·`--json` 전역 플래그 추가 — quality-mcp가 붙이는 인자를 받는다. 상세는 `changelog/20261010.md` 참고.
 
 ## 2026-10-09
 - cloudflare: 저장소 초기 구현 — `go-integrations-sdk/pkg/cloudflare` 위에 얹은 Cloudflare 조회 CLI. 상세 내용은 `changelog/20261009.md` 참고.
 - ga4: 저장소 초기 구현 — `go-integrations-sdk/pkg/ga4`(조회 전용 클라이언트) 위에 얹은 GA4 조회 CLI. 상세 내용은 `changelog/20261009.md` 참고.
-- quality: 저장소 초기 구현 — `go-integrations-sdk/pkg/coverage` 위에 얹은 커버리지 조회 CLI. 상세 내용은 `changelog/20261009.md` 참고.
 - youtube: 저장소 초기 구현 — `go-integrations-sdk/pkg/youtube` 위에 얹은 YouTube 업로드·조회·통계 CLI. 상세 내용은 `changelog/20261009.md` 참고.
 - aws: 저장소 초기 구현 — `go-integrations-sdk/pkg/aws`(조회 전용 클라이언트) 위에 얹은 AWS 조회 CLI. 상세 내용은 `changelog/20261009.md` 참고.
+- quality: 저장소 초기 구현 — `go-integrations-sdk/pkg/coverage` 위에 얹은 커버리지 조회 CLI. 상세 내용은 `changelog/20261009.md` 참고.
 
 ## 2026-10-08
 - dooray: `member search` 신설(일반 토큰, `--name`/`--email`/`--user-code`) — 이름으로 organizationMemberId를 찾아 DM 대상을 특정할 수 있게 함. `messenger channel members`에 이름·이메일 열 추가, `messenger channel list --with-names`로 direct 채널 상대 이름 표시. 상세는 `changelog/20261008.md`.
