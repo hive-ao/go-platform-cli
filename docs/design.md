@@ -68,5 +68,6 @@ go-platform-cli/
 |---|---|---|---|
 | `cli/aws` | `aws-ro-cli` | [cli/aws/README.md](../cli/aws/README.md) | `go-aws-cli` main `0669e72`에서 subtree로 옮김(이력 보존) |
 | `cli/cloudflare` | `cloudflare-cli` | [cli/cloudflare/README.md](../cli/cloudflare/README.md) | `go-cloudflare-cli` main `d71d081`에서 subtree로 옮김(이력 보존) |
+| `cli/dooray` | `dooray-cli` | [cli/dooray/docs/design.md](../cli/dooray/docs/design.md) | `go-dooray-cli` main `d007f96`에서 subtree로 옮김(이력 보존) |
 | `cli/github` | `github-cli` | [cli/github/docs/design.md](../cli/github/docs/design.md) | `go-github-cli` main `7b3a0c4`에서 subtree로 옮김(이력 보존) |
 | `cli/mariadb` | `mariadb-cli` | [cli/mariadb/docs/design.md](../cli/mariadb/docs/design.md) | `go-mariadb-cli` `a62c2c6`에서 옮김. 클라이언트·가드 `pkg/mariadb`는 `go-integrations-sdk` `4b7ffb0`(태그 없음, 로컬 브랜치 `feat/mariadb-sdk`는 지웠다)에서 옮김 |

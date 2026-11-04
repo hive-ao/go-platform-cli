@@ -3,6 +3,7 @@ go 1.25.0
 use (
 	./cli/aws
 	./cli/cloudflare
+	./cli/dooray
 	./cli/github
 	./cli/mariadb
 	./pkg/mariadb

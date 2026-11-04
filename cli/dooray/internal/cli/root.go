@@ -8,18 +8,18 @@ import (
 
 	"github.com/spf13/cobra"
 
-	cachecmd "github.com/hive-ao/go-dooray-cli/internal/cli/cache"
-	"github.com/hive-ao/go-dooray-cli/internal/cli/cliutil"
-	"github.com/hive-ao/go-dooray-cli/internal/cli/drive"
-	"github.com/hive-ao/go-dooray-cli/internal/cli/member"
-	"github.com/hive-ao/go-dooray-cli/internal/cli/messenger"
-	"github.com/hive-ao/go-dooray-cli/internal/cli/milestone"
-	"github.com/hive-ao/go-dooray-cli/internal/cli/organization"
-	"github.com/hive-ao/go-dooray-cli/internal/cli/post"
-	"github.com/hive-ao/go-dooray-cli/internal/cli/project"
-	"github.com/hive-ao/go-dooray-cli/internal/cli/tag"
-	"github.com/hive-ao/go-dooray-cli/internal/cli/wiki"
-	"github.com/hive-ao/go-dooray-cli/internal/cli/workflow"
+	cachecmd "github.com/hive-ao/go-platform-cli/cli/dooray/internal/cli/cache"
+	"github.com/hive-ao/go-platform-cli/cli/dooray/internal/cli/cliutil"
+	"github.com/hive-ao/go-platform-cli/cli/dooray/internal/cli/drive"
+	"github.com/hive-ao/go-platform-cli/cli/dooray/internal/cli/member"
+	"github.com/hive-ao/go-platform-cli/cli/dooray/internal/cli/messenger"
+	"github.com/hive-ao/go-platform-cli/cli/dooray/internal/cli/milestone"
+	"github.com/hive-ao/go-platform-cli/cli/dooray/internal/cli/organization"
+	"github.com/hive-ao/go-platform-cli/cli/dooray/internal/cli/post"
+	"github.com/hive-ao/go-platform-cli/cli/dooray/internal/cli/project"
+	"github.com/hive-ao/go-platform-cli/cli/dooray/internal/cli/tag"
+	"github.com/hive-ao/go-platform-cli/cli/dooray/internal/cli/wiki"
+	"github.com/hive-ao/go-platform-cli/cli/dooray/internal/cli/workflow"
 )
 
 // Execute runs the root command and returns the process exit code. On

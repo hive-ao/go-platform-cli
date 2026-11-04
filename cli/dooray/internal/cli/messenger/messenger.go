@@ -5,7 +5,7 @@ package messenger
 import (
 	"github.com/spf13/cobra"
 
-	"github.com/hive-ao/go-dooray-cli/internal/cli/messenger/channel"
+	"github.com/hive-ao/go-platform-cli/cli/dooray/internal/cli/messenger/channel"
 )
 
 // NewCommand returns the `messenger` command with its send/dm/channel

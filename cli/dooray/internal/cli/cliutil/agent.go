@@ -6,8 +6,8 @@ import (
 	"encoding/json"
 	"io"
 
-	"github.com/hive-ao/go-dooray-cli/internal/config"
-	"github.com/hive-ao/go-dooray-cli/internal/output"
+	"github.com/hive-ao/go-platform-cli/cli/dooray/internal/config"
+	"github.com/hive-ao/go-platform-cli/cli/dooray/internal/output"
 )
 
 // Meta carries pagination info for agent-mode list responses.

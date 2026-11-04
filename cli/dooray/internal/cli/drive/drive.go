@@ -5,9 +5,9 @@ package drive
 import (
 	"github.com/spf13/cobra"
 
-	"github.com/hive-ao/go-dooray-cli/internal/cli/drive/file"
-	"github.com/hive-ao/go-dooray-cli/internal/cli/drive/folder"
-	"github.com/hive-ao/go-dooray-cli/internal/cli/drive/sharedlink"
+	"github.com/hive-ao/go-platform-cli/cli/dooray/internal/cli/drive/file"
+	"github.com/hive-ao/go-platform-cli/cli/dooray/internal/cli/drive/folder"
+	"github.com/hive-ao/go-platform-cli/cli/dooray/internal/cli/drive/sharedlink"
 )
 
 // NewCommand returns the `drive` command with its list/get/changes/file/

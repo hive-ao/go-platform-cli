@@ -7,8 +7,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hive-ao/go-dooray-cli/internal/cli/cliutil"
-	"github.com/hive-ao/go-dooray-cli/internal/config"
+	"github.com/hive-ao/go-platform-cli/cli/dooray/internal/cli/cliutil"
+	"github.com/hive-ao/go-platform-cli/cli/dooray/internal/config"
 )
 
 // getResult is the human/JSON/YAML view of a single member's detail.

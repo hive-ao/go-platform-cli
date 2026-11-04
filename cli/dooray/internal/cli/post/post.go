@@ -5,7 +5,7 @@ package post
 import (
 	"github.com/spf13/cobra"
 
-	"github.com/hive-ao/go-dooray-cli/internal/cli/post/comment"
+	"github.com/hive-ao/go-platform-cli/cli/dooray/internal/cli/post/comment"
 )
 
 // NewCommand returns the `post` command with its list/get/create/update/

@@ -6,7 +6,7 @@ import (
 	"fmt"
 
 	"github.com/hive-ao/go-integrations-sdk/pkg/dooray"
-	"github.com/hive-ao/go-dooray-cli/internal/config"
+	"github.com/hive-ao/go-platform-cli/cli/dooray/internal/config"
 )
 
 // defaultAdminHost is Dooray's private-cloud Admin API host, used when

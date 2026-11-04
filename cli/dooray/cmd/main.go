@@ -5,7 +5,7 @@ package main
 import (
 	"os"
 
-	"github.com/hive-ao/go-dooray-cli/internal/cli"
+	"github.com/hive-ao/go-platform-cli/cli/dooray/internal/cli"
 )
 
 func main() {
