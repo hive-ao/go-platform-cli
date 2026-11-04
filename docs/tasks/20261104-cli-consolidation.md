@@ -35,7 +35,7 @@
 - `cloudflare`는 조사 도중 옛 저장소가 v0.1.2를 내고 공개 Release도 올렸다(`d71d081`, 옮긴 바로 그 커밋). 옛 저장소 릴리스가 계속 돌고 있으니 첫 실행 전에 이 표와 `clis.tsv` first를 다시 맞춘다 — 같은 공개 태그가 이미 있으면 `plan.sh`가 실패해서 막아 준다.
 - `dooray-cli/v0.3.1`은 공개 태그에만 있다(옛 저장소에 그 태그가 없다). 이어 올릴 버전에는 영향이 없다.
 
-대상 아님: go-mcp-server(공개 태그 `mcp/vX.Y.Z` 그대로), go-integrations-sdk(그대로 두고 태그로 require).
+대상 아님: go-mcp-server(공개 태그 `mcp/vX.Y.Z` 그대로 — 옛 저장소 이름을 가리키는 글만 4-1에서 고친다), go-integrations-sdk(그대로 두고 태그로 require).
 
 ## 1. 설계 문서 바로잡기 (첫 커밋)
 
@@ -64,6 +64,8 @@
 - 트리거: `main` push(develop 병합), `workflow_dispatch`(CLI 이름 입력 — 변경 검사 없이 그 CLI를 강제 실행).
 - 대상 고르기: `cli/<x>/`의 `cmd/`·`internal/`·`go.mod`·`go.sum`(그리고 그 CLI가 쓰는 `pkg/<y>/`)이 그 CLI의 마지막 태그 `cli/<x>/vX.Y.Z` 이후 바뀐 CLI만. 커밋 종류로 버전 올림(feat → minor, 그 밖 → patch). 문서·CI 파일만 바뀌면 건너뛴다.
 - 태그: 비공개 `cli/<x>/vX.Y.Z`, 공개 `<태그접두>/vX.Y.Z`. 모노레포 태그가 아직 없으면 `clis.tsv`의 이어 올릴 버전에서 올린다. hive-releases에 같은 공개 태그가 이미 있으면 실패.
+- 버전 기준은 `git describe`(HEAD에서 닿는 태그)가 아니라 그 CLI의 모든 태그 중 semver 최대값(`plan.sh`) — 옛 go-dooray-cli는 v0.4.0이 main 밖 브랜치에만 있어 describe가 v0.3.0을 잡고 v0.3.1을 내 버전이 역행했다. `plan_test.sh`가 확인한다.
+- 옮기기 전(동기화 전) 옛 저장소에 main 밖 브랜치에만 있는 태그가 있는지 본다(`git tag --no-merged main`). 있으면 그 커밋이 main에 들어갔는지 확인한 뒤 옮긴다 — 2026-11-04 2차 동기화 때 13개 모두 없음.
 - 빌드: CLI × os(darwin·linux) × arch(arm64·amd64) 매트릭스 잡 — 한 잡이 garble 빌드 하나만 한다. aws는 옛 go-aws-cli `ci/public-release`(`f4b9a4b`, 2026-11-04 성공)와 같은 자원 완화(`clis.tsv` heavy)로 전체 난독화 — 매트릭스만으로는 메모리 초과, 스왑·`-p=1`만으로는 디스크 초과였다(옛 실행 `1c6061e`·`0a01ea3`). 대상당 약 40분이라 비용이 크면 gogarble 열로 우리 코드만 난독화로 바꾼다.
 - 문자열 점검 `scripts/release/check-strings.sh`: 옛 저장소 판들(main과 미병합 `fix/check-strings*` 브랜치 — github·grafana·kafka·quality·slack·youtube)을 대조해 한 벌로. 끝까지 읽기(`grep -m` 금지), 값은 로그에 찍지 않고 파일·패턴 이름만, 없는/빈 파일 실패, 일반·garble 둘 다, 공통 + CLI별 패턴. `scripts/release/check-strings_test.sh`로 확인.
 - 순서: 빌드·문자열 점검·출력 대조가 모두 통과한 뒤 태그 → 비공개 Release → 공개 Release(`--latest=false`).
@@ -75,6 +77,12 @@
 
 - 비공개가 되어 `go install`이 막힌다. 다른 CLI처럼 hive-releases 공개 Release(`mariadb-cli/vX.Y.Z`)로 받게 한다 — `cli/mariadb/README.md`.
 - `hive-ao/hive-node-packages`의 `packages/mariadb-sql.json`도 고친다(별도 저장소·별도 커밋, push는 공개 Release가 생긴 뒤).
+
+## 4-1. go-mcp-server 참조 바꾸기 (별도 저장소 `hive-ao/go-mcp-server`·별도 PR, 옛 저장소 보관 전)
+
+- 기능은 안 깨진다 — MCP는 CLI를 공개 hive-releases의 `<x>-cli/vX.Y.Z` 태그·`<x>-cli-{os}-{arch}` 자산으로 받고(`services/*/build.sh`), go.mod로 CLI 저장소를 require하지 않는다. 그래서 「공개 태그·자산 이름은 그대로」가 깨지면 MCP 설치가 깨진다 — 반드시 지킨다.
+- 바꿀 것은 옛 저장소 이름을 가리키는 글: `services/*/build.sh` 안내 문구·주석, `services/*/README.md`, `skills/*/SKILL.md`, `docs/design.md`, `docs/features/*.md`, 코드 주석(`services/github-mcp/internal/tools/delete.go`, `services/git-mcp/internal/tools/delete.go`·`args.go`). 이력성 문서(`docs/work-*`, `docs/tasks/*`, CHANGELOG)는 고치지 않는다.
+- 기능 확인: 각 `services/*/build.sh`가 공개 hive-releases에서 CLI를 그대로 받는다(모노레포 첫 공개 Release 뒤 한 번).
 
 ## 5. 옛 저장소 정리 (보관 전)
 
@@ -124,5 +132,6 @@ CLI마다(출처 커밋은 docs/design.md 「CLI 목록」):
 - [x] 2. CLI 옮기기 — 13개 모두(커밋마다 옛 main 커밋 기록, docs/design.md 「CLI 목록」). 확인: `make build vet test` · `GOWORK=off go build` · 옛/새 바이너리 `--help` 전 하위 명령 동일 · 각 CLI 출력 대조 스크립트(옛 바이너리 ↔ 새 바이너리) 통과 · 바이너리 이름 동일
 - [x] 3. 릴리스 워크플로 통합 — `.github/workflows/release.yml`·`ci.yml`, `scripts/release/`. 로컬 확인: actionlint·shellcheck, `check-strings_test.sh`(옛 판 2개는 실패함을 확인), `plan_test.sh`, 14개 CLI 일반 빌드 점검(오탐 없음), garble 빌드 + 점검 + 출력 대조. GitHub에서 실제로 돌려 보는 것은 시크릿·병합 뒤
 - [x] 4. mariadb-cli 설치 경로 — `cli/mariadb/README.md`(이 저장소). `hive-node-packages`는 범위 밖
-- [ ] 마지막 동기화(위) — 2026-11-04 1차: 13개 중 옮긴 뒤 바뀐 것은 dooray 하나(`d007f96..3245316`) — 반영함. 첫 릴리스 직전에 한 번 더 비교한다
+- [ ] 마지막 동기화(위) — 2026-11-04 2차: aws·dooray·git·github·gitlab·grafana·kafka·quality·slack·youtube 반영(옛 커밋은 docs/design.md 「CLI 목록」), first 다시 맞춤(aws 0.3.2·dooray 0.5.1·git 0.1.5·grafana 0.2.2). kafka 옛 저장소는 공용 워크플로 hive-ao/go-workflows(@v1.0.0)로 바꿨다 — 그 워크플로는 저장소 하나 = CLI 하나(태그 `v*`, 루트 `./cmd/`) 전제라 모노레포(태그 `cli/<x>/v*`, CLI 여럿 매트릭스)에는 그대로 쓸 수 없어 루트 release.yml을 유지한다. 1차: 13개 중 옮긴 뒤 바뀐 것은 dooray 하나(`d007f96..3245316`) — 반영함. 첫 릴리스 직전에 한 번 더 비교한다
+- [ ] 4-1. go-mcp-server 참조 바꾸기 — 별도 브랜치·PR
 - [ ] 5. 옛 저장소 정리 — 범위 밖(첫 공개 Release 확인 뒤 사람)

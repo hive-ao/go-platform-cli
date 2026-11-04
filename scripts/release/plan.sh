@@ -11,7 +11,7 @@
 #   builds : targets × darwin·linux × arm64·amd64 — 빌드 매트릭스
 # 진행 설명은 stderr.
 #
-# 버전: 마지막 태그가 있으면 그 뒤 커밋 제목(빌드 경로를 건드린 것)에 feat(feat:·feat(…):·feat!:)가 있으면
+# 버전: 마지막 태그(그 CLI의 모든 태그 중 semver 최대값)가 있으면 그 뒤 커밋 제목(빌드 경로를 건드린 것)에 feat(feat:·feat(…):·feat!:)가 있으면
 # minor, 아니면 patch. 태그가 아직 없으면 clis.tsv의 first. HEAD에 이미 그 CLI 태그가 있으면 변경 검사에서는
 # 건너뛰고, 강제 실행이면 그 태그로 다시 빌드·업로드한다(create_tag=false).
 set -euo pipefail
@@ -36,7 +36,9 @@ while IFS=$'\t' read -r name bin prefix first paths gogarble heavy _deny; do
   fi
 
   head_tag="$(git tag --points-at HEAD --list "cli/$name/v*" | sort -V | tail -1)"
-  last="$(git tag --merged HEAD --list "cli/$name/v*" | sort -V | tail -1)"
+  # 기준은 HEAD에서 닿는 태그가 아니라 그 CLI의 모든 태그 중 semver 최대값 — 옛 go-dooray-cli는 main 밖
+  # 브랜치에만 있던 v0.4.0을 git describe가 못 보고 v0.3.1을 내 버전이 역행했다.
+  last="$(git tag --list "cli/$name/v*" | sort -V | tail -1)"
   create=true
   if [ -n "$head_tag" ]; then
     if [ -z "$force" ]; then

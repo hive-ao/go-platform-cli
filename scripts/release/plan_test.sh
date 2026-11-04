@@ -46,6 +46,8 @@ check "여러 CLI" '[.targets[].tag]' '["cli/git/v0.10.0","cli/github/v0.10.0"]'
 echo "// p" >> pkg/mariadb/doc.go; git commit -qam "fix: pkg/mariadb"
 check "clis.tsv paths(pkg/mariadb)도 본다" '[.targets[] | select(.cli=="mariadb") | .tag]' '["cli/mariadb/v0.9.1"]'
 
+git checkout -q -b side HEAD~1; echo "// s" >> cli/github/cmd/main.go; git commit -qam "fix: 옆 브랜치"; git tag cli/github/v0.12.0; git checkout -q -
+check "기준은 HEAD 밖 태그까지 semver 최대값(역행 없음)" '[.targets[] | select(.cli=="github") | .tag]' '["cli/github/v0.12.1"]'
 check "강제 실행은 변경 없어도 patch" '[.targets[].tag]' '["cli/kafka/v0.9.1"]' kafka
 if PUBLIC_RELEASE_REPO='' scripts/release/plan.sh nope >/dev/null 2>&1; then echo "FAIL 없는 CLI 강제 실행은 실패"; failn=$((failn + 1)); else echo "ok   없는 CLI 강제 실행은 실패"; pass=$((pass + 1)); fi
 
