@@ -4,7 +4,6 @@
 - go-*-cli 13개(aws·cloudflare·dooray·ga4·git·github·gitlab·grafana·kafka·quality·slack·sonar·youtube)를 cli/<이름>으로 옮김(git subtree, 이력 보존). 릴리스는 루트 release.yml 하나 — 바뀐 CLI만 cli/<이름>/vX.Y.Z 태그와 hive-releases 공개 Release(공개 태그·자산 이름은 그대로). 상세는 `changelog/20261104.md`.
 - cloudflare: main 머지 때 자동 태그 + garble 빌드본 공개 릴리스(`release.yml`). 상세 내용은 `changelog/20261104.md` 참고. 문자열 점검(`check-strings.sh`)의 fail-open·값 노출·없는 파일 통과 수정.
 - ga4: 공개 릴리스 자동화 — main 머지 때 자동 태그 + garble 빌드본을 공개 저장소에 올린다. 상세 내용은 `changelog/20261104.md` 참고. 이어서 `check-strings.sh`의 fail-open(키 놓침)·값 노출을 고쳤다.
-- grafana: 릴리스 자동화 — main push 때 `release.yml`이 다음 버전 태그를 달고 비공개 Release와 garble 난독화 빌드본의 공개 Release(`grafana-cli/vX.Y.Z`)를 올린다. 문자열 점검·출력 대조 포함, `ci.yml`의 `release` 잡 삭제. 상세 내용은 `changelog/20261104.md` 참고.
 - kafka: 릴리스 자동화 — main 머지 때 다음 버전 태그를 달고 일반 빌드는 이 저장소 Release에, garble 난독화 빌드는 공개 저장소(`PUBLIC_RELEASE_REPO`)의 `kafka-cli/vX.Y.Z`에 올리는 `release.yml` 추가. 태그 push 기반 `ci.yml` release 잡 제거. 상세는 `changelog/20261104.md`.
 - quality: 공개 릴리스 자동화 — main 머지 때 자동 태그 + garble 빌드본을 공개 저장소에 올린다. 상세는 `changelog/20261104.md` 참고.
 - slack: 릴리스 자동화 — main 머지 때 `release.yml`이 태그를 달고 일반 빌드는 이 저장소 Release에, garble 난독화 빌드는 `hive-releases`의 `slack-cli/vX.Y.Z`에 올린다. `ci.yml`의 태그 릴리스 잡은 제거. 상세는 `changelog/20261104.md`.
@@ -22,6 +21,8 @@
 - github: `scripts/release/check-strings.sh` 수정 — SIGPIPE로 키를 놓치던 fail-open 제거, 없는 파일·잘못된 패턴은 실패, 걸린 값은 로그에 찍지 않고 건수만. 상세는 `changelog/20261104.md`.
 - gitlab: 릴리스 자동화: main push 때 `release.yml`이 다음 버전 태그(feat→minor, 그 밖 patch)를 달고 비공개 Release와 garble 난독화 빌드본의 공개 Release(`PUBLIC_RELEASE_REPO`의 `gitlab-cli/vX.Y.Z`)를 올린다. 올리기 전 문자열 점검·JSON 대조. `ci.yml`의 `release` 잡·태그 트리거 삭제. 상세는 `changelog/20261104.md`.
 - gitlab: `check-strings.sh` 수정 — 키가 3줄 이상이면 놓치던 fail-open을 막고, 걸린 값은 로그에 남기지 않고 건수만 알림.
+- grafana: 문자열 점검(`check-strings.sh`) 수정 — 키를 놓치던 fail-open 제거, 없는 파일 실패 처리, 로그에 매치 값 미노출. 상세 내용은 `changelog/20261104.md` 참고.
+- grafana: 릴리스 자동화 — main push 때 `release.yml`이 다음 버전 태그를 달고 비공개 Release와 garble 난독화 빌드본의 공개 Release(`grafana-cli/vX.Y.Z`)를 올린다. 문자열 점검·출력 대조 포함, `ci.yml`의 `release` 잡 삭제. 상세 내용은 `changelog/20261104.md` 참고.
 
 ## 2026-11-03
 - gitlab: `pipeline create --input KEY=VALUE`·`--input-json KEY=<JSON>` 추가 — GitLab spec:inputs 지정(문자열/형 그대로). 상세는 `changelog/20261103.md`
@@ -62,22 +63,22 @@
 
 ## 2026-10-17
 - ga4: 연결 프로필 — `--profile`·`GA4_CLI_PROFILE`·`default.profile`로 `profiles.<이름>`의 서비스 계정·속성을 고르고, `config profile list`로 이름·기본 여부를 본다. 상세 내용은 `changelog/20261017.md` 참고.
-- grafana: 연결 프로필 추가 — `--profile`·`GRAFANA_CLI_PROFILE`·`default.profile`, `profiles.<이름>.{host,token}`, `config profile list`, `config init --profile`. `profiles`가 없는 기존 설정은 프로필 `default`로 읽어 동작 불변. 상세 내용은 `changelog/20261017.md` 참고.
 - kafka: 연결 프로필 추가 — `--profile`·`KAFKA_CLI_PROFILE`·`default.profile`, `profiles.<이름>.{bootstrap_servers,client_id}`, `config profile list`. `profiles`가 없는 기존 설정은 프로필 `default`로 읽어 동작 불변. 상세는 `changelog/20261017.md`.
 - slack: 연결 프로필 추가 — `--profile`·`SLACK_CLI_PROFILE`·`default.profile`, `profiles.<이름>.bot_token`, `config profile list`. `profiles`가 없는 기존 설정은 프로필 `default`로 읽어 동작 불변. 상세는 `changelog/20261017.md`.
 - aws: 자격증명을 aws-ro-cli 설정 파일(`~/.aws-ro-cli/config.yaml`)의 프로필에서만 읽는다 — `AWS_*`·`~/.aws`·SSO 표준 체인 제거, `config init`·`config profile list` 추가. 상세 내용은 `changelog/20261017.md` 참고.
 - github: 연결 프로필 추가 — `--profile`·`GITHUB_CLI_PROFILE`·`default.profile`, `profiles.<이름>.{token,host}`, `config profile list`. `host`(또는 `default.host`)로 GitHub Enterprise Server를 지정한다(비우면 github.com). `profiles`가 없는 기존 설정은 프로필 `default`로 읽어 동작 불변. SDK `pkg/github v0.7.0` → `v0.8.0`. 상세는 `changelog/20261017.md`.
 - gitlab: `pipeline test-report`가 `/test_report` 대신 요약 엔드포인트(`/test_report_summary`)를 읽는다 — JUnit 아티팩트가 만료되면 0이 나오던 문제. 출력 키는 그대로. SDK 의존성을 `pkg/gitlab v0.12.3` → `v0.12.4`(`GetPipelineTestReportSummary`)로 갱신
 - gitlab: `pipeline test-report <id>` 커맨드 신설 — JUnit 테스트 리포트 합계·스위트별 개수 조회(리포트 없으면 0건). SDK 의존성을 `pkg/gitlab v0.12.0` → `v0.12.3`(`GetPipelineTestReport`)으로 갱신. 상세는 `changelog/20261017.md`
+- grafana: 연결 프로필 추가 — `--profile`·`GRAFANA_CLI_PROFILE`·`default.profile`, `profiles.<이름>.{host,token}`, `config profile list`, `config init --profile`. `profiles`가 없는 기존 설정은 프로필 `default`로 읽어 동작 불변. 상세 내용은 `changelog/20261017.md` 참고.
 
 ## 2026-10-14
 - dooray: 연결 프로필 추가 — `--profile`·`DOORAY_CLI_PROFILE`·`dooray.profile`, `profiles.<이름>.{host,token,web,adminHost,adminToken,fileHost}`, `config profile list`. `profiles`가 없는 기존 설정은 프로필 `default`로 읽어 동작 불변. 캐시·레지스트리는 default 외 프로필에서 `cache-<이름>.json`·`registry-<이름>.json`으로 분리. 상세는 `changelog/20261014.md`.
 
 ## 2026-10-10
-- grafana: Grafana 주소·토큰이 비어 있으면 네트워크 오류 대신 「설정 필요」 오류로 끝나도록 수정. 상세 내용은 `changelog/20261010.md` 참고.
 - quality: `--agent`·`--json` 전역 플래그 추가 — quality-mcp가 붙이는 인자를 받는다. 상세는 `changelog/20261010.md` 참고.
 - sonar: 저장소 초기 구현 — `go-integrations-sdk/pkg/sonarqube`(조회 전용 클라이언트) 위에 얹은 SonarQube (Server·Cloud) 조회 CLI. 상세 내용은 `changelog/20261010.md` 참고.
 - gitlab: 연결 프로필(--profile·GITLAB_CLI_PROFILE·config profile list) 추가 — 호스트 여럿 지원, 기존 설정 파일 호환
+- grafana: Grafana 주소·토큰이 비어 있으면 네트워크 오류 대신 「설정 필요」 오류로 끝나도록 수정. 상세 내용은 `changelog/20261010.md` 참고.
 
 ## 2026-10-09
 - cloudflare: 저장소 초기 구현 — `go-integrations-sdk/pkg/cloudflare` 위에 얹은 Cloudflare 조회 CLI. 상세 내용은 `changelog/20261009.md` 참고.
@@ -102,9 +103,9 @@
 - dooray: SDK(`go-integrations-sdk`)가 아직 실 토큰으로 검증되지 않아 이 CLI도 동일하게 미검증 상태. 상세 내용은 `changelog/20260908.md` 참고.
 
 ## 2026-08-23
-- grafana: Prometheus/Alerting/Annotations/Tempo 커맨드 18개 추가. 조회 전용 방침 유지. 상세 내용은 `changelog/20260823.md` 참고.
 - kafka: 저장소 초기 구현 — `go-integrations-sdk/pkg/kafka` 위에 얹은 조회 전용 CLI. 상세 내용은 `changelog/20260823.md` 참고.
 - slack: 저장소 초기 구현 — `go-integrations-sdk/pkg/slack` 위에 얹은 CLI. 상세 내용은 `changelog/20260823.md` 참고.
+- grafana: Prometheus/Alerting/Annotations/Tempo 커맨드 18개 추가. 조회 전용 방침 유지. 상세 내용은 `changelog/20260823.md` 참고.
 
 ## 2026-08-11
 - gitlab: SDK 의존성을 `pkg/gitlab v0.11.1` → `v0.12.0`으로 갱신(breaking). `ApplyProtectedBranches`/`ApplyWebhooks`에 스킵/덮어쓰기 모드 파라미터가 추가되어 `project update`의 `applyExtras`가 기존 동작(브랜치=덮어쓰기, webhook=스킵)을 그대로 유지하도록 모드를 명시적으로 전달하게 갱신했다. go-devopsman의 GitLab 설정 표준 프로필 일괄 적용에 모드 선택 기능을 추가하는 과정에서 SDK가 함께 고쳐졌다 — 이 CLI 쪽 동작 변화는 없음.
