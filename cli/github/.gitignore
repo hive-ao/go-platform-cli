@@ -1,0 +1,22 @@
+/dist/
+config.yaml
+go.work
+go.work.sum
+
+# Etc
+*~
+.DS_Store
+logs/
+bin/
+build/
+.idea/
+out/
+.gradle
+*.iml
+*.hprof
+*.prefs
+*.log
+*.bak
+.vscode/
+.venv/
+.claude/

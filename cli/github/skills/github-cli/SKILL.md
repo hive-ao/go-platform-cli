@@ -1,0 +1,88 @@
+---
+name: github-cli
+description: Use when the user needs to manage public GitHub (github.com only, not Enterprise) repositories, issues, pull requests, inline code review comments, labels, workflow runs, or webhooks from the command line — e.g. creating a PR, posting an AI code review with inline comments, checking a failed Actions run, or reading a file at a specific ref. Invokes github-cli in --agent mode for JSON output. repo delete and label delete always refuse execution; pr merge is irreversible (GitHub has no un-merge API) and prompts for confirmation unless --yes is passed.
+---
+
+# github-cli
+
+공개 GitHub(github.com)의 저장소·이슈·PR·라벨·댓글·코드리뷰를 다루는 CLI. GitHub Enterprise는 대상이 아니다.
+
+## 사전 확인
+
+```bash
+which github-cli
+```
+
+설정 파일 `~/.github-cli/config.yaml`이 없으면 `./build.sh` 최초 실행 시 자동 생성되거나, `config.yaml.example`을 복사해 Personal Access Token을 채운다.
+
+대상 저장소는 매 커맨드에 `--repo owner/repo` 또는 `GITHUB_CLI_REPO` 환경변수로 지정한다.
+
+## 항상 `--agent` 플래그를 쓴다
+
+`output.format` 설정과 무관하게 항상 JSON을 강제하고, 확인 프롬프트·`$EDITOR` 호출을 생략한다.
+
+## 커맨드
+
+| 커맨드 | 설명 |
+|---|---|
+| `repo list [--org\|--user]` / `repo view <owner/repo>` | 저장소 조회 |
+| `repo create <name>` / `repo update <owner/repo>` | 저장소 생성/수정(webhooks·protected_branches·secrets 함께 적용) |
+| `repo archive <owner/repo>` | 저장소 아카이브(읽기 전용). 해제는 API가 지원하지 않아 GitHub 웹(Settings > Danger Zone)에서 사람이 한다 |
+| `issue list --repo` / `issue view <number>` | 이슈 조회 |
+| `issue create` / `issue update <number>` | 이슈 생성/수정 |
+| `issue close/reopen <number>` | 이슈 상태 변경 |
+| `issue comment list/create/update <issue-number>` | 이슈 댓글 |
+| `pr list --repo` / `pr view <number>` | PR 조회 |
+| `pr diff <number>` | PR 변경 파일 + unified diff — **AI 코드리뷰용** |
+| `pr create` / `pr update <number>` | PR 생성/수정 |
+| `pr close/reopen <number>` | PR 상태 변경(삭제 아님) |
+| `pr merge <number> [--merge-method]` | 병합 실행 — **되돌릴 수 없음**, 확인 프롬프트(`--yes`로 skip) |
+| `pr comment list/create/update <pr-number>` | PR 대화형 댓글 |
+| `pr review list <pr-number>` | 인라인 코드리뷰 댓글 목록 |
+| `pr review create <pr-number> --event --comment path:line:body` | 리뷰 제출(인라인 댓글 반복 지정) |
+| `workflow list` / `run list [--status]` / `run view <id>` / `run jobs <id>` / `run job <job-id>` | Actions 조회 |
+| `workflow run <file\|id> --ref <branch\|tag> [--input KEY=VALUE]` | 워크플로우 수동 실행(workflow_dispatch) — 확인 프롬프트(`--yes`·`--agent`면 생략). 결과에 run ID가 없으니 `run list --branch <ref> --event workflow_dispatch`로 찾는다 |
+| `workflow enable\|disable <file\|id>` | 워크플로우 활성화/비활성화(서로 되돌려 프롬프트 없음) |
+| `variable list` / `variable get <name>` / `variable set <name> --value <v>` | 저장소 Actions 변수 조회·설정(없으면 생성) |
+| `variable delete <name>` | 변수 삭제 — 확인 프롬프트(`--yes`·`--agent`면 생략), 결과의 `value`로 `variable set`하면 되살린다 |
+| `actions permission view` / `actions permission update [--enabled] [--allowed-actions all\|local_only\|selected] [--github-owned-allowed] [--verified-allowed] [--patterns-allowed P] [--default-workflow-permissions read\|write] [--can-approve-pull-request-reviews]` | Actions 권한 조회·수정 — 지정한 플래그가 속한 API만 호출, 프롬프트 없음 |
+| `label list/view/create/update` | 라벨 조회/생성/수정 |
+| `webhook apply [--url]` | config의 `repo.webhooks` 또는 단일 webhook을 선언적으로 등록 |
+| `file get <path> [--ref]` | 파일 전체 내용 조회 |
+
+## 항상 거부되는 커맨드
+
+| 커맨드 | 이유 |
+|---|---|
+| `repo delete` | 저장소·이슈·PR·Actions·Release가 통째로 사라지는 되돌릴 수 없는 작업. GitHub 웹 UI(Settings > Danger Zone)에서 직접 삭제해야 한다 |
+| `label delete` | 그 라벨이 붙은 모든 이슈·PR에서 연결이 되돌릴 수 없이 사라짐. GitHub 웹 UI(Issues > Labels)에서 직접 삭제해야 한다 |
+
+(`pr delete`/`issue delete`/`issue comment delete`/`pr comment delete`는 커맨드 자체가 없다 — GitHub API에 해당 개념이 없거나 SDK가 제공하지 않는다.)
+
+## 종료 코드
+
+`0`=성공, `2`=인증 오류, `3`=권한 없음, `4`=리소스 없음, `5`=입력 오류, `6`=네트워크 오류.
+
+## JSON 계약
+
+성공/오류 구조는 `docs/design.md#ai-에이전트-모드` 참고. 기본형은 `{ "status": "success", "data": {...} }` / `{ "status": "error", "error": { "code": ..., "message": ... } }`.
+
+## 대표 워크플로우 — AI 코드리뷰
+
+```bash
+# 1. PR 변경 파일·diff 조회
+github-cli pr diff --repo my-org/my-service 42 --agent
+
+# 2. 필요 시 파일 전체 내용 조회
+github-cli file get --repo my-org/my-service src/Foo.tsx --agent
+
+# 3. 리뷰 후 인라인 댓글과 함께 제출
+github-cli pr review create --repo my-org/my-service 42 \
+  --event COMMENT \
+  --comment "src/Foo.tsx:87:에러 처리가 없습니다" --agent
+
+# 4. 인라인 댓글 목록 확인
+github-cli pr review list --repo my-org/my-service 42 --agent
+```
+
+리뷰 스레드 해결(`discussion resolve` 대응 기능)은 아직 없다 — GitHub가 REST가 아닌 GraphQL로만 지원.

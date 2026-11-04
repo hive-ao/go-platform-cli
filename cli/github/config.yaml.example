@@ -1,0 +1,55 @@
+# ~/.github-cli/config.yaml
+
+# 기본 연결 설정
+default:
+  token: "ghp_xxxxxxxxxxxx"            # Personal Access Token
+  timeout: 30                          # HTTP 요청 타임아웃(초) — 모든 프로필 공통
+  # host: "https://github.example.com/" # GitHub Enterprise Server. 비우면 github.com
+  # profile: work                      # 기본 프로필 이름 (--profile > GITHUB_CLI_PROFILE > 이 값 > "default")
+
+# 계정(토큰)·호스트가 여럿이면 프로필로 나눈다. profiles가 없으면 위 default.token/host가 프로필 "default"다.
+# 프로필에 없는 필드는 default.*로 채워지지 않는다(host가 없으면 github.com).
+# profiles:
+#   work:
+#     token: "ghp_work"
+#   ghe:
+#     token: "ghp_enterprise"
+#     host: "https://github.example.com/"
+
+# 출력 설정 (--agent 사용 시에는 이 설정과 무관하게 항상 JSON으로 고정됨)
+output:
+  format: "human"                      # human | json | yaml
+  color: true
+  pager: true
+  date_format: "2006-01-02 15:04"      # Go time format
+
+# 저장소 생성/수정 시 사용할 기본값
+repo:
+  default_org: "my-org"                # repo create 시 기본 조직. 비우면 인증된 사용자 소유로 생성
+  visibility: "private"                # public | private
+
+  webhooks:                            # repo create/update 및 webhook apply가 공유하는 스키마 (URL 기준 중복 스킵) — 생략 가능
+    - url: "https://example.com/webhook"
+      secret: "..."                    # 비우면 서명 없이 등록
+      content_type: "json"             # json | form
+      events: ["push", "pull_request"]
+
+  protected_branches:                  # repo create/update가 공유하는 브랜치 보호 스키마 (idempotent 재적용) — 생략 가능
+    - name: "main"
+      require_pull_request: true
+      required_approving_count: 1
+      enforce_admins: false
+      allow_force_pushes: false
+      allow_deletions: false
+
+  secrets:                              # repo create/update가 적용하는 Actions Secret (항상 덮어씀 — 값 비교 불가) — 생략 가능
+    - name: "SDK_DEPLOY_TOKEN_USERNAME"
+      value: "gitlab+deploy-token-xxx"
+    - name: "SDK_DEPLOY_TOKEN"
+      value: "xxxxxxxxxxxxxxxxxxxx"
+
+# AI 에이전트 모드 설정
+# enabled: true (또는 --agent 플래그, GITHUB_CLI_AGENT_MODE=true)면
+# 확인 프롬프트 없이 항상 JSON으로만 출력한다. 다른 옵션 없음.
+agent:
+  enabled: false
