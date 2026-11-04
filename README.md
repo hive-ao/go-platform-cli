@@ -21,6 +21,7 @@ CLI 모노레포. 파편화된 go-*-cli를 한곳에 모아 관리한다. CLI �
 | [cli/quality](cli/quality) | `quality-cli` | 커버리지 보고서에서 테스트가 지나지 않은 줄 조회 |
 | [cli/slack](cli/slack) | `slack-cli` | Slack 채널·스레드·사용자 조회, 메시지 전송 |
 | [cli/sonar](cli/sonar) | `sonar-cli` | SonarQube(Server·Cloud) 품질 게이트·이슈·커버리지 조회 |
+| [cli/sqlite](cli/sqlite) | `sqlite-cli` | SQLite 파일 DB에 SQL 한 문장, 표 목록·스키마 — DELETE·DROP·REPLACE·VACUUM은 허용 목록 |
 | [cli/terraform](cli/terraform) | `terraform-cli` | 설치된 terraform을 감싸 init·validate·fmt·plan·show·output·state 조회 — apply·destroy 등은 허용 목록 |
 | [cli/youtube](cli/youtube) | `youtube-cli` | YouTube 채널·영상 업로드·재생목록·댓글·통계 |
 
