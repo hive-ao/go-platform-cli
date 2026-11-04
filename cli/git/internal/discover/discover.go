@@ -14,7 +14,8 @@ import (
 // the absolute paths of the git repositories found within it.
 //
 // Each path matched by baseDir is checked directly first: if it is itself a
-// git repository, it is used as-is. Otherwise its immediate subdirectories
+// git repository (a .git directory, or a .git file as in submodules and
+// worktrees), it is used as-is. Otherwise its immediate subdirectories
 // are scanned for git repositories (one level, not recursive).
 func Find(baseDir string) ([]string, error) {
 	expanded, err := ExpandHome(baseDir)
@@ -42,7 +43,7 @@ func Find(baseDir string) ([]string, error) {
 			continue
 		}
 
-		if IsGitRepo(abs) {
+		if IsGitTarget(abs) {
 			addRepo(&repos, seen, abs)
 			continue
 		}
@@ -70,10 +71,31 @@ func Find(baseDir string) ([]string, error) {
 	return repos, nil
 }
 
-// IsGitRepo reports whether dir contains a .git directory.
+// IsGitRepo reports whether dir contains a .git directory. Subfolder
+// scanning uses this, so a nested .git file (a submodule inside a repo) is
+// not mistaken for a standalone repository.
 func IsGitRepo(dir string) bool {
 	info, err := os.Stat(filepath.Join(dir, ".git"))
 	return err == nil && info.IsDir()
+}
+
+// IsGitTarget reports whether dir, which the user pointed at directly (--path
+// or a registered path), is a git repository: its .git is a directory, or a
+// file starting with "gitdir: " (submodule, git worktree).
+func IsGitTarget(dir string) bool {
+	gitPath := filepath.Join(dir, ".git")
+	info, err := os.Stat(gitPath)
+	if err != nil {
+		return false
+	}
+	if info.IsDir() {
+		return true
+	}
+	if !info.Mode().IsRegular() || info.Size() > 4096 {
+		return false
+	}
+	data, err := os.ReadFile(gitPath)
+	return err == nil && strings.HasPrefix(string(data), "gitdir: ")
 }
 
 func addRepo(repos *[]string, seen map[string]bool, dir string) {

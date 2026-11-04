@@ -172,3 +172,14 @@ func TestFilterExisting(t *testing.T) {
 		t.Errorf("FilterExisting missing = %v, want [%s]", gone, missing)
 	}
 }
+
+func TestFilterExistingGitFile(t *testing.T) {
+	sub := t.TempDir()
+	if err := os.WriteFile(filepath.Join(sub, ".git"), []byte("gitdir: ../.git/modules/x\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	existing, gone := FilterExisting([]string{sub})
+	if len(existing) != 1 || len(gone) != 0 {
+		t.Errorf("FilterExisting = %v, %v; want submodule path kept", existing, gone)
+	}
+}

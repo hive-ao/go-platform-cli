@@ -56,7 +56,7 @@ func List(path string) ([]string, error) {
 // registered).
 func FilterExisting(repos []string) (existing, missing []string) {
 	for _, r := range repos {
-		if discover.IsGitRepo(r) {
+		if discover.IsGitTarget(r) {
 			existing = append(existing, r)
 		} else {
 			missing = append(missing, r)
