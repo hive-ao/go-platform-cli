@@ -6,8 +6,8 @@ import (
 	"encoding/json"
 	"io"
 
-	"github.com/hive-ao/go-sonar-cli/internal/config"
-	"github.com/hive-ao/go-sonar-cli/internal/output"
+	"github.com/hive-ao/go-platform-cli/cli/sonar/internal/config"
+	"github.com/hive-ao/go-platform-cli/cli/sonar/internal/output"
 )
 
 // Meta carries list info for agent-mode responses.

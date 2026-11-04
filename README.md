@@ -18,6 +18,7 @@ CLI 모노레포. 파편화된 go-*-cli를 한곳에 모아 관리한다. CLI �
 | [cli/mariadb](cli/mariadb) | `mariadb-cli` | MariaDB에 SQL 한 문장 — DELETE·DROP·TRUNCATE 차단 |
 | [cli/quality](cli/quality) | `quality-cli` | 커버리지 보고서에서 테스트가 지나지 않은 줄 조회 |
 | [cli/slack](cli/slack) | `slack-cli` | Slack 채널·스레드·사용자 조회, 메시지 전송 |
+| [cli/sonar](cli/sonar) | `sonar-cli` | SonarQube(Server·Cloud) 품질 게이트·이슈·커버리지 조회 |
 
 ## 개발
 

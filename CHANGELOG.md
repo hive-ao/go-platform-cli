@@ -16,6 +16,7 @@
 - kafka: 릴리스 자동화 — main 머지 때 다음 버전 태그를 달고 일반 빌드는 이 저장소 Release에, garble 난독화 빌드는 공개 저장소(`PUBLIC_RELEASE_REPO`)의 `kafka-cli/vX.Y.Z`에 올리는 `release.yml` 추가. 태그 push 기반 `ci.yml` release 잡 제거. 상세는 `changelog/20261104.md`.
 - quality: 공개 릴리스 자동화 — main 머지 때 자동 태그 + garble 빌드본을 공개 저장소에 올린다. 상세는 `changelog/20261104.md` 참고.
 - slack: 릴리스 자동화 — main 머지 때 `release.yml`이 태그를 달고 일반 빌드는 이 저장소 Release에, garble 난독화 빌드는 `hive-releases`의 `slack-cli/vX.Y.Z`에 올린다. `ci.yml`의 태그 릴리스 잡은 제거. 상세는 `changelog/20261104.md`.
+- sonar: main 머지 때 자동 태그 + garble 빌드본 공개 릴리스(`release.yml`). `check-strings.sh`가 없는 파일을 통과시키던 문제 수정. 상세 내용은 `changelog/20261104.md` 참고.
 
 ## 2026-11-03
 - gitlab: `pipeline create --input KEY=VALUE`·`--input-json KEY=<JSON>` 추가 — GitLab spec:inputs 지정(문자열/형 그대로). 상세는 `changelog/20261103.md`
@@ -64,6 +65,7 @@
 - gitlab: 연결 프로필(--profile·GITLAB_CLI_PROFILE·config profile list) 추가 — 호스트 여럿 지원, 기존 설정 파일 호환
 - grafana: Grafana 주소·토큰이 비어 있으면 네트워크 오류 대신 「설정 필요」 오류로 끝나도록 수정. 상세 내용은 `changelog/20261010.md` 참고.
 - quality: `--agent`·`--json` 전역 플래그 추가 — quality-mcp가 붙이는 인자를 받는다. 상세는 `changelog/20261010.md` 참고.
+- sonar: 저장소 초기 구현 — `go-integrations-sdk/pkg/sonarqube`(조회 전용 클라이언트) 위에 얹은 SonarQube (Server·Cloud) 조회 CLI. 상세 내용은 `changelog/20261010.md` 참고.
 
 ## 2026-10-09
 - aws: 저장소 초기 구현 — `go-integrations-sdk/pkg/aws`(조회 전용 클라이언트) 위에 얹은 AWS 조회 CLI. 상세 내용은 `changelog/20261009.md` 참고.

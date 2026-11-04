@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hive-ao/go-sonar-cli/internal/cli/cliutil"
+	"github.com/hive-ao/go-platform-cli/cli/sonar/internal/cli/cliutil"
 )
 
 // run executes the CLI with args against a config pointing at url and

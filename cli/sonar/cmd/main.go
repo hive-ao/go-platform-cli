@@ -5,7 +5,7 @@ package main
 import (
 	"os"
 
-	"github.com/hive-ao/go-sonar-cli/internal/cli"
+	"github.com/hive-ao/go-platform-cli/cli/sonar/internal/cli"
 )
 
 func main() {

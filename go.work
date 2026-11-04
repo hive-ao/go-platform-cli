@@ -13,5 +13,6 @@ use (
 	./cli/mariadb
 	./cli/quality
 	./cli/slack
+	./cli/sonar
 	./pkg/mariadb
 )

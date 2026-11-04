@@ -8,14 +8,14 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hive-ao/go-sonar-cli/internal/cli/cliutil"
-	configcmd "github.com/hive-ao/go-sonar-cli/internal/cli/config"
-	"github.com/hive-ao/go-sonar-cli/internal/cli/coverage"
-	"github.com/hive-ao/go-sonar-cli/internal/cli/issue"
-	"github.com/hive-ao/go-sonar-cli/internal/cli/measure"
-	"github.com/hive-ao/go-sonar-cli/internal/cli/project"
-	"github.com/hive-ao/go-sonar-cli/internal/cli/qualitygate"
-	"github.com/hive-ao/go-sonar-cli/internal/cli/rule"
+	"github.com/hive-ao/go-platform-cli/cli/sonar/internal/cli/cliutil"
+	configcmd "github.com/hive-ao/go-platform-cli/cli/sonar/internal/cli/config"
+	"github.com/hive-ao/go-platform-cli/cli/sonar/internal/cli/coverage"
+	"github.com/hive-ao/go-platform-cli/cli/sonar/internal/cli/issue"
+	"github.com/hive-ao/go-platform-cli/cli/sonar/internal/cli/measure"
+	"github.com/hive-ao/go-platform-cli/cli/sonar/internal/cli/project"
+	"github.com/hive-ao/go-platform-cli/cli/sonar/internal/cli/qualitygate"
+	"github.com/hive-ao/go-platform-cli/cli/sonar/internal/cli/rule"
 )
 
 // Execute runs the root command and returns the process exit code. On

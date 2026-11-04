@@ -9,7 +9,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/hive-ao/go-integrations-sdk/pkg/sonarqube"
-	"github.com/hive-ao/go-sonar-cli/internal/cli/cliutil"
+	"github.com/hive-ao/go-platform-cli/cli/sonar/internal/cli/cliutil"
 )
 
 // NewCommand returns the `coverage` command with its files and lines subcommands.

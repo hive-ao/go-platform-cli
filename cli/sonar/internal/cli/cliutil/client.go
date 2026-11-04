@@ -11,7 +11,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/hive-ao/go-integrations-sdk/pkg/sonarqube"
-	"github.com/hive-ao/go-sonar-cli/internal/config"
+	"github.com/hive-ao/go-platform-cli/cli/sonar/internal/config"
 )
 
 // Connect loads the config from flags and builds the SDK client in one
