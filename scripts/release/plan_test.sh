@@ -28,10 +28,38 @@ check "빌드 매트릭스 = 대상 × 4" '(.builds|length) == (.targets|length)
 
 awk -F'\t' '!/^#/ && NF {print $1}' scripts/release/clis.tsv | while read -r n; do git tag "cli/$n/v0.9.0"; done
 check "HEAD에 태그 있으면 건너뜀" '.targets|length' '0'
+
+# 덜 끝난 릴리스 마무리(REPAIR_CHECK=1) — 가짜 gh: $t/fake/<repo>@<tag> 파일 내용이 자산 이름
+mkdir -p "$t/bin" "$t/fake"
+cat > "$t/bin/gh" <<'GH'
+#!/usr/bin/env bash
+# gh release view <tag> [--repo R] --json assets --jq ...
+tag="$3"; repo=self
+[ "${4:-}" = "--repo" ] && repo="$5"
+f="$FAKE/$(printf '%s@%s' "$repo" "$tag" | tr '/' '_')"
+[ -f "$f" ] && cat "$f" || exit 1
+GH
+chmod +x "$t/bin/gh"
+all() { awk -F'\t' '!/^#/ && NF {print $1}' scripts/release/clis.tsv | while read -r n; do
+  b="$(awk -F'\t' -v n="$n" '$1==n {print $2}' scripts/release/clis.tsv)"; p="$(awk -F'\t' -v n="$n" '$1==n {print $3}' scripts/release/clis.tsv)"
+  printf '%s\n' "$b-darwin-amd64" "$b-darwin-arm64" "$b-linux-amd64" "$b-linux-arm64" > "$t/fake/self@cli_${n}_v0.9.0"
+  printf '%s\n' "$b-darwin-amd64" "$b-darwin-arm64" "$b-linux-amd64" "$b-linux-arm64" > "$t/fake/o_pub@${p}_v0.9.0"
+done; }
+all
+repair() { PATH="$t/bin:$PATH" FAKE="$t/fake" REPAIR_CHECK=1 PUBLIC_RELEASE_REPO=o/pub scripts/release/plan.sh 2>/dev/null | jq -c "$1"; }
+judge() { if [ "$2" = "$3" ]; then echo "ok   $1"; pass=$((pass + 1)); else echo "FAIL $1: $2 (기대 $3)"; failn=$((failn + 1)); fi; }
+judge "자산이 다 있으면 마무리 대상 없음" "$(repair '.targets|length')" 0
+head -2 "$t/fake/self@cli_github_v0.9.0" > "$t/fake/x" && mv "$t/fake/x" "$t/fake/self@cli_github_v0.9.0"
+rm "$t/fake/o_pub@kafka-cli_v0.9.0"
+judge "비공개 자산 모자람·공개 Release 없음은 그 태그로 마무리" "$(repair '[.targets[] | [.tag, .create_tag]]')" '[["cli/github/v0.9.0",false],["cli/kafka/v0.9.0",false]]' 
+all
 check "강제 실행은 HEAD 태그로 다시(create_tag=false)" '[.targets[] | [.tag, .create_tag]]' '[["cli/github/v0.9.0",false]]' github
 
 echo x >> cli/github/README.md; git commit -qam "docs: github README"
 check "문서만 바뀌면 건너뜀" '.targets|length' '0'
+head -3 "$t/fake/self@cli_aws_v0.9.0" > "$t/fake/x" && mv "$t/fake/x" "$t/fake/self@cli_aws_v0.9.0"
+judge "HEAD가 태그 뒤로 가도 빌드 경로가 그대로면 그 태그로 마무리" "$(repair '[.targets[] | [.tag, .create_tag, .last]]')" '[["cli/aws/v0.9.0",false,""]]'
+all
 
 echo "// x" >> cli/github/cmd/main.go; git commit -qam "fix: github 고침"
 check "fix → patch, 바뀐 CLI만" '[.targets[].tag]' '["cli/github/v0.9.1"]'

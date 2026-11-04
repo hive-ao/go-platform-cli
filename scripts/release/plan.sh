@@ -5,6 +5,9 @@
 #   이름 없음  변경 검사 — 마지막 태그 cli/<x>/vX.Y.Z 이후 그 CLI 빌드 경로가 바뀐 CLI만
 #   이름 있음  그 CLI만, 변경 검사 없이(workflow_dispatch 강제 실행)
 # 환경변수: PUBLIC_RELEASE_REPO(있으면 같은 공개 태그가 이미 있는지 본다)
+#           REPAIR_CHECK=1(release.yml) — 건너뛸 CLI라도 그 태그의 비공개 Release나 공개 Release에 자산
+#           4개가 다 없으면 그 태그로 다시 빌드·업로드한다(덜 끝난 릴리스 마무리, gh·GH_TOKEN 필요).
+#           태그 뒤 빌드 경로가 바뀌지 않았을 때만 오므로 같은 코드로 빌드된다.
 #
 # 출력(stdout, JSON 한 줄): {"targets":[…],"builds":[…]}
 #   targets: CLI마다 {cli,bin,prefix,gogarble,heavy,version,tag,pub,create_tag,last}
@@ -19,6 +22,21 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 force="${1:-}"
 log() { echo "$*" >&2; }
+
+# complete <태그> <공개 태그> <바이너리> — 비공개·공개 Release에 <바이너리>-{darwin,linux}-{arm64,amd64}가
+# 다 있으면 0. REPAIR_CHECK가 없으면 늘 0(검사 안 함).
+complete() {
+  [ "${REPAIR_CHECK:-}" = 1 ] || return 0
+  local tag="$1" pub="$2" bin="$3" want n
+  want="$(printf '%s\n' "$bin-darwin-amd64" "$bin-darwin-arm64" "$bin-linux-amd64" "$bin-linux-arm64")"
+  n="$(gh release view "$tag" --json assets --jq '.assets[].name' 2>/dev/null | sort | comm -12 - <(echo "$want"))"
+  [ "$(printf '%s' "$n" | grep -c .)" -eq 4 ] || { log "  $tag: 비공개 Release 자산이 4개가 아니다"; return 1; }
+  if [ -n "${PUBLIC_RELEASE_REPO:-}" ]; then
+    n="$(gh release view "$pub" --repo "$PUBLIC_RELEASE_REPO" --json assets --jq '.assets[].name' 2>/dev/null | sort | comm -12 - <(echo "$want"))"
+    [ "$(printf '%s' "$n" | grep -c .)" -eq 4 ] || { log "  $pub: 공개 Release 자산이 4개가 아니다"; return 1; }
+  fi
+  return 0
+}
 
 if [ -n "$force" ] && ! awk -F'\t' -v n="$force" '!/^#/ && $1 == n {f=1} END {exit !f}' "$here/clis.tsv"; then
   echo "::error::clis.tsv에 CLI '$force'가 없다" >&2
@@ -41,18 +59,25 @@ while IFS=$'\t' read -r name bin prefix first paths gogarble heavy _deny; do
   last="$(git tag --list "cli/$name/v*" | sort -V | tail -1)"
   create=true
   if [ -n "$head_tag" ]; then
-    if [ -z "$force" ]; then
-      log "$name: HEAD에 이미 $head_tag — 건너뛴다"; continue
-    fi
     version="${head_tag##*/v}"; create=false
-    log "$name: HEAD의 $head_tag로 다시 빌드·업로드한다"
+    if [ -z "$force" ]; then
+      if complete "$head_tag" "$prefix/v$version" "$bin"; then
+        log "$name: HEAD에 이미 $head_tag — 건너뛴다"; continue
+      fi
+      log "$name: $head_tag 릴리스가 덜 끝났다 — 그 태그로 다시 빌드·업로드한다"
+    else
+      log "$name: HEAD의 $head_tag로 다시 빌드·업로드한다"
+    fi
   elif [ -z "$last" ]; then
     version="$first"
     log "$name: 이 저장소 태그 없음 — 첫 버전 $version (clis.tsv)"
-  else
-    if [ -z "$force" ] && [ -z "$(git diff --name-only "$last" HEAD -- "${watch[@]}")" ]; then
+  elif [ -z "$force" ] && [ -z "$(git diff --name-only "$last" HEAD -- "${watch[@]}")" ]; then
+    version="${last##*/v}"; create=false
+    if complete "$last" "$prefix/v$version" "$bin"; then
       log "$name: $last 이후 빌드 경로 변경 없음 — 건너뛴다"; continue
     fi
+    log "$name: $last 릴리스가 덜 끝났다 — 빌드 경로가 그대로라 그 태그로 다시 빌드·업로드한다"
+  else
     base="${last##*/v}"; base="${base%%-*}"
     IFS=. read -r major minor patch <<< "$base"
     if git log --format=%s "$last..HEAD" -- "${watch[@]}" | grep -Eq '^feat(\([^)]*\))?!?:'; then
@@ -66,6 +91,9 @@ while IFS=$'\t' read -r name bin prefix first paths gogarble heavy _deny; do
 
   tag="cli/$name/v$version"
   pub="$prefix/v$version"
+  if [ "$create" = false ]; then
+    last="$(git tag --list "cli/$name/v*" | sort -V | awk -v t="$tag" '$0 == t {print p; exit} {p = $0}')"
+  fi
   if [ "$create" = true ]; then
     if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
       echo "::error::$name: 태그 $tag가 이미 있다(HEAD 밖)" >&2; exit 1
