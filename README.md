@@ -8,6 +8,7 @@ CLI 모노레포. 파편화된 go-*-cli를 한곳에 모아 관리한다. CLI �
 |---|---|---|
 | [cli/aws](cli/aws) | `aws-ro-cli` | AWS 읽기 전용 조회(Secrets Manager 값 조회 포함) |
 | [cli/cloudflare](cli/cloudflare) | `cloudflare-cli` | Cloudflare 존·DNS·Workers·Pages 조회, DNS 레코드 추가 |
+| [cli/docker](cli/docker) | `docker-cli` | 설치된 docker 감쌈 — 컨테이너·이미지·compose 조회·실행, rm·prune·push 등은 허용 목록 |
 | [cli/dooray](cli/dooray) | `dooray-cli` | Dooray 프로젝트·업무·위키·드라이브·메신저 조회·등록·수정 |
 | [cli/ga4](cli/ga4) | `ga4-cli` | GA4 계정·속성·보고서 조회 |
 | [cli/git](cli/git) | `git-cli` | 여러 git 저장소에 같은 git 명령을 한꺼번에 |
@@ -33,6 +34,8 @@ gitlab-cli:
   - pipeline schedule update --unset-var
 git-cli:
   - reset --hard
+docker-cli:
+  - compose down --volumes
 ```
 
 막힌 명령은 어느 파일에 무엇을 넣으면 열리는지 메시지로 알려 준다. 규칙은 [docs/design.md](docs/design.md) 「결정」.
