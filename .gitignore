@@ -1,5 +1,14 @@
 dist/
-cli/*/mariadb-cli
+cli/*/*-cli
+cli/*/*-cli.exe
+
+# 옛 go-*-cli의 .gitignore에서 — 로컬 설정·키 파일(토큰이 들어 있다)
+cli/*/config.yaml
+cli/*/config.yml
+cli/*/config-*.yaml
+cli/*/config-*.yml
+cli/*/*.json
+*.pem
 
 # Etc
 *~
