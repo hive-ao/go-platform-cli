@@ -99,8 +99,8 @@
 ## 사람만 할 것
 
 - [x] go-platform-cli 비공개 전환(2026-11-04).
-- [ ] 시크릿 `HIVE_RELEASES_TOKEN`·`SDK_GITHUB_TOKEN`, 변수 `PUBLIC_RELEASE_REPO` 넣기.
-- [ ] `develop` → `main` 병합 승인, 첫 실행 허락.
+- [x] 시크릿 `HIVE_RELEASES_TOKEN`·`SDK_GITHUB_TOKEN`, 변수 `PUBLIC_RELEASE_REPO` 넣기(2026-11-04).
+- [x] `develop` → `main` 병합 승인, 첫 실행 허락(2026-11-04, `main` push는 사람이 함).
 - [ ] 하이브에서 MCP를 토큰 없이 설치해 보는 확인.
 - [ ] 옛 저장소 13개 보관.
 
