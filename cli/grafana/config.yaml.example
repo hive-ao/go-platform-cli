@@ -1,0 +1,28 @@
+# ~/.grafana-cli/config.yaml
+
+# 기본 연결 설정
+default:
+  host: "https://grafana.example.com"  # Grafana 인스턴스 URL
+  token: "glsa_xxxxxxxxxxxx"           # 서비스 계정 토큰(Service Account Token)
+  timeout: 30                          # HTTP 요청 타임아웃(초) — 모든 프로필 공통
+  # profile: ops                       # 기본 프로필 이름 (--profile > GRAFANA_CLI_PROFILE > 이 값 > "default")
+
+# Grafana 인스턴스·조직이 여럿이면 프로필로 나눈다. profiles가 없으면 위 default.host/token이 프로필 "default"다.
+# 프로필에 없는 필드는 default.*로 채워지지 않는다.
+# profiles:
+#   ops:
+#     host: "https://ops-grafana.example.com"
+#     token: "glsa_yyyyyyyyyyyy"
+
+# 출력 설정 (--agent 사용 시에는 이 설정과 무관하게 항상 JSON으로 고정됨)
+output:
+  format: "human"                      # human(텍스트/테이블) | json | yaml
+  color: true
+  pager: true
+  date_format: "2006-01-02 15:04"      # Go time format. loki 커맨드의 로그 타임스탬프에는 적용되지 않음(항상 RFC3339Nano)
+
+# AI 에이전트 모드 설정
+# enabled: true (또는 --agent 플래그, GRAFANA_CLI_AGENT_MODE=true)면
+# 항상 JSON으로만 출력한다. 다른 옵션 없음.
+agent:
+  enabled: false
