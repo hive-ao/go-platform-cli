@@ -16,6 +16,7 @@ CLI 모노레포. 파편화된 go-*-cli를 한곳에 모아 관리한다. CLI �
 | [cli/grafana](cli/grafana) | `grafana-cli` | Grafana 대시보드·Loki·Prometheus·알림·Tempo 조회 |
 | [cli/kafka](cli/kafka) | `kafka-cli` | Kafka 클러스터·토픽·컨슈머 그룹 조회 |
 | [cli/mariadb](cli/mariadb) | `mariadb-cli` | MariaDB에 SQL 한 문장 — DELETE·DROP·TRUNCATE 차단 |
+| [cli/quality](cli/quality) | `quality-cli` | 커버리지 보고서에서 테스트가 지나지 않은 줄 조회 |
 
 ## 개발
 

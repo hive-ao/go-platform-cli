@@ -16,7 +16,7 @@ import (
 	"github.com/spf13/cobra"
 
 	sdk "github.com/hive-ao/go-integrations-sdk/pkg/coverage"
-	"github.com/hive-ao/go-quality-cli/internal/cli/cliutil"
+	"github.com/hive-ao/go-platform-cli/cli/quality/internal/cli/cliutil"
 )
 
 // defaultReports are slash-separated path suffixes of the usual report

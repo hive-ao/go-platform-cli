@@ -11,5 +11,6 @@ use (
 	./cli/grafana
 	./cli/kafka
 	./cli/mariadb
+	./cli/quality
 	./pkg/mariadb
 )

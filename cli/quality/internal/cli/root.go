@@ -8,8 +8,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hive-ao/go-quality-cli/internal/cli/cliutil"
-	covcmd "github.com/hive-ao/go-quality-cli/internal/cli/coverage"
+	"github.com/hive-ao/go-platform-cli/cli/quality/internal/cli/cliutil"
+	covcmd "github.com/hive-ao/go-platform-cli/cli/quality/internal/cli/coverage"
 )
 
 // Execute runs the root command and returns the process exit code.

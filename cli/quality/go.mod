@@ -1,4 +1,4 @@
-module github.com/hive-ao/go-quality-cli
+module github.com/hive-ao/go-platform-cli/cli/quality
 
 go 1.25.0
 

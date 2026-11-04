@@ -13,7 +13,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hive-ao/go-quality-cli/internal/cli/cliutil"
+	"github.com/hive-ao/go-platform-cli/cli/quality/internal/cli/cliutil"
 )
 
 func git(t *testing.T, dir string, args ...string) {

@@ -11,8 +11,8 @@ if [ "$#" -ne 2 ]; then
   exit 2
 fi
 plain="$1"; garble="$2"
-root="$(cd "$(dirname "$0")/../.." && pwd)"
-report="$root/scripts/release/testdata/lcov.info"
+root="$(cd "$(dirname "$0")/../../.." && pwd)"
+report="$root/scripts/release/output-diff/testdata/quality-lcov.info"
 empty="$(mktemp -d)"
 trap 'rm -rf "$empty"' EXIT
 git -C "$empty" init -q
