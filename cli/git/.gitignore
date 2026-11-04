@@ -1,0 +1,13 @@
+config.yml
+config.yaml
+config-*.yml
+config-*.yaml
+
+dist
+/git-cli
+/git-cli.exe
+
+# Misc
+.DS_Store
+*.pem
+.idea
