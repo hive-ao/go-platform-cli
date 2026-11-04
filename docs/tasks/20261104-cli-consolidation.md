@@ -7,7 +7,7 @@
 
 - 이 저장소는 비공개다(사람이 전환, 2026-11-04). 공개는 garble 난독화 빌드본만 공개 저장소 `hive-ao/hive-releases`의 Release로 올린다.
 - 소비자는 바꾸지 않는다 — 바이너리 이름, 공개 자산 이름(`<태그접두>-{os}-{arch}`), 공개 태그(`<태그접두>/vX.Y.Z`)는 지금과 같다.
-- 옛 저장소에서도 작업이 계속된다. 옮기기 직전과 보관 전에 옛 저장소 `main`을 다시 받아 반영한다(`git subtree pull`).
+- 옛 저장소에서도 작업이 계속된다. 마지막에 옛 저장소 `main`을 다시 비교해 그 사이 변경을 더한다(아래 「마지막 동기화」).
 - 커밋은 하되 push·태그·병합·Release 생성은 사람 허락을 받고 한다.
 
 ## 대상 (옛 저장소, 전부 비공개 `hive-ao/<이름>`, 조사 2026-11-04)
@@ -31,7 +31,7 @@
 | `cli/youtube` | go-youtube-cli | `youtube-cli` | `youtube-cli` | v0.1.2 | v0.1.2 | 0.1.2 |
 
 - `aws`는 바이너리가 `aws-ro-cli`, 공개 태그 접두는 `aws-cli`다(옛 release.yml 그대로). 그래서 공개 자산 이름은 바이너리 이름을 따라 `aws-ro-cli-{os}-{arch}`다.
-- `dooray`의 v0.4.0은 옛 `main`이 아니라 브랜치 `feat/dooray-profile`(`03f7cf4`)에 달렸다. 옮기는 것은 `main`이라 프로필 기능은 아직 들어오지 않는다 — 그 브랜치가 옛 main에 병합되면 subtree pull로 반영한다. 버전은 0.4.0보다 크게 이어 간다(같은 번호 재사용 방지).
+- `dooray`의 v0.4.0은 옛 `main`이 아니라 브랜치 `feat/dooray-profile`(`03f7cf4`)에 달렸다. 옮기는 것은 `main`이라 프로필 기능은 아직 들어오지 않는다 — 그 브랜치가 옛 main에 병합되면 마지막 동기화로 반영한다. 버전은 0.4.0보다 크게 이어 간다(같은 번호 재사용 방지).
 - `cloudflare`는 조사 도중 옛 저장소가 v0.1.2를 내고 공개 Release도 올렸다(`d71d081`, 옮긴 바로 그 커밋). 옛 저장소 릴리스가 계속 돌고 있으니 첫 실행 전에 이 표와 `clis.tsv` first를 다시 맞춘다 — 같은 공개 태그가 이미 있으면 `plan.sh`가 실패해서 막아 준다.
 - `dooray-cli/v0.3.1`은 공개 태그에만 있다(옛 저장소에 그 태그가 없다). 이어 올릴 버전에는 영향이 없다.
 
@@ -45,7 +45,7 @@
 ## 2. CLI 하나씩 옮기기 (CLI당 커밋 하나)
 
 - 옮기기 직전 옛 `main` 최신을 받는다. 이력을 살려 `git subtree add --prefix=cli/<x> https://github.com/hive-ao/go-<x>-cli main`.
-  나중에 옛 저장소에 더 들어온 변경은 `git subtree pull --prefix=cli/<x> https://github.com/hive-ao/go-<x>-cli main`.
+  나중에 옛 저장소에 더 들어온 변경은 `scripts/migrate/sync-cli.sh`로 더한다(아래 「마지막 동기화」 — 이력을 다시 써서 subtree pull은 쓰지 않는다).
 - subtree add가 병합 커밋을 만들므로 「CLI당 커밋 하나」는 subtree 병합 + 그 위 정리 커밋 하나(`feat: <x>-cli를 cli/<x>로 옮김`)다.
 - 정리 커밋:
   - `go.mod` 모듈 경로 → `github.com/hive-ao/go-platform-cli/cli/<x>`, 그 경로를 쓰는 import 전부(기계 치환).
@@ -79,7 +79,7 @@
 ## 5. 옛 저장소 정리 (보관 전)
 
 - CLI마다 모노레포 워크플로로 첫 공개 Release(hive-releases `<태그접두>/vX.Y.Z`, 자산 4개)가 나왔는지 확인.
-- 옛 `main`을 마지막으로 subtree pull 해 빠진 커밋이 없는지 확인.
+- 옛 `main`을 마지막으로 `scripts/migrate/sync-cli.sh`로 비교해 빠진 변경이 없는지 확인.
 - 옛 `release.yml`을 끈다 · 옛 저장소 시크릿 `HIVE_RELEASES_TOKEN`·변수 `PUBLIC_RELEASE_REPO`를 지운다 · 옛 README 맨 위에 「go-platform-cli/cli/<x>로 옮겼다」 한 줄.
 
 ## 완료 기준
@@ -100,16 +100,22 @@
 > "다른쪽에서 각 저장소 개발중이야 단 go-platform-cli 아닌 여기서만해. 그래서 최신 코드가 변경될수있어. 그건 마지막에 한번더 비교해서 더하는 것으로 한다. 현재 코드만 이전작업하면된다."
 
 - 이 저장소만 고친다. 옛 저장소 13개·`hive-node-packages`는 건드리지 않는다 — 4단계의 `packages/mariadb-sql.json`, 5단계의 옛 저장소 정리는 이 작업 밖(사람 또는 다음 작업).
-- 옛 저장소에 그 뒤 들어온 변경은 마지막에 한 번 비교해 `git subtree pull`로 더한다(아래 「마지막 동기화」).
+- 옛 저장소에 그 뒤 들어온 변경은 마지막에 한 번 비교해 더한다(아래 「마지막 동기화」).
+
+## 커밋 작성자(사람 결정 2026-11-04)
+
+> "클로드 코드 커밋은 존재하면안된다. 모든 커밋은 syaku@naver.com 이여야하고 커밋 코맨드에 클로드 코드 작성자를 남기지마라."
+
+- 이력 전체(옮겨 온 옛 저장소 이력 포함 403개)의 작성자·커미터 이메일을 `syaku@naver.com`으로 맞추고, 메시지의 `Co-Authored-By: Claude…`·`Claude-Session:` 줄을 지웠다(git filter-branch, 트리는 그대로). 앞으로 커밋 메시지에 그런 줄을 넣지 않는다.
+- 그래서 이 저장소의 옮긴 커밋은 옛 저장소 커밋과 해시가 달라 공통 조상이 없다 — `git subtree pull`은 쓰지 않는다.
 
 ## 마지막 동기화(첫 릴리스 전)
 
-CLI마다:
-1. `git subtree pull --prefix=cli/<x> https://github.com/hive-ao/go-<x>-cli main` — 병합 메시지 제목은 옛 커밋에 feat가 있으면 `feat: <x> 옛 저장소 변경 반영`, 없으면 `chore: …`(plan.sh는 cli/<x> 경로를 건드린 커밋 제목으로 버전을 올리는데, subtree로 들어온 옛 커밋은 경로가 루트라 병합 커밋만 보인다).
-2. 지운 파일(`.github`·`CHANGELOG.md`·`changelog/`·`scripts/release/*`)에 옛 저장소가 손댔으면 충돌한다 — 변경 로그는 `scripts/migrate/merge-changelog.py <x>`로 다시 합치고 원본은 지운다, 워크플로·점검 스크립트 변경은 루트 것에 반영할지 본다.
-3. 새로 생긴 import 경로를 치환(`github.com/hive-ao/go-<x>-cli` → `github.com/hive-ao/go-platform-cli/cli/<x>`).
-4. `scripts/release/clis.tsv` first를 그때 옛 저장소 비공개 태그·hive-releases 공개 태그 중 높은 쪽의 patch+1로.
-5. `make build vet test`, 옛/새 바이너리 비교.
+CLI마다(출처 커밋은 docs/design.md 「CLI 목록」):
+1. `scripts/migrate/sync-cli.sh <x> <출처 커밋>` — 옛 저장소 `<출처 커밋>..main` diff를 `cli/<x>`에 3-way로 적용하고 옛 모듈 경로 import를 치환한다. 저장소 단위 파일은 빼고, 변경 로그·릴리스 스크립트 변경은 목록만 보인다.
+2. 변경 로그는 루트 `CHANGELOG.md`·`changelog/`에 손으로 합친다(항목 앞에 `<x>`). 옛 릴리스 스크립트 변경은 루트 `scripts/release/`에 반영할지 본다.
+3. `scripts/release/clis.tsv` first를 그때 옛 저장소 비공개 태그·hive-releases 공개 태그 중 높은 쪽의 patch+1로.
+4. `make build vet test`, 옛/새 바이너리 비교 뒤 커밋 — 제목은 옛 커밋에 feat가 있으면 `feat: <x> 옛 저장소 변경 반영`, 없으면 `fix:`/`chore:`, 본문에 새 출처 커밋. docs/design.md 「CLI 목록」 출처 커밋도 고친다.
 그 뒤 `scripts/migrate/`를 지운다.
 
 ## 진행 상태

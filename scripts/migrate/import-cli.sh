@@ -22,10 +22,7 @@ git fetch -q "$url" main
 sha="$(git rev-parse FETCH_HEAD)"
 git subtree add --prefix="$dir" FETCH_HEAD -m "chore: $repo main ${sha:0:7}을 $dir로 subtree 병합
 
-git subtree add --prefix=$dir $url main
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_01YKkXvWFnGBxy8JCMKwCJ2k" >/dev/null
+git subtree add --prefix=$dir $url main" >/dev/null
 
 # 모듈 경로·import
 sed -i "s#^module $old_mod\$#module $new_mod#" "$dir/go.mod"
