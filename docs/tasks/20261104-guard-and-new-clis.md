@@ -86,6 +86,6 @@ MCP는 `hive-ao/go-mcp-server`의 `services/<이름>-mcp`(별도 저장소·별�
 
 - [x] 1. 기반 — pkg/output·pkg/agent·pkg/guard, 14개 CLI 적용(출력 불변 확인), github·gitlab·git 되돌릴 수 없는 명령에 허용 목록(github·gitlab 삭제는 허용 시 실제 삭제), 취약 의존성 올림·CI govulncheck(남은 것: x/crypto v0.58.0 모듈 수준 1건 — 정식 수정판 없음). Actions에서만 취약점 DB에 닿는다(이 세션 환경은 vuln.go.dev·OSV 막힘)
 - [x] 2. 확장 — github-cli release(list·view·create·upload, --clobber는 허용 목록)·secret list·api(GET만). mariadb-cli: DELETE·DROP·TRUNCATE를 허용 목록(query DELETE 등)으로, --json. go-mcp-server PR #31: CLI에 명령이 있는 항상-거부 툴 11개를 CLI 호출로, github 툴 6개, mariadb-mcp, git-mcp --baseDir 결함 수정, CLI 고정 버전(다음 CLI 릴리스 뒤 병합). CLI에 명령이 없는 MCP 거부 툴 21개는 그대로
-- [ ] 3. sqlite·client
-- [ ] 4. docker·terraform — docker-cli 완료(`cli/docker`, 브랜치 `feat/docker-cli`), terraform 남음
+- [x] 3. sqlite·client — sqlite-cli(pkg/sqlite 가드: DELETE·DROP·REPLACE·VACUUM은 허용 목록, ATTACH·트리거·PRAGMA 설정은 늘 거절, 없는 DB는 만들지 않음), client-cli(HTTP·TCP·UDP·TLS·DNS·WebSocket, HTTP DELETE는 허용 목록, 인증 헤더 가림)
+- [x] 4. docker·terraform — docker-cli(rm·rmi·kill·push·prune류·volume/network rm·compose rm·compose down --volumes는 허용 목록), terraform-cli(apply·destroy·import·state rm/mv/push/replace-provider·taint·force-unlock·workspace delete는 허용 목록, -auto-approve 없음, 민감 값 가림). mariadb 클라이언트 가드가 연 키워드를 다시 막던 결함 수정
 - [ ] 5. 새 MCP
