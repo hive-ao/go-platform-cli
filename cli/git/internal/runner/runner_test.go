@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/hive-ao/go-git-cli/internal/config"
+	"github.com/hive-ao/go-platform-cli/cli/git/internal/config"
 )
 
 func TestRunAllAgent(t *testing.T) {

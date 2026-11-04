@@ -70,5 +70,6 @@ go-platform-cli/
 | `cli/cloudflare` | `cloudflare-cli` | [cli/cloudflare/README.md](../cli/cloudflare/README.md) | `go-cloudflare-cli` main `d71d081`에서 subtree로 옮김(이력 보존) |
 | `cli/dooray` | `dooray-cli` | [cli/dooray/docs/design.md](../cli/dooray/docs/design.md) | `go-dooray-cli` main `d007f96`에서 subtree로 옮김(이력 보존) |
 | `cli/ga4` | `ga4-cli` | [cli/ga4/README.md](../cli/ga4/README.md) | `go-ga4-cli` main `7d2f6bb`에서 subtree로 옮김(이력 보존) |
+| `cli/git` | `git-cli` | [cli/git/docs/design.md](../cli/git/docs/design.md) | `go-git-cli` main `d79367d`에서 subtree로 옮김(이력 보존) |
 | `cli/github` | `github-cli` | [cli/github/docs/design.md](../cli/github/docs/design.md) | `go-github-cli` main `7b3a0c4`에서 subtree로 옮김(이력 보존) |
 | `cli/mariadb` | `mariadb-cli` | [cli/mariadb/docs/design.md](../cli/mariadb/docs/design.md) | `go-mariadb-cli` `a62c2c6`에서 옮김. 클라이언트·가드 `pkg/mariadb`는 `go-integrations-sdk` `4b7ffb0`(태그 없음, 로컬 브랜치 `feat/mariadb-sdk`는 지웠다)에서 옮김 |

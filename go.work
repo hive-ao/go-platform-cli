@@ -1,10 +1,11 @@
-go 1.25.0
+go 1.26.2
 
 use (
 	./cli/aws
 	./cli/cloudflare
 	./cli/dooray
 	./cli/ga4
+	./cli/git
 	./cli/github
 	./cli/mariadb
 	./pkg/mariadb

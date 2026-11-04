@@ -9,11 +9,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hive-ao/go-git-cli/internal/cli/cliutil"
-	"github.com/hive-ao/go-git-cli/internal/config"
-	"github.com/hive-ao/go-git-cli/internal/discover"
-	"github.com/hive-ao/go-git-cli/internal/registry"
-	"github.com/hive-ao/go-git-cli/internal/runner"
+	"github.com/hive-ao/go-platform-cli/cli/git/internal/cli/cliutil"
+	"github.com/hive-ao/go-platform-cli/cli/git/internal/config"
+	"github.com/hive-ao/go-platform-cli/cli/git/internal/discover"
+	"github.com/hive-ao/go-platform-cli/cli/git/internal/registry"
+	"github.com/hive-ao/go-platform-cli/cli/git/internal/runner"
 )
 
 // Execute runs the root command and returns the process exit code. On
