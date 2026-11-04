@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """옮겨 온 CLI의 변경 로그를 루트 변경 로그에 합친다(이전 작업 전용 — 이전이 끝나면 지운다).
 
-사용: scripts/migrate/merge-changelog.py <이름>   (저장소 루트에서)
+사용: scripts/migrate/merge-changelog.py <이름>                (저장소 루트에서)
+      scripts/migrate/merge-changelog.py <이름> --resync <옛 저장소 작업 트리>
+        루트에서 <이름> 항목(CHANGELOG.md의 `- <이름>: …`, changelog/의 `## <이름>`·`## <이름> — …` 절)을
+        걷어 내고 옛 저장소 최신판의 CHANGELOG.md·changelog/로 다시 합친다(마지막 동기화용, 원본은 지우지 않는다).
 
 - cli/<이름>/changelog/YYYYMMDD.md → changelog/YYYYMMDD.md 끝에 붙인다. `## 제목`은 `## <이름> — 제목`,
   `##`이 없는 본문은 `## <이름>` 아래에 둔다.
@@ -102,7 +105,61 @@ def merge_summary(name, src, dst):
     open(dst, 'w', encoding='utf-8').write('\n'.join(out) + '\n')
 
 
+def strip_detail(name, path):
+    """changelog/<날짜>.md에서 <이름> 절을 걷어 낸다. 남는 것이 제목뿐이면 파일을 지운다."""
+    lines = open(path, encoding='utf-8').read().split('\n')
+    out, skip = [], False
+    for ln in lines:
+        if ln.startswith('## '):
+            skip = ln == f'## {name}' or ln.startswith(f'## {name} — ')
+        elif ln.startswith('# '):
+            skip = False
+        if not skip:
+            out.append(ln)
+    text = '\n'.join(out)
+    text = re.sub(r'\n{3,}', '\n\n', text).rstrip('\n') + '\n'
+    if all(not l.strip() or l.startswith('# ') for l in text.split('\n')):
+        os.remove(path)
+    else:
+        open(path, 'w', encoding='utf-8').write(text)
+
+
+def strip_summary(name, path):
+    head, secs = parse_summary(path)
+    keep = []
+    for d, es in secs:
+        es = [e for e in es if not e[0].startswith(f'- {name}: ')]
+        if es:
+            keep.append((d, es))
+    out = list(head)
+    while out and not out[-1].strip():
+        out.pop()
+    for d, es in keep:
+        out += ['', f'## {d}']
+        for e in es:
+            out += e
+    open(path, 'w', encoding='utf-8').write('\n'.join(out) + '\n')
+
+
+def resync(name, src):
+    for f in sorted(os.listdir('changelog')):
+        strip_detail(name, f'changelog/{f}')
+    strip_summary(name, 'CHANGELOG.md')
+    d = f'{src}/changelog'
+    if os.path.isdir(d):
+        for f in sorted(os.listdir(d)):
+            if not re.match(r'^\d{8}\.md$', f):
+                sys.exit(f'{d}/{f}: 이름이 YYYYMMDD.md가 아니다')
+            merge_detail(name, f'{d}/{f}', f'changelog/{f}')
+    for f in ('CHANGELOG.md', 'changelog.md'):
+        if os.path.exists(f'{src}/{f}'):
+            merge_summary(name, f'{src}/{f}', 'CHANGELOG.md')
+
+
 def main():
+    if len(sys.argv) == 4 and sys.argv[2] == '--resync':
+        resync(sys.argv[1], sys.argv[3])
+        return
     if len(sys.argv) != 2:
         sys.exit(__doc__)
     name = sys.argv[1]
