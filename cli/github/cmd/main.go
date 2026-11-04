@@ -5,7 +5,7 @@ package main
 import (
 	"os"
 
-	"github.com/hive-ao/go-github-cli/internal/cli"
+	"github.com/hive-ao/go-platform-cli/cli/github/internal/cli"
 )
 
 func main() {

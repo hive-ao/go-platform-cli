@@ -6,6 +6,7 @@ CLI 모노레포. 파편화된 go-*-cli를 한곳에 모아 관리한다. CLI �
 
 | CLI | 바이너리 | 하는 일 |
 |---|---|---|
+| [cli/github](cli/github) | `github-cli` | GitHub 저장소·이슈·PR·라벨·Actions 관리(GHES는 프로필) |
 | [cli/mariadb](cli/mariadb) | `mariadb-cli` | MariaDB에 SQL 한 문장 — DELETE·DROP·TRUNCATE 차단 |
 
 ## 개발

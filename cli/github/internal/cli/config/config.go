@@ -7,8 +7,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hive-ao/go-github-cli/internal/cli/cliutil"
-	"github.com/hive-ao/go-github-cli/internal/config"
+	"github.com/hive-ao/go-platform-cli/cli/github/internal/cli/cliutil"
+	"github.com/hive-ao/go-platform-cli/cli/github/internal/config"
 )
 
 // NewCommand returns the `config` command with its `profile` subcommands.

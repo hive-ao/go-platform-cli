@@ -11,7 +11,7 @@ import (
 
 	"github.com/google/go-github/v69/github"
 
-	"github.com/hive-ao/go-github-cli/internal/config"
+	"github.com/hive-ao/go-platform-cli/cli/github/internal/config"
 )
 
 type errorEnvelope struct {

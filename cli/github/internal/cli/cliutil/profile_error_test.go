@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hive-ao/go-github-cli/internal/config"
+	"github.com/hive-ao/go-platform-cli/cli/github/internal/config"
 )
 
 func TestExitCode_UnknownProfile(t *testing.T) {

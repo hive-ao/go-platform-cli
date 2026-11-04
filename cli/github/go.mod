@@ -1,4 +1,4 @@
-module github.com/hive-ao/go-github-cli
+module github.com/hive-ao/go-platform-cli/cli/github
 
 go 1.25.0
 

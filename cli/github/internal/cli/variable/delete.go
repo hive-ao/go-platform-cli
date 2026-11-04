@@ -9,8 +9,8 @@ import (
 
 	api "github.com/hive-ao/go-integrations-sdk/pkg/github"
 
-	"github.com/hive-ao/go-github-cli/internal/cli/cliutil"
-	"github.com/hive-ao/go-github-cli/internal/config"
+	"github.com/hive-ao/go-platform-cli/cli/github/internal/cli/cliutil"
+	"github.com/hive-ao/go-platform-cli/cli/github/internal/config"
 )
 
 var errValueRequired = fmt.Errorf("--value는 필수입니다")

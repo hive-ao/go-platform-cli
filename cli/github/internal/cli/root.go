@@ -8,18 +8,18 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hive-ao/go-github-cli/internal/cli/actions"
-	"github.com/hive-ao/go-github-cli/internal/cli/cliutil"
-	clicfg "github.com/hive-ao/go-github-cli/internal/cli/config"
-	"github.com/hive-ao/go-github-cli/internal/cli/file"
-	"github.com/hive-ao/go-github-cli/internal/cli/issue"
-	"github.com/hive-ao/go-github-cli/internal/cli/label"
-	"github.com/hive-ao/go-github-cli/internal/cli/pr"
-	"github.com/hive-ao/go-github-cli/internal/cli/repo"
-	"github.com/hive-ao/go-github-cli/internal/cli/run"
-	"github.com/hive-ao/go-github-cli/internal/cli/variable"
-	"github.com/hive-ao/go-github-cli/internal/cli/webhook"
-	"github.com/hive-ao/go-github-cli/internal/cli/workflow"
+	"github.com/hive-ao/go-platform-cli/cli/github/internal/cli/actions"
+	"github.com/hive-ao/go-platform-cli/cli/github/internal/cli/cliutil"
+	clicfg "github.com/hive-ao/go-platform-cli/cli/github/internal/cli/config"
+	"github.com/hive-ao/go-platform-cli/cli/github/internal/cli/file"
+	"github.com/hive-ao/go-platform-cli/cli/github/internal/cli/issue"
+	"github.com/hive-ao/go-platform-cli/cli/github/internal/cli/label"
+	"github.com/hive-ao/go-platform-cli/cli/github/internal/cli/pr"
+	"github.com/hive-ao/go-platform-cli/cli/github/internal/cli/repo"
+	"github.com/hive-ao/go-platform-cli/cli/github/internal/cli/run"
+	"github.com/hive-ao/go-platform-cli/cli/github/internal/cli/variable"
+	"github.com/hive-ao/go-platform-cli/cli/github/internal/cli/webhook"
+	"github.com/hive-ao/go-platform-cli/cli/github/internal/cli/workflow"
 )
 
 // Execute runs the root command and returns the process exit code. On

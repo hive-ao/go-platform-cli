@@ -12,8 +12,8 @@ import (
 
 	api "github.com/hive-ao/go-integrations-sdk/pkg/github"
 
-	"github.com/hive-ao/go-github-cli/internal/cli/cliutil"
-	"github.com/hive-ao/go-github-cli/internal/config"
+	"github.com/hive-ao/go-platform-cli/cli/github/internal/cli/cliutil"
+	"github.com/hive-ao/go-platform-cli/cli/github/internal/config"
 )
 
 // workflowRunResult is the human/JSON/YAML view of a workflow_dispatch
