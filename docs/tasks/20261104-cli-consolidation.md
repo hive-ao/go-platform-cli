@@ -64,7 +64,7 @@
 - 트리거: `main` push(develop 병합), `workflow_dispatch`(CLI 이름 입력 — 변경 검사 없이 그 CLI를 강제 실행).
 - 대상 고르기: `cli/<x>/`의 `cmd/`·`internal/`·`go.mod`·`go.sum`(그리고 그 CLI가 쓰는 `pkg/<y>/`)이 그 CLI의 마지막 태그 `cli/<x>/vX.Y.Z` 이후 바뀐 CLI만. 커밋 종류로 버전 올림(feat → minor, 그 밖 → patch). 문서·CI 파일만 바뀌면 건너뛴다.
 - 태그: 비공개 `cli/<x>/vX.Y.Z`, 공개 `<태그접두>/vX.Y.Z`. 모노레포 태그가 아직 없으면 `clis.tsv`의 이어 올릴 버전에서 올린다. hive-releases에 같은 공개 태그가 이미 있으면 실패.
-- 빌드: CLI × os(darwin·linux) × arch(arm64·amd64) 매트릭스 잡 — 한 잡이 garble 빌드 하나만 한다(go-aws-cli의 러너 자원 초과 회피; 옛 저장소에는 아직 고친 방식이 없다, 조사 2026-11-04).
+- 빌드: CLI × os(darwin·linux) × arch(arm64·amd64) 매트릭스 잡 — 한 잡이 garble 빌드 하나만 한다. aws는 옛 go-aws-cli `ci/public-release`(`f4b9a4b`, 2026-11-04 성공)와 같은 자원 완화(`clis.tsv` heavy)로 전체 난독화 — 매트릭스만으로는 메모리 초과, 스왑·`-p=1`만으로는 디스크 초과였다(옛 실행 `1c6061e`·`0a01ea3`). 대상당 약 40분이라 비용이 크면 gogarble 열로 우리 코드만 난독화로 바꾼다.
 - 문자열 점검 `scripts/release/check-strings.sh`: 옛 저장소 판들(main과 미병합 `fix/check-strings*` 브랜치 — github·grafana·kafka·quality·slack·youtube)을 대조해 한 벌로. 끝까지 읽기(`grep -m` 금지), 값은 로그에 찍지 않고 파일·패턴 이름만, 없는/빈 파일 실패, 일반·garble 둘 다, 공통 + CLI별 패턴. `scripts/release/check-strings_test.sh`로 확인.
 - 순서: 빌드·문자열 점검·출력 대조가 모두 통과한 뒤 태그 → 비공개 Release → 공개 Release(`--latest=false`).
 - 설정: 변수 `PUBLIC_RELEASE_REPO=hive-ao/hive-releases`, 시크릿 `HIVE_RELEASES_TOKEN`·`SDK_GITHUB_TOKEN`. 변수가 없으면 공개 업로드는 notice 후 건너뛴다.

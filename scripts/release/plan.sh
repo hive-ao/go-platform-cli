@@ -7,7 +7,7 @@
 # 환경변수: PUBLIC_RELEASE_REPO(있으면 같은 공개 태그가 이미 있는지 본다)
 #
 # 출력(stdout, JSON 한 줄): {"targets":[…],"builds":[…]}
-#   targets: CLI마다 {cli,bin,prefix,gogarble,version,tag,pub,create_tag,last}
+#   targets: CLI마다 {cli,bin,prefix,gogarble,heavy,version,tag,pub,create_tag,last}
 #   builds : targets × darwin·linux × arm64·amd64 — 빌드 매트릭스
 # 진행 설명은 stderr.
 #
@@ -26,7 +26,7 @@ if [ -n "$force" ] && ! awk -F'\t' -v n="$force" '!/^#/ && $1 == n {f=1} END {ex
 fi
 
 targets="[]"
-while IFS=$'\t' read -r name bin prefix first paths gogarble _deny; do
+while IFS=$'\t' read -r name bin prefix first paths gogarble heavy _deny; do
   case "$name" in ''|'#'*) continue ;; esac
   [ -z "$force" ] || [ "$force" = "$name" ] || continue
 
@@ -75,11 +75,11 @@ while IFS=$'\t' read -r name bin prefix first paths gogarble _deny; do
     fi
   fi
 
-  targets="$(jq -c --arg cli "$name" --arg bin "$bin" --arg prefix "$prefix" --arg gogarble "$gogarble" \
+  targets="$(jq -c --arg cli "$name" --arg bin "$bin" --arg prefix "$prefix" --arg gogarble "$gogarble" --arg heavy "$heavy" \
     --arg version "$version" --arg tag "$tag" --arg pub "$pub" --argjson create "$create" --arg last "$last" \
-    '. + [{cli:$cli, bin:$bin, prefix:$prefix, gogarble:$gogarble, version:$version, tag:$tag, pub:$pub, create_tag:$create, last:$last}]' \
+    '. + [{cli:$cli, bin:$bin, prefix:$prefix, gogarble:$gogarble, heavy:$heavy, version:$version, tag:$tag, pub:$pub, create_tag:$create, last:$last}]' \
     <<< "$targets")"
 done < "$here/clis.tsv"
 
 jq -c '{targets: ., builds: [.[] as $t | ("darwin", "linux") as $os | ("arm64", "amd64") as $arch
-  | {cli: $t.cli, bin: $t.bin, gogarble: $t.gogarble, os: $os, arch: $arch}]}' <<< "$targets"
+  | {cli: $t.cli, bin: $t.bin, gogarble: $t.gogarble, heavy: $t.heavy, os: $os, arch: $arch}]}' <<< "$targets"

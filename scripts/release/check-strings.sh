@@ -42,7 +42,7 @@ if [ -n "$cli" ]; then
     echo "::error::clis.tsv에 CLI '$cli'가 없다" >&2
     exit 2
   fi
-  deny="$(printf '%s' "$row" | cut -f7)"
+  deny="$(printf '%s' "$row" | cut -f8)"
   if [ -n "$deny" ] && [ "$deny" != "-" ]; then
     rest="$deny"
     while [ -n "$rest" ]; do
