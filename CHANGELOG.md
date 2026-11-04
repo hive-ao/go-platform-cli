@@ -5,7 +5,6 @@
 - cloudflare: main 머지 때 자동 태그 + garble 빌드본 공개 릴리스(`release.yml`). 상세 내용은 `changelog/20261104.md` 참고. 문자열 점검(`check-strings.sh`)의 fail-open·값 노출·없는 파일 통과 수정.
 - ga4: 공개 릴리스 자동화 — main 머지 때 자동 태그 + garble 빌드본을 공개 저장소에 올린다. 상세 내용은 `changelog/20261104.md` 참고. 이어서 `check-strings.sh`의 fail-open(키 놓침)·값 노출을 고쳤다.
 - sonar: main 머지 때 자동 태그 + garble 빌드본 공개 릴리스(`release.yml`). `check-strings.sh`가 없는 파일을 통과시키던 문제 수정. 상세 내용은 `changelog/20261104.md` 참고.
-- youtube: main 머지 때 자동 태그 + garble 난독화 빌드본 공개 릴리스(`release.yml`). 상세 내용은 `changelog/20261104.md` 참고.
 - aws: `release.yml` 추가 — main 머지 때 자동 태그 + garble 빌드본 공개 릴리스(`aws-cli/vX.Y.Z`), ci.yml release 잡 삭제. 상세 내용은 `changelog/20261104.md` 참고.
 - aws: `check-strings.sh` 없는 파일 fail-open 수정(없으면 실패). 상세 내용은 `changelog/20261104.md` 참고.
 - aws: `release.yml` garble 빌드 러너 종료 수정 — 대상별 매트릭스 잡으로 분리. 이어서 스왑·병렬도 제한 추가. 디스크 확보 단계 추가. 상세 내용은 `changelog/20261104.md` 참고.
@@ -26,6 +25,8 @@
 - quality: 공개 릴리스 자동화 — main 머지 때 자동 태그 + garble 빌드본을 공개 저장소에 올린다. 상세는 `changelog/20261104.md` 참고. `check-strings.sh`의 fail-open·값 노출 결함도 같은 파일에 기록했다.
 - slack: `check-strings.sh` fail-open 수정 — 없는 파일(빈 글롭)을 통과시키던 것을 `::error::<파일> 파일이 없다`로 실패시킨다. 상세는 `changelog/20261104.md`.
 - slack: 릴리스 자동화 — main 머지 때 `release.yml`이 태그를 달고 일반 빌드는 이 저장소 Release에, garble 난독화 빌드는 `hive-releases`의 `slack-cli/vX.Y.Z`에 올린다. `ci.yml`의 태그 릴리스 잡은 제거. 상세는 `changelog/20261104.md`.
+- youtube: main 머지 때 자동 태그 + garble 난독화 빌드본 공개 릴리스(`release.yml`). 상세 내용은 `changelog/20261104.md` 참고.
+- youtube: fix: `check-strings.sh`가 없는 파일을 통과시키던 문제 수정(`changelog/20261104.md` 참고).
 
 ## 2026-11-03
 - gitlab: `pipeline create --input KEY=VALUE`·`--input-json KEY=<JSON>` 추가 — GitLab spec:inputs 지정(문자열/형 그대로). 상세는 `changelog/20261103.md`
@@ -86,9 +87,9 @@
 ## 2026-10-09
 - cloudflare: 저장소 초기 구현 — `go-integrations-sdk/pkg/cloudflare` 위에 얹은 Cloudflare 조회 CLI. 상세 내용은 `changelog/20261009.md` 참고.
 - ga4: 저장소 초기 구현 — `go-integrations-sdk/pkg/ga4`(조회 전용 클라이언트) 위에 얹은 GA4 조회 CLI. 상세 내용은 `changelog/20261009.md` 참고.
-- youtube: 저장소 초기 구현 — `go-integrations-sdk/pkg/youtube` 위에 얹은 YouTube 업로드·조회·통계 CLI. 상세 내용은 `changelog/20261009.md` 참고.
 - aws: 저장소 초기 구현 — `go-integrations-sdk/pkg/aws`(조회 전용 클라이언트) 위에 얹은 AWS 조회 CLI. 상세 내용은 `changelog/20261009.md` 참고.
 - quality: 저장소 초기 구현 — `go-integrations-sdk/pkg/coverage` 위에 얹은 커버리지 조회 CLI. 상세 내용은 `changelog/20261009.md` 참고.
+- youtube: 저장소 초기 구현 — `go-integrations-sdk/pkg/youtube` 위에 얹은 YouTube 업로드·조회·통계 CLI. 상세 내용은 `changelog/20261009.md` 참고.
 
 ## 2026-10-08
 - dooray: `member search` 신설(일반 토큰, `--name`/`--email`/`--user-code`) — 이름으로 organizationMemberId를 찾아 DM 대상을 특정할 수 있게 함. `messenger channel members`에 이름·이메일 열 추가, `messenger channel list --with-names`로 direct 채널 상대 이름 표시. 상세는 `changelog/20261008.md`.

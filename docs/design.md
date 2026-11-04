@@ -88,4 +88,4 @@ go-platform-cli/
 | `cli/quality` | `quality-cli` | [cli/quality/README.md](../cli/quality/README.md) | `go-quality-cli` main `090e8b7`에서 subtree로 옮김(이력 보존), `a0aaa30`까지 동기화 |
 | `cli/slack` | `slack-cli` | [cli/slack/docs/design.md](../cli/slack/docs/design.md) | `go-slack-cli` main `f2360b4`에서 subtree로 옮김(이력 보존), `73f3b52`까지 동기화 |
 | `cli/sonar` | `sonar-cli` | [cli/sonar/README.md](../cli/sonar/README.md) | `go-sonar-cli` main `edfb63b`에서 subtree로 옮김(이력 보존) |
-| `cli/youtube` | `youtube-cli` | [cli/youtube/README.md](../cli/youtube/README.md) | `go-youtube-cli` main `49c0b13`에서 subtree로 옮김(이력 보존) |
+| `cli/youtube` | `youtube-cli` | [cli/youtube/README.md](../cli/youtube/README.md) | `go-youtube-cli` main `49c0b13`에서 subtree로 옮김(이력 보존), `157ae9b`까지 동기화 |
