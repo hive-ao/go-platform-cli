@@ -1,0 +1,89 @@
+# ~/.gitlab-cli/config.yaml
+
+# 기본 연결 설정
+default:
+  host: "https://gitlab.example.com"   # GitLab 인스턴스 URL (Self-hosted, v18.10.3 기준)
+  token: "glpat-xxxxxxxxxxxx"          # Personal Access Token
+  timeout: 30                          # HTTP 요청 타임아웃(초)
+  # profile: work                      # 기본 프로필 이름 (--profile > GITLAB_CLI_PROFILE > 이 값 > "default")
+
+# 호스트가 여럿이면 프로필로 나눈다. profiles가 없으면 위 default.host/token이 프로필 "default"다.
+# profiles:
+#   work:
+#     host: "https://gitlab.work.example.com"
+#     token: "glpat-xxxxxxxxxxxx"
+#   home:
+#     host: "https://gitlab.home.example.com"
+#     token: "glpat-yyyyyyyyyyyy"
+
+# 출력 설정 (--agent 사용 시에는 이 설정과 무관하게 항상 JSON으로 고정됨)
+output:
+  format: "human"                      # human(텍스트/테이블) | json | yaml
+  color: true
+  pager: true
+  date_format: "2006-01-02 15:04"      # Go time format
+
+# 프로젝트 생성·수정 시 사용할 기본값 (host는 default에 이미 있으므로 제외)
+project:
+  default_group: "my-org"              # 프로젝트 생성 시 기본으로 사용할 그룹(namespace)
+  visibility: "private"                # private | internal | public
+  default_branch: "main"
+  initialize_with_readme: false
+
+  settings:                            # GitLab Project API(EditProject) 수준 설정
+    wiki: false
+    issues: false
+    merge_requests: true
+    remove_source_branch_after_merge: true
+    merge_method: "ff"                 # merge | rebase_merge | ff
+    approvals_before_merge: 1          # MR 병합 전 최소 승인 수 (GitLab Premium 이상)
+    only_allow_merge_if_pipeline_succeeds: false
+    only_allow_merge_if_all_discussions_resolved: false
+
+  protected_branches:                  # 브랜치 보호 규칙 (이미 동일하면 스킵, 다르면 재설정) — 생략 가능
+    - name: main
+      push: no_one                     # no_one | developer | maintainer | owner
+      merge: maintainer
+      allow_force_push: false
+    - name: develop
+      push: no_one
+      merge: developer
+      allow_force_push: false
+
+  webhooks:                            # GitLab webhook 등록 (URL 기준 중복 스킵) — 생략 가능
+    - url: "https://example.com/webhook"
+      secret_token: "xxxx"             # 생략 가능
+      ssl_verify: true
+      push_events_branch_filter: ""    # 생략 가능
+      events:
+        push: true
+        tag_push: false
+        comments: false                # GitLab UI: Comments (note_events)
+        confidential_comments: false   # GitLab UI: Confidential comments
+        work_items: false              # GitLab UI: Work item events (issues_events)
+        confidential_work_items: false # GitLab UI: Confidential work items events
+        merge_requests: true
+        job: false
+        pipeline: false
+        wiki_page: false
+        deployment: false
+        releases: false
+        resource_access_token: false
+        # 미지원 (go-gitlab v0.108.0): feature_flag, milestone, emoji
+
+  variables:                            # CI/CD 변수 (기존 값과 다를 때만 갱신, 없으면 생성) — 생략 가능
+    - key: "SDK_DEPLOY_TOKEN_USERNAME"
+      value: "gitlab+deploy-token-xxx"
+      protected: false
+      masked: false
+    - key: "SDK_DEPLOY_TOKEN"
+      value: "xxxxxxxxxxxxxxxxxxxx"
+      protected: false
+      masked: true                      # 값에 특수문자·개행이 있으면 masked 등록이 거부될 수 있음 (GitLab 마스킹 규칙)
+      variable_type: "env_var"          # env_var(기본) | file
+
+# AI 에이전트 모드 설정
+# enabled: true (또는 --agent 플래그, GITLAB_CLI_AGENT_MODE=true)면
+# 확인 프롬프트·$EDITOR 없이 항상 JSON으로만 출력한다. 다른 옵션 없음.
+agent:
+  enabled: false

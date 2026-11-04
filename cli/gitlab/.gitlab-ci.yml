@@ -1,0 +1,48 @@
+stages:
+  - build
+  - publish
+
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      variables:
+        TAGS: "frefins"
+        BUILD_IMAGE: "385651921348.dkr.ecr.ap-northeast-2.amazonaws.com/gitlab-runner-base:1.0.0"
+    - when: never
+
+build:
+  stage: build
+  image:
+    name: "${BUILD_IMAGE}"
+  tags:
+    - "$TAGS"
+  before_script:
+    - go env -w GOPRIVATE=github.com/hive-ao/*
+    - git config --global url."https://x-access-token:${SDK_GITHUB_TOKEN}@github.com/hive-ao/".insteadOf "https://github.com/hive-ao/"
+  script:
+    - go version
+    - go vet ./...
+    - go test ./...
+    - go build ./...
+
+publish:
+  stage: publish
+  image:
+    name: "${BUILD_IMAGE}"
+  tags:
+    - "$TAGS"
+  rules:
+    - if: '$CI_COMMIT_TAG'
+  before_script:
+    - go env -w GOPRIVATE=github.com/hive-ao/*
+    - git config --global url."https://x-access-token:${SDK_GITHUB_TOKEN}@github.com/hive-ao/".insteadOf "https://github.com/hive-ao/"
+  script:
+    - go version
+    - GOOS=darwin GOARCH=arm64 go build -ldflags="-s -w" -o gitlab-cli-darwin-arm64 ./cmd/
+    - GOOS=darwin GOARCH=amd64 go build -ldflags="-s -w" -o gitlab-cli-darwin-amd64 ./cmd/
+    - |
+      curl --fail --header "JOB-TOKEN: ${CI_JOB_TOKEN}" --upload-file gitlab-cli-darwin-arm64 \
+        "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/gitlab-cli/${CI_COMMIT_TAG}/gitlab-cli-darwin-arm64"
+    - |
+      curl --fail --header "JOB-TOKEN: ${CI_JOB_TOKEN}" --upload-file gitlab-cli-darwin-amd64 \
+        "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/gitlab-cli/${CI_COMMIT_TAG}/gitlab-cli-darwin-amd64"

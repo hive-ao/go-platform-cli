@@ -1,0 +1,60 @@
+// @author Seok Kyun. Choi.
+// @since 2026-07-26
+package milestone
+
+import (
+	"github.com/spf13/cobra"
+
+	api "github.com/hive-ao/go-integrations-sdk/pkg/gitlab"
+	"github.com/hive-ao/go-gitlab-cli/internal/cli/cliutil"
+	"github.com/hive-ao/go-gitlab-cli/internal/config"
+)
+
+func newListCmd() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "list",
+		Short: "프로젝트 마일스톤 목록을 조회한다",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			cfg, err := config.Load(cmd.Flags())
+			if err != nil {
+				return err
+			}
+			project, err := cliutil.ProjectPath(cmd.Flags())
+			if err != nil {
+				return err
+			}
+
+			flags := cmd.Flags()
+			state, _ := flags.GetString("state")
+			search, _ := flags.GetString("search")
+			page, _ := flags.GetInt("page")
+			perPage, _ := flags.GetInt("per-page")
+
+			client, err := api.NewClient(cfg.Default.Host, cfg.Default.Token, cfg.Default.Timeout)
+			if err != nil {
+				return err
+			}
+
+			milestones, resp, err := api.ListMilestones(client, api.ListMilestonesInput{
+				ProjectPath: project,
+				State:       state,
+				Search:      search,
+				Page:        page,
+				PerPage:     perPage,
+			})
+			if err != nil {
+				return err
+			}
+
+			meta := &cliutil.Meta{Total: resp.TotalItems, Page: resp.CurrentPage, PerPage: resp.ItemsPerPage}
+			return cliutil.WriteResult(cmd.OutOrStdout(), cfg, newMilestoneListResult(milestones), meta)
+		},
+	}
+
+	cmd.Flags().String("state", "", "상태 필터 (active|closed)")
+	cmd.Flags().String("search", "", "제목/설명 검색어")
+	cmd.Flags().IntP("page", "p", 1, "페이지 번호")
+	cmd.Flags().IntP("per-page", "P", 20, "페이지당 항목 수 (최대 100)")
+
+	return cmd
+}
