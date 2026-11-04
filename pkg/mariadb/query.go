@@ -22,7 +22,7 @@ type ExecResult struct {
 // Query runs a row-returning statement after CheckStatement. A rejected
 // statement returns a *BlockedError and nothing is sent to the server.
 func (c *Client) Query(ctx context.Context, query string, args ...any) (*QueryResult, error) {
-	if err := CheckStatement(query); err != nil {
+	if err := CheckStatementOpen(query, c.open...); err != nil {
 		return nil, err
 	}
 	ctx, cancel := context.WithTimeout(ctx, c.timeout)
@@ -64,7 +64,7 @@ func (c *Client) Query(ctx context.Context, query string, args ...any) (*QueryRe
 // Exec runs a statement that returns no rows after CheckStatement. A rejected
 // statement returns a *BlockedError and nothing is sent to the server.
 func (c *Client) Exec(ctx context.Context, stmt string, args ...any) (*ExecResult, error) {
-	if err := CheckStatement(stmt); err != nil {
+	if err := CheckStatementOpen(stmt, c.open...); err != nil {
 		return nil, err
 	}
 	ctx, cancel := context.WithTimeout(ctx, c.timeout)

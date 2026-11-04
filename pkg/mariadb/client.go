@@ -26,13 +26,19 @@ type Config struct {
 	// TimeoutSeconds bounds connecting and every call made through Client.
 	// Defaults to 30 when zero.
 	TimeoutSeconds int
+	// Open lists Openable keywords (DELETE/DROP/TRUNCATE) this client may
+	// send — the caller decides (mariadb-cli: from its allow list). Query and
+	// Exec check every statement with CheckStatementOpen(stmt, Open...).
+	Open []string
 }
 
 // Client runs guarded SQL against a MariaDB server. Query and Exec both pass
-// the statement through CheckStatement first; there is no unguarded path.
+// the statement through CheckStatementOpen(stmt, Config.Open...) first; there is
+// no unguarded path.
 type Client struct {
 	db      *sql.DB
 	timeout time.Duration
+	open    []string
 }
 
 // NewClient validates cfg and prepares a connection pool. The server is not
@@ -66,7 +72,7 @@ func NewClient(cfg Config) (*Client, error) {
 	if err != nil {
 		return nil, &APIError{Op: "new client", Err: err}
 	}
-	return &Client{db: sql.OpenDB(connector), timeout: timeout}, nil
+	return &Client{db: sql.OpenDB(connector), timeout: timeout, open: cfg.Open}, nil
 }
 
 // Close releases the connection pool.

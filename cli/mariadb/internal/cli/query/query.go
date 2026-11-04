@@ -88,7 +88,8 @@ func NewCommand() *cobra.Command {
 
 			// The guard runs before the connection values are even read, so a
 			// refused statement never reaches the server.
-			if err := checkStatement(cmd, sql); err != nil {
+			open, err := openedFor(cmd, sql)
+			if err != nil {
 				return err
 			}
 
@@ -97,7 +98,7 @@ func NewCommand() *cobra.Command {
 				return err
 			}
 
-			result, err := run(cmd.Context(), cfg, sql)
+			result, err := run(cmd.Context(), cfg, sql, open)
 			if err != nil {
 				return err
 			}
@@ -126,7 +127,7 @@ func NewCommand() *cobra.Command {
 	return cmd
 }
 
-func run(ctx context.Context, cfg *config.Config, sql string) (*Result, error) {
+func run(ctx context.Context, cfg *config.Config, sql string, open []string) (*Result, error) {
 	if ctx == nil {
 		ctx = context.Background()
 	}
@@ -138,6 +139,7 @@ func run(ctx context.Context, cfg *config.Config, sql string) (*Result, error) {
 		Password:       cfg.Password,
 		Database:       cfg.Database,
 		TimeoutSeconds: cfg.TimeoutSeconds(),
+		Open:           open,
 	})
 	if err != nil {
 		return nil, &config.MissingError{Message: err.Error()}
@@ -200,10 +202,18 @@ func returnsRows(stmt string) bool {
 // statement is checked again with that keyword open, so every other rule
 // (multiple statements, EXECUTE/CALL/OUTFILE …) still applies.
 func checkStatement(cmd *cobra.Command, sql string) error {
+	_, err := openedFor(cmd, sql)
+	return err
+}
+
+// openedFor runs the guard like checkStatement and also returns the keywords
+// it opened, so the client's own guard (pkg/mariadb Client) lets the same
+// statement through.
+func openedFor(cmd *cobra.Command, sql string) ([]string, error) {
 	err := mariadb.CheckStatement(sql)
 	var blocked *mariadb.BlockedError
 	if err == nil || !errors.As(err, &blocked) || !slices.Contains(mariadb.Openable, blocked.Keyword) {
-		return err
+		return nil, err
 	}
 	var open []string
 	for _, kw := range mariadb.Openable {
@@ -212,7 +222,7 @@ func checkStatement(cmd *cobra.Command, sql string) error {
 		}
 	}
 	if !slices.Contains(open, blocked.Keyword) {
-		return guard.Check(cliutil.BinName, guard.Op(cmd.CommandPath())+" "+blocked.Keyword, blocked.Keyword+" 문장은 데이터·테이블을 지운다")
+		return nil, guard.Check(cliutil.BinName, guard.Op(cmd.CommandPath())+" "+blocked.Keyword, blocked.Keyword+" 문장은 데이터·테이블을 지운다")
 	}
-	return mariadb.CheckStatementOpen(sql, open...)
+	return open, mariadb.CheckStatementOpen(sql, open...)
 }
