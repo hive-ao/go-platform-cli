@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 일반 빌드본과 garble 빌드본의 JSON 출력이 같은지 대조한다. 다르면 종료 코드 1.
 #
-# 사용: scripts/release/json-diff.sh <일반 바이너리> <garble 바이너리>
+# 사용: scripts/release/output-diff/ga4.sh <일반 바이너리> <garble 바이너리>
 # 네트워크·자격증명 없이 JSON을 내는 경로만 쓴다 — 설정 파일이 없을 때의 오류 봉투,
 # config profile list --agent. garble은 json 태그 없는 필드 이름을 바꾸므로 출력 구조체가
 # 태그를 잃으면 여기서 걸린다.

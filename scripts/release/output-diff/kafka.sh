@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 일반 빌드본과 garble 빌드본의 JSON 출력(--agent)이 같은지 대조한다.
 #
-# 사용: scripts/release/json-diff.sh <일반 바이너리> <garble 바이너리>
+# 사용: scripts/release/output-diff/kafka.sh <일반 바이너리> <garble 바이너리>
 # 네트워크 없이 도는 `config profile list --agent`를 프로필이 여럿인 임시 설정에 돌린다.
 # garble은 리플렉션에 쓰이는 이름을 바꿀 수 있어 json 태그가 빠진 필드가 있으면 키가 달라진다.
 # 두 출력이 다르거나 기대 키(name·bootstrap_servers·default)가 없으면 종료 코드 1.

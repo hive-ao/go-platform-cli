@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 일반 빌드본과 garble 빌드본이 같은 JSON을 내는지 대조한다. 다르면 종료 코드 1.
 #
-# 사용: scripts/release/cli-json-diff.sh <일반 바이너리> <garble 바이너리>
+# 사용: scripts/release/output-diff/aws.sh <일반 바이너리> <garble 바이너리>
 #
 # 네트워크·자격증명 없이 돌 수 있는 호출만 쓴다. 설정 파일(yaml 태그 해석)·성공 봉투·표/JSON/YAML 출력·
 # 오류 봉투(프로필 누락)를 모두 거치므로, 난독화가 필드 이름을 바꾸면 여기서 드러난다.

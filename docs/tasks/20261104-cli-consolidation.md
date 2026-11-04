@@ -17,7 +17,7 @@
 | 디렉터리 | 옛 저장소 | 바이너리 | 공개 태그 접두 | 옛 마지막 태그 | 공개 Release | 이어 올릴 버전 |
 |---|---|---|---|---|---|---|
 | `cli/aws` | go-aws-cli | `aws-ro-cli` | `aws-cli` | v0.3.0 | 없음 | 0.3.0 |
-| `cli/cloudflare` | go-cloudflare-cli | `cloudflare-cli` | `cloudflare-cli` | v0.1.1 | 없음 | 0.1.1 |
+| `cli/cloudflare` | go-cloudflare-cli | `cloudflare-cli` | `cloudflare-cli` | v0.1.2 | v0.1.2 | 0.1.2 |
 | `cli/dooray` | go-dooray-cli | `dooray-cli` | `dooray-cli` | v0.4.0 | v0.3.1 | 0.4.0 |
 | `cli/ga4` | go-ga4-cli | `ga4-cli` | `ga4-cli` | v0.2.1 | v0.2.1 | 0.2.1 |
 | `cli/git` | go-git-cli | `git-cli` | `git-cli` | v0.1.3 | v0.1.3 | 0.1.3 |
@@ -32,6 +32,7 @@
 
 - `aws`는 바이너리가 `aws-ro-cli`, 공개 태그 접두는 `aws-cli`다(옛 release.yml 그대로). 그래서 공개 자산 이름은 바이너리 이름을 따라 `aws-ro-cli-{os}-{arch}`다.
 - `dooray`의 v0.4.0은 옛 `main`이 아니라 브랜치 `feat/dooray-profile`(`03f7cf4`)에 달렸다. 옮기는 것은 `main`이라 프로필 기능은 아직 들어오지 않는다 — 그 브랜치가 옛 main에 병합되면 subtree pull로 반영한다. 버전은 0.4.0보다 크게 이어 간다(같은 번호 재사용 방지).
+- `cloudflare`는 조사 도중 옛 저장소가 v0.1.2를 내고 공개 Release도 올렸다(`d71d081`, 옮긴 바로 그 커밋). 옛 저장소 릴리스가 계속 돌고 있으니 첫 실행 전에 이 표와 `clis.tsv` first를 다시 맞춘다 — 같은 공개 태그가 이미 있으면 `plan.sh`가 실패해서 막아 준다.
 - `dooray-cli/v0.3.1`은 공개 태그에만 있다(옛 저장소에 그 태그가 없다). 이어 올릴 버전에는 영향이 없다.
 
 대상 아님: go-mcp-server(공개 태그 `mcp/vX.Y.Z` 그대로), go-integrations-sdk(그대로 두고 태그로 require).
@@ -94,10 +95,28 @@
 - [ ] 하이브에서 MCP를 토큰 없이 설치해 보는 확인.
 - [ ] 옛 저장소 13개 보관.
 
+## 작업 범위(사람 결정 2026-11-04)
+
+> "다른쪽에서 각 저장소 개발중이야 단 go-platform-cli 아닌 여기서만해. 그래서 최신 코드가 변경될수있어. 그건 마지막에 한번더 비교해서 더하는 것으로 한다. 현재 코드만 이전작업하면된다."
+
+- 이 저장소만 고친다. 옛 저장소 13개·`hive-node-packages`는 건드리지 않는다 — 4단계의 `packages/mariadb-sql.json`, 5단계의 옛 저장소 정리는 이 작업 밖(사람 또는 다음 작업).
+- 옛 저장소에 그 뒤 들어온 변경은 마지막에 한 번 비교해 `git subtree pull`로 더한다(아래 「마지막 동기화」).
+
+## 마지막 동기화(첫 릴리스 전)
+
+CLI마다:
+1. `git subtree pull --prefix=cli/<x> https://github.com/hive-ao/go-<x>-cli main` — 병합 메시지 제목은 옛 커밋에 feat가 있으면 `feat: <x> 옛 저장소 변경 반영`, 없으면 `chore: …`(plan.sh는 cli/<x> 경로를 건드린 커밋 제목으로 버전을 올리는데, subtree로 들어온 옛 커밋은 경로가 루트라 병합 커밋만 보인다).
+2. 지운 파일(`.github`·`CHANGELOG.md`·`changelog/`·`scripts/release/*`)에 옛 저장소가 손댔으면 충돌한다 — 변경 로그는 `scripts/migrate/merge-changelog.py <x>`로 다시 합치고 원본은 지운다, 워크플로·점검 스크립트 변경은 루트 것에 반영할지 본다.
+3. 새로 생긴 import 경로를 치환(`github.com/hive-ao/go-<x>-cli` → `github.com/hive-ao/go-platform-cli/cli/<x>`).
+4. `scripts/release/clis.tsv` first를 그때 옛 저장소 비공개 태그·hive-releases 공개 태그 중 높은 쪽의 patch+1로.
+5. `make build vet test`, 옛/새 바이너리 비교.
+그 뒤 `scripts/migrate/`를 지운다.
+
 ## 진행 상태
 
 - [x] 1. 설계 문서 바로잡기
-- [ ] 2. CLI 옮기기
-- [ ] 3. 릴리스 워크플로 통합
-- [ ] 4. mariadb-cli 설치 경로
-- [ ] 5. 옛 저장소 정리
+- [x] 2. CLI 옮기기 — 13개 모두(커밋마다 옛 main 커밋 기록, docs/design.md 「CLI 목록」). 확인: `make build vet test` · `GOWORK=off go build` · 옛/새 바이너리 `--help` 전 하위 명령 동일 · 각 CLI 출력 대조 스크립트(옛 바이너리 ↔ 새 바이너리) 통과 · 바이너리 이름 동일
+- [x] 3. 릴리스 워크플로 통합 — `.github/workflows/release.yml`·`ci.yml`, `scripts/release/`. 로컬 확인: actionlint·shellcheck, `check-strings_test.sh`(옛 판 2개는 실패함을 확인), `plan_test.sh`, 14개 CLI 일반 빌드 점검(오탐 없음), garble 빌드 + 점검 + 출력 대조. GitHub에서 실제로 돌려 보는 것은 시크릿·병합 뒤
+- [x] 4. mariadb-cli 설치 경로 — `cli/mariadb/README.md`(이 저장소). `hive-node-packages`는 범위 밖
+- [ ] 마지막 동기화(위)
+- [ ] 5. 옛 저장소 정리 — 범위 밖(첫 공개 Release 확인 뒤 사람)

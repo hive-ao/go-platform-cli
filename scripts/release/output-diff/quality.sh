@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 일반 빌드본과 garble 빌드본의 --agent JSON 출력이 같은지 대조한다.
 #
-# 사용: scripts/release/json-diff.sh <일반 바이너리> <garble 바이너리>
+# 사용: scripts/release/output-diff/quality.sh <일반 바이너리> <garble 바이너리>
 # 두 바이너리는 현재 기계에서 실행되는 것이어야 한다. 네트워크·저장소 상태에 기대지 않도록
 # 고정 보고서(testdata/lcov.info)로 성공 봉투를, 보고서가 없는 빈 git 저장소로 오류 봉투(not_found)를 낸다.
 set -euo pipefail

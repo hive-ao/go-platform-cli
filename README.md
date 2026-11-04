@@ -23,4 +23,5 @@ CLI 모노레포. 파편화된 go-*-cli를 한곳에 모아 관리한다. CLI �
 
 ## 개발
 
-- 루트에서 `make build vet test`. CLI 설치는 `cd cli/<이름> && ./build.sh`.
+- 루트에서 `make build vet test`. 개발 중 설치는 `cd cli/<이름> && ./build.sh`.
+- 릴리스: `develop` → `main` 병합 때 `.github/workflows/release.yml`이 바뀐 CLI만 태그 `cli/<이름>/vX.Y.Z`를 달고, garble 빌드본을 공개 저장소 [hive-ao/hive-releases](https://github.com/hive-ao/hive-releases)의 `<공개 접두>/vX.Y.Z` Release에 올린다. 사용자는 거기서 받는다. CLI 목록·공개 접두는 [scripts/release/clis.tsv](scripts/release/clis.tsv).

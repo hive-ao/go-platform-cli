@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 일반 빌드본과 garble 빌드본이 같은 JSON을 내는지 대조한다. 다르면 종료 코드 1.
 #
-# 사용: scripts/release/output-diff.sh <일반 바이너리> <garble 바이너리>
+# 사용: scripts/release/output-diff/grafana.sh <일반 바이너리> <garble 바이너리>
 # 네트워크 없이 도는 두 경우를 비교한다(출력과 종료 코드 모두).
 #   1. 임시 설정 파일의 `config profile list --agent --json` — 성공 봉투와 json 태그 필드
 #   2. 주소·토큰이 빈 설정의 `datasource list --agent --json` — 「설정 필요」 오류 봉투

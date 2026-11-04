@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 일반 빌드본과 garble 빌드본의 JSON 출력이 같은지 대조한다.
 #
-# 사용: scripts/release/json-diff.sh <일반 바이너리> <garble 바이너리>
+# 사용: scripts/release/output-diff/youtube.sh <일반 바이너리> <garble 바이너리>
 # 설정이 없는 빈 HOME에서 네트워크를 쓰지 않는 명령(`auth status --agent`)만 돌려 비교한다.
 # 두 바이너리는 현재 기계에서 실행할 수 있어야 한다(linux-amd64 러너, 또는 로컬 같은 os-arch).
 set -euo pipefail

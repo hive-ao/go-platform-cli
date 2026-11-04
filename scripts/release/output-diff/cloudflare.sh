@@ -6,7 +6,7 @@
 # 명령을 --agent로 돌리면 {"status":"error","error":{"code":"auth",…}}가 나온다.
 # 난독화가 json 태그·필드 이름을 깨뜨리면 이 봉투가 달라진다.
 #
-# 사용: scripts/release/json-diff.sh <일반 바이너리> <garble 바이너리>
+# 사용: scripts/release/output-diff/cloudflare.sh <일반 바이너리> <garble 바이너리>
 set -euo pipefail
 
 if [ "$#" -ne 2 ]; then

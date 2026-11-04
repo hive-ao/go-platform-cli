@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# plan.sh 테스트 — 임시 복제본에 태그·커밋을 만들어 대상·버전 규칙을 본다.
+# 사용: scripts/release/plan_test.sh   (저장소 안에서)
+set -uo pipefail
+
+root="$(cd "$(dirname "$0")/../.." && pwd)"
+t="$(mktemp -d)"
+trap 'rm -rf "$t"' EXIT
+git clone -q --no-local "$root" "$t/r"
+cd "$t/r" || exit 1
+git config user.email test@example.com; git config user.name test
+git tag -l | xargs -r git tag -d >/dev/null
+# 작업 중인 plan.sh·clis.tsv로 돈다(커밋 전이어도)
+cp "$root/scripts/release/plan.sh" "$root/scripts/release/clis.tsv" scripts/release/
+
+pass=0; failn=0
+check() { # <이름> <jq 식> <기대값> [plan 인자]
+  local name="$1" expr="$2" want="$3"; shift 3
+  local got
+  got="$(PUBLIC_RELEASE_REPO='' scripts/release/plan.sh "$@" 2>/dev/null | jq -c "$expr")"
+  if [ "$got" = "$want" ]; then echo "ok   $name"; pass=$((pass + 1)); else echo "FAIL $name: $got (기대 $want)"; failn=$((failn + 1)); fi
+}
+tags() { jq -c '[.targets[] | select(.cli == "github" or .cli == "git") | .tag]'; }
+
+check "태그 없으면 clis.tsv first" '[.targets[] | select(.cli=="github") | .tag]' '["cli/github/v0.5.2"]'
+check "빌드 매트릭스 = 대상 × 4" '(.builds|length) == (.targets|length)*4' 'true'
+
+awk -F'\t' '!/^#/ && NF {print $1}' scripts/release/clis.tsv | while read -r n; do git tag "cli/$n/v0.9.0"; done
+check "HEAD에 태그 있으면 건너뜀" '.targets|length' '0'
+check "강제 실행은 HEAD 태그로 다시(create_tag=false)" '[.targets[] | [.tag, .create_tag]]' '[["cli/github/v0.9.0",false]]' github
+
+echo x >> cli/github/README.md; git commit -qam "docs: github README"
+check "문서만 바뀌면 건너뜀" '.targets|length' '0'
+
+echo "// x" >> cli/github/cmd/main.go; git commit -qam "fix: github 고침"
+check "fix → patch, 바뀐 CLI만" '[.targets[].tag]' '["cli/github/v0.9.1"]'
+
+echo "// y" >> cli/github/cmd/main.go; git commit -qam "feat(github): 기능"
+check "feat → minor" '[.targets[].tag]' '["cli/github/v0.10.0"]'
+
+echo "// z" >> cli/git/cmd/main.go; git commit -qam "feat!: git 깨지는 변경"
+check "여러 CLI" '[.targets[].tag]' '["cli/git/v0.10.0","cli/github/v0.10.0"]'
+
+echo "// p" >> pkg/mariadb/doc.go; git commit -qam "fix: pkg/mariadb"
+check "clis.tsv paths(pkg/mariadb)도 본다" '[.targets[] | select(.cli=="mariadb") | .tag]' '["cli/mariadb/v0.9.1"]'
+
+check "강제 실행은 변경 없어도 patch" '[.targets[].tag]' '["cli/kafka/v0.9.1"]' kafka
+if PUBLIC_RELEASE_REPO='' scripts/release/plan.sh nope >/dev/null 2>&1; then echo "FAIL 없는 CLI 강제 실행은 실패"; failn=$((failn + 1)); else echo "ok   없는 CLI 강제 실행은 실패"; pass=$((pass + 1)); fi
+
+echo "통과 $pass, 실패 $failn"
+[ "$failn" -eq 0 ]

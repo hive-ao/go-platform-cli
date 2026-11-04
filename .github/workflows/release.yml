@@ -1,0 +1,236 @@
+name: release
+
+# main에 릴리스 대상 변경이 들어오면 바뀐 CLI마다 다음 버전 태그(cli/<x>/vX.Y.Z)를 달고, 일반 빌드는 이 저장소
+# Release에, garble 난독화 빌드는 저장소 변수 PUBLIC_RELEASE_REPO(hive-ao/hive-releases)의 <공개 태그 접두>/vX.Y.Z
+# Release에 올린다. 옛 go-github-cli release.yml을 CLI × os × arch 매트릭스로 나눈 것이다.
+#
+#   - 변수 PUBLIC_RELEASE_REPO: 없으면 공개 릴리스는 notice 후 건너뛴다.
+#   - 시크릿 HIVE_RELEASES_TOKEN: 공개 저장소 contents:write 토큰. 변수가 있는데 없으면 실패한다.
+#   - 시크릿 SDK_GITHUB_TOKEN: 비공개 go-integrations-sdk를 받는 토큰(contents:read).
+#   - 변수 RELEASE_DENY_PATTERNS(선택): 바이너리 문자열 점검에 더할 ERE.
+#   - workflow_dispatch: 입력한 CLI 하나를 변경 검사 없이 실행한다. HEAD에 그 CLI 태그가 있으면 그 태그로
+#     다시 빌드·업로드(이미 있는 Release는 자산을 덮어쓴다), 없으면 다음 버전 태그를 단다.
+#
+# 대상·버전 규칙은 scripts/release/plan.sh, CLI 목록·바이너리·공개 태그 접두는 scripts/release/clis.tsv.
+# 순서: plan → build(CLI × os × arch, 잡마다 일반·garble 빌드 하나씩 + 문자열 점검 + linux/amd64는 출력 대조)
+#       → release(CLI마다, 그 CLI의 빌드 4개가 모두 통과했을 때만 태그 → 비공개 Release → 공개 Release).
+# 비용: 비공개 저장소 Actions 분은 잡 수만큼 든다. 바뀐 CLI만 빌드한다(첫 실행만 전부).
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      cli:
+        description: "CLI 이름(scripts/release/clis.tsv의 name, 예: github)"
+        required: true
+        type: string
+
+concurrency: { group: release, cancel-in-progress: false }
+
+env:
+  GOPRIVATE: github.com/hive-ao/*
+  GO_VERSION: '1.26.x'
+  GARBLE_VERSION: v0.16.0
+  PUBLIC_RELEASE_REPO: ${{ vars.PUBLIC_RELEASE_REPO }}
+  RELEASE_DENY_PATTERNS: ${{ vars.RELEASE_DENY_PATTERNS }}
+
+jobs:
+  plan:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      targets: ${{ steps.plan.outputs.targets }}
+      builds: ${{ steps.plan.outputs.builds }}
+      any: ${{ steps.plan.outputs.any }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: 대상·버전 정하기
+        id: plan
+        env:
+          FORCE_CLI: ${{ inputs.cli }}
+        run: |
+          set -euo pipefail
+          out="$(scripts/release/plan.sh ${FORCE_CLI:+"$FORCE_CLI"})"
+          echo "targets=$(jq -c .targets <<< "$out")" >> "$GITHUB_OUTPUT"
+          echo "builds=$(jq -c .builds <<< "$out")" >> "$GITHUB_OUTPUT"
+          if [ "$(jq '.targets | length' <<< "$out")" -gt 0 ]; then
+            echo "any=true" >> "$GITHUB_OUTPUT"
+            jq -r '.targets[] | "- \(.cli): \(.tag) → \(.pub)\(if .create_tag then "" else " (다시 업로드)" end)"' <<< "$out" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "any=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::릴리스할 CLI가 없다(빌드 경로 변경 없음)"
+          fi
+
+  build:
+    needs: plan
+    if: needs.plan.outputs.any == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.builds) }}
+    name: build ${{ matrix.cli }} ${{ matrix.os }}/${{ matrix.arch }}
+    env:
+      OUT: ${{ matrix.bin }}-${{ matrix.os }}-${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: cli/${{ matrix.cli }}/go.sum
+
+      - name: private module 인증
+        run: git config --global url."https://x-access-token:${{ secrets.SDK_GITHUB_TOKEN }}@github.com/hive-ao/".insteadOf "https://github.com/hive-ao/"
+
+      - name: garble 캐시
+        id: garble-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/go/bin/garble
+          key: garble-${{ env.GARBLE_VERSION }}-${{ runner.os }}-${{ env.GO_VERSION }}
+
+      - name: garble 설치
+        if: steps.garble-cache.outputs.cache-hit != 'true'
+        run: go install "mvdan.cc/garble@$GARBLE_VERSION"
+
+      # 모듈 하나만으로 빌드되는지(go.mod의 replace만으로) 보도록 GOWORK=off로 빌드한다.
+      - name: 일반 빌드
+        working-directory: cli/${{ matrix.cli }}
+        env:
+          CGO_ENABLED: '0'
+          GOWORK: 'off'
+          GOOS: ${{ matrix.os }}
+          GOARCH: ${{ matrix.arch }}
+        run: go build -ldflags="-s -w" -o "$GITHUB_WORKSPACE/dist/plain/$OUT" ./cmd/
+
+      - name: garble 빌드 (공개용)
+        working-directory: cli/${{ matrix.cli }}
+        env:
+          CGO_ENABLED: '0'
+          GOWORK: 'off'
+          GOOS: ${{ matrix.os }}
+          GOARCH: ${{ matrix.arch }}
+          GOGARBLE_COL: ${{ matrix.gogarble }}
+        run: |
+          set -euo pipefail
+          if [ "$GOGARBLE_COL" != "-" ]; then export GOGARBLE="$GOGARBLE_COL"; echo "GOGARBLE=$GOGARBLE"; fi
+          garble -literals build -trimpath -ldflags "-s -w" -o "$GITHUB_WORKSPACE/dist/garble/$OUT" ./cmd/
+
+      - name: 바이너리 문자열 점검 (일반·garble)
+        run: scripts/release/check-strings.sh --cli "${{ matrix.cli }}" "dist/plain/$OUT" "dist/garble/$OUT"
+
+      - name: 출력 대조 (일반 ↔ garble)
+        if: matrix.os == 'linux' && matrix.arch == 'amd64'
+        run: scripts/release/output-diff/${{ matrix.cli }}.sh "dist/plain/$OUT" "dist/garble/$OUT"
+
+      # 위 단계가 모두 통과해야 올라간다 — release 잡은 이 아티팩트 4개가 다 있어야 태그를 단다.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rel-${{ matrix.cli }}-${{ matrix.os }}-${{ matrix.arch }}
+          path: dist/
+          retention-days: 3
+          if-no-files-found: error
+
+  release:
+    needs: [plan, build]
+    # 한 CLI의 빌드가 실패해도 다른 CLI는 릴리스한다. 실패한 CLI는 아래 「빌드 결과 확인」에서 멈춘다.
+    if: ${{ !cancelled() && needs.plan.outputs.any == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.targets) }}
+    name: release ${{ matrix.cli }} ${{ matrix.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: rel-${{ matrix.cli }}-*
+          path: dist
+          merge-multiple: true
+
+      - name: 빌드 결과 확인
+        env:
+          BIN: ${{ matrix.bin }}
+        run: |
+          set -euo pipefail
+          missing=0
+          for kind in plain garble; do
+            for os in darwin linux; do
+              for arch in arm64 amd64; do
+                f="dist/$kind/$BIN-$os-$arch"
+                [ -s "$f" ] || { echo "::error::$f 가 없다 — 그 빌드·점검이 통과하지 않았다"; missing=1; }
+              done
+            done
+          done
+          if [ "$missing" -ne 0 ]; then
+            echo "::error::${{ matrix.cli }}: 빌드 4개가 다 통과하지 않아 태그를 달지 않는다"
+            exit 1
+          fi
+          chmod +x dist/plain/* dist/garble/*
+          ls -l dist/plain dist/garble
+
+      - name: 태그 올리기
+        if: matrix.create_tag
+        run: |
+          set -euo pipefail
+          git tag "${{ matrix.tag }}"
+          git push origin "refs/tags/${{ matrix.tag }}"
+
+      - name: 비공개 Release 발행
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ matrix.tag }}
+          LAST: ${{ matrix.last }}
+          CLI: ${{ matrix.cli }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/plain/* --clobber
+          else
+            if [ -n "$LAST" ]; then
+              notes="$(git log --format='- %s (%h)' "$LAST..$TAG" -- "cli/$CLI")"
+            else
+              notes="go-platform-cli의 첫 $CLI 릴리스(옛 go-$CLI-cli에서 옮김)."
+            fi
+            flags=(); case "$TAG" in *-*) flags+=(--prerelease) ;; esac
+            gh release create "$TAG" dist/plain/* --verify-tag --title "$TAG" --notes "${notes:-변경 없음(강제 실행)}" --latest=false "${flags[@]}"
+          fi
+
+      - name: 공개 Release 올리기
+        env:
+          GH_TOKEN: ${{ secrets.HIVE_RELEASES_TOKEN }}
+          TAG: ${{ matrix.tag }}
+          PUB: ${{ matrix.pub }}
+          VERSION: v${{ matrix.version }}
+          BIN: ${{ matrix.bin }}
+        run: |
+          set -euo pipefail
+          if [ -z "$PUBLIC_RELEASE_REPO" ]; then
+            echo "::notice::저장소 변수 PUBLIC_RELEASE_REPO가 없다 — 공개 릴리스는 건너뛴다"
+            exit 0
+          fi
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::시크릿 HIVE_RELEASES_TOKEN이 없다 — $PUBLIC_RELEASE_REPO에 올리지 못했다"
+            exit 1
+          fi
+          if gh release view "$PUB" --repo "$PUBLIC_RELEASE_REPO" >/dev/null 2>&1; then
+            gh release upload "$PUB" dist/garble/* --repo "$PUBLIC_RELEASE_REPO" --clobber
+          else
+            flags=(); case "$VERSION" in *-*) flags+=(--prerelease) ;; esac
+            gh release create "$PUB" dist/garble/* --repo "$PUBLIC_RELEASE_REPO" --target main \
+              --title "$PUB" --notes "$BIN $VERSION" --latest=false "${flags[@]}"
+          fi

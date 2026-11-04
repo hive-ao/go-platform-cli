@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 일반 빌드본과 garble 빌드본의 --agent JSON 출력이 같은지 대조한다. 다르면 종료 코드 1.
 #
-# 사용: scripts/release/json-diff.sh <일반 바이너리> <garble 바이너리>
+# 사용: scripts/release/output-diff/git.sh <일반 바이너리> <garble 바이너리>
 # 두 바이너리는 현재 머신에서 실행 가능해야 한다(CI에서는 linux-amd64).
 # 대조 명령은 네트워크 없이 결정적인 두 가지다.
 #   1. 임시 git 저장소에 `--path <repo> --agent status` (성공 봉투)

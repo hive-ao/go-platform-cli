@@ -14,7 +14,7 @@ CLI(`mariadb-cli` 등)를 한 저장소에서 Go 멀티 모듈로 만든다. CLI
 |---|---|
 | 저장소 모듈 경로 | `github.com/hive-ao/go-platform-cli` — 기존 CLI·SDK가 모두 `github.com/hive-ao/<저장소>`다 |
 | CLI 모듈 경로 | `github.com/hive-ao/go-platform-cli/cli/<이름>` |
-| 언어 | Go 1.25(`go.work`·각 모듈), Cobra + pflag |
+| 언어 | Go — `go.work`는 1.26.2, 각 모듈 `go.mod`는 옛 저장소 값(1.25.0, `cli/git`만 1.26.2). CI·릴리스는 1.26.x. Cobra + pflag |
 | API 클라이언트 | 이 저장소 `pkg/<이름>`, 또는 이미 태그가 있는 `go-integrations-sdk`의 `pkg/<이름>` |
 | 브랜치·원격 | `develop`에서 개발, `main`은 병합 전용. origin `https://github.com/hive-ao/go-platform-cli` (비공개) |
 
@@ -29,11 +29,14 @@ go-platform-cli/
 │       ├── internal/cli/      root.go · <도메인>/ · cliutil/
 │       ├── internal/output/   (필요할 때) 표·JSON 출력
 │       ├── internal/config/   (필요할 때) 설정·환경변수 해석
-│       ├── build.sh           ./dist 빌드 + ~/.local/bin 설치 — cli/<이름>에서 실행
+│       ├── build.sh           ./dist 빌드 + ~/.local/bin 설치 — cli/<이름>에서 실행(개발용)
 │       ├── README.md          그 CLI의 사용법
 │       └── docs/design.md     그 CLI의 명령·출력 계약·결정
 ├── pkg/
 │   └── <이름>/                 새 CLI가 쓰는 API 클라이언트(독립 모듈)
+├── .github/workflows/         ci.yml(모듈 순회 build·vet·test) · release.yml(바뀐 CLI만 태그·Release)
+├── scripts/release/           clis.tsv(CLI 목록) · plan.sh(대상·버전) · check-strings.sh(비밀 문자열 점검)
+│                              · output-diff/<이름>.sh(일반↔garble 출력 대조) · *_test.sh
 ├── docs/                      저장소 전체 설계·작업 계획
 ├── go.work / go.work.sum      모든 cli/*·pkg/* 를 use
 ├── Makefile                   모듈 순회 build·vet·test·tidy
@@ -50,10 +53,15 @@ go-platform-cli/
 | 이미 태그가 있는 `go-integrations-sdk` 패키지는 그 태그로 `require`해 쓴다 | 다른 CLI·서버가 이미 그 태그를 소비한다. 같은 클라이언트를 두 벌 두지 않는다 |
 | 새 CLI가 쓰는 새 클라이언트는 이 저장소 `pkg/<이름>/`(독립 모듈 `github.com/hive-ao/go-platform-cli/pkg/<이름>`)에 둔다 | 사람 답(결정 #45a12f7f): "go-integrations-sdk 가 아닌 …go-platform-cli 여기다", SDK 태그는 만들지 않는다. 태그 없는 SDK 패키지는 저장소 밖 `replace`로만 물려 공개 저장소에서 `go install`이 안 된다 |
 | `cli/<이름>`이 `pkg/<이름>`을 쓸 때는 `require … v0.0.0` + `replace … => ../../pkg/<이름>`(`go.mod`), `go.work`에 둘 다 `use` | `go-monorepo.md` 「로컬 모듈 참조」 — `GOWORK=off`에서도 빌드되게 |
-| CLI 공통 헬퍼(`cliutil`·`output`)를 아직 `pkg/`로 빼지 않는다. 두 번째 CLI가 이 저장소에 들어올 때 두 CLI를 대조해 `pkg/cliutil`·`pkg/output`(독립 모듈)으로 뺀다 | CLI가 하나일 때 뽑은 공통 부품은 그 CLI 모양에 맞춰진다. 기존 go-*-cli에도 같은 헬퍼가 저장소마다 조금씩 다르다 |
+| CLI 공통 헬퍼(`cliutil`·`output`)를 아직 `pkg/`로 빼지 않는다. go-*-cli 13개 이전이 다 끝난 뒤 별도 작업으로 대조해 `pkg/cliutil`·`pkg/output`(독립 모듈)으로 뺀다 | 이전은 옮기기만 한다(기능·출력 불변). 기존 go-*-cli에도 같은 헬퍼가 저장소마다 조금씩 다르다 |
 | 변경 로그는 저장소 루트 하나 | `hivectl commit --changelog`가 루트 `changelog/`에 쓴다. 항목 제목에 CLI 이름을 붙여 가른다 |
-| 릴리스 태그는 `cli/<이름>/vX.Y.Z` | 모듈 경로가 `<저장소>/cli/<이름>`이라 Go가 그 접두로 태그를 찾는다. 태그는 사람이 정한다 |
-| CI·배포는 하이브 DevOps 흐름으로 구성한다 | 첫 CLI가 develop에 들어온 뒤 구성한다 |
+| 기존 go-*-cli는 `git subtree add`로 옮긴다(이력 보존). 옛 저장소에 더 들어온 변경은 `git subtree pull --prefix=cli/<이름> https://github.com/hive-ao/go-<이름>-cli main` | 옛 저장소에서 작업이 계속되는 동안 이력을 잃지 않고 따라잡는다. 계획: [docs/tasks/20261104-cli-consolidation.md](tasks/20261104-cli-consolidation.md) |
+| `go.work`는 `go 1.26.2` | `go.work`의 `go` 줄은 모든 `use` 모듈의 `go` 줄 이상이어야 한다 — `cli/git`의 `go.mod`가 1.26.2다. 옛 CI도 1.26.x였다 |
+| 비공개 태그 `cli/<이름>/vX.Y.Z`, 공개 태그 `<공개 접두>/vX.Y.Z`(`clis.tsv` prefix — 옛 저장소와 같다) | 모듈 경로가 `<저장소>/cli/<이름>`이라 Go가 그 접두로 태그를 찾는다. 공개 태그·자산 이름(`<바이너리>-<os>-<arch>`)이 같아 소비자는 바뀌지 않는다 |
+| 태그는 `main` push 때 `release.yml`이 단다 — 마지막 태그 뒤 그 CLI 빌드 경로(`cmd/`·`internal/`·`go.mod`·`go.sum`, `clis.tsv` paths)가 바뀐 CLI만, feat → minor·그 밖 → patch. 태그가 아직 없으면 `clis.tsv` first(옛 저장소 마지막 태그의 다음) | 옛 go-*-cli release.yml 규칙 그대로, CLI별로. 바뀐 CLI만 빌드해야 비공개 저장소 Actions 분(무료 월 2,000분)을 넘지 않는다 |
+| 빌드는 CLI × os × arch 매트릭스 잡 하나에 garble 빌드 하나. 빌드 4개·문자열 점검·출력 대조가 다 통과한 CLI만 태그·Release | 한 잡에서 4개를 garble 빌드하면 러너 자원을 넘는다(go-aws-cli). 실패한 CLI에 태그가 남지 않게 |
+| aws만 `GOGARBLE=github.com/hive-ao/*`(우리 코드만 난독화) | `aws-sdk-go-v2/service/ec2`를 `-literals`로 난독화하면 16GB에서도 메모리가 모자라 죽는다(2026-11-04 실측). 공개 OSS인 SDK는 가릴 것이 없고, 우리 코드 경로는 난독화된 바이너리에 남지 않는다(점검함) |
+| 비밀 문자열 점검은 `scripts/release/check-strings.sh` 한 벌 — 공통 패턴 + `clis.tsv` deny(CLI별) | 옛 저장소마다 다르게 고친 판(키 놓침·값 노출·없는 파일 통과)을 합쳤다. `check-strings_test.sh`가 그 결함들을 확인한다 |
 
 ## 새 CLI를 더할 때
 
@@ -61,6 +69,7 @@ go-platform-cli/
 2. `go.work`의 `use`와 `Makefile`의 `CLIS`(클라이언트는 `PKGS`)에 같이 등록한다.
 3. 클라이언트는 위 결정대로 — 태그 있는 SDK면 `require`, 없으면 `pkg/<이름>`을 만든다.
 4. `cli/<이름>/docs/design.md`(계획자)·`cli/<이름>/README.md`를 둔다. 루트 `README.md` 목록에 한 줄.
+5. 릴리스 등록 — `scripts/release/clis.tsv`에 한 줄(바이너리·공개 접두·첫 버전·CLI별 금지 패턴), 접속 없이 도는 명령으로 일반↔garble 출력을 대조하는 `scripts/release/output-diff/<이름>.sh`. 빠지면 `ci.yml`이 실패한다.
 
 ## CLI 목록
 

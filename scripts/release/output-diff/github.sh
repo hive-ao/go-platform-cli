@@ -5,7 +5,7 @@
 #   - config profile list --agent : JSON 출력(구조체 json 태그·설정 로딩이 난독화 뒤에도 같은가)
 #   - 루트 --help                  : cobra 명령 트리
 #
-# 사용: scripts/release/cli-json-diff.sh <일반 바이너리> <garble 바이너리>
+# 사용: scripts/release/output-diff/github.sh <일반 바이너리> <garble 바이너리>
 set -euo pipefail
 
 if [ "$#" -ne 2 ]; then

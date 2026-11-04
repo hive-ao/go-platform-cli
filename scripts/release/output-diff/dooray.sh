@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 일반 빌드본과 garble 빌드본이 같은 JSON을 내는지 대조한다. 다르면 종료 코드 1.
 #
-# 사용: scripts/release/json-diff.sh <일반 바이너리> <garble 바이너리>
+# 사용: scripts/release/output-diff/dooray.sh <일반 바이너리> <garble 바이너리>
 #
 # 네트워크·실제 토큰 없이 JSON을 내는 `cache clear --agent`(더미 host·token)를 임시 HOME에서 돌린다.
 # garble은 리플렉션으로 읽는 필드 이름을 바꿀 수 있어, json 태그가 빠진 출력 구조체가 있으면

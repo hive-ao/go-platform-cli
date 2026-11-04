@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 일반 빌드본과 garble 빌드본의 JSON 출력이 같은지 대조한다. 다르면 종료 코드 1.
 #
-# 사용: scripts/release/json-diff.sh <일반 바이너리> <garble 바이너리>
+# 사용: scripts/release/output-diff/slack.sh <일반 바이너리> <garble 바이너리>
 # 네트워크·토큰 없이 JSON이 나오는 두 경우를 대조한다.
 #   1. config profile list --json  (임시 설정 파일의 프로필 이름·기본 여부)
 #   2. channel list --agent        (토큰이 없을 때의 오류 봉투 — 표준 오류로 나온다)

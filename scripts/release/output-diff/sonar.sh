@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 일반 빌드와 garble 빌드가 같은 출력을 내는지 대조한다. 다르면 종료 코드 1.
 #
-# 사용: scripts/release/output-diff.sh <일반 바이너리> <garble 바이너리>
+# 사용: scripts/release/output-diff/sonar.sh <일반 바이너리> <garble 바이너리>
 # 네트워크·설정 없이 --agent JSON을 내는 명령(organization 없는 cloud → invalid_argument, 종료 3)의
 # stdout·stderr(오류 JSON은 stderr)와 종료 코드를 비교한다. garble이 임베드한 SDK 타입·cliutil 봉투의 json 태그를 깨면 여기서 걸린다.
 set -euo pipefail
