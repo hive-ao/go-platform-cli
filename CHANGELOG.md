@@ -2,6 +2,7 @@
 
 ## 2026-11-04
 
+- 릴리스 문자열 점검(`check-strings.sh`) 결함 수정: SIGPIPE로 키를 놓치던 fail-open 제거, 걸린 값 로그 노출 제거, 없는 파일 거부.
 - 릴리스 자동화: `main` 머지 때 자동 태그 + 비공개 Release + garble 빌드본 공개 릴리스(`dooray-cli/vX.Y.Z`) — `.github/workflows/release.yml`. 상세는 `changelog/20261104.md`.
 
 ## 2026-10-08
