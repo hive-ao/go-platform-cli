@@ -3,7 +3,7 @@ module github.com/hive-ao/go-platform-cli/cli/slack
 go 1.26.0
 
 require (
-	github.com/hive-ao/go-integrations-sdk/pkg/slack v0.1.1-0.20261105025936-8484e1be99ab
+	github.com/hive-ao/go-integrations-sdk/pkg/slack v0.3.0
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.0.10
 	github.com/spf13/viper v1.21.0
