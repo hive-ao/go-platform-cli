@@ -93,7 +93,7 @@ func NewCommand() *cobra.Command {
 				return err
 			}
 
-			cfg, err := config.Load(cmd.Flags())
+			cfg, err := config.LoadWithWarn(cmd.Flags(), cmd.ErrOrStderr())
 			if err != nil {
 				return err
 			}
@@ -117,11 +117,11 @@ func NewCommand() *cobra.Command {
 	}
 
 	cmd.Flags().String("sql", "", "실행할 SQL 한 문장 (필수)")
-	cmd.Flags().String("host", "", "DB 호스트 (기본값: "+config.EnvHost+")")
-	cmd.Flags().Int("port", config.DefaultPort, "DB 포트 (기본값: "+config.EnvPort+" → 3306)")
-	cmd.Flags().String("user", "", "DB 사용자 (기본값: "+config.EnvUser+")")
-	cmd.Flags().String("database", "", "데이터베이스 (기본값: "+config.EnvDatabase+")")
-	cmd.Flags().Duration("timeout", config.DefaultTimeout, "접속·실행 제한 시간")
+	cmd.Flags().String("host", "", "DB 호스트 (기본값: "+config.EnvHost+" → 설정 파일)")
+	cmd.Flags().Int("port", config.DefaultPort, "DB 포트 (기본값: "+config.EnvPort+" → 설정 파일 → 3306)")
+	cmd.Flags().String("user", "", "DB 사용자 (기본값: "+config.EnvUser+" → 설정 파일)")
+	cmd.Flags().String("database", "", "데이터베이스 (기본값: "+config.EnvDatabase+" → 설정 파일)")
+	cmd.Flags().Duration("timeout", config.DefaultTimeout, "접속·실행 제한 시간 (기본값: 설정 파일의 timeout(초) → 30s)")
 	_ = cmd.MarkFlagRequired("sql")
 
 	return cmd

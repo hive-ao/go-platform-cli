@@ -4,6 +4,7 @@ package config
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"strconv"
 	"strings"
@@ -51,37 +52,49 @@ func (e *MissingError) Error() string {
 }
 
 // Load resolves the connection values with the priority flag > environment
-// variable > default, then checks that Host and User are set. fs must define
-// the string flags host, user, database, the int flag port and the duration
-// flag timeout; a flag counts only when it was given on the command line.
+// variable > config file (selected profile, see file.go) > default, then checks
+// that Host and User are set. fs must define the string flags host, user,
+// database, the int flag port and the duration flag timeout; it may define the
+// string flags config and profile. A flag counts only when it was given on the
+// command line. Warnings go to stderr.
 func Load(fs *pflag.FlagSet) (*Config, error) {
-	cfg := &Config{
-		Host:     stringValue(fs, "host", EnvHost),
-		User:     stringValue(fs, "user", EnvUser),
-		Database: stringValue(fs, "database", EnvDatabase),
-		Password: os.Getenv(EnvPassword),
+	return LoadWithWarn(fs, os.Stderr)
+}
+
+// LoadWithWarn is Load with an explicit writer for warnings.
+func LoadWithWarn(fs *pflag.FlagSet, warn io.Writer) (*Config, error) {
+	prof, err := loadProfile(fs, warn)
+	if err != nil {
+		return nil, err
 	}
 
-	port, err := portValue(fs)
+	cfg := &Config{
+		Host:     stringValue(fs, "host", EnvHost, prof.Host),
+		User:     stringValue(fs, "user", EnvUser, prof.User),
+		Database: stringValue(fs, "database", EnvDatabase, prof.Database),
+		Password: prof.Password,
+	}
+	if v := os.Getenv(EnvPassword); v != "" {
+		cfg.Password = v
+	}
+
+	port, err := portValue(fs, prof.Port)
 	if err != nil {
 		return nil, err
 	}
 	cfg.Port = port
 
-	timeout, err := fs.GetDuration("timeout")
+	timeout, err := timeoutValue(fs, prof.Timeout)
 	if err != nil {
 		return nil, err
-	}
-	if timeout <= 0 {
-		return nil, &MissingError{Message: fmt.Sprintf("--timeout은 0보다 커야 합니다: %s", timeout)}
 	}
 	cfg.Timeout = timeout
 
 	if cfg.Host == "" {
-		return nil, &MissingError{Message: "DB 호스트가 없습니다 — --host 또는 " + EnvHost + "로 지정하세요"}
+		return nil, &MissingError{Message: "DB 호스트가 없습니다 — --host, " + EnvHost + " 또는 설정 파일의 host로 지정하세요"}
 	}
 	if cfg.User == "" {
-		return nil, &MissingError{Message: "DB 사용자가 없습니다 — --user 또는 " + EnvUser + "로 지정하세요"}
+		return nil, &MissingError{Message: "DB 사용자가 없습니다 — --user, " + EnvUser + " 또는 설정 파일의 user로 지정하세요"}
 	}
 	return cfg, nil
 }
@@ -92,21 +105,46 @@ func (c *Config) TimeoutSeconds() int {
 	return int((c.Timeout + time.Second - 1) / time.Second)
 }
 
-func stringValue(fs *pflag.FlagSet, flag, env string) string {
+func stringValue(fs *pflag.FlagSet, flag, env, file string) string {
 	if f := fs.Lookup(flag); f != nil && f.Changed {
 		return f.Value.String()
 	}
-	return os.Getenv(env)
+	if v := os.Getenv(env); v != "" {
+		return v
+	}
+	return file
 }
 
-func portValue(fs *pflag.FlagSet) (int, error) {
+func portValue(fs *pflag.FlagSet, file int) (int, error) {
 	if f := fs.Lookup("port"); f != nil && f.Changed {
 		return validPort(f.Value.String(), "--port")
 	}
 	if v := strings.TrimSpace(os.Getenv(EnvPort)); v != "" {
 		return validPort(v, EnvPort)
 	}
+	if file != 0 {
+		return validPort(strconv.Itoa(file), "설정 파일의 port")
+	}
 	return DefaultPort, nil
+}
+
+// timeoutValue applies --timeout only when it was given explicitly, so the
+// flag's default does not shadow the file's timeout.
+func timeoutValue(fs *pflag.FlagSet, fileSeconds int) (time.Duration, error) {
+	timeout := DefaultTimeout
+	if f := fs.Lookup("timeout"); f != nil && f.Changed {
+		d, err := fs.GetDuration("timeout")
+		if err != nil {
+			return 0, err
+		}
+		timeout = d
+	} else if fileSeconds != 0 {
+		timeout = time.Duration(fileSeconds) * time.Second
+	}
+	if timeout <= 0 {
+		return 0, &MissingError{Message: fmt.Sprintf("제한 시간은 0보다 커야 합니다: %s", timeout)}
+	}
+	return timeout, nil
 }
 
 func validPort(v, source string) (int, error) {

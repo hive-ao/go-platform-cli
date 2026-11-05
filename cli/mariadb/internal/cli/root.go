@@ -11,6 +11,7 @@ import (
 
 	"github.com/hive-ao/go-platform-cli/cli/mariadb/internal/cli/cliutil"
 	"github.com/hive-ao/go-platform-cli/cli/mariadb/internal/cli/query"
+	"github.com/hive-ao/go-platform-cli/cli/mariadb/internal/config"
 )
 
 // Execute runs the root command with the process arguments and returns the
@@ -54,8 +55,10 @@ SELECT·SHOW·DESC·DESCRIBE·EXPLAIN·WITH(…SELECT)·VALUES·HELP·INSERT·UP
 받는다. DELETE·DROP·TRUNCATE·EXECUTE·PREPARE·CALL·OUTFILE·DUMPFILE이 들어 있거나 여러
 문장이면 DB에 접속하기 전에 거절한다(pkg/mariadb 가드).
 
-접속 값은 플래그 > 환경변수(MARIADB_HOST·MARIADB_PORT·MARIADB_USER·MARIADB_DATABASE) > 기본값
-순으로 정한다. 비밀번호는 MARIADB_PASSWORD 환경변수로만 받는다.
+접속 값은 플래그 > 환경변수(MARIADB_HOST·MARIADB_PORT·MARIADB_USER·MARIADB_DATABASE) >
+설정 파일(~/.mariadb-cli/config.yaml, --config로 변경) > 기본값 순으로 정한다. 설정 파일은
+default와 profiles.<이름>을 두며 --profile 또는 MARIADB_CLI_PROFILE로 고른다. 비밀번호는
+MARIADB_PASSWORD 환경변수나 설정 파일로만 받는다.
 
 --agent를 주면 결과와 오류를 항상 JSON으로 stdout에 쓴다.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -64,6 +67,8 @@ SELECT·SHOW·DESC·DESCRIBE·EXPLAIN·WITH(…SELECT)·VALUES·HELP·INSERT·UP
 	}
 
 	cmd.PersistentFlags().Bool("agent", false, "AI 에이전트 모드 (결과·오류를 JSON으로 stdout에 출력)")
+	cmd.PersistentFlags().String("config", "", "설정 파일 경로 (기본값: ~/.mariadb-cli/config.yaml)")
+	cmd.PersistentFlags().String("profile", "", "설정 파일의 프로필 (기본값: "+config.EnvProfile+" → default)")
 	cmd.PersistentFlags().Bool("json", false, "결과를 JSON으로 출력 (--agent면 늘 JSON 봉투)")
 
 	cmd.AddCommand(query.NewCommand())

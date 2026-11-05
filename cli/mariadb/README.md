@@ -27,10 +27,10 @@ arm64/amd64 바이너리를 `dist/`에 빌드하고 현재 아키텍처의 것�
 ## 사용
 
 ```bash
-mariadb-cli query --sql "<SQL 한 문장>" [--host H] [--port P] [--user U] [--database D] [--timeout 30s] [--agent] [--json]
+mariadb-cli query --sql "<SQL 한 문장>" [--config F] [--profile P] [--host H] [--port P] [--user U] [--database D] [--timeout 30s] [--agent] [--json]
 ```
 
-접속 값 우선순위는 `플래그 > 환경변수 > 기본값`이다. 설정 파일은 없다.
+접속 값 우선순위는 `플래그 > 환경변수 > 설정 파일 > 기본값`이다. 환경변수만 쓰던 사용자는 그대로 동작한다.
 
 | 값 | 환경변수 | 플래그 | 기본 |
 |---|---|---|---|
@@ -39,6 +39,22 @@ mariadb-cli query --sql "<SQL 한 문장>" [--host H] [--port P] [--user U] [--d
 | 사용자 | `MARIADB_USER` | `--user` | 없음(필수) |
 | 비밀번호 | `MARIADB_PASSWORD` | — | 빈 값 허용 |
 | 데이터베이스 | `MARIADB_DATABASE` | `--database` | 없음(선택) |
+| 제한 시간 | — | `--timeout` | `30s` |
+
+설정 파일(`~/.mariadb-cli/config.yaml`, `--config`로 변경)은 읽기만 한다. 키는 `host`·`port`·`user`·`password`·`database`·`timeout`(초)이고 `default`와 `profiles.<이름>`으로 둔다. 프로필은 `--profile` > `MARIADB_CLI_PROFILE` > `default` 순으로 고르며 `default`와 섞지 않는다. 기본 경로에 파일이 없으면 오류가 아니다. `--config`로 준 파일이 없거나 YAML이 깨졌거나 없는 프로필이면 오류다. 파일 권한이 그룹·기타에 열려 있으면 stderr에 경고한다(`chmod 600`). `--timeout`은 명시했을 때만 파일의 `timeout`보다 앞선다.
+
+```yaml
+default:
+  host: db.example.internal
+  user: reader
+  password: "..."
+  database: app
+  timeout: 30
+profiles:
+  stage:
+    host: stage-db.example.internal
+    user: reader
+```
 
 비밀번호 플래그는 없다 — 플래그는 `ps`·셸 이력에 남는다.
 

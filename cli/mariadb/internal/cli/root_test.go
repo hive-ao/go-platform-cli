@@ -22,6 +22,8 @@ func clearEnv(t *testing.T) {
 	for _, k := range []string{"MARIADB_HOST", "MARIADB_PORT", "MARIADB_USER", "MARIADB_PASSWORD", "MARIADB_DATABASE"} {
 		t.Setenv(k, "")
 	}
+	t.Setenv("MARIADB_CLI_PROFILE", "")
+	t.Setenv("HOME", t.TempDir())
 }
 
 func runAgent(t *testing.T, args ...string) (envelope, int, string) {
@@ -116,5 +118,22 @@ func TestUsageErrorsAreJSONInAgentMode(t *testing.T) {
 		if exit != 1 || env.Status != "error" || env.Error.Code != "usage" {
 			t.Errorf("%v: exit=%d env=%+v", args, exit, env)
 		}
+	}
+}
+
+// 거절 문장이면 없는 설정 파일 오류보다 가드 오류가 먼저 나온다.
+func TestGuardBeforeConfigFile(t *testing.T) {
+	clearEnv(t)
+	env, exit, _ := runAgent(t, "query", "--sql", "DROP TABLE t", "--config", "/nonexistent/config.yaml")
+	if exit != 2 || env.Error.Code != "blocked" {
+		t.Errorf("exit=%d env=%+v", exit, env)
+	}
+}
+
+func TestConfigFileFlagMissingIsConfigError(t *testing.T) {
+	clearEnv(t)
+	env, exit, _ := runAgent(t, "query", "--sql", "SELECT 1", "--config", "/nonexistent/config.yaml")
+	if exit != 1 || env.Error.Code != "config" {
+		t.Errorf("exit=%d env=%+v", exit, env)
 	}
 }

@@ -18,6 +18,8 @@ func newFlags(t *testing.T, args ...string) *pflag.FlagSet {
 	fs.String("user", "", "")
 	fs.String("database", "", "")
 	fs.Duration("timeout", DefaultTimeout, "")
+	fs.String("config", "", "")
+	fs.String("profile", "", "")
 	if err := fs.Parse(args); err != nil {
 		t.Fatal(err)
 	}
@@ -29,6 +31,8 @@ func setEnv(t *testing.T, kv map[string]string) {
 	for _, k := range []string{EnvHost, EnvPort, EnvUser, EnvPassword, EnvDatabase} {
 		t.Setenv(k, kv[k])
 	}
+	t.Setenv(EnvProfile, "")
+	t.Setenv("HOME", t.TempDir())
 }
 
 func TestDefaults(t *testing.T) {

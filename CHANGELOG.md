@@ -1,6 +1,7 @@
 # CHANGELOG
 
 ## 2026-11-05
+- mariadb: 설정 파일(`~/.mariadb-cli/config.yaml`, `--config`·`--profile`·`MARIADB_CLI_PROFILE`)에서 접속값을 읽는다. 우선순위 플래그 > MARIADB_* > 파일 > 기본값이라 환경변수 사용자는 그대로. 파일의 `timeout`이 먹도록 `--timeout`은 명시했을 때만 앞선다. 상세는 `changelog/20261105.md`.
 - dooray: `wiki create`·`wiki update`에 `--referrer`(참조자 id·이메일, 반복 가능). update는 주면 목록 교체·생략하면 유지. pkg/dooray v0.9.0. 상세는 `changelog/20261105.md`.
 - 허용 목록 우회 막음(보안): `HIVE_CLI_ALLOW_FILE`로 허용 파일을 바꿔 한 줄에 가드를 우회할 수 있었다(공개 릴리스 18개에 있던 구멍). `pkg/guard`가 환경변수를 더는 읽지 않고 경로를 계정 정보(passwd)의 홈 아래 `~/.config/hive-cli/allow.yaml`로 고정한다. 테스트는 `guard.SetPathForTest`(테스트 바이너리 밖에서는 panic). 출력 대조 스크립트는 실제 허용 파일이 있으면 멈춘다. 새 릴리스부터 적용된다.
 - Actions는 배포할 때만: `ci.yml`은 수동 실행만, `release.yml`은 잡 하나(바뀐 CLI만 차례로, 한 러너에서 4개 대상 교차 빌드, 같은 잡에서 비공개·공개 Release까지)로 합쳤다 — 옛 구조는 CLI × os × arch 빌드 잡이라 첫 배포가 295잡. Actions를 못 쓸 때 공개 Release를 사람이 올리는 `scripts/release/local-public.sh`. 상세는 `changelog/20261105.md`.
