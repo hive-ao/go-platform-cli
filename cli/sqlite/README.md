@@ -51,7 +51,7 @@ sqlite-cli query --db app.db --sql "PRAGMA table_info(notes)"
 
 ### 지우는 문장 — 허용 목록
 
-`DELETE`·`DROP`·`REPLACE`(`REPLACE INTO`·`INSERT/UPDATE OR REPLACE`·`ON CONFLICT REPLACE`)·`VACUUM`(`VACUUM INTO` 포함)은 기본으로 막힌다(`code: "blocked"`, exit 2). 사람이 `~/.config/hive-cli/allow.yaml`(`HIVE_CLI_ALLOW_FILE`로 경로만 바꿈)에 넣은 키워드만 열린다:
+`DELETE`·`DROP`·`REPLACE`(`REPLACE INTO`·`INSERT/UPDATE OR REPLACE`·`ON CONFLICT REPLACE`)·`VACUUM`(`VACUUM INTO` 포함)은 기본으로 막힌다(`code: "blocked"`, exit 2). 사람이 `~/.config/hive-cli/allow.yaml`에 넣은 키워드만 열린다:
 
 ```yaml
 sqlite-cli:

@@ -18,8 +18,7 @@ plain="$1"; garble="$2"
 
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
-# 개발자의 허용 목록이 끼어들지 않게 없는 파일을 가리킨다.
-export HIVE_CLI_ALLOW_FILE="$tmp/allow.yaml"
+source "$(dirname "$0")/_allow-closed.sh"
 db="$tmp/t.db"
 
 run() { # <바이너리> <인자…>

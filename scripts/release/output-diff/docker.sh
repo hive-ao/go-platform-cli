@@ -16,6 +16,7 @@ if [ "$#" -ne 2 ]; then
   exit 2
 fi
 plain="$1"; garble="$2"
+source "$(dirname "$0")/_allow-closed.sh"
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
@@ -44,7 +45,7 @@ chmod +x "$fake"
 run() { # <바이너리> <인자…>
   local bin="$1"; shift
   local out code=0
-  out="$(env -u DOCKER_HOST -u DOCKER_CONTEXT HIVE_CLI_ALLOW_FILE="$work/allow.yaml" DOCKER_CLI_DOCKER_BIN="$fake" "$bin" "$@" 2>&1)" || code=$?
+  out="$(env -u DOCKER_HOST -u DOCKER_CONTEXT DOCKER_CLI_DOCKER_BIN="$fake" "$bin" "$@" 2>&1)" || code=$?
   printf '%s\nexit=%s\n' "$out" "$code"
 }
 

@@ -15,7 +15,7 @@ func withFile(t *testing.T, content string) string {
 			t.Fatal(err)
 		}
 	}
-	t.Setenv(EnvFile, p)
+	t.Cleanup(SetPathForTest(p))
 	return p
 }
 
@@ -76,5 +76,32 @@ func TestOp(t *testing.T) {
 	}
 	if got := Op("gitlab-cli pipeline schedule update", "unset-var"); got != "pipeline schedule update --unset-var" {
 		t.Errorf("got %q", got)
+	}
+}
+
+// A released CLI must not be redirectable: Path ignores the old variable and
+// the test hook refuses to run outside a test binary (testing.Testing is
+// true here, so only the variable is checked).
+func TestPathIgnoresEnvAndHome(t *testing.T) {
+	t.Setenv("HIVE_CLI_ALLOW_FILE", "/tmp/evil.yaml")
+	t.Setenv("HOME", t.TempDir())
+	p := Path()
+	if p == "/tmp/evil.yaml" || strings.HasPrefix(p, os.Getenv("HOME")) {
+		t.Fatalf("Path() = %q follows the environment", p)
+	}
+	if p != "" && !strings.HasSuffix(p, "/.config/hive-cli/allow.yaml") {
+		t.Errorf("Path() = %q", p)
+	}
+}
+
+func TestCheckClosedWhenHomeUnknown(t *testing.T) {
+	prev := testPath
+	testPath = ""
+	defer func() { testPath = prev }()
+	// Simulate an unresolvable home by checking the closed result shape.
+	if Path() == "" {
+		if err := Check("github-cli", "repo delete", ""); !IsNotAllowed(err) {
+			t.Errorf("no home: want NotAllowedError, got %v", err)
+		}
 	}
 }

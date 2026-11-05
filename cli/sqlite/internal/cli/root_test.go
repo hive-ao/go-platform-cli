@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/hive-ao/go-platform-cli/pkg/guard"
 )
 
 type envelope struct {
@@ -26,7 +28,7 @@ type envelope struct {
 func isolate(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
-	t.Setenv("HIVE_CLI_ALLOW_FILE", filepath.Join(dir, "allow.yaml"))
+	t.Cleanup(guard.SetPathForTest(filepath.Join(dir, "allow.yaml")))
 	return dir
 }
 

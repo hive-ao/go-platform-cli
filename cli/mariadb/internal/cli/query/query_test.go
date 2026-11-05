@@ -56,7 +56,7 @@ func TestResultTableShowsNull(t *testing.T) {
 func TestDeletingStatementsFollowAllowList(t *testing.T) {
 	dir := t.TempDir()
 	allowFile := filepath.Join(dir, "allow.yaml")
-	t.Setenv(guard.EnvFile, allowFile)
+	t.Cleanup(guard.SetPathForTest(allowFile))
 	cmd := &cobra.Command{Use: "query"}
 	root := &cobra.Command{Use: "mariadb-cli"}
 	root.AddCommand(cmd)
