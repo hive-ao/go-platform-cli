@@ -37,9 +37,10 @@ go-platform-cli/
 │   ├── guard/                 되돌릴 수 없는 명령의 허용 목록(~/.config/hive-cli/allow.yaml)
 │   ├── output/                표·JSON·YAML 출력
 │   └── <이름>/                 새 CLI가 쓰는 API 클라이언트
-├── .github/workflows/         ci.yml(모듈 순회 build·vet·test) · release.yml(바뀐 CLI만 태그·Release)
-├── scripts/release/           clis.tsv(CLI 목록) · plan.sh(대상·버전) · check-strings.sh(비밀 문자열 점검)
-│                              · output-diff/<이름>.sh(일반↔garble 출력 대조) · *_test.sh
+├── .github/workflows/         ci.yml(수동 실행 — 모듈 순회 build·vet·test) · release.yml(잡 하나, 바뀐 CLI만 태그·Release)
+├── scripts/release/           clis.tsv(CLI 목록) · plan.sh(대상·버전) · publish.sh → publish-one.sh(CLI마다 릴리스)
+│                              · build.sh(4개 대상 일반·garble 빌드·점검) · local-public.sh(Actions 없이 공개 Release)
+│                              · check-strings.sh(비밀 문자열 점검) · output-diff/<이름>.sh(일반↔garble 출력 대조) · *_test.sh
 ├── docs/                      저장소 전체 설계·작업 계획
 ├── go.work / go.work.sum      모든 cli/*·pkg/* 를 use
 ├── Makefile                   모듈 순회 build·vet·test·tidy
@@ -64,7 +65,7 @@ go-platform-cli/
 | `go.work`는 `go 1.26.2` | `go.work`의 `go` 줄은 모든 `use` 모듈의 `go` 줄 이상이어야 한다 — `cli/git`의 `go.mod`가 1.26.2다. 옛 CI도 1.26.x였다 |
 | 비공개 태그 `cli/<이름>/vX.Y.Z`, 공개 태그 `<공개 접두>/vX.Y.Z`(`clis.tsv` prefix — 옛 저장소와 같다) | 모듈 경로가 `<저장소>/cli/<이름>`이라 Go가 그 접두로 태그를 찾는다. 공개 태그·자산 이름(`<바이너리>-<os>-<arch>`)이 같아 소비자는 바뀌지 않는다 |
 | 태그는 `main` push 때 `release.yml`이 단다 — 마지막 태그 뒤 그 CLI 빌드 경로(`cmd/`·`internal/`·`go.mod`·`go.sum`, `clis.tsv` paths)가 바뀐 CLI만, feat → minor·그 밖 → patch. 태그가 아직 없으면 `clis.tsv` first(옛 저장소 마지막 태그의 다음) | 옛 go-*-cli release.yml 규칙 그대로, CLI별로. 바뀐 CLI만 빌드해야 비공개 저장소 Actions 분(무료 월 2,000분)을 넘지 않는다 |
-| Actions는 배포할 때만 쓴다 — `release.yml`(main push)만 자동, `ci.yml`은 수동 실행. 배포는 바뀐 CLI마다 잡 하나에서 vet·test → 4개 대상 일반·garble 빌드·문자열 점검·출력 대조 → 다 통과해야 태그·Release | 사람 결정 2026-11-05 "액션을 사용을 좀 줄여 … 배포할때만해". 비공개 저장소 무료 분이 바닥났다(첫 배포 4회 실행 295잡 — 잡마다 분 단위로 올림되고 준비 시간이 붙는다). 옛 구조(CLI × os × arch 잡)는 전부 난독화 때 러너 자원 때문이었는데, 우리 코드만 난독화하면 aws도 대상당 약 2분이라 한 잡에 묶는다. 평소 검사는 로컬 `make build vet test`. 무거운 garble 빌드(aws 등)를 고치고 확인하는 반복은 로컬 `scripts/release/build.sh`로 끝내고 Actions에는 정식 배포 한 번만 보낸다(사람 2026-11-05 "github actions 컴퓨트 사용을 최소화해라"). 배포를 잡 하나로 합치는 계획은 [docs/tasks/20261105-release-single-job.md](tasks/20261105-release-single-job.md). Actions를 못 쓸 때 공개 Release는 `scripts/release/local-public.sh`로 사람이 올린다 |
+| Actions는 배포할 때만 쓴다 — `release.yml`(main push)만 자동, `ci.yml`은 수동 실행. 배포는 **잡 하나**: `plan.sh`로 바뀐 CLI를 정하고, CLI마다 차례로(`publish.sh` → `publish-one.sh`) vet·test → 4개 대상 일반·garble 병렬 교차 빌드·문자열 점검·출력 대조(`build.sh`) → 다 통과해야 태그 → 비공개 Release → 같은 잡에서 공개 Release. 한 CLI가 실패해도 나머지는 계속하고 끝에 실패 목록을 요약에 적어 실패로 끝낸다 | 사람 결정 2026-11-05 "액션은 정식 배포할때만 사용해라", "github actions 컴퓨트 사용을 최소화해라". 비공개 저장소 무료 분이 바닥났다(원인: 11-04 aws 전체 난독화 릴리스 반복으로 aws만 약 700분, 릴리스 1회 91잡, `rerun --failed`가 182잡으로 불어남). 잡은 분 단위로 올림되고 준비(checkout·setup-go·garble)가 붙으므로 잡 수 자체를 줄인다 — 옛 구조는 1 + 바뀐 CLI × 5잡. 다시 돌리기는 `rerun --failed` 대신 workflow_dispatch(CLI 하나)나 다음 main push의 `REPAIR_CHECK`. 모듈·GOCACHE는 CLI 사이에 공유하고 garble 바이너리·garble 빌드 캐시를 유지한다. **무거운 garble 빌드(aws)는 Actions에서 시험하지 않는다** — 고치고 확인하는 반복은 로컬 `scripts/release/build.sh <CLI>`로 끝내고 Actions에는 정식 배포 한 번만 보낸다. Actions를 못 쓸 때 공개 Release는 `scripts/release/local-public.sh`로 사람이 올린다 |
 | garble은 우리 코드만 난독화한다(`clis.tsv` gogarble `github.com/hive-ao/*` — CLI와 go-integrations-sdk) | 사람 결정 2026-11-04: "aws sdk 를 왜 난독화하는 거지? 그건 우리깨아닌데". 공개 OSS 의존성은 가릴 것이 없다. 전부 난독화하면 aws가 `aws-sdk-go-v2/service/ec2` 때문에 대상당 약 40분·메모리 약 12GB(2 코어·7GB 러너는 스왑 6G 필요, 옛 go-aws-cli `f4b9a4b` 방식) — 우리 코드만이면 로컬 약 2분. 14개 CLI 모두 우리 코드 경로가 garble 빌드에 남지 않고 출력 대조·문자열 점검 통과(로컬). `heavy` 열(자원 완화)은 전부 난독화가 다시 필요할 때를 위해 남긴다 |
 | 비밀 문자열 점검은 `scripts/release/check-strings.sh` 한 벌 — 공통 패턴 + `clis.tsv` deny(CLI별) | 옛 저장소마다 다르게 고친 판(키 놓침·값 노출·없는 파일 통과)을 합쳤다. `check-strings_test.sh`가 그 결함들을 확인한다 |
 | 문자열 점검은 1,000자 이상 무작위 영숫자 덩어리 안의 일치를 건너뛴다(건수만 notice) | garble 난독화 이름표(수십만 자)에서 `ghs_`+36자 모양이 우연히 생겼다(cloudflare-cli). 진짜 키는 일반 빌드에 평범한 문자열로 들어가 거기서 걸린다. 앞에 경계 문자를 요구하는 식으로 좁히지 않는다 — Go는 문자열을 구분자 없이 이어 둬 진짜 키 앞에도 영숫자가 붙는다 |

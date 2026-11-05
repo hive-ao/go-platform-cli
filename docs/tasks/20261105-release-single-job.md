@@ -52,4 +52,4 @@
 
 ## 진행 상태
 
-- [ ] 구현 — 다른 AI가 맡는다(사람 지시 2026-11-05 「이관작업은 다른 ai 가 하니」). 하이브 작업자 할일은 만들지 않는다.
+- [x] 구현 — `scripts/release/build.sh`·`publish-one.sh`·`publish.sh`, `release.yml` 잡 하나, `local-public.sh`가 `build.sh` 호출. 로컬 확인: git(4개 대상 1분 3초)·aws, `plan_test.sh`·`check-strings_test.sh`, shellcheck·actionlint. Actions로는 돌리지 않았다 — 첫 실전은 다음 정식 릴리스.
