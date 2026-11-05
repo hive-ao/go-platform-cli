@@ -10,7 +10,7 @@ import (
 
 func newViewCmd() *cobra.Command {
 	return &cobra.Command{
-		Use:   "view <id>",
+		Use:   "view <channel>",
 		Short: "채널 상세 정보를 조회한다",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -19,7 +19,12 @@ func newViewCmd() *cobra.Command {
 				return err
 			}
 
-			ch, err := client.GetChannel(args[0])
+			chID, err := cliutil.ResolveChannel(client, args[0])
+			if err != nil {
+				return err
+			}
+
+			ch, err := client.GetChannel(chID)
 			if err != nil {
 				return err
 			}

@@ -19,12 +19,17 @@ func newUpdateCmd() *cobra.Command {
 				return err
 			}
 
+			chID, err := cliutil.ResolveChannel(client, args[0])
+			if err != nil {
+				return err
+			}
+
 			text, _ := cmd.Flags().GetString("text")
 			if text == "" {
 				return errRequiredText
 			}
 
-			if err := client.UpdateMessage(args[0], args[1], text); err != nil {
+			if err := client.UpdateMessage(chID, args[1], text); err != nil {
 				return err
 			}
 

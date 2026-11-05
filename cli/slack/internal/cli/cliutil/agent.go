@@ -11,10 +11,9 @@ import (
 	"github.com/hive-ao/go-platform-cli/pkg/output"
 )
 
-// Meta carries pagination info for agent-mode list responses. None of the
-// current commands paginate their MCP-facing output (the underlying SDK
-// already fully paginates internally and returns full lists), so every
-// WriteResult call today passes nil — kept for parity with sibling CLIs.
+// Meta carries pagination info for agent-mode list responses. Only
+// `thread view` sets it (total replies, truncated when only the newest
+// --limit were returned); every other WriteResult call passes nil.
 type Meta = agent.Meta
 
 // WriteResult renders a successful command result. In agent mode it wraps

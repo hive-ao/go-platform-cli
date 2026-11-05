@@ -32,7 +32,7 @@
 | `internal/cli/config` | `config init` — 봇 토큰 입력받아 설정 파일 저장 | 완료 |
 | `internal/cli/channel` | 채널 목록/상세/멤버 조회 커맨드 | 완료 |
 | `internal/cli/message` | 메시지 조회/전송/답글/수정 커맨드 | 완료 |
-| `internal/cli/thread` | 스레드 답글 조회 커맨드 | 완료 |
+| `internal/cli/thread` | 스레드 부모 + 최근 답글 조회 커맨드 | 완료 |
 | `internal/cli/user` | 사용자 목록/상세 조회 커맨드 | 완료 |
 | `internal/cli/dm` | DM 전송 커맨드 | 완료 |
 | `internal/cli/cliutil` | 에이전트 모드 JSON 래핑·exit code, SDK 클라이언트 연결, 메시지 리스트 공유 결과 타입, 에이전트 모드 사전 판별 | 완료 |
@@ -53,7 +53,10 @@ go-slack-cli/
 │   │   │   ├── error.go      PrintAgentError()/ExitCode() — JSON 오류 래핑 + exit code 분류
 │   │   │   ├── detect.go     ResolveAgentMode() — RunE 진입 전 에이전트 모드 사전 판별
 │   │   │   ├── client.go     Connect() — config 로드 + SDK 클라이언트 생성을 한 번에
-│   │   │   └── message.go    MessageListResult — message list/thread view가 공유하는 결과 타입
+│   │   │   ├── message.go    MessageListResult — message list/thread view가 공유하는 결과 타입
+│   │   │   ├── resolve.go    ResolveChannel()(채널 이름 → ID)·HintNotInChannel()
+│   │   │   ├── names.go      NameCache — 작성자·멘션 이름 풀기(users.info, ID당 1회)
+│   │   │   └── timespec.go   ParseTimeSpec()(ts·2h·RFC3339 → ts)·Truncate()
 │   │   ├── config/
 │   │   │   ├── config.go     config 서브커맨드 진입점
 │   │   │   └── init.go       config init — 봇 토큰 프롬프트(마스킹) 또는 플래그로 입력받아 저장
@@ -193,20 +196,23 @@ agent:
 
 ### channel
 
-- `channel list [--types]` — 채널 목록. `--types` 생략 시 `public_channel,private_channel`.
-- `channel view <id>` — 채널 상세(토픽·목적 포함).
-- `channel members <id>` — 멤버 ID 목록.
+채널을 받는 모든 커맨드(`channel view/members`, `message *`, `thread view`)는 ID 또는 이름(`#` 선택)을 받는다(`cliutil.ResolveChannel`). Slack ID 모양(`C/G/D` + 대문자·숫자 8자 이상)은 그대로 쓰고, 나머지는 `conversations.list`에서 이름이 정확히 같은 채널을 찾는다. 없으면 이름에 인자가 들어간 채널을 최대 5개 오류에 담는다(`api.ErrChannelNotFound`를 감쌈, code `"error"`). `not_in_channel`은 "봇을 초대하라"는 안내로 바꿔 보인다 — 채널 가입은 워크스페이스에 보이는 행동이라 CLI가 스스로 하지 않는다.
+
+- `channel list [--types] [--query] [--limit]` — 채널 목록. `--types` 생략 시 `public_channel,private_channel`. `--query`는 이름 부분 일치(대소문자 무시), `--limit`은 최대 개수(0이면 제한 없음).
+- `channel view <channel>` — 채널 상세(토픽·목적 포함).
+- `channel members <channel>` — 멤버 ID 목록.
 
 ### message
 
-- `message list <channel> [--limit]` — 최근 메시지(최신순). `--limit` 기본 20.
+- `message list <channel> [--limit] [--oldest] [--latest] [--query] [--threads-only] [--scan-limit] [--max-chars] [--user-names]` — 최근 메시지(최신순). SDK `ListMessagesPage`로 페이지(필터가 있으면 100개)씩 읽어 `--threads-only`(`reply_count > 0`)·`--query`(본문 부분 일치, 대소문자 무시)로 거르고, 거른 뒤 `--limit`개(기본 20, 0이면 제한 없음)가 차거나 `--scan-limit`(기본 1000)개를 훑으면 멈춘다. `--oldest`/`--latest`는 Slack ts·상대 시간(`30m`·`2h`·`3d`·`1w`)·RFC3339를 받아 API에 그대로 범위로 넘긴다. 결과 행에 `reply_count`·`latest_reply`(스레드 부모만), `user_name`, `truncated`(`--max-chars`로 잘렸을 때, 글자 수는 rune 기준 + `…`)가 붙는다.
 - `message send <channel> --text [--code]` — 메시지 전송. 반환값은 timestamp.
 - `message reply <channel> <thread-ts> --text [--code]` — 스레드 답글.
 - `message update <channel> <timestamp> --text` — 메시지 수정.
 
 ### thread
 
-- `thread view <channel> <thread-ts>` — 스레드 답글 조회. **첫 원소는 스레드의 부모 메시지다**(Slack API 자체의 동작).
+- `thread view <channel> <thread-ts> [--limit] [--latest] [--max-chars] [--user-names]` — 부모 메시지 + 최근 `--limit`개 답글(기본 20, 0이면 전부, 오래된 순). **첫 원소는 스레드의 부모 메시지다**. Slack은 답글을 오래된 순으로만 주므로 SDK `ListThreadRepliesLatest`가 전 페이지를 읽고 최근 것만 남긴다. 더 이전 답글은 받은 가장 오래된 답글의 ts를 `--latest`로 주어 거슬러 읽는다. 잘렸으면 사람 모드는 stderr에 안내 한 줄, `--agent`는 `meta.total`(전체 답글 수, 부모의 `reply_count`)·`meta.truncated`.
+- 작성자 이름·멘션(`<@U…>` → `@이름`)은 `users.info`를 ID당 한 번 불러 푼다(`cliutil.NameCache`). 조회가 실패하면(`users:read` 없음 등) ID를 그대로 둔다 — 이름 때문에 읽기가 실패하지 않게. `--user-names=false`로 끈다.
 
 ### user
 
@@ -235,6 +241,8 @@ agent:
   "data": { ... }
 }
 ```
+
+`thread view`만 `"meta": {"total": <전체 답글 수>, "truncated": <최근 --limit개만 돌려줬으면 true>}`를 더한다(`pkg/agent.Meta`).
 
 오류 시:
 

@@ -60,6 +60,12 @@ CLI 플래그 > 환경변수(GITLAB_CLI_*) > config.yaml 순으로 병합된다.
 
 --agent 플래그를 주면 확인 프롬프트 없이 JSON으로 결과를 출력해
 n8n, Claude Code 같은 자동화 도구에서 호출하기 적합하다.`,
+		PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
+			if debug, _ := cmd.Flags().GetBool("debug"); debug {
+				cliutil.EnableHTTPDebug(cmd.ErrOrStderr())
+			}
+			return nil
+		},
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return cmd.Help()
 		},
