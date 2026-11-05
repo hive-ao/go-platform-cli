@@ -19,13 +19,18 @@ func newSendCmd() *cobra.Command {
 				return err
 			}
 
+			chID, err := cliutil.ResolveChannel(client, args[0])
+			if err != nil {
+				return err
+			}
+
 			text, _ := cmd.Flags().GetString("text")
 			code, _ := cmd.Flags().GetBool("code")
 			if text == "" {
 				return errRequiredText
 			}
 
-			ts, err := client.PostMessage(args[0], text, code)
+			ts, err := client.PostMessage(chID, text, code)
 			if err != nil {
 				return err
 			}

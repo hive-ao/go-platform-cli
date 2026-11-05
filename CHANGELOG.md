@@ -1,6 +1,7 @@
 # CHANGELOG
 
 ## 2026-11-05
+- slack: 채널 이름 지정·스레드 찾기·최근 답글만 읽기 — 채널 인자에 이름, `message list --oldest/--latest/--query/--threads-only/--scan-limit/--max-chars/--user-names`, `thread view --limit/--latest/--max-chars`, `channel list --query/--limit`. 옛 go-slack-cli `feat/slack-thread-reading`(미머지)을 옮김. SDK `pkg/slack`은 태그 전이라 브랜치 커밋 의사 버전을 물었다 — `pkg/slack/v0.3.0` 태그 뒤 갈아야 한다. 상세는 `changelog/20261105.md`.
 - gitlab: `--debug`가 실제로 HTTP 요청(메서드·URL·상태)과 응답 본문을 stderr에 찍는다 — 선언만 있고 연결이 안 돼 아무것도 안 찍던 결함. 토큰은 가린다. 옛 go-gitlab-cli `fix/debug-flag`(미머지)를 옮김. 상세는 `changelog/20261105.md`.
 - Actions는 배포할 때만: `ci.yml`은 수동 실행만, `release.yml`은 CLI마다 잡 하나(vet·test·4개 대상 빌드·점검·Release)로 묶었다 — 옛 구조는 CLI × os × arch 빌드 잡이라 첫 배포가 295잡. Actions를 못 쓸 때 공개 Release를 사람이 올리는 `scripts/release/local-public.sh`. 상세는 `changelog/20261105.md`.
 

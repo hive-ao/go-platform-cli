@@ -10,7 +10,7 @@ import (
 
 func newMembersCmd() *cobra.Command {
 	return &cobra.Command{
-		Use:   "members <id>",
+		Use:   "members <channel>",
 		Short: "채널 멤버 ID 목록을 조회한다",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -19,7 +19,12 @@ func newMembersCmd() *cobra.Command {
 				return err
 			}
 
-			members, err := client.ListChannelMembers(args[0])
+			chID, err := cliutil.ResolveChannel(client, args[0])
+			if err != nil {
+				return err
+			}
+
+			members, err := client.ListChannelMembers(chID)
 			if err != nil {
 				return err
 			}
