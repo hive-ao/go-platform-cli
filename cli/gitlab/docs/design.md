@@ -322,6 +322,8 @@ agent:
 --debug                HTTP 요청/응답 디버그 출력
 ```
 
+`--debug`는 루트 `PersistentPreRunE`에서 `http.DefaultTransport`를 감싸(`cliutil.EnableHTTPDebug`) 모든 GitLab 요청의 메서드·URL·상태 코드와 응답 본문을 stderr에 `[debug]` 줄로 찍는다. SDK `api.NewClient`가 기본 트랜스포트를 쓰므로 커맨드별 호출부는 바꾸지 않는다. 헤더는 찍지 않고, `private_token`·`job_token`·`access_token` 쿼리와 요청에 실린 토큰 값은 URL·본문 어디에 나와도 `[REDACTED]`로 가린다. stdout(결과·`--agent` 봉투)에는 섞이지 않는다.
+
 설정 파일 탐색 순서: `--config` 플래그 → 기본값 `~/.gitlab-cli/config.yaml`. (`go-gitlab-clone`도 서브커맨드마다 `--config=<path>` 플래그로 경로를 오버라이드할 수 있다 — 동일 패턴을 따른다.)
 
 ### project

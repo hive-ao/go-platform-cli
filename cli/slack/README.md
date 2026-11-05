@@ -78,18 +78,20 @@ slack-cli --help
 
 ### 전체 커맨드
 
+`<channel>`은 채널 ID 또는 이름(`#` 선택)이다. 못 찾으면 이름이 비슷한 채널을 오류에 담는다. 작성자와 `<@U…>` 멘션은 이름으로 풀어 표시한다(`--user-names=false`로 끈다). 봇이 채널 멤버가 아니면 읽을 수 없고 초대하라는 오류를 낸다(자동 가입하지 않는다). 시간 값은 Slack ts · `2h`/`3d`/`1w` · RFC3339.
+
 | 커맨드 | 설명 |
 |---|---|
 | `config init [--bot-token]` | 봇 토큰을 입력받아(생략 시 프롬프트) 선택된 프로필에 저장 |
 | `config profile list` | 연결 프로필 이름·기본 여부 조회 (토큰 제외) |
-| `channel list [--types]` | 채널 목록 조회 (기본: public+private) |
-| `channel view <id>` | 채널 상세(토픽·목적) 조회 |
-| `channel members <id>` | 채널 멤버 ID 목록 조회 |
-| `message list <channel> [--limit]` | 채널 최근 메시지 조회 (기본 20) |
+| `channel list [--types] [--query] [--limit]` | 채널 목록 조회 (기본: public+private, 이름 부분 일치·개수 제한) |
+| `channel view <channel>` | 채널 상세(토픽·목적) 조회 |
+| `channel members <channel>` | 채널 멤버 ID 목록 조회 |
+| `message list <channel> [--limit] [--oldest] [--latest] [--query] [--threads-only] [--scan-limit] [--max-chars] [--user-names]` | 채널 최근 메시지 조회 (기본 20). 스레드 찾기: `--threads-only`(답글 있는 것만)·`--query`(본문 검색)·`--oldest 3d`(기간) — 받아 온 창(최대 `--scan-limit`, 기본 1000) 안에서 거르고 `--limit`은 거른 뒤 개수. 스레드 부모는 `reply_count`·`latest_reply`가 붙는다 |
 | `message send <channel> --text [--code]` | 메시지 전송 |
 | `message reply <channel> <thread-ts> --text [--code]` | 스레드 답글 전송 |
 | `message update <channel> <timestamp> --text` | 메시지 수정 |
-| `thread view <channel> <thread-ts>` | 스레드 답글 조회 (첫 원소는 부모 메시지) |
+| `thread view <channel> <thread-ts> [--limit] [--latest] [--max-chars] [--user-names]` | 부모 메시지(첫 원소) + 최근 답글 `--limit`개(기본 20, 0이면 전부). 이전 답글은 `--latest <ts>`로. `--agent`면 `meta.total`(전체 답글 수)·`meta.truncated` |
 | `user list` | 워크스페이스 사용자 목록 조회 |
 | `user view <id>` | 사용자 상세 조회 |
 | `dm send <user> --text [--code]` | 다이렉트 메시지 전송 |
