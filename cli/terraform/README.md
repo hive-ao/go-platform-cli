@@ -41,7 +41,7 @@ terraform-cli --dir infra plan --agent           # 추가·변경·삭제 수, �
 
 ### 되돌릴 수 없는 명령 — 허용 목록
 
-막힌 명령은 사람이 `~/.config/hive-cli/allow.yaml`(`HIVE_CLI_ALLOW_FILE`로 경로만 바꿈)에 명령 경로를 넣어야 열린다. 에이전트는 이 파일을 고치지 않는다.
+막힌 명령은 사람이 `~/.config/hive-cli/allow.yaml`에 명령 경로를 넣어야 열린다. 에이전트는 이 파일을 고치지 않는다.
 
 ```yaml
 terraform-cli:

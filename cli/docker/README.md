@@ -45,7 +45,7 @@ docker-cli compose --project-directory ./app up -d
 
 ### 되돌릴 수 없는 명령 — 허용 목록
 
-사람이 `~/.config/hive-cli/allow.yaml`(`HIVE_CLI_ALLOW_FILE`로 경로만 바꿈)의 `docker-cli` 아래에 명령 경로를 넣은 것만 열린다. 와일드카드는 없다.
+사람이 `~/.config/hive-cli/allow.yaml`의 `docker-cli` 아래에 명령 경로를 넣은 것만 열린다. 와일드카드는 없다.
 
 ```yaml
 docker-cli:

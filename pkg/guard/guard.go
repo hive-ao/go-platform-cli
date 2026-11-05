@@ -2,8 +2,9 @@
 // unarchive, reset, force push, terraform destroy, docker rm, HTTP DELETE …)
 // closed unless a person allows them by name in one shared file.
 //
-// The file is ~/.config/hive-cli/allow.yaml (HIVE_CLI_ALLOW_FILE changes the
-// path). It maps a binary name to the command paths it may run:
+// The file is ~/.config/hive-cli/allow.yaml, where ~ is the account's home
+// directory from the user database (passwd), not $HOME. It maps a binary name
+// to the command paths it may run:
 //
 //	github-cli:
 //	  - repo delete
@@ -17,38 +18,60 @@
 // an error, never an implicit allow. MCP servers run the CLIs as
 // subprocesses, so they follow the same file.
 //
-// The allow list deliberately cannot come from an environment variable or a
-// flag: those are one word away from any command line.
+// Neither the list nor the file's location can come from an environment
+// variable or a flag: those are one word away from any command line
+// ("HIVE_CLI_ALLOW_FILE=/tmp/mine git-cli push --force" used to swap the list).
+// That is also why the home directory is looked up by uid instead of read
+// from $HOME. Tests point the guard elsewhere with SetPathForTest, which only
+// works inside a test binary.
 package guard
 
 import (
 	"errors"
 	"fmt"
 	"os"
+	"os/user"
 	"path/filepath"
+	"strconv"
 	"strings"
+	"testing"
 
 	"gopkg.in/yaml.v3"
 )
-
-// EnvFile names the environment variable that moves the allow file.
-const EnvFile = "HIVE_CLI_ALLOW_FILE"
 
 // Code is the string error code CLIs with string codes report for a closed
 // command.
 const Code = "not_allowed"
 
-// Path returns the allow file path: $HIVE_CLI_ALLOW_FILE, else
-// ~/.config/hive-cli/allow.yaml.
+// DisplayPath is the allow file location as shown to people.
+const DisplayPath = "~/.config/hive-cli/allow.yaml"
+
+// testPath replaces the allow file path; only SetPathForTest sets it.
+var testPath string
+
+// SetPathForTest points the guard at path until the returned func runs. It
+// panics outside a test binary, so a released CLI can never be redirected.
+func SetPathForTest(path string) (restore func()) {
+	if !testing.Testing() {
+		panic("guard.SetPathForTest called outside a test binary")
+	}
+	prev := testPath
+	testPath = path
+	return func() { testPath = prev }
+}
+
+// Path returns the allow file path: ~/.config/hive-cli/allow.yaml under the
+// home directory the user database gives for this uid. It returns "" when
+// that lookup fails — the guard then keeps everything closed.
 func Path() string {
-	if p := os.Getenv(EnvFile); p != "" {
-		return p
+	if testPath != "" {
+		return testPath
 	}
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return filepath.Join(".config", "hive-cli", "allow.yaml")
+	u, err := user.LookupId(strconv.Itoa(os.Getuid()))
+	if err != nil || u.HomeDir == "" {
+		return ""
 	}
-	return filepath.Join(home, ".config", "hive-cli", "allow.yaml")
+	return filepath.Join(u.HomeDir, ".config", "hive-cli", "allow.yaml")
 }
 
 // NotAllowedError reports a closed command and how to open it.
@@ -81,6 +104,9 @@ func IsNotAllowed(err error) bool {
 // not, and another error when the allow file exists but cannot be read.
 func Check(bin, op, reason string) error {
 	path := Path()
+	if path == "" {
+		return &NotAllowedError{Bin: bin, Op: op, Reason: reason, Path: DisplayPath}
+	}
 	allowed, err := load(path)
 	if err != nil {
 		return err

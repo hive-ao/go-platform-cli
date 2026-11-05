@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## 2026-11-05
+- dooray: `wiki create`·`wiki update`에 `--referrer`(참조자 id·이메일, 반복 가능). update는 주면 목록 교체·생략하면 유지. pkg/dooray v0.9.0. 상세는 `changelog/20261105.md`.
+- 허용 목록 우회 막음(보안): `HIVE_CLI_ALLOW_FILE`로 허용 파일을 바꿔 한 줄에 가드를 우회할 수 있었다(공개 릴리스 18개에 있던 구멍). `pkg/guard`가 환경변수를 더는 읽지 않고 경로를 계정 정보(passwd)의 홈 아래 `~/.config/hive-cli/allow.yaml`로 고정한다. 테스트는 `guard.SetPathForTest`(테스트 바이너리 밖에서는 panic). 출력 대조 스크립트는 실제 허용 파일이 있으면 멈춘다. 새 릴리스부터 적용된다.
+- Actions는 배포할 때만: `ci.yml`은 수동 실행만, `release.yml`은 잡 하나(바뀐 CLI만 차례로, 한 러너에서 4개 대상 교차 빌드, 같은 잡에서 비공개·공개 Release까지)로 합쳤다 — 옛 구조는 CLI × os × arch 빌드 잡이라 첫 배포가 295잡. Actions를 못 쓸 때 공개 Release를 사람이 올리는 `scripts/release/local-public.sh`. 상세는 `changelog/20261105.md`.
+
 ## 2026-11-04
 - 되돌릴 수 없는 명령을 허용 목록(`~/.config/hive-cli/allow.yaml`, `pkg/guard`)으로 — 기본은 막고 사람이 연다. github·gitlab의 항상 거부던 삭제는 허용 목록에 있으면 실제로 지우고, 병합·초기화·강제 push 등도 허용 목록에 있어야 한다. 공통 출력·봉투를 `pkg/output`·`pkg/agent`로 뺐다(출력 불변). 취약 의존성 올림, CI에 govulncheck. 상세는 `changelog/20261104.md`.
 - go-*-cli 13개(aws·cloudflare·dooray·ga4·git·github·gitlab·grafana·kafka·quality·slack·sonar·youtube)를 cli/<이름>으로 옮김(git subtree, 이력 보존). 릴리스는 루트 release.yml 하나 — 바뀐 CLI만 cli/<이름>/vX.Y.Z 태그와 hive-releases 공개 Release(공개 태그·자산 이름은 그대로). 상세는 `changelog/20261104.md`.

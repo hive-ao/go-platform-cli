@@ -10,6 +10,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/hive-ao/go-platform-cli/pkg/guard"
 )
 
 // fakeScript는 가짜 terraform이다. 부를 때마다 인자를 \x1f로 이어 한 줄씩 $FAKE_TF_LOG에 남기고,
@@ -38,9 +40,10 @@ exit $code
 `
 
 type fake struct {
-	t   *testing.T
-	dir string
-	log string
+	t         *testing.T
+	dir       string
+	log       string
+	allowFile string
 }
 
 // newFake는 가짜 terraform을 TERRAFORM_CLI_BIN에 두고, 허용 목록을 빈 임시 경로로 돌린다(전부 막힘).
@@ -58,7 +61,8 @@ func newFake(t *testing.T) *fake {
 	t.Setenv("TERRAFORM_CLI_BIN", bin)
 	t.Setenv("FAKE_TF_DIR", f.dir)
 	t.Setenv("FAKE_TF_LOG", f.log)
-	t.Setenv("HIVE_CLI_ALLOW_FILE", filepath.Join(base, "allow.yaml"))
+	f.allowFile = filepath.Join(base, "allow.yaml")
+	t.Cleanup(guard.SetPathForTest(f.allowFile))
 	return f
 }
 
@@ -69,7 +73,7 @@ func (f *fake) allow(ops ...string) {
 	for _, op := range ops {
 		body += "  - " + op + "\n"
 	}
-	if err := os.WriteFile(os.Getenv("HIVE_CLI_ALLOW_FILE"), []byte(body), 0o600); err != nil {
+	if err := os.WriteFile(f.allowFile, []byte(body), 0o600); err != nil {
 		f.t.Fatal(err)
 	}
 }
@@ -436,7 +440,7 @@ func TestGuardFlag(t *testing.T) {
 
 func TestBrokenAllowFile(t *testing.T) {
 	f := newFake(t)
-	_ = os.WriteFile(os.Getenv("HIVE_CLI_ALLOW_FILE"), []byte("terraform-cli: [unclosed\n"), 0o600)
+	_ = os.WriteFile(f.allowFile, []byte("terraform-cli: [unclosed\n"), 0o600)
 	env, r := runAgent(t, "apply")
 	if r.exit != 3 || env.Error.Code != "not_allowed" || len(f.calls()) != 0 {
 		t.Errorf("exit=%d env=%+v", r.exit, env)

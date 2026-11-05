@@ -3,7 +3,7 @@
 #
 # 사용: scripts/release/output-diff/client.sh <일반 바이너리> <garble 바이너리>
 # 바깥 네트워크 없이 도는 것만 쓴다(출력과 종료 코드 모두 비교). 소요 시간 필드가 나오는 성공 결과는 쓰지 않는다.
-#   1. http DELETE --agent            — 허용 목록이 막는 not_allowed 봉투(종료 2). 허용 파일은 없는 경로로 고정
+#   1. http DELETE --agent            — 허용 목록이 막는 not_allowed 봉투(종료 2). 실제 허용 파일이 있으면 _allow-closed.sh가 멈춘다
 #   2. http GET 127.0.0.1:1 --agent   — 닫힌 포트, network 봉투(종료 6)
 #   3. tcp 127.0.0.1:1 --agent        — 닫힌 포트, network 봉투(종료 6)
 #   4. http TRACE --agent             — 지원하지 않는 메서드, usage 봉투(종료 1)
@@ -17,12 +17,13 @@ if [ "$#" -ne 2 ]; then
   exit 2
 fi
 plain="$1"; garble="$2"
+source "$(dirname "$0")/_allow-closed.sh"
 
 run() { # <바이너리> <인자…>
   local bin="$1"; shift
   local out code=0
   out="$(env -u HTTPS_PROXY -u HTTP_PROXY -u https_proxy -u http_proxy -u NO_PROXY -u no_proxy \
-    HIVE_CLI_ALLOW_FILE=/nonexistent/hive-cli/allow.yaml "$bin" "$@" 2>&1)" || code=$?
+    "$bin" "$@" 2>&1)" || code=$?
   printf '%s\nexit=%s\n' "$out" "$code"
 }
 

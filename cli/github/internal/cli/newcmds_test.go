@@ -67,7 +67,7 @@ func allow(t *testing.T, lines string) {
 	if err := os.WriteFile(p, []byte(lines), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv(guard.EnvFile, p)
+	t.Cleanup(guard.SetPathForTest(p))
 }
 
 func TestSecretListNamesOnly(t *testing.T) {

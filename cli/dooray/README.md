@@ -147,8 +147,8 @@ Dooray 업무 화면은 `"DEV/42"` 같은 별칭을 클릭 한 번으로 복사�
 | `post comment update <number\|id> <log-id>` | 업무 댓글 수정 (`--project`, `--body`(필수)) |
 | `wiki list` | 위키 페이지 목록 조회 (`--project`, `--parent` 생략 시 최상위 페이지) |
 | `wiki get <page-id>` | 위키 페이지 상세 조회 (`--project` 불필요 — page-id만으로 조회 가능) |
-| `wiki create <md-file>` | 위키 페이지 등록 (`--project`, `--parent` 생략 시 루트에 생성) |
-| `wiki update <md-file>` | 위키 페이지 수정 (`--project`, `--id` 생략 시 레지스트리에서 자동 조회) |
+| `wiki create <md-file>` | 위키 페이지 등록 (`--project`, `--parent` 생략 시 루트에 생성, `--referrer` 참조자 id·이메일, 반복 지정 가능) |
+| `wiki update <md-file>` | 위키 페이지 수정 (`--project`, `--id` 생략 시 레지스트리에서 자동 조회, `--referrer`를 주면 참조자 목록을 통째로 교체하고 생략하면 참조자를 건드리지 않음) |
 | `wiki comment list <page-id>` | 위키 댓글 목록 조회 (`--project` 불필요, `--page`, `--size`) |
 | `wiki comment get <page-id> <comment-id>` | 위키 댓글 상세 조회 (`--project` 불필요) |
 | `wiki comment create <page-id>` | 위키 댓글 등록 (`--project` 불필요, `--body`(필수)) |
@@ -223,6 +223,7 @@ dooray-cli wiki get 4352577218056445721                           # --project �
 dooray-cli wiki create --project DEV docs/feat-login.md
 dooray-cli wiki create --project DEV --parent 3521165468947041024 docs/feat-login.md
 dooray-cli wiki update --project DEV docs/feat-login.md          # --id 생략: 레지스트리 자동 조회
+dooray-cli wiki update --project DEV --referrer user@example.com --referrer <organizationMemberId> docs/feat-login.md   # 참조자 교체
 
 # 위키 댓글 조회/등록/수정 (--project 불필요)
 dooray-cli wiki comment list 4352577218056445721

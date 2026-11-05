@@ -12,6 +12,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/hive-ao/go-platform-cli/pkg/guard"
+
 	"github.com/hive-ao/go-platform-cli/cli/docker/internal/runner"
 )
 
@@ -26,8 +28,9 @@ exit "${FAKE_EXIT:-0}"
 `
 
 type env struct {
-	t    *testing.T
-	argv string
+	t         *testing.T
+	argv      string
+	allowFile string
 }
 
 // setup installs the fake docker via DOCKER_CLI_DOCKER_BIN and an empty
@@ -39,13 +42,13 @@ func setup(t *testing.T) *env {
 	if err := os.WriteFile(bin, []byte(fakeDocker), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	e := &env{t: t, argv: filepath.Join(dir, "argv")}
+	e := &env{t: t, argv: filepath.Join(dir, "argv"), allowFile: filepath.Join(dir, "allow.yaml")}
 	t.Setenv(runner.EnvBin, bin)
 	t.Setenv("FAKE_ARGV", e.argv)
 	t.Setenv("FAKE_STDOUT", "")
 	t.Setenv("FAKE_STDERR", "")
 	t.Setenv("FAKE_EXIT", "0")
-	t.Setenv("HIVE_CLI_ALLOW_FILE", filepath.Join(dir, "allow.yaml"))
+	t.Cleanup(guard.SetPathForTest(e.allowFile))
 	return e
 }
 
@@ -55,7 +58,7 @@ func (e *env) allow(ops ...string) {
 	for _, op := range ops {
 		body += "  - " + op + "\n"
 	}
-	if err := os.WriteFile(os.Getenv("HIVE_CLI_ALLOW_FILE"), []byte(body), 0o600); err != nil {
+	if err := os.WriteFile(e.allowFile, []byte(body), 0o600); err != nil {
 		e.t.Fatal(err)
 	}
 }
@@ -384,7 +387,7 @@ func TestGuardOtherOpDoesNotOpen(t *testing.T) {
 
 func TestGuardBrokenFileStaysClosed(t *testing.T) {
 	e := setup(t)
-	if err := os.WriteFile(os.Getenv("HIVE_CLI_ALLOW_FILE"), []byte("docker-cli: [rm\n"), 0o600); err != nil {
+	if err := os.WriteFile(e.allowFile, []byte("docker-cli: [rm\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	stdout, _, code := run("rm", "web", "--agent")
