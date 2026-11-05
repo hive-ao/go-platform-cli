@@ -25,6 +25,8 @@ func NewCommand() *cobra.Command {
 type pageResult struct {
 	PageID string `json:"pageId" yaml:"pageId"`
 	URL    string `json:"url,omitempty" yaml:"url,omitempty"`
+	// Referrers lists the organizationMemberIds applied by --referrer.
+	Referrers []string `json:"referrers,omitempty" yaml:"referrers,omitempty"`
 }
 
 // String renders pageResult for human-mode output.

@@ -3,7 +3,7 @@ module github.com/hive-ao/go-platform-cli/cli/dooray
 go 1.26.0
 
 require (
-	github.com/hive-ao/go-integrations-sdk/pkg/dooray v0.8.0
+	github.com/hive-ao/go-integrations-sdk/pkg/dooray v0.9.0
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.0.10
 	github.com/spf13/viper v1.21.0

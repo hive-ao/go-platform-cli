@@ -54,7 +54,12 @@ func newCreateCmd() *cobra.Command {
 				}
 			}
 
-			pageID, err := client.CreateWikiPage(wikiID, parent, subject, body)
+			referrers, _, err := referrersFromFlags(cmd.Flags(), client)
+			if err != nil {
+				return err
+			}
+
+			pageID, err := client.CreateWikiPage(wikiID, parent, subject, body, referrers...)
 			if err != nil {
 				return err
 			}
@@ -72,7 +77,7 @@ func newCreateCmd() *cobra.Command {
 				return err
 			}
 
-			result := pageResult{PageID: pageID}
+			result := pageResult{PageID: pageID, Referrers: referrers}
 			if cfg.Dooray.Web != "" {
 				result.URL = cfg.Dooray.Web + "/wiki/" + wikiID + "/" + pageID
 			}
@@ -82,6 +87,7 @@ func newCreateCmd() *cobra.Command {
 	}
 
 	cmd.Flags().String("parent", "", "상위 페이지 ID (생략 시 루트에 생성)")
+	cmd.Flags().StringSlice("referrer", nil, referrerUsage)
 
 	return cmd
 }

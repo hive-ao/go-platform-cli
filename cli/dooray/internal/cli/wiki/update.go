@@ -65,11 +65,21 @@ func newUpdateCmd() *cobra.Command {
 			}
 			wikiID := info.WikiID
 
-			if err := client.UpdateWikiPage(wikiID, id, subject, body); err != nil {
+			referrers, given, err := referrersFromFlags(cmd.Flags(), client)
+			if err != nil {
 				return err
 			}
 
-			result := pageResult{PageID: id}
+			if err := client.UpdateWikiPage(wikiID, id, subject, body); err != nil {
+				return err
+			}
+			if given {
+				if err := client.SetWikiPageReferrers(wikiID, id, referrers); err != nil {
+					return err
+				}
+			}
+
+			result := pageResult{PageID: id, Referrers: referrers}
 			if cfg.Dooray.Web != "" {
 				result.URL = cfg.Dooray.Web + "/wiki/" + wikiID + "/" + id
 			}
@@ -79,6 +89,7 @@ func newUpdateCmd() *cobra.Command {
 	}
 
 	cmd.Flags().String("id", "", "위키 페이지 ID (생략 시 레지스트리에서 자동 조회)")
+	cmd.Flags().StringSlice("referrer", nil, referrerUsage+" — 주면 참조자 목록을 통째로 바꾸고, 생략하면 기존 참조자를 그대로 둔다")
 
 	return cmd
 }
