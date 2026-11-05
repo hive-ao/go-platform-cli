@@ -145,11 +145,11 @@ func allowUnsetVar(t *testing.T) {
 	if err := os.WriteFile(p, []byte("gitlab-cli:\n  - pipeline schedule update --unset-var\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv(guard.EnvFile, p)
+	t.Cleanup(guard.SetPathForTest(p))
 }
 
 func TestScheduleUnsetVarClosedByDefault(t *testing.T) {
-	t.Setenv(guard.EnvFile, filepath.Join(t.TempDir(), "none.yaml"))
+	t.Cleanup(guard.SetPathForTest(filepath.Join(t.TempDir(), "none.yaml")))
 	reqs, _, err := runSchedule(t, "update", "7", "--unset-var", "A")
 	if !guard.IsNotAllowed(err) {
 		t.Fatalf("허용 목록 없이 --unset-var: NotAllowedError를 기대, got %v", err)

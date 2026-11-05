@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/hive-ao/go-platform-cli/pkg/guard"
 )
 
 type envelope struct {
@@ -24,7 +26,7 @@ type envelope struct {
 // guarded command is closed regardless of the machine running the tests.
 func closedAllow(t *testing.T) {
 	t.Helper()
-	t.Setenv("HIVE_CLI_ALLOW_FILE", filepath.Join(t.TempDir(), "none.yaml"))
+	t.Cleanup(guard.SetPathForTest(filepath.Join(t.TempDir(), "none.yaml")))
 }
 
 func openAllow(t *testing.T, ops ...string) {
@@ -37,7 +39,7 @@ func openAllow(t *testing.T, ops ...string) {
 	if err := os.WriteFile(p, []byte(body), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("HIVE_CLI_ALLOW_FILE", p)
+	t.Cleanup(guard.SetPathForTest(p))
 }
 
 // runCLI runs client-cli with args and returns stdout, stderr and the exit code.
