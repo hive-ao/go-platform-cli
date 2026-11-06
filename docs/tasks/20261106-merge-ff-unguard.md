@@ -19,7 +19,7 @@
 
 1. 병합은 가드에서 뺀다 — `git revert`로 되돌릴 수 있고 이력을 지우지 않는다. 가드는 지우는 일에만 남긴다. 다른 `Guard` 사용처는 그대로.
    - 예외: gitlab `mr merge --remove-source-branch`는 브랜치를 지우므로 그 플래그를 줄 때만 가드한다.
-2. 기본 병합은 fast-forward.
+2. 기본 병합은 fast-forward. 근거: 개발 지침(전역 `CLAUDE.md` 「Git › 초기화」)이 모든 저장소에 `git config merge.ff only`를 건다 — 로컬 병합에서만 걸리고 API 병합에는 안 걸려서, CLI도 같은 규칙을 따르게 한다.
    - gitlab: 프로젝트 `merge_method`가 `ff`가 아니면 기본 병합은 아무것도 바꾸지 않고 실패한다(무엇을 바꾸면 되는지 포함 — 프로젝트 설정을 ff로, 또는 머지 커밋 허용 플래그). 머지 커밋을 명시적으로 허용하는 플래그를 둔다(이름은 작업자가 정한다).
    - github: 기본(ff)은 base 브랜치 ref를 PR head SHA로 옮긴다(git refs 갱신, `force=false`) — GitHub이 PR을 merged로 표시한다. base가 head의 조상이 아니면 실패하고 「리베이스가 필요하다」를 알린다. 기존 `merge|squash|rebase`는 `--merge-method`로 그대로.
    - github ff에 필요한 함수는 SDK `pkg/github`에 더한다(go-integrations-sdk 계획자 몫) — 그 태그가 나온 뒤 이 저장소가 쓴다.
