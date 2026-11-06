@@ -4,4 +4,4 @@
 - [ ] [20261022-mariadb-guard-allowlist](20261022-mariadb-guard-allowlist.md) — mariadb 가드를 선두 키워드 허용 목록으로 #8d0c0870
 - [ ] [20261104-cli-consolidation](20261104-cli-consolidation.md) — 기존 go-*-cli 13개를 모노레포로 옮기기
 - [ ] [20261105-release-single-job](20261105-release-single-job.md) — release.yml을 잡 하나로(구현은 다른 AI) #6315e9cc
-- [ ] [20261106-merge-ff-unguard](20261106-merge-ff-unguard.md) — PR/MR 병합을 가드에서 빼고 기본 ff로 #ecda2ded
+- [x] [20261106-merge-ff-unguard](20261106-merge-ff-unguard.md) — PR/MR 병합을 가드에서 빼고 기본 ff로 #ecda2ded

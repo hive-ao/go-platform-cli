@@ -38,6 +38,6 @@
 ## 진행
 
 - [x] A — gitlab ff 기본(`--allow-merge-commit`)·두 명령 가드 제거, `--remove-source-branch`만 가드 (f2b4bbd16)
-- [x] S — SDK pkg/github `FastForwardPullRequest` (go-integrations-sdk 5e68ef518, 브랜치 feat/github-pr-fast-forward — PR·병합·태그 pkg/github/v0.10.0 남음)
-- [ ] B — github ff 기본
-- [ ] 문서 현행화(README 허용 목록 예시·design.md 「결정」 병합 제외·cli/github·cli/gitlab README)
+- [x] S — SDK pkg/github `FastForwardPullRequest` (go-integrations-sdk 5e68ef518, 태그 pkg/github/v0.10.0)
+- [x] B — github ff 기본(`--merge-method ff` 기본, SDK v0.10.0) (3a93ae454)
+- [x] 문서 현행화(README 허용 목록 예시·design.md 「결정」 병합 제외·cli/github·cli/gitlab README) (7e4e9e0, cli/github README는 3a93ae454)
