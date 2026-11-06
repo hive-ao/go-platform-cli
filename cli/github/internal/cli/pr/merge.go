@@ -33,12 +33,9 @@ func newPRMergeResult(m *github.PullRequestMergeResult) prMergeResult {
 func newMergeCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "merge <number>",
-		Short: "Pull Request를 병합한다 (되돌릴 수 없음)",
+		Short: "Pull Request를 병합한다",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := cliutil.Guard(cmd, "병합은 되돌릴 수 없다"); err != nil {
-				return err
-			}
 			cfg, err := config.Load(cmd.Flags())
 			if err != nil {
 				return err
@@ -54,7 +51,7 @@ func newMergeCmd() *cobra.Command {
 
 			yes, _ := cmd.Flags().GetBool("yes")
 			if !yes && !cfg.Agent.Enabled {
-				ok, err := cliutil.Confirm(cmd.InOrStdin(), cmd.OutOrStdout(), fmt.Sprintf("PR #%d를 병합하시겠습니까? (되돌릴 수 없습니다)", number))
+				ok, err := cliutil.Confirm(cmd.InOrStdin(), cmd.OutOrStdout(), fmt.Sprintf("PR #%d를 병합하시겠습니까?", number))
 				if err != nil {
 					return err
 				}

@@ -80,7 +80,7 @@ github-cli --help
 | `pr update <number>` | PR 수정 (제목/본문/대상 브랜치) |
 | `pr close <number>` | PR 닫기 (병합 없이) |
 | `pr reopen <number>` | 닫힌 PR을 다시 열기 |
-| `pr merge <number>` | PR 병합 실행 (**되돌릴 수 없음** — `--merge-method`로 merge/squash/rebase 지정) |
+| `pr merge <number>` | PR 병합 실행 (`git revert`로 되돌릴 수 있다 — `--merge-method`로 merge/squash/rebase 지정) |
 | `pr comment list/create/update <pr-number>` | PR 대화형 댓글 조회/생성/수정 |
 | `pr review list <pr-number>` | 인라인 diff 코드리뷰 댓글 목록 |
 | `pr review create <pr-number>` | 리뷰 제출 (`--event` 필수, `--comment path:line:body` 반복 지정으로 인라인 댓글 포함) |
@@ -144,7 +144,7 @@ github-cli pr update --repo my-org/my-service 42 --title "새 제목"
 github-cli pr close --repo my-org/my-service 42
 github-cli pr reopen --repo my-org/my-service 42
 
-# PR 병합 (되돌릴 수 없음 — 확인 프롬프트, --yes로 skip)
+# PR 병합 (확인 프롬프트, --yes로 skip)
 github-cli pr merge --repo my-org/my-service 42 --merge-method squash
 
 # PR 변경 파일·diff 조회 (AI 코드리뷰용)
@@ -209,7 +209,7 @@ github-cli file get --repo my-org/my-service src/Foo.tsx --ref abc1234
 |---|---|---|---|
 | `issue close` / `issue reopen` | ✅ 가능 (서로 되돌릴 수 있음) | 없음 | 삭제가 아니라 상태 변경일 뿐 |
 | `pr close` / `pr reopen` | ✅ 가능 (서로 되돌릴 수 있음) | 없음 | 삭제가 아니라 상태 변경일 뿐 |
-| `pr merge` | ❌ **불가능** — GitHub에 병합 취소 API가 없음 | **있음**(`--yes`로 skip) | 이 표의 다른 항목과 달리 되돌릴 수 없는 유일한 PR 커맨드 |
+| `pr merge` | ✅ 가능 — 이력을 지우지 않으므로 `git revert`로 되돌린다 | **있음**(`--yes`·`--agent`로 skip) | base 브랜치에 커밋이 더해진다 |
 | `run rerun` / `run cancel`, `run job rerun` | ✅ 가능 (재시도로 취소를, 취소로 실행 중이던 재시도를 되돌릴 수 있음) | 없음 | 실행 상태를 바꿀 뿐 데이터가 사라지지 않음 |
 | `repo delete` | — | 해당 없음 | **기본으로 막는다 — 허용 목록에 있으면 확인 뒤 실행한다.** 저장소·이슈·PR·Actions·Release가 통째로 사라지는 작업이라 이 CLI에서 실행 자체를 막아뒀다. GitHub 웹 UI(Settings > Danger Zone)에서 직접 삭제해야 한다 |
 | `label delete` | — | 해당 없음 | **기본으로 막는다 — 허용 목록에 있으면 확인 뒤 실행한다.** 그 라벨이 붙어 있던 모든 이슈·PR에서 연결이 되돌릴 수 없이 사라지는 작업이라 이 CLI에서 실행 자체를 막아뒀다. GitHub 웹 UI(Issues > Labels)에서 직접 삭제해야 한다 |

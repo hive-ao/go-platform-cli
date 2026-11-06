@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 2026-11-06
+- github·gitlab: 병합(`pr merge`·`mr merge`)을 허용 목록 가드에서 뺐다 — `git revert`로 되돌릴 수 있고 이력을 지우지 않는다. 확인 프롬프트는 남는다. gitlab `mr merge --remove-source-branch`만 브랜치를 지우므로 기본으로 막는다. gitlab `mr merge`는 기본이 fast-forward — 프로젝트 `merge_method`가 `ff`가 아니면 아무것도 바꾸지 않고 실패하며, `--allow-merge-commit`으로 머지 커밋을 허용한다. github ff 기본은 SDK 함수가 나온 뒤. 상세는 `changelog/20261106.md`.
+
 ## 2026-11-05
 - mariadb: 설정 파일(`~/.mariadb-cli/config.yaml`, `--config`·`--profile`·`MARIADB_CLI_PROFILE`)에서 접속값을 읽는다. 우선순위 플래그 > MARIADB_* > 파일 > 기본값이라 환경변수 사용자는 그대로. 파일의 `timeout`이 먹도록 `--timeout`은 명시했을 때만 앞선다. 상세는 `changelog/20261105.md`.
 - dooray: `wiki create`·`wiki update`에 `--referrer`(참조자 id·이메일, 반복 가능). update는 주면 목록 교체·생략하면 유지. pkg/dooray v0.9.0. 상세는 `changelog/20261105.md`.
