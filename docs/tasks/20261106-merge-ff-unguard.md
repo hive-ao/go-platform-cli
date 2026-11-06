@@ -27,7 +27,7 @@
    - A (이 저장소, 바로): 두 명령의 가드 제거·문구 고침 + gitlab ff 기본.
    - S (go-integrations-sdk): `pkg/github`에 PR fast-forward 함수.
    - B (이 저장소, S와 SDK 태그 뒤): github ff 기본.
-4. 버전 올리기·릴리스는 할일에 넣지 않는다(사람 몫). 저장소 문서(README·design.md 허용 목록 범위)는 계획자가 A 뒤에 고친다.
+4. 버전 올리기·릴리스는 할일에 넣지 않는다(사람 몫). 미리 묻지 않는다 — 조각이 끝나면 무엇이 올라가는지(SDK `pkg/github` 다음 태그, `develop → main` 뒤 release.yml이 다는 github-cli·gitlab-cli 태그)를 알리고 사람이 시킬 때 한다(전역 지침 「명시적 요청이 있을 때만 › 버전 올리기」, 사람 답 2026-11-06 「개발 가이드에 그렇게 되어잇지 않냐?」). 저장소 문서(README·design.md 허용 목록 범위)는 계획자가 A 뒤에 고친다.
 
 ## 완료 기준
 
