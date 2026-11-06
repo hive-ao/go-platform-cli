@@ -3,6 +3,7 @@
 package pr
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/google/go-github/v69/github"
@@ -66,9 +67,25 @@ func newMergeCmd() *cobra.Command {
 			commitMessage, _ := flags.GetString("commit-message")
 			sha, _ := flags.GetString("sha")
 
+			fastForward := mergeMethod == "" || mergeMethod == "ff"
+			if fastForward && (commitTitle != "" || commitMessage != "") {
+				return fmt.Errorf("fast-forward 병합은 커밋을 만들지 않으므로 --commit-title·--commit-message를 쓸 수 없습니다 (머지 커밋이 필요하면 --merge-method merge|squash|rebase)")
+			}
+
 			client, err := api.NewClientWithBaseURL(cfg.Default.Token, cfg.Default.Timeout, cfg.Default.Host)
 			if err != nil {
 				return err
+			}
+
+			if fastForward {
+				ref, err := api.FastForwardPullRequest(cmd.Context(), client, owner, name, number, sha)
+				if err != nil {
+					if errors.Is(err, api.ErrNotFastForward) {
+						return fmt.Errorf("%w\n소스 브랜치를 base 위로 리베이스한 뒤 다시 시도하거나, --merge-method merge|squash|rebase로 다른 방식을 쓰세요", err)
+					}
+					return err
+				}
+				return cliutil.WriteResult(cmd.OutOrStdout(), cfg, prMergeResult{Merged: true, SHA: ref.GetObject().GetSHA(), Message: "fast-forward"}, nil)
 			}
 
 			result, err := api.MergePullRequest(cmd.Context(), client, owner, name, number, api.MergePullRequestInput{
@@ -85,9 +102,9 @@ func newMergeCmd() *cobra.Command {
 		},
 	}
 
-	cmd.Flags().String("merge-method", "", "병합 방식 (merge|squash|rebase, 기본값: merge)")
-	cmd.Flags().String("commit-title", "", "병합 커밋 제목")
-	cmd.Flags().String("commit-message", "", "병합 커밋 메시지에 덧붙일 내용")
+	cmd.Flags().String("merge-method", "", "병합 방식 (ff|merge|squash|rebase, 기본값: ff — base 브랜치를 PR head로 옮긴다)")
+	cmd.Flags().String("commit-title", "", "병합 커밋 제목 (ff에서는 쓸 수 없음)")
+	cmd.Flags().String("commit-message", "", "병합 커밋 메시지에 덧붙일 내용 (ff에서는 쓸 수 없음)")
 	cmd.Flags().String("sha", "", "병합 대상 커밋 SHA 고정 (헤드가 다르면 실패)")
 	cmd.Flags().Bool("yes", false, "확인 프롬프트 건너뜀")
 
