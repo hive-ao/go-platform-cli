@@ -27,13 +27,13 @@ CLI 모노레포. 파편화된 go-*-cli를 한곳에 모아 관리한다. CLI �
 
 ## 되돌릴 수 없는 명령 — 허용 목록
 
-삭제·병합·초기화·강제 push처럼 되돌릴 수 없는 명령은 **기본으로 막혀 있다.** 사람이 `~/.config/hive-cli/allow.yaml`에 바이너리 이름 아래로 명령 경로를 넣으면 그 명령만 열린다(MCP도 같은 파일을 따른다).
+삭제·초기화·강제 push처럼 되돌릴 수 없는 명령은 **기본으로 막혀 있다.** 사람이 `~/.config/hive-cli/allow.yaml`에 바이너리 이름 아래로 명령 경로를 넣으면 그 명령만 열린다(MCP도 같은 파일을 따른다).
 
 ```yaml
 github-cli:
   - repo delete
 gitlab-cli:
-  - mr merge
+  - mr merge --remove-source-branch
   - pipeline schedule update --unset-var
 git-cli:
   - reset --hard
