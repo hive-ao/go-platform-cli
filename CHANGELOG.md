@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 2026-11-11
+- github: `file get`이 1MB 넘는 파일도 읽는다 — contents API가 `encoding: none`을 주면 원문 내려받기로 재조회. SDK pkg/github v0.10.1. 상세는 `changelog/20261111.md`.
+
 ## 2026-11-06
 - github·gitlab: 병합(`pr merge`·`mr merge`)을 허용 목록 가드에서 뺐다 — `git revert`로 되돌릴 수 있고 이력을 지우지 않는다. 확인 프롬프트는 남는다. gitlab `mr merge --remove-source-branch`만 브랜치를 지우므로 기본으로 막는다. gitlab `mr merge`는 기본이 fast-forward — 프로젝트 `merge_method`가 `ff`가 아니면 아무것도 바꾸지 않고 실패하며, `--allow-merge-commit`으로 머지 커밋을 허용한다. github `pr merge`도 기본이 fast-forward(base ref를 PR head로 옮김, `--merge-method ff|merge|squash|rebase`, SDK pkg/github v0.10.0) — base가 앞서 있으면 리베이스를 안내하고 실패하며 ff에서 `--commit-title`·`--commit-message`는 거부한다. 상세는 `changelog/20261106.md`.
 

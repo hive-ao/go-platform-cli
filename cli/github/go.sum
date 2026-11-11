@@ -18,6 +18,8 @@ github.com/hive-ao/go-integrations-sdk/pkg/github v0.9.0 h1:SQRKVh4DYW8SftRl+glX
 github.com/hive-ao/go-integrations-sdk/pkg/github v0.9.0/go.mod h1:2sPEtVIkFMhee8cW3PwBvfCmMGkwoQyPQ/lu5C4iLlk=
 github.com/hive-ao/go-integrations-sdk/pkg/github v0.10.0 h1:+rTm0/dlvZITHiJ9adu3zHPGH/LV0jShELf51L8Z8Vo=
 github.com/hive-ao/go-integrations-sdk/pkg/github v0.10.0/go.mod h1:2sPEtVIkFMhee8cW3PwBvfCmMGkwoQyPQ/lu5C4iLlk=
+github.com/hive-ao/go-integrations-sdk/pkg/github v0.10.1 h1:Cb74evaftpGK2fqWe4PzDmz/4JbvJt1h4l/d7n4+CFM=
+github.com/hive-ao/go-integrations-sdk/pkg/github v0.10.1/go.mod h1:2sPEtVIkFMhee8cW3PwBvfCmMGkwoQyPQ/lu5C4iLlk=
 github.com/inconshreveable/mousetrap v1.1.0 h1:wN+x4NVGpMsO7ErUn/mUI3vEoE6Jt13X2s0bqwp9tc8=
 github.com/inconshreveable/mousetrap v1.1.0/go.mod h1:vpF70FUmC8bwa3OWnCshd2FqLfsEA9PFc4w1p2J65bw=
 github.com/kr/pretty v0.3.1 h1:flRD4NNwYAUpkphVc1HcthR4KEIFJ65n8Mw5qdRn3LE=
