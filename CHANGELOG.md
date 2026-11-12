@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 2026-11-12
+- pkg/rawapi: CLI `api` 명령의 공용 코어(새 모듈) — `-X`·`-f`·`--input` 파싱, 메서드 게이트(GET·HEAD 통과, DELETE 늘 거부, 그 밖은 allow.yaml `api <METHOD>`), 값 노출 경로 매칭, 이름 기반 게이트(slack용). CLI 연결은 다음 조각. 상세는 `changelog/20261112.md`.
+
 ## 2026-11-11
 - github: `file get`이 1MB 넘는 파일도 읽는다 — contents API가 `encoding: none`을 주면 원문 내려받기로 재조회. SDK pkg/github v0.10.1. 상세는 `changelog/20261111.md`.
 

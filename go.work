@@ -23,5 +23,6 @@ use (
 	./pkg/guard
 	./pkg/mariadb
 	./pkg/output
+	./pkg/rawapi
 	./pkg/sqlite
 )
