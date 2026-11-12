@@ -189,6 +189,8 @@ gitlab-cli api projects/group%2Frepo/issues/2 -X PUT --input body.json
 | `projects/*/triggers`, `projects/*/triggers/*` | 트리거 토큰이 온다 |
 | `projects/*/pipeline_schedules/*`, `projects/*/pipeline_schedules/*/variables`, `projects/*/pipeline_schedules/*/variables/*` | 스케줄 변수 값이 평문으로 온다 |
 | `projects/*/pipelines/*/variables` | 파이프라인 변수 값이 평문으로 온다 |
+| `projects/*/terraform/state/*`, `projects/*/terraform/state/*/versions/*` | terraform state에 비밀이 평문으로 들어 있다 |
+| `projects/*/secure_files/*/download` | 보안 파일 내용이 그대로 온다 |
 
 마지막 마디의 `.json` 접미(`projects/1/variables.json`)도 같은 경로로 보고 막는다.
 

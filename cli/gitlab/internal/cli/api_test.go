@@ -84,6 +84,8 @@ func TestAPIValuePathsBlockedEvenForGet(t *testing.T) {
 		"projects/1/pipeline_schedules/4/variables/K", "projects/1/pipelines/9/variables",
 		"projects/1/variables.json", "projects/1/pipeline_schedules/4.json",
 		"projects/1/pipelines/9/variables.json",
+		"projects/1/terraform/state/prod", "projects/1/terraform/state/prod/versions/3",
+		"projects/1/secure_files/5/download",
 	} {
 		_, err := runAPI(t, srv, p)
 		if err == nil || !strings.Contains(err.Error(), "노출") {

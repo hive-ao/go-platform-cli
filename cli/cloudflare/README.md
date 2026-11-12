@@ -107,7 +107,7 @@ cloudflare-cli api zones/<id>/settings
 - `-X`(기본 GET) · `-f key=value`(쿼리, 반복) · `--input <파일|->`(본문, POST·PUT·PATCH만).
 - 경로는 호스트 뒤 부분만 받는다 — `://`·맨 앞 `//`·`\`가 있으면 요청 없이 거부한다. 앞 `/`는 있어도 없어도 된다.
 - 응답이 JSON이면 JSON을, 아니면 문자열을 돌려준다(`--agent`는 `data`에).
-- 값이 노출되는 GET 경로는 알려진 것이 없어 막는 경로가 없다. 찾으면 `cli/cloudflare/internal/cli/apicmd/api.go`의 `policy`에 이유와 함께 더한다.
+- 터널·커넥터 토큰을 주는 GET(`accounts/*/cfd_tunnel/*/token`, `accounts/*/warp_connector/*/token`)은 막는다(`client/v4`를 붙인 경로·`.json` 접미도 같은 경로로 본다). 더 찾으면 `cli/cloudflare/internal/cli/apicmd/api.go`의 `policy`에 이유와 함께 더한다.
 
 ## 출력과 오류
 

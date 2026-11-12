@@ -58,6 +58,33 @@ var valueFlagOps = map[string][]string{
 	"apigateway get-api-keys": {"--include-value", "--include-values"},
 }
 
+// valueFlagValues return secret values only when a flag carries one of the
+// listed values ("service op" → flag → values, compared case-insensitively).
+var valueFlagValues = map[string]map[string][]string{
+	"ec2 describe-instance-attribute": {"--attribute": {"userData"}},
+}
+
+// flagValues returns the values given to the flag name, in "--f v" and
+// "--f=v" form; a prefix abbreviation of the name counts as the flag.
+func flagValues(args []string, name string) []string {
+	var out []string
+	for i, a := range args {
+		if a == "--" {
+			break
+		}
+		n := flagName(a)
+		if !strings.HasPrefix(n, "--") || len(n) <= 2 || !strings.HasPrefix(name, n) {
+			continue
+		}
+		if _, v, ok := strings.Cut(a, "="); ok {
+			out = append(out, v)
+		} else if i+1 < len(args) {
+			out = append(out, args[i+1])
+		}
+	}
+	return out
+}
+
 // ssmValueOps return a parameter value; --with-decryption makes that value
 // plain text.
 var ssmValueOps = map[string]bool{
@@ -111,6 +138,15 @@ func exposedReason(service, op string, args []string) string {
 	for _, f := range valueFlagOps[service+" "+op] {
 		if hasFlag(args, f) {
 			return "키 값을 내보내는 호출이라 allow.yaml로도 열 수 없습니다(" + f + ")"
+		}
+	}
+	for f, vals := range valueFlagValues[service+" "+op] {
+		for _, got := range flagValues(args, f) {
+			for _, v := range vals {
+				if strings.EqualFold(got, v) {
+					return "값을 내보내는 호출이라 allow.yaml로도 열 수 없습니다(" + f + " " + v + ")"
+				}
+			}
 		}
 	}
 	return ""

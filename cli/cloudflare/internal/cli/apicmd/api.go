@@ -10,9 +10,16 @@ import (
 	"github.com/hive-ao/go-platform-cli/pkg/rawapi"
 )
 
-// policy has no value-exposure paths: no Cloudflare GET is known to return a
-// secret value (token values are shown only on creation).
-var policy = rawapi.Policy{Bin: "cloudflare-cli"}
+// policy blocks the GETs that return a tunnel token, which is the credential
+// itself. Prefix makes a path written with "client/v4" match the same rules.
+var policy = rawapi.Policy{
+	Bin:    "cloudflare-cli",
+	Prefix: "client/v4",
+	Blocked: []rawapi.Rule{
+		{Pattern: "accounts/*/cfd_tunnel/*/token", Reason: "터널 토큰이 온다"},
+		{Pattern: "accounts/*/warp_connector/*/token", Reason: "커넥터 토큰이 온다"},
+	},
+}
 
 // NewCommand returns the `api` command.
 func NewCommand() *cobra.Command {

@@ -34,6 +34,9 @@ var policy = rawapi.Policy{
 		{Pattern: "projects/*/pipeline_schedules/*/variables", Reason: "스케줄 변수 값이 평문으로 온다"},
 		{Pattern: "projects/*/pipeline_schedules/*/variables/*", Reason: "스케줄 변수 값이 평문으로 온다"},
 		{Pattern: "projects/*/pipelines/*/variables", Reason: "파이프라인 변수 값이 평문으로 온다"},
+		{Pattern: "projects/*/terraform/state/*", Reason: "terraform state에 비밀이 평문으로 들어 있다"},
+		{Pattern: "projects/*/terraform/state/*/versions/*", Reason: "terraform state에 비밀이 평문으로 들어 있다"},
+		{Pattern: "projects/*/secure_files/*/download", Reason: "보안 파일 내용이 그대로 온다"},
 	},
 }
 
@@ -48,7 +51,8 @@ func NewCommand() *cobra.Command {
 -f key=value는 쿼리 문자열이다. --paginate는 GET의 배열 응답을 모든 페이지에서 모아 하나로 돌려준다.
 -X로 메서드를 고른다(기본 GET). POST·PUT·PATCH는 ~/.config/hive-cli/allow.yaml의 gitlab-cli에 "api POST"처럼
 사람이 적어 둔 메서드만 보내고, 본문은 --input <파일|->로 준다. DELETE는 allow.yaml로도 열리지 않는다.
-CI 변수(projects·groups·admin/ci의 variables)·projects/*/triggers·스케줄 변수(pipeline_schedules/*)·파이프라인 변수(pipelines/*/variables)는
+CI 변수(projects·groups·admin/ci의 variables)·projects/*/triggers·스케줄 변수(pipeline_schedules/*)·파이프라인 변수(pipelines/*/variables)·terraform state(projects/*/terraform/state/*)·
+보안 파일 내려받기(projects/*/secure_files/*/download)는
 값이 노출되므로 GET도 막는다. 마지막 마디의 .json 접미도 같은 경로로 본다.`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {

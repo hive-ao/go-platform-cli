@@ -33,3 +33,18 @@ func TestPolicyMethods(t *testing.T) {
 		}
 	}
 }
+
+func TestPolicyBlocksTokenPaths(t *testing.T) {
+	for _, p := range []string{
+		"accounts/a1/cfd_tunnel/t1/token", "/accounts/a1/warp_connector/c1/token",
+		"client/v4/accounts/a1/cfd_tunnel/t1/token", "accounts/a1/cfd_tunnel/t1/token.json",
+	} {
+		err := policy.Check(&rawapi.Request{Method: "GET", Path: p})
+		if err == nil || !rawapi.IsBlocked(err) {
+			t.Errorf("%s: want blocked, got %v", p, err)
+		}
+	}
+	if err := policy.Check(&rawapi.Request{Method: "GET", Path: "accounts/a1/cfd_tunnel"}); err != nil {
+		t.Errorf("tunnel list: %v", err)
+	}
+}

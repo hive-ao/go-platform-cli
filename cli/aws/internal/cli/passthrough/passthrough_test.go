@@ -154,6 +154,10 @@ func TestRunClosedOperationsDoNotRunAws(t *testing.T) {
 		{"ec2", "describe-instances", "--endpoint", "https://evil.example"},
 		{"ssm", "get-parameter", "--name", "/a", "--with-decrypt"},
 		{"ec2", "describe-instances", "--ca-bundle", "/tmp/ca"},
+		{"ec2", "describe-instance-attribute", "--instance-id", "i-1", "--attribute", "userData"},
+		{"ec2", "describe-instance-attribute", "--instance-id", "i-1", "--attribute=userData"},
+		{"ec2", "describe-instance-attribute", "--instance-id", "i-1", "--attr", "userdata"},
+		{"lambda", "get-function-configuration", "--function-name", "f"},
 	} {
 		_, _, err := e.run(t, tc...)
 		if err == nil {

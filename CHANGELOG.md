@@ -1,6 +1,7 @@
 # CHANGELOG
 
 ## 2026-11-12
+- aws·gitlab·cloudflare-cli: 값 노출 거름 보강 — userData·terraform state·secure files·터널 토큰, cloudflare `client/v4` 접두 우회 차단. 상세는 changelog/20261112.md.
 - slack: api 메서드 이름 형식 검사 — 정책 거름이 SDK 검증에 기대지 않는다. 상세는 changelog/20261112.md.
 - rawapi·gitlab: 값 노출 거름 보강 — .json 접미 우회 차단, 스케줄·파이프라인 변수 경로 추가. 상세는 changelog/20261112.md.
 - cloudflare·ga4·youtube·slack: `api` 명령 — `pkg/rawapi` + SDK `Raw`(slack은 `Call`을 조회 메서드 목록으로 거름). 조회 그대로, 쓰기는 허용 목록, DELETE는 늘 막는다. 상세는 `changelog/20261112.md`.
