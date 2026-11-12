@@ -2,9 +2,11 @@
 
 `go-integrations-sdk/pkg/aws`(공식 `aws-sdk-go-v2` 기반 조회 클라이언트) 위에 얹은 읽기 전용 CLI다. 바이너리 이름은 공식 `aws` 명령과 겹치지 않게 `aws-ro-cli`다. 사람이 쓰는 모드와, n8n·Claude Code·MCP 서버가 호출하는 AI 에이전트 모드(`--agent`)를 함께 지원한다.
 
-**조회 전용이다.** 생성·수정·삭제는 없다. S3 객체 본문과 SSM 파라미터 값은 읽지 않는다. 값을 읽는 것은 `secrets get`(Secrets Manager) 하나뿐이다. 쓰기 기능은 필요가 생길 때 하나씩 더한다.
+**기본은 조회 전용이다.** 타입 명령(아래 「명령」)은 조회만 한다. 타입 명령에 없는 `<서비스> <작업>`은 공식 `aws` CLI v2로 넘기되(「공식 aws 바이패스」) 조회 작업만 그대로 보내고, 쓰기 작업은 사람이 `allow.yaml`에 적은 것만 열린다. S3 객체 본문·SSM 복호화 값·시크릿 값 등 값을 내보내는 작업은 `allow.yaml`로도 열리지 않는다. 시크릿 값을 읽는 길은 `secrets get`(Secrets Manager) 하나뿐이다.
 
 ## 빌드 및 설치
+
+공식 aws CLI v2(`aws`)가 `PATH`에 있어야 바이패스가 돈다 — 없으면 실행 전에 「공식 aws CLI v2가 필요합니다」와 설치 주소를 알리고 `error`(종료 코드 1)로 끝난다. 타입 명령은 aws CLI 없이 동작한다.
 
 ```bash
 ./build.sh
@@ -104,6 +106,38 @@ aws-ro-cli secrets list --prefix abfi/
 aws-ro-cli secrets get abfi/dev/application --key SOME_KEY
 ```
 
+## 공식 aws 바이패스
+
+타입 명령이 없는 `<서비스> <작업>`은 공식 `aws`로 넘긴다. 같은 이름의 타입 명령(`ec2 list`·`s3 ls`·`secrets get` …)이 있으면 타입 명령이 이기고, `config`·`whoami` 같은 aws-ro-cli 자체 명령은 넘기지 않는다.
+
+```bash
+aws-ro-cli ec2 describe-security-group-rules --filters Name=group-id,Values=sg-0123456789abcdef0
+aws-ro-cli iam list-roles --query 'Roles[].RoleName' --profile prod
+aws-ro-cli ec2 describe-security-groups --group-ids sg-0123 --agent
+```
+
+- **인증**: aws를 부를 때 자식 프로세스 환경에서 `AWS_*`를 모두 지우고 고른 프로필의 `AWS_ACCESS_KEY_ID`·`AWS_SECRET_ACCESS_KEY`·`AWS_REGION`·`AWS_DEFAULT_REGION`만 넣는다. `AWS_CONFIG_FILE`·`AWS_SHARED_CREDENTIALS_FILE`은 `/dev/null`, `AWS_PAGER=""`, `AWS_EC2_METADATA_DISABLED=true`라 사람의 `~/.aws`·SSO·인스턴스 역할로 새지 않는다.
+- **플래그**: `--config`·`--profile`·`--region`·`--timeout`·`--json`·`--yaml`·`--agent`는 aws-ro-cli 것으로 읽고 aws에 넘기지 않는다(aws의 `--profile`은 쓸 수 없다). 그 밖의 플래그(`--filters`·`--query`·`--output` …)는 그대로 넘긴다.
+- **출력**: 일반 모드는 aws의 표준 출력·표준 오류·종료 코드를 그대로 넘긴다(`--json`·`--yaml`은 `--output json|yaml`). `--agent`는 `--output json`으로 받아 `{"status":"success","data":<aws JSON>}`에 싣는다. 실패는 aws 표준 오류의 마지막 줄을 메시지로 `auth`(AccessDenied·UnauthorizedOperation·UnrecognizedClient·ExpiredToken 등)·`not_found`·`quota`·`network`·`invalid_argument`·`timeout`·`error`로 분류한다.
+
+### 거름
+
+허용 목록 방식이라 새 서비스가 생겨도 기본이 막힌다. 위에서부터 차례로 판정한다.
+
+| 판정 | 대상 | 결과 |
+|---|---|---|
+| 막는 전역 플래그 | `--endpoint-url`(자격증명이 다른 호스트로 나감), `--ca-bundle`·`--no-verify-ssl`(TLS 검사 약화), `--cli-input-json`·`--cli-input-yaml`(값 노출 플래그를 그 안에 숨길 수 있음). 줄임 표기(`--endpoint`)도 같은 플래그로 본다 | `not_allowed`, `allow.yaml`로도 안 열림 |
+| 값·자격증명 노출 작업 | `secretsmanager get-secret-value`·`batch-get-secret-value`, `ssm get-parameter`·`get-parameters`·`get-parameters-by-path`·`get-parameter-history`의 `--with-decryption`, `kms decrypt`·`generate-data-key*`, `sts assume-role*`·`get-session-token`·`get-federation-token`, `ecr get-login-password`·`get-authorization-token`, `ecr-public get-authorization-token`, `codeartifact get-authorization-token`, `eks get-token`, `rds generate-db-auth-token`, `s3api get-object*`, `s3 presign`, `sso get-role-credentials`, `cognito-identity get-credentials-for-identity`, `redshift get-cluster-credentials*`, `redshift-serverless get-credentials`, `lightsail get-instance-access-details`·`get-relational-database-master-user-password`, `glue get-connection*`(비밀번호), `lambda get-function`(코드 URL·환경변수), `ec2 get-password-data`, `apigateway get-api-key`·`get-api-keys`의 `--include-value(s)` | `not_allowed`, `allow.yaml`로도 안 열림 |
+| 조회 작업 | 작업 이름이 `describe-`·`list-`·`get-`으로 시작, `logs filter-log-events`·`logs tail`·`s3 ls` | 그대로 보냄 |
+| 그 밖의 작업(쓰기 등) | 위에 없는 모든 작업 | `~/.config/hive-cli/allow.yaml`의 `aws-ro-cli`에 `"<서비스> <작업>"`이 정확히 있을 때만 보냄, 아니면 `not_allowed` |
+
+```yaml
+aws-ro-cli:
+  - ec2 authorize-security-group-ingress
+```
+
+`not_allowed`는 종료 코드 7이고 aws는 실행하지 않는다. 허용 파일은 사람이 고치며 에이전트는 고치지 않는다.
+
 ## AI 에이전트 모드
 
 `--agent`(또는 `AWS_RO_CLI_AGENT_MODE=true`)면 항상 JSON이다.
@@ -121,7 +155,10 @@ aws-ro-cli secrets get abfi/dev/application --key SOME_KEY
 | `not_found` | 없는 버킷·로그 그룹·클러스터 등 | 4 |
 | `quota` | 스로틀링·한도 초과 | 5 |
 | `timeout` · `network` | 제한 시간 초과 · 연결 실패 | 6 |
-| `error` | 그 밖 | 1 |
+| `not_allowed` | 바이패스에서 막힌 작업·플래그, `allow.yaml`에 없는 쓰기 작업 | 7 |
+| `error` | 그 밖(aws CLI 없음 등) | 1 |
+
+바이패스를 일반 모드로 돌리면 aws가 낸 종료 코드(1·2·252·254·255 …)를 그대로 돌려준다.
 
 ## 릴리스
 

@@ -3,6 +3,7 @@
 package cli
 
 import (
+	"context"
 	"fmt"
 	"os"
 
@@ -15,6 +16,7 @@ import (
 	"github.com/hive-ao/go-platform-cli/cli/aws/internal/cli/ecr"
 	"github.com/hive-ao/go-platform-cli/cli/aws/internal/cli/ecs"
 	"github.com/hive-ao/go-platform-cli/cli/aws/internal/cli/logs"
+	"github.com/hive-ao/go-platform-cli/cli/aws/internal/cli/passthrough"
 	"github.com/hive-ao/go-platform-cli/cli/aws/internal/cli/rds"
 	"github.com/hive-ao/go-platform-cli/cli/aws/internal/cli/s3"
 	"github.com/hive-ao/go-platform-cli/cli/aws/internal/cli/secrets"
@@ -27,17 +29,30 @@ import (
 func Execute() int {
 	agentMode := cliutil.ResolveAgentMode(os.Args[1:])
 
-	err := newRootCmd().Execute()
+	err := dispatch(context.Background(), newRootCmd(), os.Args[1:], passthrough.IO{Out: os.Stdout, Err: os.Stderr})
 	if err == nil {
 		return 0
 	}
 
-	if agentMode {
+	switch {
+	case err.Error() == "":
+		// 넘긴 aws가 이미 메시지를 썼다.
+	case agentMode:
 		cliutil.PrintAgentError(os.Stderr, err)
-	} else {
+	default:
 		fmt.Fprintln(os.Stderr, err)
 	}
 	return cliutil.ExitCode(err)
+}
+
+// dispatch sends a "<서비스> <작업>" that no typed command answers to the
+// official aws CLI (passthrough) and everything else to cobra.
+func dispatch(ctx context.Context, root *cobra.Command, args []string, std passthrough.IO) error {
+	if passthrough.Matches(root, args) {
+		return passthrough.Run(ctx, args, std)
+	}
+	root.SetArgs(args)
+	return root.ExecuteContext(ctx)
 }
 
 func newRootCmd() *cobra.Command {

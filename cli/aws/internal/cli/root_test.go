@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/hive-ao/go-platform-cli/cli/aws/internal/cli/cliutil"
+	"github.com/hive-ao/go-platform-cli/cli/aws/internal/cli/passthrough"
 )
 
 // plantAWSEnv fills every standard AWS credential source (environment and
@@ -244,5 +245,16 @@ func TestConfigInitWithoutKeysOrTTYFails(t *testing.T) {
 	}
 	if _, err := os.Stat(path); !os.IsNotExist(err) {
 		t.Error("config file must not be written")
+	}
+}
+
+func TestDispatchTypedCommandWinsOverPassthrough(t *testing.T) {
+	root := newRootCmd()
+	if passthrough.Matches(root, []string{"ec2", "list"}) || passthrough.Matches(root, []string{"s3", "ls", "b"}) ||
+		passthrough.Matches(root, []string{"secrets", "get", "x"}) {
+		t.Fatal("a typed command must not be forwarded to aws")
+	}
+	if !passthrough.Matches(root, []string{"ec2", "describe-security-group-rules"}) {
+		t.Fatal("an unknown ec2 operation must be forwarded")
 	}
 }
