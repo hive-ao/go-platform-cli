@@ -10,6 +10,7 @@ import (
 
 	"github.com/hive-ao/go-platform-cli/cli/grafana/internal/cli/alert"
 	"github.com/hive-ao/go-platform-cli/cli/grafana/internal/cli/annotation"
+	"github.com/hive-ao/go-platform-cli/cli/grafana/internal/cli/apicmd"
 	"github.com/hive-ao/go-platform-cli/cli/grafana/internal/cli/cliutil"
 	configcmd "github.com/hive-ao/go-platform-cli/cli/grafana/internal/cli/config"
 	"github.com/hive-ao/go-platform-cli/cli/grafana/internal/cli/dashboard"
@@ -75,6 +76,7 @@ n8n, Claude Code 같은 자동화 도구에서 호출하기 적합하다.`,
 	cmd.PersistentFlags().Bool("agent", false, "AI 에이전트 모드 (항상 JSON 출력)")
 	cmd.PersistentFlags().Bool("debug", false, "HTTP 요청/응답 디버그 출력")
 
+	cmd.AddCommand(apicmd.NewCommand())
 	cmd.AddCommand(configcmd.NewCommand())
 	cmd.AddCommand(dashboard.NewCommand())
 	cmd.AddCommand(folder.NewCommand())

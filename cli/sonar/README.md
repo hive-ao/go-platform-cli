@@ -101,6 +101,27 @@ sonar-cli coverage files my-project --new-code
 sonar-cli coverage lines my-project:src/main/Foo.java --from 100 --to 200
 sonar-cli rule view java:S1481
 ```
+| `api <경로> [-X 메서드] [-f k=v] [--input 파일]` | web API를 직접 부른다. GET·HEAD 그대로, POST·PUT·PATCH는 **허용 목록 `api POST` 등**, DELETE는 늘 막힘 — 아래 「api」 |
+
+### api — 범용 호출
+
+타입 명령에 없는 조회·변경은 `sonar-cli api`로 한다(새 조회마다 SDK·명령을 더하지 않는다). 위험한 것만 CLI가 거른다.
+
+```bash
+sonar-cli api api/projects/search -f ps=5
+sonar-cli api api/issues/search -f componentKeys=<키>
+```
+
+| 호출 | 판정 |
+|---|---|
+| GET·HEAD | 그대로 보낸다 |
+| POST·PUT·PATCH | 기본으로 막힌다(`not_allowed`). 사람이 `~/.config/hive-cli/allow.yaml`의 `sonar-cli:` 아래에 `- api POST`처럼 메서드를 적으면 열린다 — 경로 단위로는 열지 않는다 |
+| DELETE | 늘 막힌다 — allow.yaml로도 열리지 않는다 |
+
+- `-X`(기본 GET) · `-f key=value`(쿼리, 반복) · `--input <파일|->`(본문, POST·PUT·PATCH만).
+- 경로는 호스트 뒤 부분만 받는다 — `://`·맨 앞 `//`·`\`가 있으면 요청 없이 거부한다. 앞 `/`는 있어도 없어도 된다.
+- 응답이 JSON이면 JSON을, 아니면 문자열을 돌려준다(`--agent`는 `data`에).
+- 값이 노출되는 GET 경로는 알려진 것이 없어 막는 경로가 없다. 찾으면 `cli/sonar/internal/cli/apicmd/api.go`의 `policy`에 이유와 함께 더한다.
 
 ## AI 에이전트 모드
 
