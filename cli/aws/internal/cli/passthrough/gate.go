@@ -52,6 +52,9 @@ var exposedPrefixes = []string{
 	"ec2 get-password-data",
 	"ec2 describe-launch-template-versions",
 	"autoscaling describe-launch-configurations",
+	"ec2 get-launch-template-data",
+	"ec2 describe-spot-fleet-requests",
+	"ec2 describe-spot-instance-requests",
 }
 
 // valueFlagOps return secret values only with the flag ("service op" → flags).

@@ -160,6 +160,9 @@ func TestRunClosedOperationsDoNotRunAws(t *testing.T) {
 		{"lambda", "get-function-configuration", "--function-name", "f"},
 		{"ec2", "describe-launch-template-versions", "--launch-template-id", "lt-1"},
 		{"autoscaling", "describe-launch-configurations"},
+		{"ec2", "get-launch-template-data", "--instance-id", "i-1"},
+		{"ec2", "describe-spot-fleet-requests"},
+		{"ec2", "describe-spot-instance-requests"},
 		{"ec2", "describe-instance-attribute", "--instance-id", "i-1", "--attribute", "file:///tmp/a"},
 		{"ec2", "describe-instance-attribute", "--instance-id", "i-1", "--attribute=HTTPS://x/a"},
 	} {
