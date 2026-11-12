@@ -50,6 +50,8 @@ var exposedPrefixes = []string{
 	"glue get-connection",
 	"lambda get-function",
 	"ec2 get-password-data",
+	"ec2 describe-launch-template-versions",
+	"autoscaling describe-launch-configurations",
 }
 
 // valueFlagOps return secret values only with the flag ("service op" → flags).
