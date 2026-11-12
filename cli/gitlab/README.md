@@ -157,8 +157,36 @@ gitlab-cli --help
 | `discussion create <mr-iid>` | diff의 특정 파일·줄에 인라인 댓글 게시 |
 | `discussion resolve <mr-iid> <discussion-id>` | 인라인 댓글 해결/`--unresolve`로 취소 |
 | `file get <path>` | 저장소 파일 전체 내용 조회 (`--ref`로 브랜치·SHA 지정) |
+| `api <경로> [-X 메서드] [-f k=v] [--input 파일] [--paginate]` | REST API v4를 직접 부른다. GET·HEAD 그대로(CI 변수·트리거 경로 제외), POST·PUT·PATCH는 **허용 목록 `api PUT` 등**, DELETE는 늘 막힘 — 아래 「api」 |
 
 각 커맨드의 전체 플래그는 `gitlab-cli <커맨드> --help`로 확인한다. 삭제 관련 커맨드의 위험도는 아래 "삭제·수정 제약 안내"를 반드시 읽고 사용한다.
+
+### api — 범용 호출
+
+타입 명령에 없는 조회·변경은 `gitlab-cli api`로 한다(새 조회마다 SDK·명령을 더하지 않는다). 위험한 것만 CLI가 거른다.
+
+```bash
+gitlab-cli api projects/group%2Frepo/pipelines -f status=failed
+gitlab-cli api projects/group%2Frepo/issues/2 -X PUT --input body.json
+```
+
+| 호출 | 판정 |
+|---|---|
+| GET·HEAD | 그대로 보낸다 — 아래 값 노출 경로만 예외 |
+| POST·PUT·PATCH | 기본으로 막힌다(`not_allowed`). 사람이 `~/.config/hive-cli/allow.yaml`의 `gitlab-cli:` 아래에 `- api POST`처럼 메서드를 적으면 열린다 — 경로 단위로는 열지 않는다 |
+| DELETE | 늘 막힌다 — allow.yaml로도 열리지 않는다. 삭제는 이 명령으로 하지 않는다 |
+
+- `-X`(기본 GET) · `-f key=value`(쿼리, 반복) · `--input <파일|->`(본문, POST·PUT·PATCH만) · `--paginate`(GET의 배열 응답을 모두 모은다).
+- 경로는 서비스 안의 상대 경로만 받는다 — `://`·맨 앞 `//`·`\`가 있으면 요청 없이 거부한다. 앞 `/`는 있어도 없어도 된다.
+- 응답이 JSON이면 JSON을, 아니면 문자열을 돌려준다(`--agent`는 `data`에).
+- 경로는 `/api/v4` 뒤 기준이다. 프로젝트 경로는 `group%2Frepo`처럼 인코딩한다(한 마디로 본다).
+
+값 노출 경로 — GET이어도 막는다(`not_allowed`, allow.yaml로도 열지 않는다):
+
+| 경로 | 이유 |
+|---|---|
+| `projects/*/variables`, `projects/*/variables/*`, `groups/*/variables`, `groups/*/variables/*`, `admin/ci/variables`, `admin/ci/variables/*` | CI 변수 값이 평문으로 온다 |
+| `projects/*/triggers`, `projects/*/triggers/*` | 트리거 토큰이 온다 |
 
 ### Webhook
 

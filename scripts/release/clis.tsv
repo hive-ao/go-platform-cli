@@ -22,8 +22,8 @@ docker	docker-cli	docker-cli	0.1.0	pkg/agent pkg/guard pkg/output	github.com/hiv
 dooray	dooray-cli	dooray-cli	0.5.1	pkg/agent pkg/guard pkg/output	github.com/hive-ao/*	-	-
 ga4	ga4-cli	ga4-cli	0.2.2	pkg/agent pkg/guard pkg/output	github.com/hive-ao/*	-	google-api-key=AIza[0-9A-Za-z_-]{35};;google-oauth-client-secret=GOCSPX-[A-Za-z0-9_-]{28};;google-access-token=ya29\.[0-9A-Za-z_-]{20,}
 git	git-cli	git-cli	0.1.5	pkg/agent pkg/guard pkg/output	github.com/hive-ao/*	-	-
-github	github-cli	github-cli	0.5.2	pkg/agent pkg/guard pkg/output	github.com/hive-ao/*	-	-
-gitlab	gitlab-cli	gitlab-cli	0.9.2	pkg/agent pkg/guard pkg/output	github.com/hive-ao/*	-	gitlab-runner-token=glrt-[0-9A-Za-z_-]{20};;gitlab-trigger-token=glptt-[0-9a-f]{40}
+github	github-cli	github-cli	0.5.2	pkg/agent pkg/guard pkg/output pkg/rawapi	github.com/hive-ao/*	-	-
+gitlab	gitlab-cli	gitlab-cli	0.9.2	pkg/agent pkg/guard pkg/output pkg/rawapi	github.com/hive-ao/*	-	gitlab-runner-token=glrt-[0-9A-Za-z_-]{20};;gitlab-trigger-token=glptt-[0-9a-f]{40}
 grafana	grafana-cli	grafana-cli	0.2.2	pkg/agent pkg/guard pkg/output	github.com/hive-ao/*	-	grafana-service-account-token=glsa_[A-Za-z0-9]{32}_[A-Fa-f0-9]{8};;grafana-cloud-token=glc_[A-Za-z0-9+/]{32,}
 kafka	kafka-cli	kafka-cli	0.2.2	pkg/agent pkg/guard pkg/output	github.com/hive-ao/*	-	-
 mariadb	mariadb-cli	mariadb-cli	0.1.0	pkg/mariadb pkg/agent pkg/guard pkg/output	github.com/hive-ao/*	-	-

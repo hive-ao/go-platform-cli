@@ -111,9 +111,30 @@ github-cli --help
 | `release create <tag> [파일…] [--title --notes\|--notes-file --generate-notes --target --draft --prerelease --latest]` | Release를 만들고 파일을 자산으로 올림 |
 | `release upload <tag> <파일…> [--clobber]` | 기존 Release에 자산 추가. 같은 이름이 있으면 거부, `--clobber`(바꾸기)는 **기본으로 막힘** — 허용 목록 `release upload --clobber` |
 | `secret list [--env]` | Actions 시크릿 이름·만든/바꾼 시각(값은 API로 읽을 수 없다). 설정·삭제는 없다 |
-| `api <경로> [-f k=v] [--paginate]` | REST API를 **GET으로만** 부른다(`{owner}`·`{repo}`는 `--repo`). 쓰기 메서드 없음 |
+| `api <경로> [-X 메서드] [-f k=v] [--input 파일] [--paginate]` | REST API를 직접 부른다(`{owner}`·`{repo}`는 `--repo`). GET·HEAD 그대로, POST·PUT·PATCH는 **허용 목록 `api POST` 등**, DELETE는 늘 막힘 — 아래 「api」 |
 
 각 커맨드의 전체 플래그는 `github-cli <커맨드> --help`로 확인한다. 삭제 관련 커맨드의 위험도는 아래 "삭제 제약 안내"를 반드시 읽고 사용한다.
+
+### api — 범용 호출
+
+타입 명령에 없는 조회·변경은 `github-cli api`로 한다(새 조회마다 SDK·명령을 더하지 않는다). 위험한 것만 CLI가 거른다.
+
+```bash
+github-cli api repos/{owner}/{repo}/commits -f per_page=5 --repo my-org/my-service
+github-cli api repos/{owner}/{repo}/issues -X POST --input body.json
+```
+
+| 호출 | 판정 |
+|---|---|
+| GET·HEAD | 그대로 보낸다 |
+| POST·PUT·PATCH | 기본으로 막힌다(`not_allowed`). 사람이 `~/.config/hive-cli/allow.yaml`의 `github-cli:` 아래에 `- api POST`처럼 메서드를 적으면 열린다 — 경로 단위로는 열지 않는다 |
+| DELETE | 늘 막힌다 — allow.yaml로도 열리지 않는다. 삭제는 이 명령으로 하지 않는다 |
+
+- `-X`(기본 GET) · `-f key=value`(쿼리, 반복) · `--input <파일|->`(본문, POST·PUT·PATCH만) · `--paginate`(GET의 배열 응답을 모두 모은다).
+- 경로는 서비스 안의 상대 경로만 받는다 — `://`·맨 앞 `//`·`\`가 있으면 요청 없이 거부한다. 앞 `/`는 있어도 없어도 된다.
+- 응답이 JSON이면 JSON을, 아니면 문자열을 돌려준다(`--agent`는 `data`에).
+- 값이 노출되는 GET 경로는 알려진 것이 없어 막는 경로가 없다. 찾으면 `cli/github/internal/cli/apicmd/api.go`의 `policy`에 이유와 함께 더한다.
+- `{owner}`·`{repo}`는 `--repo`(또는 `GITHUB_CLI_REPO`)로 채운다.
 
 ### 예시
 

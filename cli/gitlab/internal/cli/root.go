@@ -8,6 +8,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/hive-ao/go-platform-cli/cli/gitlab/internal/cli/apicmd"
 	"github.com/hive-ao/go-platform-cli/cli/gitlab/internal/cli/cliutil"
 	"github.com/hive-ao/go-platform-cli/cli/gitlab/internal/cli/comment"
 	"github.com/hive-ao/go-platform-cli/cli/gitlab/internal/cli/commit"
@@ -83,6 +84,7 @@ n8n, Claude Code 같은 자동화 도구에서 호출하기 적합하다.`,
 	cmd.PersistentFlags().Bool("debug", false, "HTTP 요청/응답 디버그 출력")
 
 	cmd.AddCommand(clicfg.NewCommand())
+	cmd.AddCommand(apicmd.NewCommand())
 	cmd.AddCommand(group.NewCommand())
 	cmd.AddCommand(project.NewCommand())
 	cmd.AddCommand(mr.NewCommand())

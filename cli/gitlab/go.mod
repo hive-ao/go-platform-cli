@@ -36,6 +36,7 @@ require (
 	github.com/hive-ao/go-platform-cli/pkg/agent v0.0.0
 	github.com/hive-ao/go-platform-cli/pkg/guard v0.0.0
 	github.com/hive-ao/go-platform-cli/pkg/output v0.0.0
+	github.com/hive-ao/go-platform-cli/pkg/rawapi v0.0.0-00010101000000-000000000000
 )
 
 replace github.com/hive-ao/go-platform-cli/pkg/output => ../../pkg/output
@@ -43,3 +44,5 @@ replace github.com/hive-ao/go-platform-cli/pkg/output => ../../pkg/output
 replace github.com/hive-ao/go-platform-cli/pkg/agent => ../../pkg/agent
 
 replace github.com/hive-ao/go-platform-cli/pkg/guard => ../../pkg/guard
+
+replace github.com/hive-ao/go-platform-cli/pkg/rawapi => ../../pkg/rawapi
