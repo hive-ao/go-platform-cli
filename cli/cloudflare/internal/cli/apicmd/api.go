@@ -4,6 +4,9 @@
 package apicmd
 
 import (
+	"fmt"
+	"strings"
+
 	"github.com/spf13/cobra"
 
 	"github.com/hive-ao/go-platform-cli/cli/cloudflare/internal/cli/cliutil"
@@ -37,6 +40,9 @@ POST·PUT·PATCH는 ~/.config/hive-cli/allow.yaml의 cloudflare-cli에 "api POST
 			req, err := f.Parse(args[0], cmd.InOrStdin())
 			if err != nil {
 				return err
+			}
+			if strings.Contains(strings.ToLower(req.Path), "%2f") {
+				return fmt.Errorf("Cloudflare 경로에는 인코딩된 슬래시(%%2F)를 쓸 수 없습니다")
 			}
 			if err := policy.Check(req); err != nil {
 				return err

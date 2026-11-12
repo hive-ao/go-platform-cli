@@ -158,6 +158,8 @@ func TestRunClosedOperationsDoNotRunAws(t *testing.T) {
 		{"ec2", "describe-instance-attribute", "--instance-id", "i-1", "--attribute=userData"},
 		{"ec2", "describe-instance-attribute", "--instance-id", "i-1", "--attr", "userdata"},
 		{"lambda", "get-function-configuration", "--function-name", "f"},
+		{"ec2", "describe-instance-attribute", "--instance-id", "i-1", "--attribute", "file:///tmp/a"},
+		{"ec2", "describe-instance-attribute", "--instance-id", "i-1", "--attribute=HTTPS://x/a"},
 	} {
 		_, _, err := e.run(t, tc...)
 		if err == nil {

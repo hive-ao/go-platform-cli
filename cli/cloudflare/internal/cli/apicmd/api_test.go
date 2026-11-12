@@ -48,3 +48,11 @@ func TestPolicyBlocksTokenPaths(t *testing.T) {
 		t.Errorf("tunnel list: %v", err)
 	}
 }
+
+func TestEncodedSlashRejected(t *testing.T) {
+	cmd := NewCommand()
+	cmd.SetArgs([]string{"accounts/a1%2Fcfd_tunnel%2ft1/token"})
+	if err := cmd.Execute(); err == nil {
+		t.Error("want error for encoded slash")
+	}
+}

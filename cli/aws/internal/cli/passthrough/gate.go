@@ -142,6 +142,13 @@ func exposedReason(service, op string, args []string) string {
 	}
 	for f, vals := range valueFlagValues[service+" "+op] {
 		for _, got := range flagValues(args, f) {
+			// aws가 값을 file://·http(s)://에서 읽어 오므로 검사할 수 없는 값은 막는다.
+			lg := strings.ToLower(got)
+			for _, pre := range []string{"file://", "fileb://", "http://", "https://"} {
+				if strings.HasPrefix(lg, pre) {
+					return "값을 파일·URL에서 읽는 호출은 검사할 수 없어 allow.yaml로도 열 수 없습니다(" + f + ")"
+				}
+			}
 			for _, v := range vals {
 				if strings.EqualFold(got, v) {
 					return "값을 내보내는 호출이라 allow.yaml로도 열 수 없습니다(" + f + " " + v + ")"
