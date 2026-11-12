@@ -1,6 +1,7 @@
 # CHANGELOG
 
 ## 2026-11-12
+- slack: api 메서드 이름 형식 검사 — 정책 거름이 SDK 검증에 기대지 않는다. 상세는 changelog/20261112.md.
 - rawapi·gitlab: 값 노출 거름 보강 — .json 접미 우회 차단, 스케줄·파이프라인 변수 경로 추가. 상세는 changelog/20261112.md.
 - cloudflare·ga4·youtube·slack: `api` 명령 — `pkg/rawapi` + SDK `Raw`(slack은 `Call`을 조회 메서드 목록으로 거름). 조회 그대로, 쓰기는 허용 목록, DELETE는 늘 막는다. 상세는 `changelog/20261112.md`.
 - dooray: `api` 명령 — `pkg/rawapi` + SDK `Raw`(pkg/dooray v0.10.0). GET·HEAD 그대로, POST·PUT·PATCH는 허용 목록 `api <METHOD>`, DELETE는 늘 막는다. 상세는 `changelog/20261112.md`.

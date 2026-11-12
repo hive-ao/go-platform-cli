@@ -20,6 +20,19 @@ func TestIsRead(t *testing.T) {
 	}
 }
 
+func TestValidName(t *testing.T) {
+	for _, n := range []string{"chat.postMessage/../x", "conversations.list?x", "auth", "a..b", "users.list ", " users.list", ".list", "users.list.", "users/list"} {
+		if ValidName(n) || IsRead(n) {
+			t.Errorf("%q should be rejected", n)
+		}
+	}
+	for _, n := range []string{"conversations.history", "users.profile.get", "admin.users_x.list"} {
+		if !ValidName(n) {
+			t.Errorf("%q should be valid", n)
+		}
+	}
+}
+
 func TestGate(t *testing.T) {
 	defer guard.SetPathForTest(t.TempDir() + "/none.yaml")()
 	if err := policy.CheckName("conversations.history", IsRead); err != nil {

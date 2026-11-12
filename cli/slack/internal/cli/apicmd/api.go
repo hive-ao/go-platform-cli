@@ -6,6 +6,7 @@ package apicmd
 import (
 	"fmt"
 	"net/url"
+	"regexp"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -20,10 +21,20 @@ var policy = rawapi.Policy{Bin: "slack-cli"}
 // readLast are the last segments that mark a read method (conversations.history …).
 var readLast = map[string]bool{"list": true, "info": true, "history": true, "replies": true, "members": true}
 
+// methodRe is the only shape of method name the command sends or classifies:
+// dot-separated words of letters, digits and underscores.
+var methodRe = regexp.MustCompile(`^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)+$`)
+
+// ValidName reports whether name is a well-formed Slack method name.
+func ValidName(name string) bool { return methodRe.MatchString(name) }
+
 // IsRead reports whether a Slack API method only reads: auth.test,
 // users.lookupByEmail, users.getPresence, users.profile.get, search.* and any
 // method whose last segment is list·info·history·replies·members.
 func IsRead(name string) bool {
+	if !ValidName(name) {
+		return false
+	}
 	switch name {
 	case "auth.test", "users.lookupByEmail", "users.getPresence", "users.profile.get":
 		return true
@@ -48,7 +59,10 @@ users.lookupByEmail·users.getPresence·users.profile.get)는 그대로 보낸�
 ~/.config/hive-cli/allow.yaml의 slack-cli에 "api chat.postMessage"처럼 사람이 적어 둔 것만 보낸다. delete* 메서드는 열 수 없다.`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			name := strings.TrimSpace(args[0])
+			name := args[0]
+			if !ValidName(name) {
+				return fmt.Errorf("Slack 메서드 이름 형식이 아닙니다(예: conversations.history): %q", name)
+			}
 			if err := policy.CheckName(name, IsRead); err != nil {
 				return err
 			}
