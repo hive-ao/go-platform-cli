@@ -5,3 +5,4 @@
 - [ ] [20261104-cli-consolidation](20261104-cli-consolidation.md) — 기존 go-*-cli 13개를 모노레포로 옮기기
 - [ ] [20261105-release-single-job](20261105-release-single-job.md) — release.yml을 잡 하나로(구현은 다른 AI) #6315e9cc
 - [x] [20261106-merge-ff-unguard](20261106-merge-ff-unguard.md) — PR/MR 병합을 가드에서 빼고 기본 ff로 #ecda2ded
+- [ ] [20261112-bypass](20261112-bypass.md) — SDK 범용 경로·공식 aws CLI 바이패스, 위험한 것만 CLI가 거름 #4336f99e #c37ef6b0
