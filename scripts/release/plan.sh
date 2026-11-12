@@ -84,7 +84,9 @@ while IFS=$'\t' read -r name bin prefix first paths gogarble heavy _deny; do
   else
     base="${last##*/v}"; base="${base%%-*}"
     IFS=. read -r major minor patch <<< "$base"
-    if git log --format=%s "$last..HEAD" -- "${watch[@]}" | grep -Eq '^feat(\([^)]*\))?!?:'; then
+    # git log 출력을 끝까지 받은 뒤 검사한다 — grep -q가 먼저 끝나 SIGPIPE(141)가 pipefail로 새지 않게.
+    subjects="$(git log --format=%s "$last..HEAD" -- "${watch[@]}")"
+    if grep -Eq '^feat(\([^)]*\))?!?:' <<< "$subjects"; then
       minor=$((minor + 1)); patch=0
     else
       patch=$((patch + 1))

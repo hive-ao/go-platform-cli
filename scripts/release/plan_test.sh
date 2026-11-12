@@ -73,6 +73,14 @@ check "여러 CLI" '[.targets[].tag]' '["cli/git/v0.10.0","cli/github/v0.10.0"]'
 echo "// p" >> pkg/mariadb/doc.go; git commit -qam "fix: pkg/mariadb"
 check "clis.tsv paths(pkg/mariadb)도 본다" '[.targets[] | select(.cli=="mariadb") | .tag]' '["cli/mariadb/v0.9.1"]'
 
+# git log 출력이 파이프 버퍼보다 크고 feat가 맨 앞이면 grep -q가 먼저 끝난다 — 버전이 매번 같아야 한다.
+pad="$(printf 'x%.0s' $(seq 1 1000))"
+for i in $(seq 1 80); do echo "// $i" >> cli/gitlab/cmd/main.go; git commit -qam "fix: $pad $i"; done
+echo "// f" >> cli/gitlab/cmd/main.go; git commit -qam "feat(gitlab): 기능"
+for i in 1 2 3 4 5 6 7 8 9 10; do
+  check "큰 로그에서도 feat → minor(반복 $i)" '[.targets[] | select(.cli=="gitlab") | .tag]' '["cli/gitlab/v0.10.0"]'
+done
+
 git checkout -q -b side HEAD~1; echo "// s" >> cli/github/cmd/main.go; git commit -qam "fix: 옆 브랜치"; git tag cli/github/v0.12.0; git checkout -q -
 check "기준은 HEAD 밖 태그까지 semver 최대값(역행 없음)" '[.targets[] | select(.cli=="github") | .tag]' '["cli/github/v0.12.1"]'
 check "강제 실행은 변경 없어도 patch" '[.targets[].tag]' '["cli/kafka/v0.9.1"]' kafka

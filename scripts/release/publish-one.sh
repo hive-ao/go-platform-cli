@@ -56,7 +56,7 @@ fi
 flags=(); case "$tag" in *-*) flags+=(--prerelease) ;; esac
 for i in 1 2 3 4 5; do
   gh release view "$tag" >/dev/null 2>&1 && break
-  gh release create "$tag" --verify-tag --title "$tag" --notes "${notes:-변경 없음(강제 실행)}" --latest=false "${flags[@]}" && break
+  gh release create "$tag" --verify-tag --title "$tag" --notes "${notes:-변경 없음(강제 실행)}" --latest=false ${flags[@]+"${flags[@]}"} && break
   echo "::warning::Release 만들기 실패($i) — 다시 확인" >&2; sleep $((i * 10))
 done
 gh release view "$tag" >/dev/null
@@ -75,7 +75,7 @@ else
   pflags=(); case "$version" in *-*) pflags+=(--prerelease) ;; esac
   for i in 1 2 3 4 5; do
     pubgh release view "$pub" --repo "$repo" >/dev/null 2>&1 && break
-    pubgh release create "$pub" --repo "$repo" --target main --title "$pub" --notes "$bin $version" --latest=false "${pflags[@]}" && break
+    pubgh release create "$pub" --repo "$repo" --target main --title "$pub" --notes "$bin $version" --latest=false ${pflags[@]+"${pflags[@]}"} && break
     echo "::warning::공개 Release 만들기 실패($i) — 다시 확인" >&2; sleep $((i * 10))
   done
   pubgh release view "$pub" --repo "$repo" >/dev/null

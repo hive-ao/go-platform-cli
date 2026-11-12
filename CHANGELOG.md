@@ -1,6 +1,7 @@
 # CHANGELOG
 
 ## 2026-11-12
+- scripts/release: 로컬(macOS bash 3.2) 릴리스 결함 수정 — 빈 배열 `flags`·`pflags` unbound, plan.sh 버전 계산의 `git log | grep -q` SIGPIPE. 상세는 changelog/20261112.md.
 - aws: 값 노출 거름 보강 F3 — `ec2 describe-launch-template-versions`·`autoscaling describe-launch-configurations`(UserData) 차단. 상세는 changelog/20261112.md.
 - aws·gitlab·cloudflare-cli: 값 노출 거름 보강 — userData·terraform state·secure files·터널 토큰, cloudflare `client/v4` 접두 우회 차단. 상세는 changelog/20261112.md.
 - slack: api 메서드 이름 형식 검사 — 정책 거름이 SDK 검증에 기대지 않는다. 상세는 changelog/20261112.md.
