@@ -4,7 +4,7 @@ go 1.26.0
 
 require (
 	cloud.google.com/go/auth v0.16.5
-	github.com/hive-ao/go-integrations-sdk/pkg/ga4 v0.1.0
+	github.com/hive-ao/go-integrations-sdk/pkg/ga4 v0.2.0
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.0.10
 	github.com/spf13/viper v1.21.0
@@ -51,7 +51,9 @@ require (
 
 require (
 	github.com/hive-ao/go-platform-cli/pkg/agent v0.0.0
+	github.com/hive-ao/go-platform-cli/pkg/guard v0.0.0
 	github.com/hive-ao/go-platform-cli/pkg/output v0.0.0
+	github.com/hive-ao/go-platform-cli/pkg/rawapi v0.0.0
 )
 
 replace github.com/hive-ao/go-platform-cli/pkg/output => ../../pkg/output
@@ -59,3 +61,5 @@ replace github.com/hive-ao/go-platform-cli/pkg/output => ../../pkg/output
 replace github.com/hive-ao/go-platform-cli/pkg/agent => ../../pkg/agent
 
 replace github.com/hive-ao/go-platform-cli/pkg/guard => ../../pkg/guard
+
+replace github.com/hive-ao/go-platform-cli/pkg/rawapi => ../../pkg/rawapi

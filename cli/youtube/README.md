@@ -69,6 +69,7 @@ youtube-cli auth logout           # 이 프로필의 로컬 토큰 파일만 지
 ## 명령
 
 | 명령 | 설명 | Data API 쿼터 |
+| `api <경로> [--api data\|analytics] [-X 메서드] [-f k=v] [--input 파일]` | REST API를 직접 부른다. GET·HEAD 그대로, POST·PUT·PATCH는 **허용 목록 `api POST` 등**, DELETE는 늘 막힘 — 아래 「api」 |
 |---|---|---|
 | `config init [--client-secret-file] [--profile]` | 클라이언트 파일 경로·기본 프로필 저장 | — |
 | `auth login\|status\|logout` | 로그인·상태·로컬 토큰 삭제 | — |
@@ -100,6 +101,27 @@ youtube-cli video update <id> --privacy public                              # �
 youtube-cli analytics report --metrics views,estimatedMinutesWatched --dimensions day
 youtube-cli analytics report --metrics views --dimensions country --sort -views --limit 10
 ```
+
+### api — 범용 호출
+
+타입 명령에 없는 조회·변경은 `youtube-cli api`로 한다(새 조회마다 SDK·명령을 더하지 않는다). 위험한 것만 CLI가 거른다.
+
+```bash
+youtube-cli api /youtube/v3/channels -f part=snippet -f mine=true
+youtube-cli api /v2/reports --api analytics -f ids=channel==MINE -f metrics=views
+```
+
+| 호출 | 판정 |
+|---|---|
+| GET·HEAD | 그대로 보낸다 |
+| POST·PUT·PATCH | 기본으로 막힌다(`not_allowed`). 사람이 `~/.config/hive-cli/allow.yaml`의 `youtube-cli:` 아래에 `- api POST`처럼 메서드를 적으면 열린다 — 경로 단위로는 열지 않는다 |
+| DELETE | 늘 막힌다 — allow.yaml로도 열리지 않는다 |
+
+- `-X`(기본 GET) · `-f key=value`(쿼리, 반복) · `--input <파일|->`(본문, POST·PUT·PATCH만).
+- `--api data`(youtube, 기본) · `--api analytics`(youtubeanalytics, 경로 `/v2/…`). 경로는 버전을 포함한다.
+- 경로는 호스트 뒤 부분만 받는다 — `://`·맨 앞 `//`·`\`가 있으면 요청 없이 거부한다. 앞 `/`는 있어도 없어도 된다.
+- 응답이 JSON이면 JSON을, 아니면 문자열을 돌려준다(`--agent`는 `data`에).
+- 값이 노출되는 GET 경로는 알려진 것이 없어 막는 경로가 없다. 찾으면 `cli/youtube/internal/cli/apicmd/api.go`의 `policy`에 이유와 함께 더한다.
 
 ## AI 에이전트 모드
 

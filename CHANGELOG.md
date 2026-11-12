@@ -1,6 +1,7 @@
 # CHANGELOG
 
 ## 2026-11-12
+- cloudflare·ga4·youtube·slack: `api` 명령 — `pkg/rawapi` + SDK `Raw`(slack은 `Call`을 조회 메서드 목록으로 거름). 조회 그대로, 쓰기는 허용 목록, DELETE는 늘 막는다. 상세는 `changelog/20261112.md`.
 - dooray: `api` 명령 — `pkg/rawapi` + SDK `Raw`(pkg/dooray v0.10.0). GET·HEAD 그대로, POST·PUT·PATCH는 허용 목록 `api <METHOD>`, DELETE는 늘 막는다. 상세는 `changelog/20261112.md`.
 - grafana·sonar: `api` 명령 — `pkg/rawapi` + SDK `Raw`(grafana v0.4.0·sonarqube v0.2.0). GET·HEAD 그대로, POST·PUT·PATCH는 허용 목록 `api <METHOD>`, DELETE는 늘 막는다. dooray는 Raw가 든 SDK 태그가 아직 없어 빠졌다. 상세는 `changelog/20261112.md`.
 - github·gitlab: `api` 명령이 `pkg/rawapi` 위에서 `-X`·`--input`으로 POST·PUT·PATCH를 허용 목록(`api <METHOD>`)으로 열고 DELETE는 늘 막는다. gitlab `api`는 새 명령, CI 변수·트리거 경로는 GET도 막는다. 상세는 `changelog/20261112.md`.

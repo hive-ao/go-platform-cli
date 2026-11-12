@@ -81,6 +81,7 @@ slack-cli --help
 `<channel>`은 채널 ID 또는 이름(`#` 선택)이다. 못 찾으면 이름이 비슷한 채널을 오류에 담는다. 작성자와 `<@U…>` 멘션은 이름으로 풀어 표시한다(`--user-names=false`로 끈다). 봇이 채널 멤버가 아니면 읽을 수 없고 초대하라는 오류를 낸다(자동 가입하지 않는다). 시간 값은 Slack ts · `2h`/`3d`/`1w` · RFC3339.
 
 | 커맨드 | 설명 |
+| `api <API 메서드> [-f key=value]...` | Slack Web API 메서드를 직접 부른다. 조회 메서드는 그대로, 그 밖은 **허용 목록 `api chat.postMessage` 등** — 아래 「api」 |
 |---|---|
 | `config init [--bot-token]` | 봇 토큰을 입력받아(생략 시 프롬프트) 선택된 프로필에 저장 |
 | `config profile list` | 연결 프로필 이름·기본 여부 조회 (토큰 제외) |
@@ -95,6 +96,24 @@ slack-cli --help
 | `user list` | 워크스페이스 사용자 목록 조회 |
 | `user view <id>` | 사용자 상세 조회 |
 | `dm send <user> --text [--code]` | 다이렉트 메시지 전송 |
+
+### api — 범용 호출
+
+타입 명령에 없는 조회는 `slack-cli api <API 메서드>`로 한다(새 조회마다 SDK·명령을 더하지 않는다). 위험한 것만 CLI가 거른다.
+
+```bash
+slack-cli api conversations.history -f channel=C123 -f limit=5
+slack-cli api users.lookupByEmail -f email=a@b.com
+```
+
+| 메서드 | 판정 |
+|---|---|
+| `auth.test` · 마지막 마디가 `list`·`info`·`history`·`replies`·`members`인 것 · `users.lookupByEmail`·`users.getPresence`·`users.profile.get` · `search.*` | 그대로 보낸다 |
+| 그 밖(`chat.postMessage`·`conversations.create` …) | 기본으로 막힌다(`not_allowed`). 사람이 `~/.config/hive-cli/allow.yaml`의 `slack-cli:` 아래에 `- api chat.postMessage`처럼 메서드 이름을 적으면 열린다 |
+| 마지막 마디가 `delete`로 시작(`chat.delete`·`files.delete`) | 늘 막힌다(SDK가 거부) |
+
+- `-f key=value`(매개변수, 반복). `-X`·`--input`은 없다.
+- 응답 JSON을 그대로 돌려준다(`--agent`는 `data`에). 읽기 목록은 `cli/slack/internal/cli/apicmd/api.go`의 `IsRead`.
 
 ### 예시
 

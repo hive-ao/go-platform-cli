@@ -8,6 +8,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/hive-ao/go-platform-cli/cli/slack/internal/cli/apicmd"
 	"github.com/hive-ao/go-platform-cli/cli/slack/internal/cli/channel"
 	"github.com/hive-ao/go-platform-cli/cli/slack/internal/cli/cliutil"
 	configcmd "github.com/hive-ao/go-platform-cli/cli/slack/internal/cli/config"
@@ -69,6 +70,7 @@ n8n, Claude Code 같은 자동화 도구에서 호출하기 적합하다.`,
 	cmd.PersistentFlags().Bool("no-color", false, "컬러 출력 비활성화")
 	cmd.PersistentFlags().Bool("agent", false, "AI 에이전트 모드 (항상 JSON 출력)")
 
+	cmd.AddCommand(apicmd.NewCommand())
 	cmd.AddCommand(configcmd.NewCommand())
 	cmd.AddCommand(channel.NewCommand())
 	cmd.AddCommand(message.NewCommand())

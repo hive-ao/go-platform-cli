@@ -78,6 +78,7 @@ CLOUDFLARE_CLI_API_TOKEN=... cloudflare-cli config init --profile ci   # 비대�
 `<zone>`은 존 ID(32자 hex) 또는 도메인 이름이다.
 
 | 명령 | 설명 |
+| `api <경로> [-X 메서드] [-f k=v] [--input 파일]` | API를 직접 부른다(`client/v4` 뒤 경로). GET·HEAD 그대로, POST·PUT·PATCH는 **허용 목록 `api POST` 등**, DELETE는 늘 막힘 — 아래 「api」 |
 |---|---|
 | `config init [--profile] [--account-id]` | 프로필 저장 |
 | `zone list [--name] [--limit]` | 존 목록 (기본 50·최대 500) |
@@ -87,6 +88,26 @@ CLOUDFLARE_CLI_API_TOKEN=... cloudflare-cli config init --profile ci   # 비대�
 | `worker list` | Workers 스크립트 이름·생성/수정 시각 |
 | `pages list` | Pages 프로젝트·도메인·프로덕션 브랜치·최근 배포 상태 |
 | `pages deployments <project> [--limit]` | 최근 배포 상태(최신순, 기본 10건) |
+
+### api — 범용 호출
+
+타입 명령에 없는 조회·변경은 `cloudflare-cli api`로 한다(새 조회마다 SDK·명령을 더하지 않는다). 위험한 것만 CLI가 거른다.
+
+```bash
+cloudflare-cli api zones -f per_page=5
+cloudflare-cli api zones/<id>/settings
+```
+
+| 호출 | 판정 |
+|---|---|
+| GET·HEAD | 그대로 보낸다 |
+| POST·PUT·PATCH | 기본으로 막힌다(`not_allowed`). 사람이 `~/.config/hive-cli/allow.yaml`의 `cloudflare-cli:` 아래에 `- api POST`처럼 메서드를 적으면 열린다 — 경로 단위로는 열지 않는다 |
+| DELETE | 늘 막힌다 — allow.yaml로도 열리지 않는다 |
+
+- `-X`(기본 GET) · `-f key=value`(쿼리, 반복) · `--input <파일|->`(본문, POST·PUT·PATCH만).
+- 경로는 호스트 뒤 부분만 받는다 — `://`·맨 앞 `//`·`\`가 있으면 요청 없이 거부한다. 앞 `/`는 있어도 없어도 된다.
+- 응답이 JSON이면 JSON을, 아니면 문자열을 돌려준다(`--agent`는 `data`에).
+- 값이 노출되는 GET 경로는 알려진 것이 없어 막는 경로가 없다. 찾으면 `cli/cloudflare/internal/cli/apicmd/api.go`의 `policy`에 이유와 함께 더한다.
 
 ## 출력과 오류
 

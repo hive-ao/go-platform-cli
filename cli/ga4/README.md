@@ -74,6 +74,7 @@ ga4-cli --profile work config init --credentials-file ~/.ga4-cli/work-key.json -
 ## 명령
 
 | 명령 | 설명 |
+| `api <경로> [--api data\|admin] [-X 메서드] [-f k=v] [--input 파일]` | REST API를 직접 부른다. GET·HEAD 그대로, POST·PUT·PATCH는 **허용 목록 `api POST` 등**(`runReport`는 POST), DELETE는 늘 막힘 — 아래 「api」 |
 |---|---|
 | `config init [--credentials-file] [--property]` | 키 경로·기본 속성 저장(`--profile`이면 `profiles.<이름>`에) |
 | `config profile list` | 프로필 이름·기본 여부 |
@@ -99,6 +100,28 @@ ga4-cli report run --metrics sessions,activeUsers --dimensions country \
   --filter 'country==South Korea' --order-by sessions:desc --limit 20
 ga4-cli report realtime --metrics activeUsers --dimensions country --minutes 5
 ```
+
+### api — 범용 호출
+
+타입 명령에 없는 조회·변경은 `ga4-cli api`로 한다(새 조회마다 SDK·명령을 더하지 않는다). 위험한 것만 CLI가 거른다.
+
+```bash
+ga4-cli api /v1beta/properties/123/metadata
+ga4-cli api /v1beta/properties/123:runReport -X POST --input report.json   # allow.yaml에 api POST 필요
+ga4-cli api /v1beta/accounts --api admin
+```
+
+| 호출 | 판정 |
+|---|---|
+| GET·HEAD | 그대로 보낸다 |
+| POST·PUT·PATCH | 기본으로 막힌다(`not_allowed`). 사람이 `~/.config/hive-cli/allow.yaml`의 `ga4-cli:` 아래에 `- api POST`처럼 메서드를 적으면 열린다 — 경로 단위로는 열지 않는다 |
+| DELETE | 늘 막힌다 — allow.yaml로도 열리지 않는다 |
+
+- `-X`(기본 GET) · `-f key=value`(쿼리, 반복) · `--input <파일|->`(본문, POST·PUT·PATCH만).
+- `--api data`(analyticsdata, 기본) · `--api admin`(analyticsadmin). 경로는 버전을 포함한다(`/v1beta/…`).
+- 경로는 호스트 뒤 부분만 받는다 — `://`·맨 앞 `//`·`\`가 있으면 요청 없이 거부한다. 앞 `/`는 있어도 없어도 된다.
+- 응답이 JSON이면 JSON을, 아니면 문자열을 돌려준다(`--agent`는 `data`에).
+- 값이 노출되는 GET 경로는 알려진 것이 없어 막는 경로가 없다. 찾으면 `cli/ga4/internal/cli/apicmd/api.go`의 `policy`에 이유와 함께 더한다.
 
 ## AI 에이전트 모드
 

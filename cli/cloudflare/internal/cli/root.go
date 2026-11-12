@@ -8,6 +8,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/hive-ao/go-platform-cli/cli/cloudflare/internal/cli/apicmd"
 	"github.com/hive-ao/go-platform-cli/cli/cloudflare/internal/cli/cliutil"
 	configcmd "github.com/hive-ao/go-platform-cli/cli/cloudflare/internal/cli/config"
 	"github.com/hive-ao/go-platform-cli/cli/cloudflare/internal/cli/dns"
@@ -62,6 +63,7 @@ Workers 스크립트·Pages 프로젝트/배포를 터미널에서 조회하고 
 	cmd.PersistentFlags().Bool("no-color", false, "컬러 출력 비활성화")
 	cmd.PersistentFlags().Bool("agent", false, "AI 에이전트 모드 (항상 JSON 출력)")
 
+	cmd.AddCommand(apicmd.NewCommand())
 	cmd.AddCommand(configcmd.NewCommand())
 	cmd.AddCommand(zone.NewCommand())
 	cmd.AddCommand(dns.NewCommand())
