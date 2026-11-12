@@ -1,6 +1,7 @@
 # CHANGELOG
 
 ## 2026-11-12
+- rawapi·gitlab: 값 노출 거름 보강 — .json 접미 우회 차단, 스케줄·파이프라인 변수 경로 추가. 상세는 changelog/20261112.md.
 - cloudflare·ga4·youtube·slack: `api` 명령 — `pkg/rawapi` + SDK `Raw`(slack은 `Call`을 조회 메서드 목록으로 거름). 조회 그대로, 쓰기는 허용 목록, DELETE는 늘 막는다. 상세는 `changelog/20261112.md`.
 - dooray: `api` 명령 — `pkg/rawapi` + SDK `Raw`(pkg/dooray v0.10.0). GET·HEAD 그대로, POST·PUT·PATCH는 허용 목록 `api <METHOD>`, DELETE는 늘 막는다. 상세는 `changelog/20261112.md`.
 - grafana·sonar: `api` 명령 — `pkg/rawapi` + SDK `Raw`(grafana v0.4.0·sonarqube v0.2.0). GET·HEAD 그대로, POST·PUT·PATCH는 허용 목록 `api <METHOD>`, DELETE는 늘 막는다. dooray는 Raw가 든 SDK 태그가 아직 없어 빠졌다. 상세는 `changelog/20261112.md`.

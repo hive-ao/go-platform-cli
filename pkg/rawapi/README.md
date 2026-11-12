@@ -34,7 +34,7 @@ slack처럼 메서드·경로가 아니라 이름으로 부르는 서비스는 `
 | `CheckName`의 읽기 아닌 이름 | `guard.Check(Bin, "api <이름>")` |
 
 - 막으면 `*guard.NotAllowedError` 또는 `*rawapi.BlockedError`. 둘 다 코드는 `not_allowed`, 판별은 `rawapi.IsBlocked`.
-- 값 노출 경로 규칙은 읽기 메서드에만 건다(쓰기는 허용 목록이 정한다).
+- 값 노출 경로 규칙은 읽기 메서드에만 건다(쓰기는 허용 목록이 정한다). 마지막 마디의 `.json` 접미를 뗀 경로로도 맞춰 보고 하나라도 맞으면 막는다(GitLab Grape 라우터가 같은 경로로 받는다). 대소문자는 그대로 비교한다.
 - 여는 길은 사람이 `~/.config/hive-cli/allow.yaml`에 적는 것뿐이다. 환경변수·플래그로 여는 길은 없다.
 
 ## 경로 규칙

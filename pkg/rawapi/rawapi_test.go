@@ -165,6 +165,10 @@ func TestValuePaths(t *testing.T) {
 		"api/v4/projects/1/variables",
 		"admin/ci/variables",
 		"projects/1/triggers",
+		"projects/1/variables.json",
+		"projects/1/variables/KEY.json",
+		"projects/group%2Frepo/variables.json",
+		"api/v4/admin/ci/variables.json",
 	}
 	for _, p := range blocked {
 		for _, m := range []string{"GET", "HEAD"} {
@@ -181,6 +185,9 @@ func TestValuePaths(t *testing.T) {
 		"projects/variables",
 		"groups/1/variables",
 		"admin/ci/variable",
+		"projects/1/Variables",
+		"projects/1/variables.jsonx",
+		"projects/1/.json",
 	}
 	for _, p := range open {
 		if err := gitlab.Check(&Request{Method: "GET", Path: p}); err != nil {

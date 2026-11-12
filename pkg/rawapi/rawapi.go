@@ -198,6 +198,15 @@ func (p Policy) checkPath(path string) error {
 			cands = append(cands, segs[len(pre):])
 		}
 	}
+	// Servers such as GitLab's Grape router accept a ".json" suffix on the
+	// last segment as the same route, so match the stripped form too.
+	for _, c := range cands {
+		last := c[len(c)-1]
+		if s := strings.TrimSuffix(last, ".json"); s != last && s != "" {
+			stripped := append(append([]string{}, c[:len(c)-1]...), s)
+			cands = append(cands, stripped)
+		}
+	}
 	for _, r := range p.Blocked {
 		pat := strings.Split(strings.Trim(r.Pattern, "/"), "/")
 		for _, c := range cands {

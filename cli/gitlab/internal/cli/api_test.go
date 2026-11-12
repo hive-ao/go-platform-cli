@@ -80,6 +80,10 @@ func TestAPIValuePathsBlockedEvenForGet(t *testing.T) {
 		"projects/1/variables", "projects/group%2Frepo/variables/KEY", "groups/2/variables",
 		"groups/2/variables/KEY", "admin/ci/variables", "admin/ci/variables/KEY",
 		"projects/1/triggers", "projects/1/triggers/3", "/api/v4/projects/1/variables",
+		"projects/1/pipeline_schedules/4", "projects/1/pipeline_schedules/4/variables",
+		"projects/1/pipeline_schedules/4/variables/K", "projects/1/pipelines/9/variables",
+		"projects/1/variables.json", "projects/1/pipeline_schedules/4.json",
+		"projects/1/pipelines/9/variables.json",
 	} {
 		_, err := runAPI(t, srv, p)
 		if err == nil || !strings.Contains(err.Error(), "노출") {
