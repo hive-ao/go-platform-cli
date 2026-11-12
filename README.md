@@ -6,7 +6,7 @@ CLI 모노레포. 파편화된 go-*-cli를 한곳에 모아 관리한다. CLI �
 
 | CLI | 바이너리 | 하는 일 |
 |---|---|---|
-| [cli/aws](cli/aws) | `aws-ro-cli` | AWS 읽기 전용 조회(Secrets Manager 값 조회 포함) |
+| [cli/aws](cli/aws) | `aws-ro-cli` | AWS 읽기 전용 조회(Secrets Manager 값 조회 포함) — 타입 명령에 없는 `<서비스> <작업>`은 공식 aws CLI v2로 넘긴다(`describe-`·`list-`·`get-`만, 값 노출 작업은 막음) |
 | [cli/client](cli/client) | `client-cli` | HTTP(S)·TCP·UDP·TLS·DNS·WebSocket 통신(curl 대체) — HTTP DELETE는 허용 목록 |
 | [cli/cloudflare](cli/cloudflare) | `cloudflare-cli` | Cloudflare 존·DNS·Workers·Pages 조회, DNS 레코드 추가 |
 | [cli/docker](cli/docker) | `docker-cli` | 설치된 docker 감쌈 — 컨테이너·이미지·compose 조회·실행, rm·prune·push 등은 허용 목록 |
@@ -39,6 +39,15 @@ git-cli:
   - reset --hard
 docker-cli:
   - compose down --volumes
+```
+
+범용 호출 `api` 명령(aws·client·docker·git·kafka·mariadb·quality·sqlite·terraform 제외 9개 CLI)은 GET·HEAD를 그대로 보내고, POST·PUT·PATCH는 `api <METHOD>`(slack은 `api <API 메서드>`)가 있을 때만 연다. DELETE와 값 노출 경로(CI 변수 등)는 열리지 않는다. `aws-ro-cli`의 공식 aws 바이패스는 `<서비스> <작업>`(예: `ec2 authorize-security-group-ingress`)을 넣는다.
+
+```yaml
+github-cli:
+  - api POST
+slack-cli:
+  - api chat.postMessage
 ```
 
 막힌 명령은 어느 파일에 무엇을 넣으면 열리는지 메시지로 알려 준다. 규칙은 [docs/design.md](docs/design.md) 「결정」.
