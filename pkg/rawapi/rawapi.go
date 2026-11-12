@@ -102,8 +102,11 @@ func (f *Flags) Parse(pathArg string, stdin io.Reader) (*Request, error) {
 // splitPath separates the query from an API path argument and rejects
 // anything that is not a relative API path.
 func splitPath(arg string) (string, url.Values, error) {
-	if strings.Contains(arg, "://") {
-		return "", nil, errors.New("경로는 서비스 안의 상대 경로여야 합니다 (절대 URL 불가)")
+	// "//host/x" and "\\host" are network-path references: an HTTP client
+	// resolves them against the base URL to another host and sends the token
+	// there. They are refused before any request is built.
+	if strings.Contains(arg, "://") || strings.HasPrefix(arg, "//") || strings.Contains(arg, `\`) {
+		return "", nil, errors.New("경로는 서비스 안의 상대 경로여야 합니다 (절대 URL·//host·역슬래시 불가)")
 	}
 	rest, _, _ := strings.Cut(arg, "#")
 	path, rawQuery, _ := strings.Cut(rest, "?")

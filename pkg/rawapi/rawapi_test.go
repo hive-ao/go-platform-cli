@@ -51,7 +51,7 @@ func TestParse(t *testing.T) {
 		t.Errorf("default = %+v %v", req, err)
 	}
 
-	for _, p := range []string{"https://evil/x", "a://b", "", "/", "?a=1"} {
+	for _, p := range []string{"https://evil/x", "//host/x", "///evil.example/x", `\\evil/x`, "a\\b", "/\\evil", "a://b", "", "/", "?a=1"} {
 		if _, err := parse(t, nil, p, ""); err == nil {
 			t.Errorf("path %q: want error", p)
 		}
