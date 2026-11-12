@@ -1,6 +1,7 @@
 # CHANGELOG
 
 ## 2026-11-12
+- dooray: `api` 명령 — `pkg/rawapi` + SDK `Raw`(pkg/dooray v0.10.0). GET·HEAD 그대로, POST·PUT·PATCH는 허용 목록 `api <METHOD>`, DELETE는 늘 막는다. 상세는 `changelog/20261112.md`.
 - grafana·sonar: `api` 명령 — `pkg/rawapi` + SDK `Raw`(grafana v0.4.0·sonarqube v0.2.0). GET·HEAD 그대로, POST·PUT·PATCH는 허용 목록 `api <METHOD>`, DELETE는 늘 막는다. dooray는 Raw가 든 SDK 태그가 아직 없어 빠졌다. 상세는 `changelog/20261112.md`.
 - github·gitlab: `api` 명령이 `pkg/rawapi` 위에서 `-X`·`--input`으로 POST·PUT·PATCH를 허용 목록(`api <METHOD>`)으로 열고 DELETE는 늘 막는다. gitlab `api`는 새 명령, CI 변수·트리거 경로는 GET도 막는다. 상세는 `changelog/20261112.md`.
 - pkg/rawapi: CLI `api` 명령의 공용 코어(새 모듈) — `-X`·`-f`·`--input` 파싱, 메서드 게이트(GET·HEAD 통과, DELETE 늘 거부, 그 밖은 allow.yaml `api <METHOD>`), 값 노출 경로 매칭, 이름 기반 게이트(slack용). CLI 연결은 다음 조각. 상세는 `changelog/20261112.md`.

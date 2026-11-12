@@ -8,6 +8,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/hive-ao/go-platform-cli/cli/dooray/internal/cli/apicmd"
 	cachecmd "github.com/hive-ao/go-platform-cli/cli/dooray/internal/cli/cache"
 	"github.com/hive-ao/go-platform-cli/cli/dooray/internal/cli/cliutil"
 	clicfg "github.com/hive-ao/go-platform-cli/cli/dooray/internal/cli/config"
@@ -74,6 +75,7 @@ n8n, Claude Code 같은 자동화 도구에서 호출하기 적합하다.`,
 	cmd.PersistentFlags().Bool("agent", false, "AI 에이전트 모드 (프롬프트 없음, JSON 출력)")
 	cmd.PersistentFlags().Bool("refresh", false, "프로젝트/위키 캐시를 무시하고 강제로 다시 조회 후 캐시 갱신")
 
+	cmd.AddCommand(apicmd.NewCommand())
 	cmd.AddCommand(clicfg.NewCommand())
 	cmd.AddCommand(project.NewCommand())
 	cmd.AddCommand(tag.NewCommand())

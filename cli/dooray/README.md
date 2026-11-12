@@ -181,8 +181,29 @@ Dooray 업무 화면은 `"DEV/42"` 같은 별칭을 클릭 한 번으로 복사�
 | `cache clear` | 로컬 조회 캐시 초기화 |
 | `config init` | 연결(프로필)·회사 Admin 토큰 저장 — 토큰은 `DOORAY_CLI_INIT_TOKEN`·`DOORAY_CLI_INIT_ADMIN_TOKEN` 또는 숨김 입력 |
 | `config profile list` | 프로필 목록 (NAME·HOST·TENANT·ADMIN·DEFAULT) |
+| `api <경로> [-X 메서드] [-f k=v] [--input 파일]` | REST API를 직접 부른다. GET·HEAD 그대로, POST·PUT·PATCH는 **허용 목록 `api POST` 등**, DELETE는 늘 막힘 — 아래 「api」 |
 
 각 커맨드의 전체 플래그는 `dooray-cli <커맨드> --help`로 확인한다. `wiki comment` 계열은 `wiki get`과 같은 이유로 page-id만으로 wiki-id를 내부에서 자동 조회해 `--project`가 필요 없다.
+
+### api — 범용 호출
+
+타입 명령에 없는 조회·변경은 `dooray-cli api`로 한다(새 조회마다 SDK·명령을 더하지 않는다). 위험한 것만 CLI가 거른다.
+
+```bash
+dooray-cli api common/v1/members/me
+dooray-cli api project/v1/projects -f size=5
+```
+
+| 호출 | 판정 |
+|---|---|
+| GET·HEAD | 그대로 보낸다 |
+| POST·PUT·PATCH | 기본으로 막힌다(`not_allowed`). 사람이 `~/.config/hive-cli/allow.yaml`의 `dooray-cli:` 아래에 `- api POST`처럼 메서드를 적으면 열린다 — 경로 단위로는 열지 않는다 |
+| DELETE | 늘 막힌다 — allow.yaml로도 열리지 않는다 |
+
+- `-X`(기본 GET) · `-f key=value`(쿼리, 반복) · `--input <파일|->`(본문, POST·PUT·PATCH만).
+- 경로는 호스트 뒤 부분(`/` 포함 경로, 예: `/common/v1/members/me`)만 받는다 — `://`·맨 앞 `//`·`\`가 있으면 요청 없이 거부한다. 앞 `/`는 있어도 없어도 된다.
+- 응답이 JSON이면 JSON을, 아니면 문자열을 돌려준다(`--agent`는 `data`에).
+- 값이 노출되는 GET 경로는 알려진 것이 없어 막는 경로가 없다. 찾으면 `cli/dooray/internal/cli/apicmd/api.go`의 `policy`에 이유와 함께 더한다.
 
 ### 예시
 
