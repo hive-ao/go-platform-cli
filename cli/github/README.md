@@ -112,6 +112,7 @@ github-cli --help
 | `release upload <tag> <파일…> [--clobber]` | 기존 Release에 자산 추가. 같은 이름이 있으면 거부, `--clobber`(바꾸기)는 **기본으로 막힘** — 허용 목록 `release upload --clobber` |
 | `secret list [--env]` | Actions 시크릿 이름·만든/바꾼 시각(값은 API로 읽을 수 없다). 설정·삭제는 없다 |
 | `api <경로> [-X 메서드] [-f k=v] [--input 파일] [--paginate]` | REST API를 직접 부른다(`{owner}`·`{repo}`는 `--repo`). GET·HEAD 그대로, POST·PUT·PATCH는 **허용 목록 `api POST` 등**, DELETE는 늘 막힘 — 아래 「api」 |
+| `credential <get\|store\|erase>` | git credential helper — `get`이 요청 host와 같은 프로필의 토큰을 username/password로 출력, `store`·`erase`는 무동작. 등록: `git config --global credential.https://github.com.helper '!github-cli credential'` |
 
 각 커맨드의 전체 플래그는 `github-cli <커맨드> --help`로 확인한다. 삭제 관련 커맨드의 위험도는 아래 "삭제 제약 안내"를 반드시 읽고 사용한다.
 
