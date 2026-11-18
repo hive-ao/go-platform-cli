@@ -301,6 +301,14 @@ gitlab-cli discussion resolve --project my-org/my-service 42 <discussion-id>
 gitlab-cli discussion resolve --project my-org/my-service 42 <discussion-id> --unresolve
 ```
 
+### git credential helper
+
+`git clone`·`push`가 프로필 토큰으로 인증되게 한다. `get`은 요청 host(포트 포함)와 같은 host의 프로필 토큰을 `username=oauth2`·`password=<token>`으로 내고(활성 프로필 우선, 아니면 이름 순 첫째), 맞는 프로필·토큰이 없으면 아무것도 내지 않는다. `store`·`erase`는 아무것도 하지 않는다. 출력은 git 규약 그대로라 `--agent` 봉투를 타지 않는다.
+
+```bash
+git config --global credential.https://gitlab.example.com.helper '!gitlab-cli credential'
+```
+
 ## ⚠️ 삭제·수정 제약 안내
 
 `gitlab-cli`는 삭제(Delete) 기능을 제공하지 않는다 — 내부적으로 사용하는 `go-integrations-sdk/pkg/gitlab`이 삭제 미제공 정책을 따르기 때문이다. 댓글(`comment delete`)·인라인 댓글(`discussion delete`)·이슈(`issue delete`)·마일스톤(`milestone delete`)·릴리스(`release delete`) 삭제 커맨드는 커맨드 자체가 존재하지 않는다(`comment`/`discussion`은 과거에는 확인 프롬프트와 함께 제공했으나 완전히 제거했고, 나머지는 SDK가 처음부터 제공하지 않아 애초에 만들지 않았다). 마일스톤을 닫으려면 `milestone update --state close`를 사용한다. 예외 하나: `pipeline schedule update --unset-var KEY`는 스케줄 자체가 아니라 스케줄 설정 한 항목(변수)을 떼는 것이라 제공한다 — `view`로 값을 보고 `--var`로 다시 붙일 수 있다.

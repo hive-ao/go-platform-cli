@@ -13,6 +13,7 @@ import (
 	"github.com/hive-ao/go-platform-cli/cli/gitlab/internal/cli/comment"
 	"github.com/hive-ao/go-platform-cli/cli/gitlab/internal/cli/commit"
 	clicfg "github.com/hive-ao/go-platform-cli/cli/gitlab/internal/cli/config"
+	"github.com/hive-ao/go-platform-cli/cli/gitlab/internal/cli/credential"
 	"github.com/hive-ao/go-platform-cli/cli/gitlab/internal/cli/discussion"
 	"github.com/hive-ao/go-platform-cli/cli/gitlab/internal/cli/file"
 	"github.com/hive-ao/go-platform-cli/cli/gitlab/internal/cli/group"
@@ -98,6 +99,7 @@ n8n, Claude Code 같은 자동화 도구에서 호출하기 적합하다.`,
 	cmd.AddCommand(file.NewCommand())
 	cmd.AddCommand(search.NewCommand())
 	cmd.AddCommand(release.NewCommand())
+	cmd.AddCommand(credential.NewCommand())
 
 	return cmd
 }

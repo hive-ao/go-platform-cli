@@ -70,6 +70,7 @@ which gitlab-cli
 | `discussion list <mr-iid>` | 인라인 코드리뷰 댓글(해결 여부 포함) |
 | `discussion create <mr-iid> --file --line --body` | diff 특정 줄에 인라인 댓글 |
 | `discussion resolve <mr-iid> <discussion-id> [--unresolve]` | 인라인 댓글 해결/취소 |
+| `credential <get\|store\|erase>` | git credential helper — 직접 부르지 않고 git이 부른다. 등록: `git config --global credential.https://<호스트>.helper '!gitlab-cli credential'` |
 
 ## 기본으로 막힌 커맨드 (허용 목록)
 
