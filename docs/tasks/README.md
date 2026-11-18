@@ -6,4 +6,4 @@
 - [ ] [20261105-release-single-job](20261105-release-single-job.md) — release.yml을 잡 하나로(구현은 다른 AI) #6315e9cc
 - [x] [20261106-merge-ff-unguard](20261106-merge-ff-unguard.md) — PR/MR 병합을 가드에서 빼고 기본 ff로 #ecda2ded
 - [x] [20261112-bypass](20261112-bypass.md) — SDK 범용 경로·공식 aws CLI 바이패스, 위험한 것만 CLI가 거름 #4336f99e #c37ef6b0
-- [ ] [20261119-git-credential-helper](20261119-git-credential-helper.md) — github-cli·gitlab-cli git credential helper 하위 명령 #1ace04d6 #3d5e691d
+- [x] [20261119-git-credential-helper](20261119-git-credential-helper.md) — github-cli·gitlab-cli git credential helper 하위 명령 #1ace04d6 #3d5e691d

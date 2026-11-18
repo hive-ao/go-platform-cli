@@ -35,5 +35,12 @@
 
 ## 진행
 
-- [ ] A — gitlab-cli `credential`
-- [ ] B — github-cli `credential`
+- [x] A — gitlab-cli `credential` — be346d9 (#289da66b)
+- [x] B — github-cli `credential` — b89bb0f (#0b44a7f3)
+
+## ✅ 결과 (2026-11-19)
+
+- 호출 모양: `github-cli credential <get|store|erase>` · `gitlab-cli credential <get|store|erase>`, 등록 `'!<CLI> credential'`.
+- 작업자 가정: 활성 프로필(`Load`, 플래그·환경변수 오버라이드 포함)이 host와 맞으면 우선, 아니면 이름 순 첫째 일치. gitlab은 기본 포트 `:443`을 생략과 같게 비교, github은 GHE URL에서 `host[:port]`를 뽑는다.
+- 실측: 바이너리 `go build -o`가 작업자 세션 권한으로 막혀 `go run ./cmd credential`을 helper로 대신 썼다. github `ls-remote https://github.com/hive-ao/go-platform-cli.git HEAD`, gitlab `ls-remote https://gitlab.frefins.link/frefins/abfi-content.git HEAD`(private) 둘 다 프롬프트 없이(`GIT_TERMINAL_PROMPT=0`) ref를 냈다. `credential get`은 `username=oauth2`(gitlab)·`x-access-token`(github)과 토큰 두 줄.
+- 남은 것: 하이브 U5 실측 전에 github-cli·gitlab-cli 새 태그 릴리스(사람 몫, 결정 7).
