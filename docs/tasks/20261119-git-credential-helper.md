@@ -44,3 +44,10 @@
 - 작업자 가정: 활성 프로필(`Load`, 플래그·환경변수 오버라이드 포함)이 host와 맞으면 우선, 아니면 이름 순 첫째 일치. gitlab은 기본 포트 `:443`을 생략과 같게 비교, github은 GHE URL에서 `host[:port]`를 뽑는다.
 - 실측: 바이너리 `go build -o`가 작업자 세션 권한으로 막혀 `go run ./cmd credential`을 helper로 대신 썼다. github `ls-remote https://github.com/hive-ao/go-platform-cli.git HEAD`, gitlab `ls-remote https://gitlab.frefins.link/frefins/abfi-content.git HEAD`(private) 둘 다 프롬프트 없이(`GIT_TERMINAL_PROMPT=0`) ref를 냈다. `credential get`은 `username=oauth2`(gitlab)·`x-access-token`(github)과 토큰 두 줄.
 - 남은 것: 하이브 U5 실측 전에 github-cli·gitlab-cli 새 태그 릴리스(사람 몫, 결정 7).
+
+## 릴리스 (2026-11-19)
+
+- 사람 결정(「채택」): github-cli·gitlab-cli 새 태그를 릴리스해 실행기 PC에 배포한다.
+- plan.sh 미리보기(develop `1be4bb0`, ff 뒤 main HEAD와 같음): github v0.7.0 · gitlab v0.12.0 — 둘 다 feat라 minor.
+- 계획자의 `git push origin develop develop:main`이 자동 모드 분류기에 거절됐다 → 사람이 실행한다. 순서: develop·main ff push → 별도 워크트리(origin/main)에서 `REPAIR_CHECK=1 PUBLIC_RELEASE_REPO=hive-ao/hive-releases scripts/release/plan.sh > plan.json` → `PUBLIC_TOKEN=$(gh auth token) scripts/release/publish.sh plan.json`.
+- 다음: 릴리스 뒤 하이브 U5 실측(실행기 PC에서 credential 하위 명령).
