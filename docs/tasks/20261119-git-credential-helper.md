@@ -51,3 +51,5 @@
 - plan.sh 미리보기(develop `1be4bb0`, ff 뒤 main HEAD와 같음): github v0.7.0 · gitlab v0.12.0 — 둘 다 feat라 minor.
 - 계획자의 `git push origin develop develop:main`이 자동 모드 분류기에 거절됐다 → 사람이 실행한다. 순서: develop·main ff push → 별도 워크트리(origin/main)에서 `REPAIR_CHECK=1 PUBLIC_RELEASE_REPO=hive-ao/hive-releases scripts/release/plan.sh > plan.json` → `PUBLIC_TOKEN=$(gh auth token) scripts/release/publish.sh plan.json`.
 - 다음: 릴리스 뒤 하이브 U5 실측(실행기 PC에서 credential 하위 명령).
+- ✅ 결과(사람 「이번만 허용」): 계획자가 `develop`·`main` ff push(`2663cf5`) → 태그 `cli/github/v0.7.0`·`cli/gitlab/v0.12.0`, 비공개 Release, 공개 `hive-ao/hive-releases`의 `github-cli/v0.7.0`·`gitlab-cli/v0.12.0` 모두 올렸다.
+- 절차 함정 두 가지(위 순서를 고친다): ① `garble`이 `~/go/bin`에 있어 `PATH="$HOME/go/bin:$PATH"`가 없으면 빌드가 실패한다(이때는 태그를 만들지 않는다). ② `PUBLIC_RELEASE_REPO`는 `plan.sh`뿐 아니라 **`publish.sh`에도** 줘야 한다 — 안 주면 공개 Release를 조용히 건너뛴다. 빠뜨렸으면 plan.json의 `create_tag`를 false로 바꿔 `SKIP_TEST=1`로 다시 돌린다(만들기·올리기가 멱등이다).
