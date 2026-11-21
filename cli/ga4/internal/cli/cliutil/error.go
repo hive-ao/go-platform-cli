@@ -16,6 +16,8 @@ import (
 
 	"github.com/hive-ao/go-integrations-sdk/pkg/ga4"
 	"github.com/hive-ao/go-platform-cli/cli/ga4/internal/config"
+
+	"github.com/hive-ao/go-platform-cli/pkg/configsrc"
 )
 
 // Error codes reported in the agent-mode JSON error envelope.
@@ -68,6 +70,9 @@ func ExitCode(err error) int {
 // profile is "invalid_argument"; a net.Error is "timeout" when it reports
 // Timeout() and "network" otherwise.
 func classify(err error) (code string, exitCode int) {
+	if errors.Is(err, configsrc.ErrReadOnly) {
+		return CodeInvalidArgument, 2
+	}
 	var authErr *AuthError
 	var argErr *ArgError
 	var retrieveErr *oauth2.RetrieveError

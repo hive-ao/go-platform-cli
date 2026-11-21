@@ -13,6 +13,8 @@ import (
 	"golang.org/x/term"
 
 	"github.com/hive-ao/go-platform-cli/cli/slack/internal/config"
+
+	"github.com/hive-ao/go-platform-cli/pkg/configsrc"
 )
 
 func newInitCmd() *cobra.Command {
@@ -20,6 +22,9 @@ func newInitCmd() *cobra.Command {
 		Use:   "init",
 		Short: "Slack 봇 토큰을 입력받아 설정 파일의 선택된 프로필에 저장한다",
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if err := configsrc.CheckWritable(config.ConfigDataEnv); err != nil {
+				return err
+			}
 			path, err := config.ResolvePath(cmd.Flags())
 			if err != nil {
 				return err

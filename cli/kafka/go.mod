@@ -3,6 +3,7 @@ module github.com/hive-ao/go-platform-cli/cli/kafka
 go 1.26.0
 
 require (
+	github.com/hive-ao/go-platform-cli/pkg/configsrc v0.0.0
 	github.com/go-viper/mapstructure/v2 v2.4.0
 	github.com/hive-ao/go-integrations-sdk/pkg/kafka v0.1.0
 	github.com/spf13/cobra v1.10.2
@@ -42,3 +43,5 @@ replace github.com/hive-ao/go-platform-cli/pkg/output => ../../pkg/output
 replace github.com/hive-ao/go-platform-cli/pkg/agent => ../../pkg/agent
 
 replace github.com/hive-ao/go-platform-cli/pkg/guard => ../../pkg/guard
+
+replace github.com/hive-ao/go-platform-cli/pkg/configsrc => ../../pkg/configsrc

@@ -13,6 +13,8 @@ import (
 	"golang.org/x/term"
 
 	"github.com/hive-ao/go-platform-cli/cli/cloudflare/internal/config"
+
+	"github.com/hive-ao/go-platform-cli/pkg/configsrc"
 )
 
 func newInitCmd() *cobra.Command {
@@ -24,6 +26,9 @@ func newInitCmd() *cobra.Command {
 CLOUDFLARE_CLI_API_TOKEN 환경변수로 넘긴다.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if err := configsrc.CheckWritable(config.ConfigDataEnv); err != nil {
+				return err
+			}
 			path, err := config.ResolvePath(cmd.Flags())
 			if err != nil {
 				return err

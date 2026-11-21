@@ -11,6 +11,8 @@ import (
 	"github.com/hive-ao/go-platform-cli/pkg/agent"
 
 	"github.com/hive-ao/go-platform-cli/cli/slack/internal/config"
+
+	"github.com/hive-ao/go-platform-cli/pkg/configsrc"
 )
 
 // PrintAgentError writes err to w as the JSON error envelope documented in
@@ -35,6 +37,9 @@ func ExitCode(err error) int {
 // (net.Error but not a timeout) must not be reported as "timeout". An
 // unknown --profile is an input error: "invalid_argument", exit 5.
 func classify(err error) (code string, exitCode int) {
+	if errors.Is(err, configsrc.ErrReadOnly) {
+		return "invalid_argument", 2
+	}
 	var profileErr *config.ProfileError
 	if errors.As(err, &profileErr) {
 		return "invalid_argument", 5

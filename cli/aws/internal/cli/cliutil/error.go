@@ -13,6 +13,8 @@ import (
 	"github.com/hive-ao/go-platform-cli/pkg/guard"
 
 	awscli "github.com/hive-ao/go-integrations-sdk/pkg/aws"
+
+	"github.com/hive-ao/go-platform-cli/pkg/configsrc"
 )
 
 // Error codes reported in the agent-mode JSON error envelope.
@@ -77,6 +79,9 @@ type apiCoder interface{ ErrorCode() string }
 // codes containing "NotFound"/"NoSuch" are "not_found" and "Throttl"/
 // "LimitExceeded" are "quota"; a missing region is "invalid_argument".
 func classify(err error) (code string, exitCode int) {
+	if errors.Is(err, configsrc.ErrReadOnly) {
+		return CodeInvalidArgument, 2
+	}
 	var argErr *ArgError
 	if errors.As(err, &argErr) {
 		return CodeInvalidArgument, 3

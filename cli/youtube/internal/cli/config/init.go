@@ -14,6 +14,8 @@ import (
 
 	"github.com/hive-ao/go-platform-cli/cli/youtube/internal/cli/cliutil"
 	"github.com/hive-ao/go-platform-cli/cli/youtube/internal/config"
+
+	"github.com/hive-ao/go-platform-cli/pkg/configsrc"
 )
 
 func newInitCmd() *cobra.Command {
@@ -21,6 +23,9 @@ func newInitCmd() *cobra.Command {
 		Use:   "init",
 		Short: "OAuth 클라이언트 파일 경로와 기본 프로필을 입력받아 설정 파일에 저장한다",
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if err := configsrc.CheckWritable(config.ConfigDataEnv); err != nil {
+				return err
+			}
 			path, err := config.ResolvePath(cmd.Flags())
 			if err != nil {
 				return err

@@ -13,6 +13,8 @@ import (
 	"golang.org/x/term"
 
 	"github.com/hive-ao/go-platform-cli/cli/sonar/internal/config"
+
+	"github.com/hive-ao/go-platform-cli/pkg/configsrc"
 )
 
 func newInitCmd() *cobra.Command {
@@ -23,6 +25,9 @@ func newInitCmd() *cobra.Command {
 플래그를 하나도 주지 않으면 대화형으로 묻고, 하나라도 주면 프롬프트 없이 저장한다.
 설정 파일에는 토큰이 들어가므로 권한 600으로 만든다.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if err := configsrc.CheckWritable(config.ConfigDataEnv); err != nil {
+				return err
+			}
 			f := cmd.Flags()
 			path, err := config.ResolvePath(f)
 			if err != nil {

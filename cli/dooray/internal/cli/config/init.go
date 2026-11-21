@@ -12,6 +12,7 @@ import (
 	"golang.org/x/term"
 
 	"github.com/hive-ao/go-platform-cli/cli/dooray/internal/config"
+	"github.com/hive-ao/go-platform-cli/pkg/configsrc"
 )
 
 // Environment variables config init reads the secrets from. They are input to
@@ -47,6 +48,9 @@ profiles가 없는 옛 단일 파일(dooray.host/token)은 profiles.default로 �
 }
 
 func runInit(cmd *cobra.Command, args []string) error {
+	if err := configsrc.CheckWritable(config.ConfigDataEnv); err != nil {
+		return err
+	}
 	fl := cmd.Flags()
 	path, err := config.ResolvePath(fl)
 	if err != nil {

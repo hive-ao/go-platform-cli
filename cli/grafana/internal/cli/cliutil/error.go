@@ -12,6 +12,8 @@ import (
 
 	"github.com/hive-ao/go-integrations-sdk/pkg/grafana"
 	"github.com/hive-ao/go-platform-cli/cli/grafana/internal/config"
+
+	"github.com/hive-ao/go-platform-cli/pkg/configsrc"
 )
 
 // PrintAgentError writes err to w as the JSON error envelope documented in
@@ -34,6 +36,9 @@ func ExitCode(err error) int {
 // envelope (0 if err did not originate from a Grafana API response) and the
 // corresponding process exit code.
 func classify(err error) (httpCode, exitCode int) {
+	if errors.Is(err, configsrc.ErrReadOnly) {
+		return http.StatusBadRequest, 2
+	}
 	var missing *config.MissingError
 	if errors.As(err, &missing) {
 		return http.StatusBadRequest, 1

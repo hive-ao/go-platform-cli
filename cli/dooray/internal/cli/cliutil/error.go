@@ -12,6 +12,8 @@ import (
 
 	"github.com/hive-ao/go-integrations-sdk/pkg/dooray"
 	"github.com/hive-ao/go-platform-cli/cli/dooray/internal/config"
+
+	"github.com/hive-ao/go-platform-cli/pkg/configsrc"
 )
 
 // PrintAgentError writes err to w as the JSON error envelope documented in
@@ -32,6 +34,9 @@ func ExitCode(err error) int {
 // envelope (0 if err did not originate from a Dooray API response) and the
 // corresponding process exit code.
 func classify(err error) (httpCode, exitCode int) {
+	if errors.Is(err, configsrc.ErrReadOnly) {
+		return http.StatusBadRequest, 2
+	}
 	var profileErr *config.ProfileError
 	if errors.As(err, &profileErr) {
 		return http.StatusBadRequest, 5

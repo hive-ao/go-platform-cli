@@ -13,6 +13,8 @@ import (
 	"golang.org/x/term"
 
 	"github.com/hive-ao/go-platform-cli/cli/kafka/internal/config"
+
+	"github.com/hive-ao/go-platform-cli/pkg/configsrc"
 )
 
 func newInitCmd() *cobra.Command {
@@ -20,6 +22,9 @@ func newInitCmd() *cobra.Command {
 		Use:   "init",
 		Short: "Kafka bootstrap 서버 주소를 입력받아 설정 파일에 저장한다",
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if err := configsrc.CheckWritable(config.ConfigDataEnv); err != nil {
+				return err
+			}
 			path, err := config.ResolvePath(cmd.Flags())
 			if err != nil {
 				return err

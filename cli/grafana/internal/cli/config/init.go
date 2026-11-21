@@ -13,6 +13,8 @@ import (
 	"golang.org/x/term"
 
 	"github.com/hive-ao/go-platform-cli/cli/grafana/internal/config"
+
+	"github.com/hive-ao/go-platform-cli/pkg/configsrc"
 )
 
 func newInitCmd() *cobra.Command {
@@ -20,6 +22,9 @@ func newInitCmd() *cobra.Command {
 		Use:   "init",
 		Short: "Grafana 호스트·토큰을 입력받아 설정 파일에 저장한다 (--profile이면 그 프로필에)",
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if err := configsrc.CheckWritable(config.ConfigDataEnv); err != nil {
+				return err
+			}
 			path, err := config.ResolvePath(cmd.Flags())
 			if err != nil {
 				return err

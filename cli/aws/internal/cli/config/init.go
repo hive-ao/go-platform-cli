@@ -12,6 +12,8 @@ import (
 	"golang.org/x/term"
 
 	"github.com/hive-ao/go-platform-cli/cli/aws/internal/config"
+
+	"github.com/hive-ao/go-platform-cli/pkg/configsrc"
 )
 
 // Environment variables config init reads the keys from. They are input to
@@ -34,6 +36,9 @@ AWS_RO_CLI_SECRET_ACCESS_KEY로 넘기거나, 비어 있으면 대화형 프롬�
 --region을 생략하면 프로필의 기존 리전을 두고, 그것도 없으면 ap-northeast-2로 쓴다.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if err := configsrc.CheckWritable(config.ConfigDataEnv); err != nil {
+				return err
+			}
 			fl := cmd.Flags()
 			path, err := config.ResolvePath(fl)
 			if err != nil {

@@ -3,6 +3,7 @@ module github.com/hive-ao/go-platform-cli/cli/ga4
 go 1.26.0
 
 require (
+	github.com/hive-ao/go-platform-cli/pkg/configsrc v0.0.0
 	cloud.google.com/go/auth v0.16.5
 	github.com/hive-ao/go-integrations-sdk/pkg/ga4 v0.2.0
 	github.com/spf13/cobra v1.10.2
@@ -63,3 +64,5 @@ replace github.com/hive-ao/go-platform-cli/pkg/agent => ../../pkg/agent
 replace github.com/hive-ao/go-platform-cli/pkg/guard => ../../pkg/guard
 
 replace github.com/hive-ao/go-platform-cli/pkg/rawapi => ../../pkg/rawapi
+
+replace github.com/hive-ao/go-platform-cli/pkg/configsrc => ../../pkg/configsrc

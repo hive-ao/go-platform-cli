@@ -14,6 +14,10 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
+// ConfigDataEnv는 설정 파일 내용(같은 YAML)을 담는 환경변수다. 값이 있으면 설정
+// 파일(--config 포함)을 읽지 않고 이 값을 쓰며. 이 CLI에는 설정 쓰기 명령이 없다.
+const ConfigDataEnv = "MARIADB_CLI_CONFIG_DATA"
+
 // EnvProfile selects the profile when --profile is not given.
 const EnvProfile = "MARIADB_CLI_PROFILE"
 
@@ -70,7 +74,12 @@ func loadProfile(fs *pflag.FlagSet, warn io.Writer) (Profile, error) {
 	}
 
 	var file File
-	if path != "" {
+	if data := os.Getenv(ConfigDataEnv); data != "" {
+		if err := yaml.Unmarshal([]byte(data), &file); err != nil {
+			// 값에는 비밀번호가 들어 있어 원인 오류(내용 일부를 담을 수 있다)를 붙이지 않는다.
+			return Profile{}, &MissingError{Message: ConfigDataEnv + "의 YAML을 해석할 수 없습니다"}
+		}
+	} else if path != "" {
 		data, err := os.ReadFile(path)
 		switch {
 		case os.IsNotExist(err) && !explicit:

@@ -10,7 +10,14 @@ import (
 
 	"github.com/spf13/pflag"
 	"gopkg.in/yaml.v3"
+
+	"github.com/hive-ao/go-platform-cli/pkg/configsrc"
 )
+
+// ConfigDataEnv는 설정 파일 내용(같은 YAML)을 담는 환경변수다. 값이 있으면 설정
+// 파일(--config 포함)을 읽지 않고 이 값을 쓰며, 설정을 파일로 저장하는 길은
+// configsrc.CheckWritable(ConfigDataEnv)로 막는다.
+const ConfigDataEnv = "SONAR_CLI_CONFIG_DATA"
 
 // DefaultPath returns the default config file path, ~/.sonar-cli/config.yaml.
 func DefaultPath() (string, error) {
@@ -35,14 +42,18 @@ func ResolvePath(flags *pflag.FlagSet) (string, error) {
 // readFile parses the YAML config at path. A missing file yields an empty File.
 func readFile(path string) (*File, error) {
 	f := &File{Output: defaultOutput()}
-	data, err := os.ReadFile(path)
-	if os.IsNotExist(err) {
+	data, fromEnv, err := configsrc.Read(ConfigDataEnv, path)
+	if err != nil {
+		return nil, err
+	}
+	if data == nil {
 		return f, nil
 	}
-	if err != nil {
-		return nil, fmt.Errorf("설정 파일을 읽을 수 없습니다 (%s): %w", path, err)
-	}
 	if err := yaml.Unmarshal(data, f); err != nil {
+		if fromEnv {
+			// 값에는 토큰이 들어 있어 원인 오류(내용 일부를 담을 수 있다)를 붙이지 않는다.
+			return nil, fmt.Errorf("%s의 YAML을 해석할 수 없습니다", ConfigDataEnv)
+		}
 		return nil, fmt.Errorf("설정을 해석할 수 없습니다 (%s): %w", path, err)
 	}
 	return f, nil

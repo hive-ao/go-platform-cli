@@ -11,6 +11,8 @@ import (
 	"github.com/hive-ao/go-platform-cli/pkg/agent"
 
 	"github.com/hive-ao/go-platform-cli/cli/kafka/internal/config"
+
+	"github.com/hive-ao/go-platform-cli/pkg/configsrc"
 )
 
 // PrintAgentError writes err to w as the JSON error envelope documented in
@@ -39,6 +41,9 @@ func ExitCode(err error) int {
 // dialing a refused port surfaces as *net.OpError, which satisfies
 // net.Error unconditionally regardless of the actual failure reason).
 func classify(err error) (code string, exitCode int) {
+	if errors.Is(err, configsrc.ErrReadOnly) {
+		return "invalid_argument", 2
+	}
 	var profileErr *config.ProfileError
 	if errors.As(err, &profileErr) {
 		return "profile", 5

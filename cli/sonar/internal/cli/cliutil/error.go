@@ -12,6 +12,8 @@ import (
 	"github.com/hive-ao/go-platform-cli/pkg/agent"
 
 	"github.com/hive-ao/go-integrations-sdk/pkg/sonarqube"
+
+	"github.com/hive-ao/go-platform-cli/pkg/configsrc"
 )
 
 // Error codes reported in the agent-mode JSON error envelope.
@@ -53,6 +55,9 @@ func ExitCode(err error) int {
 // SonarQube API responses are mapped from their HTTP status; a net.Error is
 // "timeout" when it reports Timeout() and "network" otherwise.
 func classify(err error) (code string, exitCode int) {
+	if errors.Is(err, configsrc.ErrReadOnly) {
+		return CodeInvalidArgument, 2
+	}
 	var argErr *ArgError
 	var apiErr *sonarqube.APIError
 

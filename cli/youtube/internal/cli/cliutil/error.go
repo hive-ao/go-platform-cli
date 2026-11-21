@@ -13,6 +13,8 @@ import (
 	"golang.org/x/oauth2"
 
 	"github.com/hive-ao/go-integrations-sdk/pkg/youtube"
+
+	"github.com/hive-ao/go-platform-cli/pkg/configsrc"
 )
 
 // Error codes reported in the agent-mode JSON error envelope.
@@ -91,6 +93,9 @@ func ExitCode(err error) int {
 // API's reason); a net.Error is "timeout" when it reports Timeout() and
 // "network" otherwise.
 func classify(err error) (code string, exitCode int) {
+	if errors.Is(err, configsrc.ErrReadOnly) {
+		return CodeInvalidArgument, 2
+	}
 	var authErr *AuthError
 	var argErr *ArgError
 	var retrieveErr *oauth2.RetrieveError

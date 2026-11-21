@@ -3,6 +3,7 @@ module github.com/hive-ao/go-platform-cli/cli/aws
 go 1.26.0
 
 require (
+	github.com/hive-ao/go-platform-cli/pkg/configsrc v0.0.0
 	github.com/aws/smithy-go v1.28.6
 	github.com/hive-ao/go-integrations-sdk/pkg/aws v0.6.0
 	github.com/spf13/cobra v1.10.2
@@ -47,3 +48,5 @@ replace github.com/hive-ao/go-platform-cli/pkg/output => ../../pkg/output
 replace github.com/hive-ao/go-platform-cli/pkg/agent => ../../pkg/agent
 
 replace github.com/hive-ao/go-platform-cli/pkg/guard => ../../pkg/guard
+
+replace github.com/hive-ao/go-platform-cli/pkg/configsrc => ../../pkg/configsrc
