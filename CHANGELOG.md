@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 2026-11-22
+- pkg/configsrc(새 모듈)·gitlab·github: 설정 파일 내용을 env `GITLAB_CLI_CONFIG_DATA`·`GITHUB_CLI_CONFIG_DATA`로 받는다 — 있으면 설정 파일(`--config` 포함)을 읽지 않는다. 상세는 `changelog/20261122.md`.
+
 ## 2026-11-12
 - pkg/output: 사람용 출력이 `json.RawMessage`·`[]byte`를 받으면 들여쓴 JSON으로(JSON이 아니면 텍스트 그대로) 찍는다 — 각 CLI `api` 명령이 바이트 배열 `[123 34 …]`를 찍던 결함. 상세는 `changelog/20261112.md`.
 - scripts/release: 로컬(macOS bash 3.2) 릴리스 결함 수정 — 빈 배열 `flags`·`pflags` unbound, plan.sh 버전 계산의 `git log | grep -q` SIGPIPE. 상세는 changelog/20261112.md.

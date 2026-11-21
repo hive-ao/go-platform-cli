@@ -26,6 +26,8 @@ arm64/amd64 바이너리를 모두 `dist/`에 빌드하고, 현재 실행 중인
 
 우선순위: `CLI 플래그 > GITHUB_CLI_* 환경변수 > config.yaml`
 
+`GITHUB_CLI_CONFIG_DATA` 환경변수에 설정 파일과 같은 YAML 내용을 넣으면 설정 파일(`--config` 포함)을 읽지 않고 그 값으로 동작한다 — 디스크에 설정을 남기지 않고 쓸 때 쓴다. 개별 환경변수·플래그가 그 위에 덮고, 빈 값은 없는 것으로 본다.
+
 ### 연결 프로필 (계정·호스트 여럿)
 
 토큰(계정)이나 GitHub Enterprise 호스트가 여럿이면 최상위 `profiles.<이름>`에 `token`·`host`를 적는다. **`profiles`가 없는 기존 파일은 프로필 `default`로 읽어 동작이 그대로다.**

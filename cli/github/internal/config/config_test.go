@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/spf13/pflag"
@@ -231,5 +232,52 @@ func TestProfiles(t *testing.T) {
 	}
 	if byName["default"].Host != "https://ghe.legacy.example.com" {
 		t.Errorf("byName = %+v", byName)
+	}
+}
+
+func TestLoad_ConfigDataEnv(t *testing.T) {
+	// 파일은 틀린 값, env는 맞는 값 — env가 이기고 --config 파일은 읽지 않는다.
+	flags := newTestFlags(t)
+	_ = flags.Set("config", writeConfigFile(t, "profiles:\n  a:\n    token: file-token\ndefault:\n  profile: a\n"))
+	t.Setenv(ConfigDataEnv, "profiles:\n  a:\n    token: file-a\n  b:\n    token: env-b\ndefault:\n  profile: a\n")
+
+	cfg, err := Load(flags)
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+	if cfg.Default.Token != "file-a" {
+		t.Errorf("Token = %q, want env 의 a", cfg.Default.Token)
+	}
+
+	// 프로필 선택(env)과 토큰 env 덮기는 파일일 때와 같다.
+	t.Setenv("GITHUB_CLI_PROFILE", "b")
+	cfg, err = Load(newTestFlags(t))
+	if err != nil || cfg.Default.Token != "env-b" {
+		t.Fatalf("profile b: %v %q", err, cfg.Default.Token)
+	}
+	t.Setenv("GITHUB_CLI_TOKEN", "override")
+	cfg, err = Load(newTestFlags(t))
+	if err != nil || cfg.Default.Token != "override" {
+		t.Fatalf("override: %v %q", err, cfg.Default.Token)
+	}
+}
+
+func TestLoad_ConfigDataEnvEmptyIsAbsent(t *testing.T) {
+	t.Setenv(ConfigDataEnv, "")
+	flags := newTestFlags(t)
+	_ = flags.Set("config", filepath.Join(t.TempDir(), "missing.yaml"))
+	if _, err := Load(flags); err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+}
+
+func TestLoad_ConfigDataEnvParseErrorHidesValue(t *testing.T) {
+	t.Setenv(ConfigDataEnv, "profiles: [secret-xyz\n  : :")
+	_, err := Load(newTestFlags(t))
+	if err == nil {
+		t.Fatal("파싱 오류가 나야 한다")
+	}
+	if !strings.Contains(err.Error(), ConfigDataEnv) || strings.Contains(err.Error(), "secret-xyz") {
+		t.Errorf("err = %v", err)
 	}
 }
