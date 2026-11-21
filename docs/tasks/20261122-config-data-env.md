@@ -45,6 +45,10 @@
 
 ## 진행 상태
 
-- [ ] A `pkg/configsrc` + gitlab·github
+- [x] A `pkg/configsrc` + gitlab·github — 커밋 a643ab6(#e57d643a)
+  - 실측 gitlab: 빈 `HOME` + `GITLAB_CLI_CONFIG_DATA`로 `project list`가 실서버 목록을 돌려줬고, `HOME` 아래 CLI가 만든 파일 없음.
+  - 실측 github(계획자, 2026-11-22): 빈 `HOME` + `GITHUB_CLI_CONFIG_DATA`(`~/.github-cli/config.yaml` 내용)로 `go run ./cli/github/cmd repo list --json`이 실토큰으로 저장소 목록을 돌려줬다. `HOME` 아래엔 Go 도구의 telemetry 파일만 생겼고 CLI가 만든 파일은 없다.
+  - 쓰기 거절(`CheckWritable`)은 pkg에만 있다 — 두 CLI에 설정을 쓰는 명령이 없다(`config`는 조회, credential `store`·`erase`는 무동작).
+  - 함정: github-cli 설정 기본 경로는 `~/.github-cli/config.yaml`이다(`~/.config/` 아래가 아니다).
 - [ ] B 나머지 10개 CLI
 - [ ] 릴리스(사람 — 버전 올리기) 뒤 하이브 #977a75d0 스레드에 CLI별 버전을 남긴다(계획자)
