@@ -55,3 +55,9 @@
   - 나머지 8개(aws·cloudflare·dooray·ga4·kafka·mariadb·slack·youtube)는 같은 `pkg/configsrc` 경로 + 단위 테스트(env 파싱·오류에 값 비노출)까지 — 실서버는 보지 않았다.
   - 함정: 셸에서 `HOME=<빈 곳> X="$(cat ~/…)"`처럼 쓰면 `~`가 빈 HOME으로 풀린다 — 설정 내용은 절대경로로 읽는다.
 - [ ] 릴리스(사람 — 버전 올리기) 뒤 하이브 #977a75d0 스레드에 CLI별 버전을 남긴다(계획자)
+
+## 릴리스 (2026-11-22)
+
+- 사람 결정(「한다」): develop push → main ff → env 변경이 든 12개 CLI minor 릴리스.
+- ✅ 결과: `develop`·`main` ff push(`7a247eb`) → 태그·비공개 Release·공개 `hive-ao/hive-releases` 12개 모두 성공 — aws v0.5.0 · cloudflare v0.3.0 · dooray v0.8.0 · ga4 v0.4.0 · github v0.8.0 · gitlab v0.13.0 · grafana v0.4.0 · kafka v0.3.0 · mariadb v0.4.0 · slack v0.5.0 · sonar v0.3.0 · youtube v0.3.0.
+- 다음: go-mcp-server #3469c4af(`*-mcp` 래퍼 10개)가 이 버전을 쓴다.
