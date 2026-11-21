@@ -7,3 +7,4 @@
 - [x] [20261106-merge-ff-unguard](20261106-merge-ff-unguard.md) — PR/MR 병합을 가드에서 빼고 기본 ff로 #ecda2ded
 - [x] [20261112-bypass](20261112-bypass.md) — SDK 범용 경로·공식 aws CLI 바이패스, 위험한 것만 CLI가 거름 #4336f99e #c37ef6b0
 - [x] [20261119-git-credential-helper](20261119-git-credential-helper.md) — github-cli·gitlab-cli git credential helper 하위 명령 #1ace04d6 #3d5e691d
+- [ ] [20261122-config-data-env](20261122-config-data-env.md) — 설정 파일 내용을 env `<NAME>_CLI_CONFIG_DATA`로(하이브 실행기 메모리 전용 설정) #995c3bfe
