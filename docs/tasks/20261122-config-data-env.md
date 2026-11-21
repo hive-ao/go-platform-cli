@@ -50,5 +50,8 @@
   - 실측 github(계획자, 2026-11-22): 빈 `HOME` + `GITHUB_CLI_CONFIG_DATA`(`~/.github-cli/config.yaml` 내용)로 `go run ./cli/github/cmd repo list --json`이 실토큰으로 저장소 목록을 돌려줬다. `HOME` 아래엔 Go 도구의 telemetry 파일만 생겼고 CLI가 만든 파일은 없다.
   - 쓰기 거절(`CheckWritable`)은 pkg에만 있다 — 두 CLI에 설정을 쓰는 명령이 없다(`config`는 조회, credential `store`·`erase`는 무동작).
   - 함정: github-cli 설정 기본 경로는 `~/.github-cli/config.yaml`이다(`~/.config/` 아래가 아니다).
-- [ ] B 나머지 10개 CLI
+- [x] B 나머지 10개 CLI — 커밋 fb71cfb·af17528(#a722ccf2)
+  - 실측 grafana·sonar(계획자, 2026-11-22): 빈 `HOME` + `GRAFANA_CLI_CONFIG_DATA`·`SONAR_CLI_CONFIG_DATA`로 `folder list`·`project list`가 실서버 목록을 돌려줬다. 같은 env로 `grafana config init`은 「환경변수로 주어져 파일에 저장할 수 없습니다」로 2에 끝났고, `HOME` 아래 CLI가 만든 파일 없음(Go telemetry만).
+  - 나머지 8개(aws·cloudflare·dooray·ga4·kafka·mariadb·slack·youtube)는 같은 `pkg/configsrc` 경로 + 단위 테스트(env 파싱·오류에 값 비노출)까지 — 실서버는 보지 않았다.
+  - 함정: 셸에서 `HOME=<빈 곳> X="$(cat ~/…)"`처럼 쓰면 `~`가 빈 HOME으로 풀린다 — 설정 내용은 절대경로로 읽는다.
 - [ ] 릴리스(사람 — 버전 올리기) 뒤 하이브 #977a75d0 스레드에 CLI별 버전을 남긴다(계획자)
