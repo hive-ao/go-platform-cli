@@ -54,6 +54,8 @@ API 토큰(Bearer)으로 인증한다. Cloudflare 대시보드 → **My Profile 
 
 설정 파일 기본 경로는 `~/.cloudflare-cli/config.yaml`(`--config`로 변경)이고 전체 항목은 [`config.yaml.example`](config.yaml.example)에 있다. 토큰은 **프로필**로 나눈다 — 계정마다 하나씩 두고 `--profile`로 고른다.
 
+`CLOUDFLARE_CLI_CONFIG_DATA` 환경변수에 설정 파일과 같은 YAML 내용을 넣으면 설정 파일(`--config` 포함)을 읽지 않고 그 값으로 동작한다 — 디스크에 설정을 남기지 않고 쓸 때 쓴다. 개별 환경변수·플래그가 그 위에 덮고, 빈 값은 없는 것으로 본다. 이 값이 있으면 설정을 파일에 저장하는 명령은 종료 코드 2로 거절한다.
+
 ```bash
 cloudflare-cli config init                      # default 프로필: 토큰(입력이 보이지 않음)·계정 ID를 프롬프트로 입력
 cloudflare-cli config init --profile work --account-id <계정ID>

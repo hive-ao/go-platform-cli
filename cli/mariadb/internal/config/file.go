@@ -15,7 +15,7 @@ import (
 )
 
 // ConfigDataEnv는 설정 파일 내용(같은 YAML)을 담는 환경변수다. 값이 있으면 설정
-// 파일(--config 포함)을 읽지 않고 이 값을 쓰며. 이 CLI에는 설정 쓰기 명령이 없다.
+// 파일(--config 포함)을 읽지 않고 이 값을 쓴다. 이 CLI에는 설정 쓰기 명령이 없다.
 const ConfigDataEnv = "MARIADB_CLI_CONFIG_DATA"
 
 // EnvProfile selects the profile when --profile is not given.

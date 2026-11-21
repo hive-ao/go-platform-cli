@@ -49,6 +49,8 @@ DOORAY_CLI_INIT_TOKEN='tenantA:apiToken' DOORAY_CLI_INIT_ADMIN_TOKEN='…' \
 
 우선순위: `CLI 플래그 > DOORAY_CLI_* 환경변수 > config.yaml`
 
+`DOORAY_CLI_CONFIG_DATA` 환경변수에 설정 파일과 같은 YAML 내용을 넣으면 설정 파일(`--config` 포함)을 읽지 않고 그 값으로 동작한다 — 디스크에 설정을 남기지 않고 쓸 때 쓴다. 개별 환경변수·플래그가 그 위에 덮고, 빈 값은 없는 것으로 본다. 이 값이 있으면 설정을 파일에 저장하는 명령은 종료 코드 2로 거절한다.
+
 ### 연결 프로필 (사용자·호스트 여럿)
 
 API 토큰(사용자) 여럿은 최상위 `profiles.<이름>`에 `host`·`token`·`web`·`fileHost`로 둔다(`config init --profile <이름>`이 쓴다). **`profiles`가 없는 옛 파일은 `dooray.*`를 프로필 `default`로 읽어 동작이 그대로다.**

@@ -76,6 +76,8 @@ sonar-cli --profile cloud project list
 
 우선순위: `CLI 플래그 > SONAR_CLI_* 환경변수 > 선택한 프로필`. `type: cloud`인데 `organization`이 비면 요청 전에 `invalid_argument`로 실패한다.
 
+`SONAR_CLI_CONFIG_DATA` 환경변수에 설정 파일과 같은 YAML 내용을 넣으면 설정 파일(`--config` 포함)을 읽지 않고 그 값으로 동작한다 — 디스크에 설정을 남기지 않고 쓸 때 쓴다. 개별 환경변수·플래그가 그 위에 덮고, 빈 값은 없는 것으로 본다. 이 값이 있으면 설정을 파일에 저장하는 명령은 종료 코드 2로 거절한다.
+
 ## 명령
 
 | 명령 | 설명 |

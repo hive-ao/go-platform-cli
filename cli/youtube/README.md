@@ -66,6 +66,8 @@ youtube-cli auth logout           # 이 프로필의 로컬 토큰 파일만 지
 
 우선순위: `CLI 플래그 > YOUTUBE_CLI_* 환경변수 > config.yaml`.
 
+`YOUTUBE_CLI_CONFIG_DATA` 환경변수에 설정 파일과 같은 YAML 내용을 넣으면 설정 파일(`--config` 포함)을 읽지 않고 그 값으로 동작한다 — 디스크에 설정을 남기지 않고 쓸 때 쓴다. 개별 환경변수·플래그가 그 위에 덮고, 빈 값은 없는 것으로 본다. 이 값이 있으면 설정을 파일에 저장하는 명령은 종료 코드 2로 거절한다. `client_secret_file`·`token.json`은 경로·상태 파일 그대로다.
+
 ## 명령
 
 | 명령 | 설명 | Data API 쿼터 |

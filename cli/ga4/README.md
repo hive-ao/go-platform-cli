@@ -61,6 +61,8 @@ ga4-cli --profile work config init --credentials-file ~/.ga4-cli/work-key.json -
 
 우선순위: `CLI 플래그 > GA4_CLI_* 환경변수 > config.yaml`. 속성은 `123456789`와 `properties/123456789` 둘 다 받는다.
 
+`GA4_CLI_CONFIG_DATA` 환경변수에 설정 파일과 같은 YAML 내용을 넣으면 설정 파일(`--config` 포함)을 읽지 않고 그 값으로 동작한다 — 디스크에 설정을 남기지 않고 쓸 때 쓴다. 개별 환경변수·플래그가 그 위에 덮고, 빈 값은 없는 것으로 본다. 이 값이 있으면 설정을 파일에 저장하는 명령은 종료 코드 2로 거절한다. `credentials_file` 같은 파일 칸은 경로 그대로이고 그 파일 내용은 env로 받지 않는다.
+
 ### 연결 프로필
 
 서비스 계정·속성이 여럿이면 `profiles.<이름>.{credentials_file,default_property}`로 나누고 `--profile`로 고른다.

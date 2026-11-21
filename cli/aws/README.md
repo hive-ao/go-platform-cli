@@ -36,6 +36,8 @@ go build ./... && go vet ./... && gofmt -l . && go test ./...
 
 자격증명은 **aws-ro-cli 설정 파일의 프로필만** 쓴다 — `~/.aws-ro-cli/config.yaml`(권한 600, `--config`로 경로를 바꾼다). 환경변수 `AWS_*`, `~/.aws/credentials`·`~/.aws/config`, SSO, 인스턴스 역할은 보지 않는다.
 
+`AWS_CLI_CONFIG_DATA` 환경변수에 설정 파일과 같은 YAML 내용을 넣으면 설정 파일(`--config` 포함)을 읽지 않고 그 값으로 동작한다 — 디스크에 설정을 남기지 않고 쓸 때 쓴다. 개별 환경변수·플래그가 그 위에 덮고, 빈 값은 없는 것으로 본다. 이 값이 있으면 설정을 파일에 저장하는 명령은 종료 코드 2로 거절한다.
+
 ```yaml
 default:
   profile: default        # --profile·AWS_RO_CLI_PROFILE이 없을 때 쓸 프로필
