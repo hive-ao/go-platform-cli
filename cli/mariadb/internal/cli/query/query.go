@@ -197,7 +197,8 @@ func returnsRows(stmt string) bool {
 }
 
 // checkStatement runs the pkg/mariadb guard. A deleting statement
-// (DELETE/DROP/TRUNCATE) is opened only when a person allowed "query <KEYWORD>"
+// (DELETE/DROP/TRUNCATE) or a schema change (ALTER) is opened only when a
+// person allowed "query <KEYWORD>"
 // for mariadb-cli in ~/.config/hive-cli/allow.yaml (pkg/guard); then the
 // statement is checked again with that keyword open, so every other rule
 // (multiple statements, EXECUTE/CALL/OUTFILE …) still applies.
@@ -222,7 +223,11 @@ func openedFor(cmd *cobra.Command, sql string) ([]string, error) {
 		}
 	}
 	if !slices.Contains(open, blocked.Keyword) {
-		return nil, guard.Check(cliutil.BinName, guard.Op(cmd.CommandPath())+" "+blocked.Keyword, blocked.Keyword+" 문장은 데이터·테이블을 지운다")
+		reason := blocked.Keyword + " 문장은 데이터·테이블을 지운다"
+		if blocked.Keyword == "ALTER" {
+			reason = "ALTER 문장은 테이블 구조를 바꾼다"
+		}
+		return nil, guard.Check(cliutil.BinName, guard.Op(cmd.CommandPath())+" "+blocked.Keyword, reason)
 	}
 	return open, mariadb.CheckStatementOpen(sql, open...)
 }

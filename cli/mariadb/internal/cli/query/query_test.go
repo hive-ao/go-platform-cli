@@ -73,6 +73,9 @@ func TestDeletingStatementsFollowAllowList(t *testing.T) {
 	if err := checkStatement(cmd, "DROP TABLE t"); !guard.IsNotAllowed(err) {
 		t.Errorf("DROP not allowed: got %v", err)
 	}
+	if err := checkStatement(cmd, "ALTER TABLE t ADD c INT"); !guard.IsNotAllowed(err) {
+		t.Errorf("ALTER not allowed: got %v", err)
+	}
 	for _, sql := range []string{"DELETE FROM t; SELECT 1", "EXECUTE s", "CALL p()"} {
 		if err := checkStatement(cmd, sql); err == nil {
 			t.Errorf("%q must stay blocked even with DELETE allowed", sql)

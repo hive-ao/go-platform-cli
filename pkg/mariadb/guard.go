@@ -68,9 +68,11 @@ type token struct {
 func CheckStatement(stmt string) error { return CheckStatementOpen(stmt) }
 
 // Openable lists the keywords a caller may open with CheckStatementOpen —
-// the deleting statements. EXECUTE, PREPARE, CALL, OUTFILE and DUMPFILE are
-// never openable (they bypass this guard), nor are multiple statements.
-var Openable = []string{"DELETE", "DROP", "TRUNCATE"}
+// the deleting statements and ALTER (schema changes). ALTER opens only the
+// leading keyword: an ALTER … DROP … still needs DROP opened too. EXECUTE,
+// PREPARE, CALL, OUTFILE and DUMPFILE are never openable (they bypass this
+// guard), nor are multiple statements.
+var Openable = []string{"DELETE", "DROP", "TRUNCATE", "ALTER"}
 
 // CheckStatementOpen is CheckStatement with some Openable keywords opened —
 // mariadb-cli passes the ones a person allowed in its allow list (pkg/guard).

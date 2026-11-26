@@ -53,7 +53,8 @@ func newRootCmd() *cobra.Command {
 
 SELECT·SHOW·DESC·DESCRIBE·EXPLAIN·WITH(…SELECT)·VALUES·HELP·INSERT·UPDATE로 시작하는 문장만
 받는다. DELETE·DROP·TRUNCATE·EXECUTE·PREPARE·CALL·OUTFILE·DUMPFILE이 들어 있거나 여러
-문장이면 DB에 접속하기 전에 거절한다(pkg/mariadb 가드).
+문장이면 DB에 접속하기 전에 거절한다(pkg/mariadb 가드). DELETE·DROP·TRUNCATE와 ALTER는
+사람이 ~/.config/hive-cli/allow.yaml에 "query <키워드>"를 넣었을 때만 열린다.
 
 접속 값은 플래그 > 환경변수(MARIADB_HOST·MARIADB_PORT·MARIADB_USER·MARIADB_DATABASE) >
 설정 파일(~/.mariadb-cli/config.yaml, --config로 변경) > 기본값 순으로 정한다. 설정 파일은

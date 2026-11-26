@@ -170,6 +170,12 @@ func TestCheckStatementOpen(t *testing.T) {
 		{"SELECT * INTO OUTFILE '/x' FROM t", []string{"OUTFILE"}, false},
 		{"UPDATE t SET a = (SELECT 1) WHERE id IN (SELECT id FROM u)", nil, true},
 		{"CREATE TABLE t (a int)", []string{"CREATE"}, false},
+		{"ALTER TABLE t ADD COLUMN IF NOT EXISTS c INT NULL COMMENT 'x' AFTER b", nil, false},
+		{"ALTER TABLE t ADD COLUMN c INT", []string{"alter"}, true},
+		{"ALTER TABLE t ADD c INT, ADD UNIQUE KEY IF NOT EXISTS u (a, c)", []string{"ALTER"}, true},
+		{"ALTER TABLE t DROP INDEX u", []string{"ALTER"}, false},
+		{"ALTER TABLE t DROP INDEX u", []string{"ALTER", "DROP"}, true},
+		{"ALTER TABLE t ADD c INT; DROP TABLE t", []string{"ALTER", "DROP"}, false},
 	}
 	for _, c := range cases {
 		err := CheckStatementOpen(c.sql, c.open...)

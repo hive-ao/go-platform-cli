@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 2026-11-26
+- pkg/mariadb·mariadb: `ALTER`를 허용 목록으로 열 수 있게 한다(`Openable`에 ALTER) — 사람이 `allow.yaml`에 `query ALTER`를 넣으면 스키마 변경 한 문장을 보낸다. 안의 `DROP`은 따로 열어야 한다. 상세는 `changelog/20261126.md`.
+
 ## 2026-11-22
 - pkg/configsrc(새 모듈)·gitlab·github: 설정 파일 내용을 env `GITLAB_CLI_CONFIG_DATA`·`GITHUB_CLI_CONFIG_DATA`로 받는다 — 있으면 설정 파일(`--config` 포함)을 읽지 않는다. 상세는 `changelog/20261122.md`.
 - aws·cloudflare·dooray·ga4·grafana·kafka·mariadb·slack·sonar·youtube: 같은 방식으로 `<NAME>_CLI_CONFIG_DATA`를 받는다. env가 있으면 설정 저장 명령은 2로 거절한다. 상세는 `changelog/20261122.md`.

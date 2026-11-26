@@ -68,16 +68,17 @@ mariadb-cli query --sql "SELECT id, name FROM users LIMIT 2"
 mariadb-cli query --sql "UPDATE users SET name = 'b' WHERE id = 1" --agent
 ```
 
-### 지우는 문장 — 허용 목록
+### 지우는 문장·스키마 변경 — 허용 목록
 
-`DELETE`·`DROP`·`TRUNCATE`는 기본으로 막힌다(`code: "blocked"`, exit 2). 사람이 `~/.config/hive-cli/allow.yaml`에 넣은 키워드만 열린다:
+`DELETE`·`DROP`·`TRUNCATE`·`ALTER`는 기본으로 막힌다(`code: "blocked"`, exit 2). 사람이 `~/.config/hive-cli/allow.yaml`에 넣은 키워드만 열린다:
 
 ```yaml
 mariadb-cli:
   - query DELETE
+  - query ALTER
 ```
 
-열려도 다른 규칙(여러 문장, `EXECUTE`·`PREPARE`·`CALL`·`OUTFILE`·`DUMPFILE`)은 그대로 막힌다. 에이전트는 이 파일을 고치지 않는다.
+`ALTER`는 선두 키워드만 연다 — `ALTER TABLE t DROP INDEX u`처럼 안에 `DROP`이 있으면 `query DROP`도 열어야 한다. 열려도 다른 규칙(여러 문장, `EXECUTE`·`PREPARE`·`CALL`·`OUTFILE`·`DUMPFILE`)은 그대로 막힌다. ALTER를 여러 개 적용할 때는 한 문장씩 나눠 보낸다. 에이전트는 이 파일을 고치지 않는다.
 
 ## AI 에이전트 모드 (`--agent`)
 
