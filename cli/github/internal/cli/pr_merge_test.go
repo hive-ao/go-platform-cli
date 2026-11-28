@@ -18,7 +18,11 @@ func fakePRMerge(t *testing.T, patchStatus int) (*httptest.Server, *[]hit) {
 		w.Header().Set("Content-Type", "application/json")
 		switch {
 		case r.Method == "GET" && p == "/repos/o/r/pulls/5":
-			_, _ = w.Write([]byte(`{"number":5,"state":"open","merged":false,"head":{"sha":"abc"},"base":{"ref":"main"}}`))
+			_, _ = w.Write([]byte(`{"number":5,"state":"open","merged":false,"head":{"sha":"abc","ref":"feat","repo":{"full_name":"o/r"}},"base":{"ref":"main"}}`))
+		case r.Method == "GET" && p == "/repos/o/r/pulls/6":
+			_, _ = w.Write([]byte(`{"number":6,"state":"open","merged":false,"head":{"sha":"def","ref":"feat","repo":{"full_name":"fork/r"}},"base":{"ref":"main"}}`))
+		case r.Method == "DELETE" && p == "/repos/o/r/git/refs/heads/feat":
+			w.WriteHeader(http.StatusNoContent)
 		case r.Method == "PATCH" && p == "/repos/o/r/git/refs/heads/main":
 			w.WriteHeader(patchStatus)
 			if patchStatus == http.StatusOK {
@@ -97,5 +101,52 @@ func TestPRMergeFastForwardHeadSHAMismatch(t *testing.T) {
 	}
 	if count(*hits, "PATCH", "/repos/o/r/git/refs/heads/main") != 0 {
 		t.Errorf("실패했는데 ref가 갱신됐다: %+v", *hits)
+	}
+}
+
+func TestPRMergeDeleteBranchAfterFastForward(t *testing.T) {
+	srv, hits := fakePRMerge(t, http.StatusOK)
+	out, err := runRoot(t, srv.URL, "pr", "merge", "5", "--yes", "--delete-branch")
+	if err != nil {
+		t.Fatalf("Execute() error = %v\n%s", err, out)
+	}
+	if count(*hits, "PATCH", "/repos/o/r/git/refs/heads/main") != 1 || count(*hits, "DELETE", "/repos/o/r/git/refs/heads/feat") != 1 {
+		t.Errorf("ref 갱신 1회·head 브랜치 삭제 1회를 기대: %+v", *hits)
+	}
+	if !strings.Contains(out, "feat") {
+		t.Errorf("결과에 지운 브랜치가 없다: %s", out)
+	}
+}
+
+func TestPRMergeDeleteBranchAfterSquash(t *testing.T) {
+	srv, hits := fakePRMerge(t, http.StatusOK)
+	if out, err := runRoot(t, srv.URL, "pr", "merge", "5", "--yes", "--merge-method", "squash", "--delete-branch"); err != nil {
+		t.Fatalf("Execute() error = %v\n%s", err, out)
+	}
+	if count(*hits, "PUT", "/repos/o/r/pulls/5/merge") != 1 || count(*hits, "DELETE", "/repos/o/r/git/refs/heads/feat") != 1 {
+		t.Errorf("병합 API 1회·head 브랜치 삭제 1회를 기대: %+v", *hits)
+	}
+}
+
+func TestPRMergeWithoutDeleteBranchKeepsBranch(t *testing.T) {
+	srv, hits := fakePRMerge(t, http.StatusOK)
+	if out, err := runRoot(t, srv.URL, "pr", "merge", "5", "--yes"); err != nil {
+		t.Fatalf("Execute() error = %v\n%s", err, out)
+	}
+	if count(*hits, "DELETE", "/repos/o/r/git/refs/heads/feat") != 0 {
+		t.Errorf("플래그 없이 브랜치가 지워졌다: %+v", *hits)
+	}
+}
+
+func TestPRMergeDeleteBranchForkFailsBeforeMerge(t *testing.T) {
+	srv, hits := fakePRMerge(t, http.StatusOK)
+	_, err := runRoot(t, srv.URL, "pr", "merge", "6", "--yes", "--delete-branch")
+	if err == nil || !strings.Contains(err.Error(), "fork/r") {
+		t.Fatalf("포크 저장소를 담은 오류를 기대, got %v", err)
+	}
+	for _, h := range *hits {
+		if h.Method != "GET" {
+			t.Errorf("실패했는데 바꾸는 요청이 나갔다: %+v", *hits)
+		}
 	}
 }

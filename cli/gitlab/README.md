@@ -103,7 +103,7 @@ gitlab-cli --help
 | `mr close <iid>` | MR 닫기 (삭제 아님) |
 | `mr reopen <iid>` | 닫힌 MR을 다시 열기 |
 | `mr approve <iid>` | MR 승인 (`--sha`로 승인 대상 커밋 고정 가능) |
-| `mr merge <iid>` | MR 병합 실행 (기본은 fast-forward — 프로젝트 `merge_method`가 `ff`가 아니면 실패하고, `--allow-merge-commit`으로 머지 커밋을 허용한다. `--squash`/`--when-pipeline-succeeds` 지원. `--remove-source-branch`는 브랜치를 지우므로 기본으로 막는다) |
+| `mr merge <iid>` | MR 병합 실행 (기본은 fast-forward — 프로젝트 `merge_method`가 `ff`가 아니면 실패하고, `--allow-merge-commit`으로 머지 커밋을 허용한다. `--squash`/`--when-pipeline-succeeds`/`--remove-source-branch`(병합 후 소스 브랜치 삭제 — 허용 목록 없이 된다) 지원) |
 | `mr delete` | **기본으로 막힘** — 허용 목록에 있으면 실행. 대부분은 `mr close`로 충분 |
 | `mr time get/estimate/reset-estimate/spend/reset-spend <iid>` | MR 시간 추적 (추정치/소요 시간 조회·기록·초기화) |
 | `mr events <iid>` | 라벨/상태/마일스톤 변경 이력 조회 (`--type`) |
@@ -321,7 +321,7 @@ git config --global credential.https://gitlab.example.com.helper '!gitlab-cli cr
 |---|---|---|---|
 | `mr close` / `mr reopen` | ✅ 가능 (서로 되돌릴 수 있음) | 없음 | 삭제가 아니라 상태 변경일 뿐 |
 | `mr approve` | 해당 없음(승인 취소는 SDK 미제공) | 없음 | 파괴적이지 않은 긍정적 액션 |
-| `mr merge` | ✅ 가능 — 이력을 지우지 않으므로 `git revert`로 되돌린다. 단 `--remove-source-branch`는 소스 브랜치를 지우므로 기본으로 막는다 | **있음**(`--yes`·`--agent`로 skip) | 대상 브랜치에 커밋이 더해진다 |
+| `mr merge` | ✅ 가능 — 이력을 지우지 않으므로 `git revert`로 되돌린다. `--remove-source-branch`로 병합 후 소스 브랜치를 지워도 막지 않는다(병합된 브랜치라 커밋은 대상 브랜치에 남는다) | **있음**(`--yes`·`--agent`로 skip) | 대상 브랜치에 커밋이 더해진다 |
 | `pipeline retry` / `pipeline cancel`, `pipeline job retry` / `pipeline job cancel` / `pipeline job play` | ✅ 가능 (재시도로 취소를, 취소로 실행 중인 재시도를 되돌릴 수 있음) | 없음 | 실행 상태를 바꿀 뿐 데이터가 사라지지 않음 |
 | `pipeline create` | ⚠️ 부분적 — `pipeline cancel`로 멈출 수 있지만 이미 끝난 배포 job의 효과는 되돌릴 수 없음 | **있음**(`--yes`·`--agent`로 skip) | ref의 `.gitlab-ci.yml` 전체가 돈다 — 배포 job이 있으면 배포가 일어난다 |
 | `pipeline schedule run` | ⚠️ 부분적 — `pipeline cancel`로 멈출 수 있지만 이미 끝난 배포 job의 효과는 되돌릴 수 없음 | **있음**(`--yes`·`--agent`로 skip) | 스케줄 ref의 `.gitlab-ci.yml`이 스케줄 입력·변수로 돈다 — 배포 job이 있으면 배포가 일어난다 |

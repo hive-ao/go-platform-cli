@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 2026-11-28
+- gitlab: `mr merge --remove-source-branch`를 가드에서 뺀다 — 허용 목록 없이 병합 후 소스 브랜치를 지운다. github: `pr merge --delete-branch`(새 플래그) — 병합 후 head 브랜치를 지운다(같은 저장소 브랜치만). 상세는 `changelog/20261128.md`.
+
 ## 2026-11-26
 - pkg/mariadb·mariadb: `ALTER`를 허용 목록으로 열 수 있게 한다(`Openable`에 ALTER) — 사람이 `allow.yaml`에 `query ALTER`를 넣으면 스키마 변경 한 문장을 보낸다. 안의 `DROP`은 따로 열어야 한다. 상세는 `changelog/20261126.md`.
 

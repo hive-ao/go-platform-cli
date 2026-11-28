@@ -38,7 +38,7 @@ which gitlab-cli
 | `mr update <iid>` | MR 수정 (담당자·리뷰어·라벨·마일스톤 등) |
 | `mr close/reopen <iid>` | MR 상태 변경(삭제 아님) |
 | `mr approve <iid> [--sha]` | 승인 |
-| `mr merge <iid> [--squash] [--remove-source-branch]` | 병합 — **되돌릴 수 없음**, 확인 프롬프트(`--yes`로 skip) |
+| `mr merge <iid> [--squash] [--remove-source-branch]` | 병합(기본 fast-forward, `git revert`로 되돌린다) — `--remove-source-branch`로 병합 후 소스 브랜치 삭제(허용 목록 없이 된다), 확인 프롬프트(`--yes`로 skip) |
 | `mr time get/estimate/spend/reset-estimate/reset-spend <iid>` | MR 시간 추적 |
 | `mr events <iid> [--type label\|state\|milestone]` | MR 라벨/상태/마일스톤 변경 이력(read-only) |
 | `pipeline list [--status]` / `pipeline view <id>` | 파이프라인 조회 |

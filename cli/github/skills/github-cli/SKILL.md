@@ -1,6 +1,6 @@
 ---
 name: github-cli
-description: Use when the user needs to manage public GitHub (github.com only, not Enterprise) repositories, issues, pull requests, inline code review comments, labels, workflow runs, or webhooks from the command line — e.g. creating a PR, posting an AI code review with inline comments, checking a failed Actions run, or reading a file at a specific ref. Invokes github-cli in --agent mode for JSON output. repo delete and label delete always refuse execution; pr merge is irreversible (GitHub has no un-merge API) and prompts for confirmation unless --yes is passed.
+description: Use when the user needs to manage public GitHub (github.com only, not Enterprise) repositories, issues, pull requests, inline code review comments, labels, workflow runs, or webhooks from the command line — e.g. creating a PR, posting an AI code review with inline comments, checking a failed Actions run, or reading a file at a specific ref. Invokes github-cli in --agent mode for JSON output. repo delete and label delete always refuse execution; pr merge (fast-forward by default, --delete-branch removes the head branch) prompts for confirmation unless --yes is passed.
 ---
 
 # github-cli
@@ -36,7 +36,7 @@ which github-cli
 | `pr diff <number>` | PR 변경 파일 + unified diff — **AI 코드리뷰용** |
 | `pr create` / `pr update <number>` | PR 생성/수정 |
 | `pr close/reopen <number>` | PR 상태 변경(삭제 아님) |
-| `pr merge <number> [--merge-method]` | 병합 실행 — **되돌릴 수 없음**, 확인 프롬프트(`--yes`로 skip) |
+| `pr merge <number> [--merge-method] [--delete-branch]` | 병합(기본 fast-forward, `git revert`로 되돌린다) — `--delete-branch`로 병합 후 head 브랜치 삭제(같은 저장소 브랜치만, 포크 PR이면 병합 전에 실패), 확인 프롬프트(`--yes`로 skip) |
 | `pr comment list/create/update <pr-number>` | PR 대화형 댓글 |
 | `pr review list <pr-number>` | 인라인 코드리뷰 댓글 목록 |
 | `pr review create <pr-number> --event --comment path:line:body` | 리뷰 제출(인라인 댓글 반복 지정) |
@@ -60,7 +60,7 @@ which github-cli
 
 아래 커맨드는 되돌릴 수 없어 기본으로 막혀 있다. 막히면 `not_allowed`/거부 메시지가 「어느 파일에 무엇을 넣으면 열리는지」를 알려 준다. **에이전트는 허용 목록 파일(`~/.config/hive-cli/allow.yaml`)을 직접 고치지 않는다** — 막힌 이유와 메시지를 사용자에게 그대로 전하고, 열지는 사람이 정한다. 사람이 `github-cli:` 아래에 명령 경로를 넣으면 그 명령만 열린다.
 
-막힌 커맨드: `repo delete`·`label delete`·`variable delete`·`pr merge`·`repo archive`·`release upload --clobber`.
+막힌 커맨드: `repo delete`·`label delete`·`variable delete`·`repo archive`·`release upload --clobber`.
 
 옛 설명(그 전에는 항상 거부):
 

@@ -105,13 +105,13 @@ func TestMergeAllowMergeCommitMergesNonFastForwardProject(t *testing.T) {
 	}
 }
 
-func TestMergeRemoveSourceBranchClosedByDefault(t *testing.T) {
+func TestMergeRemoveSourceBranchOpenWithoutAllowList(t *testing.T) {
 	closedGuard(t)
 	reqs, err := runMerge(t, "ff", "--remove-source-branch")
-	if !guard.IsNotAllowed(err) {
-		t.Fatalf("NotAllowedError를 기대, got %v", err)
+	if err != nil {
+		t.Fatalf("Execute() error = %v", err)
 	}
-	if len(reqs) != 0 {
-		t.Errorf("막혔는데 요청이 나갔다: %v", reqs)
+	if !hasMergePUT(reqs) {
+		t.Errorf("병합 요청이 없다: %v", reqs)
 	}
 }

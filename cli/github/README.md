@@ -82,7 +82,7 @@ github-cli --help
 | `pr update <number>` | PR 수정 (제목/본문/대상 브랜치) |
 | `pr close <number>` | PR 닫기 (병합 없이) |
 | `pr reopen <number>` | 닫힌 PR을 다시 열기 |
-| `pr merge <number>` | PR 병합 실행 (기본은 fast-forward — base 브랜치를 PR head로 옮겨 머지 커밋이 생기지 않는다. 리베이스가 필요하면 실패한다. `--merge-method`로 ff/merge/squash/rebase 지정. `git revert`로 되돌릴 수 있다) |
+| `pr merge <number>` | PR 병합 실행 (기본은 fast-forward — base 브랜치를 PR head로 옮겨 머지 커밋이 생기지 않는다. 리베이스가 필요하면 실패한다. `--merge-method`로 ff/merge/squash/rebase 지정. `--delete-branch`로 병합 후 head 브랜치 삭제(같은 저장소 브랜치만, 허용 목록 없이 된다). `git revert`로 되돌릴 수 있다) |
 | `pr comment list/create/update <pr-number>` | PR 대화형 댓글 조회/생성/수정 |
 | `pr review list <pr-number>` | 인라인 diff 코드리뷰 댓글 목록 |
 | `pr review create <pr-number>` | 리뷰 제출 (`--event` 필수, `--comment path:line:body` 반복 지정으로 인라인 댓글 포함) |

@@ -20,11 +20,6 @@ func newMergeCmd() *cobra.Command {
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			removeSourceBranch, _ := cmd.Flags().GetBool("remove-source-branch")
-			if removeSourceBranch {
-				if err := cliutil.Guard(cmd, "소스 브랜치가 삭제된다", "remove-source-branch"); err != nil {
-					return err
-				}
-			}
 			cfg, err := config.Load(cmd.Flags())
 			if err != nil {
 				return err

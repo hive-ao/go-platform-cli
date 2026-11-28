@@ -33,7 +33,6 @@ CLI 모노레포. 파편화된 go-*-cli를 한곳에 모아 관리한다. CLI �
 github-cli:
   - repo delete
 gitlab-cli:
-  - mr merge --remove-source-branch
   - pipeline schedule update --unset-var
 git-cli:
   - reset --hard
