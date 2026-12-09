@@ -11,7 +11,7 @@
 | 항목 | 값 |
 |---|---|
 | 모듈 | `github.com/hive-ao/go-platform-cli/cli/docker` |
-| 바이너리 | `docker-cli` — hive-releases `docker-cli/vX.Y.Z`, 첫 버전 `0.1.0`(`scripts/release/clis.tsv`) |
+| 바이너리 | `docker-cli` — go-platform-cli Release `cli/docker/vX.Y.Z`, 첫 버전 `0.1.0`(`scripts/release/clis.tsv`) |
 | 언어 | Go 1.25(`go.mod`), Cobra |
 | 공통 부품 | `pkg/agent`(봉투) · `pkg/guard`(허용 목록) · `pkg/output`(표·JSON) |
 | 구조 | `cmd/main.go` · `internal/cli`(명령, `call.go` 실행·출력) · `internal/cli/cliutil`(에이전트 모드·오류 분류·가드·확인) · `internal/runner`(docker 실행·오류 종류·출력 해석) |
@@ -67,7 +67,7 @@
 
 ## 릴리스
 
-`scripts/release/clis.tsv` 행 `docker docker-cli docker-cli 0.1.0`, `scripts/release/output-diff/docker.sh` — 데몬 없이 막힌 `rm x` 봉투, `--help`, 가짜 docker(`DOCKER_CLI_DOCKER_BIN`)의 JSON 줄·`top` 표 해석, 데몬 연결 실패 봉투를 일반↔garble로 대조한다.
+`scripts/release/clis.tsv` 행 `docker docker-cli 0.1.0`.
 
 ## 알려진 한계
 

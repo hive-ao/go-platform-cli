@@ -11,7 +11,7 @@
 | 항목 | 값 |
 |---|---|
 | 모듈 | `github.com/hive-ao/go-platform-cli/cli/terraform` |
-| 설치 바이너리 | `terraform-cli` — hive-releases Release `terraform-cli/vX.Y.Z`(공개 garble 빌드). 개발 중에는 `cli/terraform/build.sh` |
+| 설치 바이너리 | `terraform-cli` — go-platform-cli Release `cli/terraform/vX.Y.Z`. 개발 중에는 `cli/terraform/build.sh` |
 | 언어 | Go 1.26, Cobra |
 | 외부 의존 | 설치된 `terraform`(확인 1.9.8). API 클라이언트·설정 파일 없음 |
 | 구조 | `cmd/` · `internal/cli/`(명령) · `internal/cli/cliutil`(가드·모드·확인·오류) · `internal/runner`(terraform 찾기·인자 조립·실행) · `internal/tfjson`(-json 출력 읽기·민감 값 가림) |

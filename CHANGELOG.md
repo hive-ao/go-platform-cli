@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 2026-12-09
+- 저장소를 공개로 바꾸고 MIT 라이선스(`LICENSE`)를 넣는다. 릴리스는 이 저장소 Release(`cli/<이름>/vX.Y.Z`)에만 올린다 — garble 빌드·hive-releases 업로드·문자열 점검·출력 대조(`check-strings.sh`·`output-diff/`·`local-public.sh`)와 `clis.tsv`의 prefix·gogarble·heavy·deny 열을 걷어 냈다. 태그·자산 이름은 그대로. hive-releases의 기존 릴리스는 남긴다.
+
 ## 2026-11-28
 - gitlab: `mr merge --remove-source-branch`를 가드에서 뺀다 — 허용 목록 없이 병합 후 소스 브랜치를 지운다. github: `pr merge --delete-branch`(새 플래그) — 병합 후 head 브랜치를 지운다(같은 저장소 브랜치만). 상세는 `changelog/20261128.md`.
 

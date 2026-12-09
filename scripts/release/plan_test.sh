@@ -17,13 +17,12 @@ pass=0; failn=0
 check() { # <이름> <jq 식> <기대값> [plan 인자]
   local name="$1" expr="$2" want="$3"; shift 3
   local got
-  got="$(PUBLIC_RELEASE_REPO='' scripts/release/plan.sh "$@" 2>/dev/null | jq -c "$expr")"
+  got="$(scripts/release/plan.sh "$@" 2>/dev/null | jq -c "$expr")"
   if [ "$got" = "$want" ]; then echo "ok   $name"; pass=$((pass + 1)); else echo "FAIL $name: $got (기대 $want)"; failn=$((failn + 1)); fi
 }
 tags() { jq -c '[.targets[] | select(.cli == "github" or .cli == "git") | .tag]'; }
 
 check "태그 없으면 clis.tsv first" '[.targets[] | select(.cli=="github") | .tag]' '["cli/github/v0.5.2"]'
-check "heavy·gogarble 열이 매트릭스로" '[.builds[] | select(.cli=="aws") | [.heavy, .gogarble]] | unique' '[["-","github.com/hive-ao/*"]]'
 check "빌드 매트릭스 = 대상 × 4" '(.builds|length) == (.targets|length)*4' 'true'
 
 awk -F'\t' '!/^#/ && NF {print $1}' scripts/release/clis.tsv | while read -r n; do git tag "cli/$n/v0.9.0"; done
@@ -41,17 +40,16 @@ f="$FAKE/$(printf '%s@%s' "$repo" "$tag" | tr '/' '_')"
 GH
 chmod +x "$t/bin/gh"
 all() { awk -F'\t' '!/^#/ && NF {print $1}' scripts/release/clis.tsv | while read -r n; do
-  b="$(awk -F'\t' -v n="$n" '$1==n {print $2}' scripts/release/clis.tsv)"; p="$(awk -F'\t' -v n="$n" '$1==n {print $3}' scripts/release/clis.tsv)"
+  b="$(awk -F'\t' -v n="$n" '$1==n {print $2}' scripts/release/clis.tsv)"
   printf '%s\n' "$b-darwin-amd64" "$b-darwin-arm64" "$b-linux-amd64" "$b-linux-arm64" > "$t/fake/self@cli_${n}_v0.9.0"
-  printf '%s\n' "$b-darwin-amd64" "$b-darwin-arm64" "$b-linux-amd64" "$b-linux-arm64" > "$t/fake/o_pub@${p}_v0.9.0"
 done; }
 all
-repair() { GITHUB_REPOSITORY=me/repo PATH="$t/bin:$PATH" FAKE="$t/fake" REPAIR_CHECK=1 PUBLIC_RELEASE_REPO=o/pub scripts/release/plan.sh 2>/dev/null | jq -c "$1"; }
+repair() { GITHUB_REPOSITORY=me/repo PATH="$t/bin:$PATH" FAKE="$t/fake" REPAIR_CHECK=1 scripts/release/plan.sh 2>/dev/null | jq -c "$1"; }
 judge() { if [ "$2" = "$3" ]; then echo "ok   $1"; pass=$((pass + 1)); else echo "FAIL $1: $2 (기대 $3)"; failn=$((failn + 1)); fi; }
 judge "자산이 다 있으면 마무리 대상 없음" "$(repair '.targets|length')" 0
 head -2 "$t/fake/self@cli_github_v0.9.0" > "$t/fake/x" && mv "$t/fake/x" "$t/fake/self@cli_github_v0.9.0"
-rm "$t/fake/o_pub@kafka-cli_v0.9.0"
-judge "비공개 자산 모자람·공개 Release 없음은 그 태그로 마무리" "$(repair '[.targets[] | [.tag, .create_tag]]')" '[["cli/github/v0.9.0",false],["cli/kafka/v0.9.0",false]]' 
+rm "$t/fake/self@cli_kafka_v0.9.0"
+judge "자산 모자람·Release 없음은 그 태그로 마무리" "$(repair '[.targets[] | [.tag, .create_tag]]')" '[["cli/github/v0.9.0",false],["cli/kafka/v0.9.0",false]]' 
 all
 check "강제 실행은 HEAD 태그로 다시(create_tag=false)" '[.targets[] | [.tag, .create_tag]]' '[["cli/github/v0.9.0",false]]' github
 
@@ -84,7 +82,7 @@ done
 git checkout -q -b side HEAD~1; echo "// s" >> cli/github/cmd/main.go; git commit -qam "fix: 옆 브랜치"; git tag cli/github/v0.12.0; git checkout -q -
 check "기준은 HEAD 밖 태그까지 semver 최대값(역행 없음)" '[.targets[] | select(.cli=="github") | .tag]' '["cli/github/v0.12.1"]'
 check "강제 실행은 변경 없어도 patch" '[.targets[].tag]' '["cli/kafka/v0.9.1"]' kafka
-if PUBLIC_RELEASE_REPO='' scripts/release/plan.sh nope >/dev/null 2>&1; then echo "FAIL 없는 CLI 강제 실행은 실패"; failn=$((failn + 1)); else echo "ok   없는 CLI 강제 실행은 실패"; pass=$((pass + 1)); fi
+if scripts/release/plan.sh nope >/dev/null 2>&1; then echo "FAIL 없는 CLI 강제 실행은 실패"; failn=$((failn + 1)); else echo "ok   없는 CLI 강제 실행은 실패"; pass=$((pass + 1)); fi
 
 echo "통과 $pass, 실패 $failn"
 [ "$failn" -eq 0 ]

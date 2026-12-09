@@ -30,16 +30,14 @@ jobs:
       - run: make test
       - name: 릴리스 스크립트 테스트
         run: |
-          scripts/release/check-strings_test.sh
           scripts/release/plan_test.sh
       - name: 등록 누락 점검
         run: |
           set -euo pipefail
-          # cli/* 마다 clis.tsv 행·출력 대조 스크립트가 있어야 릴리스된다.
+          # cli/* 마다 clis.tsv 행이 있어야 릴리스된다.
           for d in cli/*/; do
             n="$(basename "$d")"
             awk -F'\t' -v n="$n" '!/^#/ && $1 == n {f=1} END {exit !f}' scripts/release/clis.tsv || { echo "::error::clis.tsv에 $n 이 없다"; exit 1; }
-            [ -x "scripts/release/output-diff/$n.sh" ] || { echo "::error::scripts/release/output-diff/$n.sh 가 없다"; exit 1; }
             grep -q "cli/$n\b" go.work || { echo "::error::go.work에 cli/$n 이 없다"; exit 1; }
             grep -q "cli/$n\b" Makefile || { echo "::error::Makefile CLIS에 cli/$n 이 없다"; exit 1; }
           done

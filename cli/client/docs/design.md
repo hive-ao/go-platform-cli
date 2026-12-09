@@ -11,7 +11,7 @@
 | 항목 | 값 |
 |---|---|
 | 모듈 | `github.com/hive-ao/go-platform-cli/cli/client` |
-| 설치 바이너리 | `client-cli` — hive-releases Release `client-cli/vX.Y.Z`. 개발 중에는 `cli/client/build.sh` |
+| 설치 바이너리 | `client-cli` — go-platform-cli Release `cli/client/vX.Y.Z`. 개발 중에는 `cli/client/build.sh` |
 | 언어 | Go 1.25(`go.mod`), Cobra |
 | 의존성 | 표준 라이브러리(`net/http`·`net/http/httptrace`·`crypto/tls`·`net`), WebSocket만 `github.com/coder/websocket` v1.8.15(2026-06-15) |
 | 공통 부품 | `pkg/agent`(봉투)·`pkg/output`(사람용 표·JSON)·`pkg/guard`(허용 목록) |

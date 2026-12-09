@@ -11,7 +11,7 @@
 | 항목 | 값 |
 |---|---|
 | 모듈 | `github.com/hive-ao/go-platform-cli/cli/sqlite` |
-| 설치 바이너리 | `sqlite-cli` — hive-releases Release `sqlite-cli/vX.Y.Z`(공개 garble 빌드, 첫 버전 0.1.0). 개발 중에는 `cli/sqlite/build.sh` → `~/.local/bin/sqlite-cli` |
+| 설치 바이너리 | `sqlite-cli` — go-platform-cli Release `cli/sqlite/vX.Y.Z`. 개발 중에는 `cli/sqlite/build.sh` → `~/.local/bin/sqlite-cli` |
 | 언어 | Go(`go.mod` `go 1.26.0` — `modernc.org/sqlite` v1.60.1이 요구), Cobra |
 | 내부 클라이언트 | `github.com/hive-ao/go-platform-cli/pkg/sqlite` — 문장 가드 + `modernc.org/sqlite` v1.60.1(2026-09-29, 순수 Go) |
 | 구조 참고 | `cli/mariadb` (`cmd/` · `internal/cli/` · `internal/cli/cliutil` · `internal/cli/query`) |

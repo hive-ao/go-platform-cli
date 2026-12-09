@@ -6,11 +6,11 @@ AI 에이전트가 `curl` 대신 쓰는 네트워크 클라이언트다. HTTP(S)
 
 ## 설치
 
-이 저장소는 비공개다. 바이너리는 공개 저장소 [`hive-ao/hive-releases`](https://github.com/hive-ao/hive-releases)의 Release `client-cli/vX.Y.Z`에서 받는다(garble 난독화 빌드, 자산 `client-cli-{darwin,linux}-{arm64,amd64}`). `main`에 병합되면 `.github/workflows/release.yml`이 올린다.
+바이너리는 이 저장소 [Releases](https://github.com/hive-ao/go-platform-cli/releases)의 `cli/client/vX.Y.Z`에서 로그인 없이 받는다(자산 `client-cli-{darwin,linux}-{arm64,amd64}`). `main`에 병합되면 `.github/workflows/release.yml`이 올린다.
 
 ```bash
 v=0.1.0; os=$(uname -s | tr A-Z a-z); arch=$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')
-curl -fL -o ~/.local/bin/client-cli "https://github.com/hive-ao/hive-releases/releases/download/client-cli/v$v/client-cli-$os-$arch"
+curl -fL -o ~/.local/bin/client-cli "https://github.com/hive-ao/go-platform-cli/releases/download/cli/client/v$v/client-cli-$os-$arch"
 chmod +x ~/.local/bin/client-cli
 ```
 

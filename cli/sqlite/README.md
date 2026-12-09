@@ -6,11 +6,11 @@
 
 ## 설치
 
-이 저장소는 비공개다. 바이너리는 다른 CLI처럼 공개 저장소 [`hive-ao/hive-releases`](https://github.com/hive-ao/hive-releases)의 Release `sqlite-cli/vX.Y.Z`에서 받는다(garble 난독화 빌드, 자산 `sqlite-cli-{darwin,linux}-{arm64,amd64}`). `main`에 병합되면 `.github/workflows/release.yml`이 올린다.
+바이너리는 이 저장소 [Releases](https://github.com/hive-ao/go-platform-cli/releases)의 `cli/sqlite/vX.Y.Z`에서 로그인 없이 받는다(자산 `sqlite-cli-{darwin,linux}-{arm64,amd64}`). `main`에 병합되면 `.github/workflows/release.yml`이 올린다.
 
 ```bash
 v=0.1.0; os=$(uname -s | tr A-Z a-z); arch=$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')
-curl -fL -o ~/.local/bin/sqlite-cli "https://github.com/hive-ao/hive-releases/releases/download/sqlite-cli/v$v/sqlite-cli-$os-$arch"
+curl -fL -o ~/.local/bin/sqlite-cli "https://github.com/hive-ao/go-platform-cli/releases/download/cli/sqlite/v$v/sqlite-cli-$os-$arch"
 chmod +x ~/.local/bin/sqlite-cli
 ```
 
