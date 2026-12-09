@@ -8,3 +8,8 @@
 - 다른 CLI의 `internal/`을 import하지 않는다.
 - 되돌릴 수 없는 명령(삭제·초기화·강제 push·destroy·HTTP DELETE 등)은 기본으로 막는다 — `RunE` 맨 앞에서 `pkg/guard`. 여는 것은 사람이 `~/.config/hive-cli/allow.yaml`에 명령 경로를 넣는 것뿐이다. 에이전트는 그 파일을 고치지 않는다.
 - 출력·`--agent` 봉투는 `pkg/output`·`pkg/agent`를 쓴다(새로 복사하지 않는다).
+
+## Git
+
+- 🔴 이 저장소의 커밋은 작성자·커미터 `syakuis <syaku@naver.com>`로 한다. 회사 메일(`@frefins.com`)로 커밋하지 않는다. 이 기계의 git 전역 설정은 회사 계정이다.
+- 커밋 전에 `git config user.email`이 `syaku@naver.com`이 아니면 `git config --local user.name syakuis`·`git config --local user.email syaku@naver.com`으로 맞춘다(`--global`은 건드리지 않는다).
