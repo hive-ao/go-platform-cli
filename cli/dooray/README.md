@@ -14,7 +14,7 @@ arm64/amd64 바이너리를 모두 `dist/`에 빌드한다. 현재 아키텍처�
 
 ## 릴리스 (GitHub Release)
 
-`git tag v*`를 push하면 GitHub Actions(`.github/workflows/ci.yml`)가 darwin·linux × arm64/amd64 바이너리를 빌드해 이 저장소의 GitHub Release에 `dooray-cli-<os>-<arch>`(`dooray-cli-darwin-arm64`·`dooray-cli-darwin-amd64`·`dooray-cli-linux-arm64`·`dooray-cli-linux-amd64`)로 올린다. linux에서도 받을 수 있다. main push만으로는 발행되지 않는다. 비공개 SDK는 저장소 시크릿 `SDK_GITHUB_TOKEN`(hive-ao 저장소 read 권한 토큰)으로 받는다.
+`git tag v*`를 push하면 GitHub Actions(`.github/workflows/ci.yml`)가 darwin·linux × arm64/amd64 바이너리를 빌드해 이 저장소의 GitHub Release에 `dooray-cli-<os>-<arch>`(`dooray-cli-darwin-arm64`·`dooray-cli-darwin-amd64`·`dooray-cli-linux-arm64`·`dooray-cli-linux-amd64`)로 올린다. linux에서도 받을 수 있다. main push만으로는 발행되지 않는다.
 
 ## 설정
 

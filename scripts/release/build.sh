@@ -24,7 +24,7 @@ IFS=$'\t' read -r _ bin _ <<< "$row"
 
 dist="${DIST:-$root/dist}"
 mkdir -p "$dist"
-export CGO_ENABLED=0 GOWORK=off GOPRIVATE="${GOPRIVATE:-github.com/hive-ao/*}"
+export CGO_ENABLED=0 GOWORK=off
 
 parallel="${PARALLEL:-4}"
 targets=()

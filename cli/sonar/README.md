@@ -14,7 +14,7 @@ arm64/amd64 바이너리를 `dist/`에 빌드하고, 현재 아키텍처의 것�
 
 ### 로컬 개발
 
-`go.mod`는 SDK를 `pkg/sonarqube/v0.1.0` 태그로 고정하므로 `go.work` 없이 빌드된다. 비공개 모듈이라 `GOPRIVATE=github.com/hive-ao/*`가 필요하다.
+`go.mod`는 SDK를 `pkg/sonarqube/v0.1.0` 태그로 고정하므로 `go.work` 없이 빌드된다.
 
 ```bash
 go build ./... && go vet ./... && gofmt -l . && go test ./...
@@ -146,4 +146,4 @@ sonar-cli api api/issues/search -f componentKeys=<키>
 
 ## 릴리스
 
-`git tag v*`를 push하면 GitHub Actions(`.github/workflows/ci.yml`)가 darwin·linux × arm64/amd64 바이너리 4개(`sonar-cli-<os>-<arch>`)를 빌드해 Release에 올린다. 비공개 SDK는 시크릿 `SDK_GITHUB_TOKEN`으로 받는다.
+`git tag v*`를 push하면 GitHub Actions(`.github/workflows/ci.yml`)가 darwin·linux × arm64/amd64 바이너리 4개(`sonar-cli-<os>-<arch>`)를 빌드해 Release에 올린다.

@@ -22,8 +22,7 @@
 
 - 전역 설치형 CLI 도구다. `build.sh`가 arm64/amd64를 모두 빌드해 `dist/`에 저장하고, 현재 실행 중인 아키텍처에 맞는 바이너리를 `~/.local/bin/gitlab-cli`로 자동 복사한다. 서버에 배포되지 않는다.
 - `build.sh`는 설치 직후 `~/.gitlab-cli/config.yaml`이 없고 대화형 터미널(`[ -t 0 ]`)이면 GitLab 호스트·토큰만 물어 최소 설정 파일을 생성한다. 비대화형(CI 등)이면 건너뛴다.
-- CI는 GitHub Actions(`.github/workflows/ci.yml`)다. `push`/`pull_request`마다 `go vet`·`go test`·`go build`를 돌고, 태그(`v*`) push 시에는 darwin arm64/amd64 바이너리를 GitHub Release로 발행한다(`gitlab-cli-darwin-arm64`·`gitlab-cli-darwin-amd64`). 비공개 SDK는 `GOPRIVATE=github.com/hive-ao/*`와 `SDK_GITHUB_TOKEN`(hive-ao 저장소 read 권한 토큰, Actions 시크릿)으로 받는다. 로컬은 `gh auth login` 자격증명으로 충분하다.
-- **비공개 SDK 인증은 `SDK_GITHUB_TOKEN`으로 한다**: SDK(`github.com/hive-ao/go-integrations-sdk`)가 hive-ao 비공개 저장소라 CI의 `go` 명령 전에 `GOPRIVATE=github.com/hive-ao/*`와 `git config --global url."https://x-access-token:${SDK_GITHUB_TOKEN}@github.com/hive-ao/".insteadOf "https://github.com/hive-ao/"`를 설정한다. `SDK_GITHUB_TOKEN`은 이 저장소의 Actions 시크릿(또는 조직 시크릿)이며, GitHub Actions 기본 `GITHUB_TOKEN`은 다른 private 저장소를 읽지 못해 별도 토큰이 필요하다. 로컬은 `gh auth login` 자격증명으로 충분하다.
+- CI는 GitHub Actions(`.github/workflows/ci.yml`)다. `push`/`pull_request`마다 `go vet`·`go test`·`go build`를 돌고, 태그(`v*`) push 시에는 darwin arm64/amd64 바이너리를 GitHub Release로 발행한다(`gitlab-cli-darwin-arm64`·`gitlab-cli-darwin-amd64`). 로컬은 `gh auth login` 자격증명으로 충분하다.
 - 설정 파일 경로는 Go 공통 지침의 기본값(`~/.config/<앱명>/config.yaml`)이 아닌 `~/.gitlab-cli/config.yaml`을 명시적으로 사용한다(사용자 요청에 따른 예외).
 - GitLab.com(SaaS)은 지원 대상이 아니다. Self-hosted 인스턴스만 대상으로 하므로 `host`는 사용자가 매번 설정해야 하는 필수값이다.
 - 대상 GitLab 버전은 v18.10.3 기준으로 검증한다. GitLab API Go 클라이언트 라이브러리 버전 선택 시 이 버전과의 호환성을 우선 확인한다.

@@ -23,7 +23,6 @@
 - Dooray REST API 자체의 한계(프로젝트 수정 불가, 태그 수정·삭제 불가, 업무 삭제 불가, 조직 전체 회원 자유조회 불가 등)가 커맨드 설계에 직접 반영된다 — 자세한 내용은 `/Volumes/Develop/workspace/devtools/docs/apis/dooray-api-reference.md` 참고
 - 회원/조직 전체 조회(`member list`/`get`, `organization list`)만 별도의 **Admin API**(다른 호스트·토큰 체계)를 사용한다
 - CI는 GitHub Actions(`.github/workflows/ci.yml`)다. `push`/`pull_request`마다 `go vet`·`go test`·`go build`를 돌고, 태그(`v*`) push 시에는 darwin arm64/amd64 바이너리를 GitHub Release로 발행한다(`dooray-cli-darwin-arm64`·`dooray-cli-darwin-amd64`). 기존 `.gitlab-ci.yml`은 GitLab 시절 설정이라 남아 있을 뿐 현재 CI는 아니다.
-- **비공개 SDK 인증은 `SDK_GITHUB_TOKEN`으로 한다**: SDK(`github.com/hive-ao/go-integrations-sdk`)가 hive-ao 비공개 저장소라 CI의 `go` 명령 전에 `GOPRIVATE=github.com/hive-ao/*`와 `git config --global url."https://x-access-token:${SDK_GITHUB_TOKEN}@github.com/hive-ao/".insteadOf "https://github.com/hive-ao/"`를 설정한다. `SDK_GITHUB_TOKEN`은 이 저장소의 Actions 시크릿(또는 조직 시크릿)이며, GitHub Actions 기본 `GITHUB_TOKEN`은 다른 private 저장소를 읽지 못해 별도 토큰이 필요하다. 로컬은 `gh auth login` 자격증명으로 충분하다.
 
 ---
 

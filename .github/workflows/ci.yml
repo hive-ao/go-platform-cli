@@ -7,9 +7,6 @@ name: ci
 on:
   workflow_dispatch:
 
-env:
-  GOPRIVATE: github.com/hive-ao/*
-
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -23,8 +20,6 @@ jobs:
         with:
           go-version: '1.26.x'
           cache-dependency-path: '**/go.sum'
-      - name: private module 인증
-        run: git config --global url."https://x-access-token:${{ secrets.SDK_GITHUB_TOKEN }}@github.com/hive-ao/".insteadOf "https://github.com/hive-ao/"
       - run: make build
       - run: make vet
       - run: make test
@@ -53,8 +48,6 @@ jobs:
         with:
           go-version: '1.26.x'
           cache-dependency-path: '**/go.sum'
-      - name: private module 인증
-        run: git config --global url."https://x-access-token:${{ secrets.SDK_GITHUB_TOKEN }}@github.com/hive-ao/".insteadOf "https://github.com/hive-ao/"
       - run: go install golang.org/x/vuln/cmd/govulncheck@v1.1.4
       - name: govulncheck (모듈마다)
         env:

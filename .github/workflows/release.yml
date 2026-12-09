@@ -3,7 +3,6 @@ name: release
 # main에 릴리스 대상 변경이 들어오면 바뀐 CLI마다 다음 버전 태그(cli/<x>/vX.Y.Z)를 달고, 빌드를 이 저장소
 # Release에 올린다(공개 저장소 — 로그인 없이 받는다).
 #
-#   - 시크릿 SDK_GITHUB_TOKEN: 비공개 go-integrations-sdk를 받는 토큰(contents:read). SDK가 공개되면 뺀다.
 #   - 덜 끝난 릴리스(태그는 있는데 Release 자산이 4개가 아님)는 다음 실행이 그 태그로 마저 올린다
 #     (plan.sh REPAIR_CHECK — 태그 뒤 빌드 경로가 그대로일 때).
 #   - workflow_dispatch: 입력한 CLI 하나를 변경 검사 없이 실행한다. HEAD에 그 CLI 태그가 있으면 그 태그로
@@ -29,7 +28,6 @@ on:
 concurrency: { group: release, cancel-in-progress: false }
 
 env:
-  GOPRIVATE: github.com/hive-ao/*
   GO_VERSION: '1.26.x'
 
 jobs:
@@ -53,8 +51,6 @@ jobs:
             cli/*/go.sum
             pkg/*/go.sum
 
-      - name: private module 인증
-        run: git config --global url."https://x-access-token:${{ secrets.SDK_GITHUB_TOKEN }}@github.com/hive-ao/".insteadOf "https://github.com/hive-ao/"
 
       - name: 대상·버전 정하기
         id: plan

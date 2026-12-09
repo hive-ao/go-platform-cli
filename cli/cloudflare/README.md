@@ -16,7 +16,7 @@ GitHub 릴리스에는 `cloudflare-cli-<darwin|linux>-<arm64|amd64>` 바이너�
 
 ### 로컬 개발
 
-`go.mod`는 SDK를 `pkg/cloudflare/v0.1.0` 태그로 고정하므로 `go.work` 없이 빌드된다. 비공개 모듈이라 `GOPRIVATE=github.com/hive-ao/*`가 필요하다.
+`go.mod`는 SDK를 `pkg/cloudflare/v0.1.0` 태그로 고정하므로 `go.work` 없이 빌드된다.
 
 ```bash
 go build ./... && go vet ./... && gofmt -l . && go test ./...

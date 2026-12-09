@@ -18,7 +18,7 @@ arm64/amd64 바이너리를 모두 `dist/`에 빌드하고, 현재 실행 중인
 
 ## 릴리스 (GitHub Release)
 
-`git tag v*`를 push하면 GitHub Actions(`.github/workflows/ci.yml`)가 darwin·linux × arm64/amd64 바이너리를 빌드해 이 저장소의 GitHub Release에 `github-cli-<os>-<arch>`(`darwin`·`linux`)로 올린다. linux 바이너리는 `CGO_ENABLED=0` 정적 빌드라 릴리스에서 받아 바로 쓸 수 있다. main push만으로는 발행되지 않는다. 비공개 SDK는 저장소 시크릿 `SDK_GITHUB_TOKEN`(hive-ao 저장소 read 권한 토큰)으로 받는다.
+`git tag v*`를 push하면 GitHub Actions(`.github/workflows/ci.yml`)가 darwin·linux × arm64/amd64 바이너리를 빌드해 이 저장소의 GitHub Release에 `github-cli-<os>-<arch>`(`darwin`·`linux`)로 올린다. linux 바이너리는 `CGO_ENABLED=0` 정적 빌드라 릴리스에서 받아 바로 쓸 수 있다. main push만으로는 발행되지 않는다.
 
 ## 설정
 

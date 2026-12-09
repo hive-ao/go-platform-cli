@@ -20,7 +20,7 @@
 - `go-integrations-sdk/pkg/kafka`는 조회 전용이다 — produce·토픽 생성/삭제/설정 변경·오프셋 커밋 함수 자체가 없어, 이 CLI에는 그런 커맨드가 원천적으로 없다. `go-grafana-cli`와 같은 이유로, "커맨드는 있지만 항상 거부"하는 스텁조차 만들 근거가 없다.
 - **터널·프록시를 다루지 않는다.** `--bootstrap-servers`/`config.yaml`의 `default.bootstrap_servers`는 이미 접속 가능한 주소여야 한다. bastion 경유 접속이 필요하면 사용자가 미리 터널을 열어두고 그 로컬 주소를 넘긴다(2026-08-23 사용자 지시 — 터널링은 이 기능의 범위가 아니다).
 - 전역 설치형 CLI 도구다. `build.sh`가 arm64/amd64를 모두 빌드해 `dist/`에 저장하고, 현재 실행 중인 아키텍처에 맞는 바이너리를 `~/.local/bin/kafka-cli`로 자동 복사한다. 서버에 배포되지 않는다.
-- CI는 GitHub Actions(`.github/workflows/ci.yml`)다. `push`/`pull_request`마다 `go vet`·`go test`·`go build`를 돌고, 태그(`v*`) push 시에는 darwin arm64/amd64 바이너리를 GitHub Release로 발행한다(`kafka-cli-darwin-arm64`·`kafka-cli-darwin-amd64`). 비공개 SDK는 `GOPRIVATE=github.com/hive-ao/*`와 `SDK_GITHUB_TOKEN`(hive-ao 저장소 read 권한 토큰, Actions 시크릿)으로 받는다. 로컬은 `gh auth login` 자격증명으로 충분하다.
+- CI는 GitHub Actions(`.github/workflows/ci.yml`)다. `push`/`pull_request`마다 `go vet`·`go test`·`go build`를 돌고, 태그(`v*`) push 시에는 darwin arm64/amd64 바이너리를 GitHub Release로 발행한다(`kafka-cli-darwin-arm64`·`kafka-cli-darwin-amd64`). 로컬은 `gh auth login` 자격증명으로 충분하다.
 - 설정 파일 경로는 Go 공통 지침의 기본값이 아닌 `~/.kafka-cli/config.yaml`을 명시적으로 사용한다 — `go-grafana-cli`와 동일한 관례.
 
 ## 컴포넌트 역할과 현재 상태

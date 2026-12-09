@@ -37,7 +37,7 @@ arm64/amd64 바이너리를 모두 `dist/`에 빌드하고, 현재 실행 중인
 
 ## 릴리스 (GitHub Release)
 
-main에 릴리스 대상 변경(`cmd/`·`internal/`·`go.mod`·`go.sum`)이 머지되면 GitHub Actions(`.github/workflows/release.yml`)가 다음 버전 태그 `vX.Y.Z`를 단다(마지막 태그 이후 `feat` 커밋이 있으면 minor, 아니면 patch). 그리고 darwin·linux × arm64/amd64 바이너리를 이 저장소 GitHub Release에 `slack-cli-<os>-<arch>`(`slack-cli-darwin-arm64`·`slack-cli-darwin-amd64`·`slack-cli-linux-arm64`·`slack-cli-linux-amd64`)로 올린다. 사람이 태그를 치지 않는다. 문서만 바뀐 머지는 릴리스하지 않는다. 재시도·강제 릴리스는 Actions에서 release.yml을 main으로 Run workflow 한다. 비공개 SDK는 저장소 시크릿 `SDK_GITHUB_TOKEN`을 쓴다.
+main에 릴리스 대상 변경(`cmd/`·`internal/`·`go.mod`·`go.sum`)이 머지되면 GitHub Actions(`.github/workflows/release.yml`)가 다음 버전 태그 `vX.Y.Z`를 단다(마지막 태그 이후 `feat` 커밋이 있으면 minor, 아니면 patch). 그리고 darwin·linux × arm64/amd64 바이너리를 이 저장소 GitHub Release에 `slack-cli-<os>-<arch>`(`slack-cli-darwin-arm64`·`slack-cli-darwin-amd64`·`slack-cli-linux-arm64`·`slack-cli-linux-amd64`)로 올린다. 사람이 태그를 치지 않는다. 문서만 바뀐 머지는 릴리스하지 않는다. 재시도·강제 릴리스는 Actions에서 release.yml을 main으로 Run workflow 한다.
 
 ## 설정
 

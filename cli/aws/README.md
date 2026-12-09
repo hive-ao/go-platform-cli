@@ -16,7 +16,7 @@ arm64/amd64 바이너리를 `dist/`에 빌드하고 현재 아키텍처의 것�
 
 ### 로컬 개발
 
-SDK는 `pkg/aws/v0.2.0` 태그로 고정돼 있어 `go.work` 없이 빌드된다. 비공개 모듈이라 `GOPRIVATE=github.com/hive-ao/*`가 필요하다.
+SDK는 `pkg/aws/v0.2.0` 태그로 고정돼 있어 `go.work` 없이 빌드된다.
 
 SDK를 함께 고칠 때만 저장소 루트에 `go.work`를 둔다(`.gitignore`에 있어 커밋되지 않는다).
 
@@ -164,4 +164,4 @@ aws-ro-cli:
 
 ## 릴리스
 
-`git tag v*`를 push하면 GitHub Actions(`.github/workflows/ci.yml`)가 darwin·linux × arm64/amd64 바이너리 네 개(`aws-ro-cli-<os>-<arch>`)를 빌드해 Release에 올린다. linux 바이너리는 `CGO_ENABLED=0`이다. 비공개 SDK는 시크릿 `SDK_GITHUB_TOKEN`으로 받는다.
+`git tag v*`를 push하면 GitHub Actions(`.github/workflows/ci.yml`)가 darwin·linux × arm64/amd64 바이너리 네 개(`aws-ro-cli-<os>-<arch>`)를 빌드해 Release에 올린다. linux 바이너리는 `CGO_ENABLED=0`이다.
