@@ -50,7 +50,8 @@ func newUpdateCmd() *cobra.Command {
 				id = entry.PageID
 			}
 
-			subject, body, err := mdparse.Parse(mdFile)
+			subjectFlag, _ := cmd.Flags().GetString("subject")
+			subject, body, err := mdparse.ParseWithSubject(mdFile, subjectFlag)
 			if err != nil {
 				return err
 			}
@@ -91,5 +92,6 @@ func newUpdateCmd() *cobra.Command {
 	cmd.Flags().String("id", "", "위키 페이지 ID (생략 시 레지스트리에서 자동 조회)")
 	cmd.Flags().StringSlice("referrer", nil, referrerUsage+" — 주면 참조자 목록을 통째로 바꾸고, 생략하면 기존 참조자를 그대로 둔다")
 
+	cmd.Flags().String("subject", "", subjectUsage)
 	return cmd
 }

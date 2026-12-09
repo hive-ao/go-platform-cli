@@ -64,7 +64,8 @@ func newUpdateCmd() *cobra.Command {
 				id = entry.PostID
 			}
 
-			subject, body, err := mdparse.Parse(mdFile)
+			subjectFlag, _ := cmd.Flags().GetString("subject")
+			subject, body, err := mdparse.ParseWithSubject(mdFile, subjectFlag)
 			if err != nil {
 				return err
 			}
@@ -125,5 +126,6 @@ func newUpdateCmd() *cobra.Command {
 	cmd.Flags().StringSlice("tag", nil, "태그 ID (지정 시 전체 교체)")
 	cmd.Flags().String("priority", "", "highest | high | normal | low | lowest | none")
 
+	cmd.Flags().String("subject", "", subjectUsage)
 	return cmd
 }

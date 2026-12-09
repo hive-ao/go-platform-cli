@@ -30,3 +30,18 @@ func Parse(path string) (subject, body string, err error) {
 	subject = strings.TrimSuffix(base, filepath.Ext(base))
 	return subject, content, nil
 }
+
+// ParseWithSubject is Parse with an optional explicit subject. When
+// subjectOverride is non-empty it is the subject and the file content is the
+// body untouched (the first "# " heading is not extracted). When empty it
+// behaves exactly like Parse.
+func ParseWithSubject(path, subjectOverride string) (subject, body string, err error) {
+	if subjectOverride == "" {
+		return Parse(path)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return "", "", fmt.Errorf("read file %s: %w", path, err)
+	}
+	return subjectOverride, string(data), nil
+}

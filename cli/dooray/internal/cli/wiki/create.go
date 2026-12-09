@@ -32,7 +32,8 @@ func newCreateCmd() *cobra.Command {
 
 			parent, _ := cmd.Flags().GetString("parent")
 			mdFile := args[0]
-			subject, body, err := mdparse.Parse(mdFile)
+			subjectFlag, _ := cmd.Flags().GetString("subject")
+			subject, body, err := mdparse.ParseWithSubject(mdFile, subjectFlag)
 			if err != nil {
 				return err
 			}
@@ -89,5 +90,6 @@ func newCreateCmd() *cobra.Command {
 	cmd.Flags().String("parent", "", "상위 페이지 ID (생략 시 루트에 생성)")
 	cmd.Flags().StringSlice("referrer", nil, referrerUsage)
 
+	cmd.Flags().String("subject", "", subjectUsage)
 	return cmd
 }

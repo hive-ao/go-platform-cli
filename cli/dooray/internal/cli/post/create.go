@@ -43,7 +43,8 @@ func newCreateCmd() *cobra.Command {
 			}
 
 			mdFile := args[0]
-			subject, body, err := mdparse.Parse(mdFile)
+			subjectFlag, _ := cmd.Flags().GetString("subject")
+			subject, body, err := mdparse.ParseWithSubject(mdFile, subjectFlag)
 			if err != nil {
 				return err
 			}
@@ -101,5 +102,6 @@ func newCreateCmd() *cobra.Command {
 	cmd.Flags().StringSlice("tag", nil, "태그 ID (반복 지정 가능)")
 	cmd.Flags().String("priority", "none", "highest | high | normal | low | lowest | none")
 
+	cmd.Flags().String("subject", "", subjectUsage)
 	return cmd
 }

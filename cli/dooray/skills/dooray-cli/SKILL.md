@@ -39,15 +39,15 @@ Admin API 전용 커맨드(`member list`/`member get`/`organization list`)는 `d
 | `post list --project [...]` | 작성자·담당자·참조자·태그·워크플로·단계·기간별 업무 목록 |
 | `post get <number\|id> --project` | 업무 상세(본문 포함) |
 | `post children <number\|id> --project` | 직접 하위 업무 조회 |
-| `post create <md-file> --project [--assignee] [--cc] [--milestone-id]` | 담당자·참조자·단계를 포함한 업무 등록 |
-| `post update <md-file> --project [--id] [--assignee] [--cc] [--milestone-id]` | 업무 수정. 목록 옵션은 전달하면 전체 교체 |
+| `post create <md-file> --project [--subject] [--assignee] [--cc] [--milestone-id]` | 담당자·참조자·단계를 포함한 업무 등록 |
+| `post update <md-file> --project [--subject] [--id] [--assignee] [--cc] [--milestone-id]` | 업무 수정. 목록 옵션은 전달하면 전체 교체 |
 | `post tag set <number\|id> --project --tag ...` | 태그 지정 — **기존 태그 전체 교체**(기존 것도 다시 나열해야 유지됨) |
 | `post workflow <number\|id> --project --workflow-id` | 상태 변경 |
 | `post done <number\|id> --project` | 완료 처리 |
 | `post comment list/get/create/update` | 업무 댓글 |
 | `wiki list --project [--parent]` / `wiki get <page-id>` | 위키 조회(`get`은 `--project` 불필요) |
-| `wiki create <md-file> --project [--parent] [--referrer …]` | 위키 등록. `--referrer`는 organizationMemberId 또는 이메일(반복 가능). 이메일이 없거나 여러 명이면 실패 |
-| `wiki update <md-file> --project [--id] [--referrer …]` | 위키 수정. `--id` 생략 시 레지스트리 자동 조회. `--referrer`를 주면 참조자 목록을 통째로 교체, 생략하면 기존 참조자 유지 |
+| `wiki create <md-file> --project [--subject] [--parent] [--referrer …]` | 위키 등록. `--referrer`는 organizationMemberId 또는 이메일(반복 가능). 이메일이 없거나 여러 명이면 실패 |
+| `wiki update <md-file> --project [--subject] [--id] [--referrer …]` | 위키 수정. `--id` 생략 시 레지스트리 자동 조회. `--referrer`를 주면 참조자 목록을 통째로 교체, 생략하면 기존 참조자 유지 |
 | `wiki comment list/get/create/update` | 위키 댓글(`--project` 불필요) |
 | `drive list` / `drive get <drive-id>` | 드라이브 조회(`--project` 불필요) |
 | `drive changes <drive-id>` | 드라이브 파일 변경사항 커서 조회(폴링용) |

@@ -10,6 +10,9 @@ import (
 
 const referrerUsage = "참조자 organizationMemberId 또는 이메일 (반복 지정 가능)"
 
+// subjectUsage describes --subject.
+const subjectUsage = "제목 — 주면 이 값이 제목이고 md 파일 내용은 손대지 않고 그대로 본문이 된다(첫 # 제목 줄을 제목으로 뽑지 않음). 생략하면 첫 # 제목 줄"
+
 // referrersFromFlags returns the resolved --referrer member IDs and whether
 // the flag was given at all. Callers that replace a list (update) must treat
 // "not given" differently from "given but empty".
