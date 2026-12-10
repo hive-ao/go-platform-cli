@@ -15,6 +15,7 @@ use (
 	./cli/kafka
 	./cli/mariadb
 	./cli/notion
+	./cli/msgraph
 	./cli/quality
 	./cli/slack
 	./cli/sonar
@@ -27,6 +28,7 @@ use (
 	./pkg/guard
 	./pkg/mariadb
 	./pkg/notion
+	./pkg/msgraph
 	./pkg/output
 	./pkg/rawapi
 	./pkg/sqlite

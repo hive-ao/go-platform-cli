@@ -100,6 +100,7 @@ go-platform-cli/
 | `cli/grafana` | `grafana-cli` | [cli/grafana/docs/design.md](../cli/grafana/docs/design.md) | `go-grafana-cli` main `a7c5566`에서 subtree로 옮김(이력 보존), `fff64ff`까지 동기화 |
 | `cli/kafka` | `kafka-cli` | [cli/kafka/docs/design.md](../cli/kafka/docs/design.md) | `go-kafka-cli` main `2bec785`에서 subtree로 옮김(이력 보존), `8243068`까지 동기화 |
 | `cli/mariadb` | `mariadb-cli` | [cli/mariadb/docs/design.md](../cli/mariadb/docs/design.md) | `go-mariadb-cli` `a62c2c6`에서 옮김. 클라이언트·가드 `pkg/mariadb`는 `go-integrations-sdk` `4b7ffb0`(태그 없음, 로컬 브랜치 `feat/mariadb-sdk`는 지웠다)에서 옮김 |
+| `cli/msgraph` | `m365-cli` | [cli/msgraph/docs/design.md](../cli/msgraph/docs/design.md) | 새로 만듦(2026-12-10, 하이브 #818a449b). 클라이언트 `pkg/msgraph`(표준 라이브러리만) |
 | `cli/quality` | `quality-cli` | [cli/quality/README.md](../cli/quality/README.md) | `go-quality-cli` main `090e8b7`에서 subtree로 옮김(이력 보존), `a0aaa30`까지 동기화 |
 | `cli/slack` | `slack-cli` | [cli/slack/docs/design.md](../cli/slack/docs/design.md) | `go-slack-cli` main `f2360b4`에서 subtree로 옮김(이력 보존), `73f3b52`까지 동기화 |
 | `cli/sonar` | `sonar-cli` | [cli/sonar/README.md](../cli/sonar/README.md) | `go-sonar-cli` main `edfb63b`에서 subtree로 옮김(이력 보존) |

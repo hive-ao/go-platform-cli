@@ -1,0 +1,244 @@
+// @author Seok Kyun. Choi.
+// @since 2026-12-10
+
+// Package config loads m365-cli's settings: flags > M365_CLI_* environment >
+// config file (or its content in M365_CLI_CONFIG_DATA).
+package config
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+
+	"github.com/spf13/pflag"
+	"gopkg.in/yaml.v3"
+
+	"github.com/hive-ao/go-platform-cli/pkg/configsrc"
+)
+
+// ConfigDataEnv holds the config file's content (the same YAML). When set,
+// the file is not read and nothing is saved to it (pkg/configsrc).
+const ConfigDataEnv = "M365_CLI_CONFIG_DATA"
+
+// DefaultProfile names the token file token.json; other profiles use
+// token-<name>.json.
+const DefaultProfile = "default"
+
+var profileName = regexp.MustCompile(`^[A-Za-z0-9_-]{1,40}$`)
+
+// Config is the whole configuration.
+type Config struct {
+	Default Default `yaml:"default"`
+	Auth    Auth    `yaml:"auth"`
+	Output  Output  `yaml:"output"`
+	Agent   Agent   `yaml:"agent"`
+
+	// FromEnv is true when the content came from ConfigDataEnv.
+	FromEnv bool `yaml:"-"`
+}
+
+// Default holds the registered Azure app and shared settings.
+type Default struct {
+	// ClientID is the Application (client) ID of the Azure app registration.
+	ClientID string `yaml:"client_id"`
+	// ClientSecret is empty for a public client (the normal case).
+	ClientSecret string `yaml:"client_secret"`
+	// Tenant is common (default), organizations, consumers, a tenant id or domain.
+	Tenant string `yaml:"tenant"`
+	// Scopes overrides the default scope list.
+	Scopes  []string `yaml:"scopes"`
+	Profile string   `yaml:"profile"`
+	Timeout int      `yaml:"timeout"`
+}
+
+// Auth seeds the login: a refresh token obtained elsewhere (for example
+// stored in the Hive key store). The local token file takes over once the
+// token is refreshed — see cliutil.NewClient.
+type Auth struct {
+	RefreshToken string `yaml:"refresh_token"`
+}
+
+// Output selects the rendering.
+type Output struct {
+	Format string `yaml:"format"`
+}
+
+// Agent switches on JSON-only output.
+type Agent struct {
+	Enabled bool `yaml:"enabled"`
+}
+
+// StateDir is $M365_CLI_HOME or ~/.m365-cli: config file and tokens.
+func StateDir() (string, error) {
+	if d := os.Getenv("M365_CLI_HOME"); d != "" {
+		return d, nil
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", fmt.Errorf("홈 디렉터리를 확인할 수 없습니다: %w", err)
+	}
+	return filepath.Join(home, ".m365-cli"), nil
+}
+
+// DefaultPath is <state dir>/config.yaml.
+func DefaultPath() (string, error) {
+	d, err := StateDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(d, "config.yaml"), nil
+}
+
+// ResolvePath is the --config value or DefaultPath.
+func ResolvePath(flags *pflag.FlagSet) (string, error) {
+	if flags != nil {
+		if p, _ := flags.GetString("config"); p != "" {
+			return p, nil
+		}
+	}
+	return DefaultPath()
+}
+
+// Load merges file/env content, M365_CLI_* variables and flags.
+func Load(flags *pflag.FlagSet) (*Config, error) {
+	path, err := ResolvePath(flags)
+	if err != nil {
+		return nil, err
+	}
+	cfg := &Config{Default: Default{Timeout: 30}, Output: Output{Format: "human"}}
+	data, fromEnv, err := configsrc.Read(ConfigDataEnv, path)
+	if err != nil {
+		return nil, err
+	}
+	cfg.FromEnv = fromEnv
+	if data != nil {
+		if err := yaml.Unmarshal(data, cfg); err != nil {
+			if fromEnv {
+				return nil, fmt.Errorf("%s의 설정을 해석할 수 없습니다: %w", ConfigDataEnv, errNoValue(err))
+			}
+			return nil, fmt.Errorf("설정 파일을 해석할 수 없습니다 (%s): %w", path, err)
+		}
+		cfg.FromEnv = fromEnv
+	}
+	env := func(name string, dst *string) {
+		if v := os.Getenv(name); v != "" {
+			*dst = v
+		}
+	}
+	env("M365_CLI_CLIENT_ID", &cfg.Default.ClientID)
+	env("M365_CLI_CLIENT_SECRET", &cfg.Default.ClientSecret)
+	env("M365_CLI_TENANT", &cfg.Default.Tenant)
+	env("M365_CLI_PROFILE", &cfg.Default.Profile)
+	env("M365_CLI_REFRESH_TOKEN", &cfg.Auth.RefreshToken)
+	env("M365_CLI_OUTPUT", &cfg.Output.Format)
+	if v := os.Getenv("M365_CLI_AGENT_MODE"); v == "1" || strings.EqualFold(v, "true") {
+		cfg.Agent.Enabled = true
+	}
+	if flags != nil {
+		for flag, dst := range map[string]*string{"client-id": &cfg.Default.ClientID, "tenant": &cfg.Default.Tenant, "profile": &cfg.Default.Profile} {
+			if f := flags.Lookup(flag); f != nil && f.Value.String() != "" {
+				*dst = f.Value.String()
+			}
+		}
+		if b, _ := flags.GetBool("json"); b {
+			cfg.Output.Format = "json"
+		}
+		if b, _ := flags.GetBool("yaml"); b {
+			cfg.Output.Format = "yaml"
+		}
+		if b, _ := flags.GetBool("agent"); b {
+			cfg.Agent.Enabled = true
+		}
+	}
+	return cfg, nil
+}
+
+// errNoValue drops yaml's quoted source text: the content holds secrets.
+func errNoValue(err error) error {
+	msg := err.Error()
+	if i := strings.Index(msg, "line "); i >= 0 {
+		if j := strings.Index(msg[i:], ":"); j > 0 {
+			return fmt.Errorf("%s", msg[i:i+j])
+		}
+	}
+	return fmt.Errorf("형식이 올바르지 않습니다")
+}
+
+// ResolveProfile returns the validated profile name.
+func (c *Config) ResolveProfile() (string, error) {
+	p := strings.TrimSpace(c.Default.Profile)
+	if p == "" {
+		return DefaultProfile, nil
+	}
+	if !profileName.MatchString(p) {
+		return "", fmt.Errorf("프로필 이름 %q은(는) 영문·숫자·-·_ 40자 이내여야 합니다", p)
+	}
+	return p, nil
+}
+
+// TokenPath is the token file of the profile.
+func (c *Config) TokenPath() (string, error) {
+	p, err := c.ResolveProfile()
+	if err != nil {
+		return "", err
+	}
+	d, err := StateDir()
+	if err != nil {
+		return "", err
+	}
+	if p == DefaultProfile {
+		return filepath.Join(d, "token.json"), nil
+	}
+	return filepath.Join(d, "token-"+p+".json"), nil
+}
+
+// OAuthTenant is the tenant to use, "common" when unset.
+func (c *Config) OAuthTenant() string {
+	if c.Default.Tenant == "" {
+		return "common"
+	}
+	return c.Default.Tenant
+}
+
+// SaveDefault writes client_id/tenant/profile into the config file's default
+// section, keeping other keys. It refuses when the config comes from
+// M365_CLI_CONFIG_DATA.
+func SaveDefault(path, clientID, tenant, profile string) error {
+	if err := configsrc.CheckWritable(ConfigDataEnv); err != nil {
+		return err
+	}
+	doc := map[string]any{}
+	if data, err := os.ReadFile(path); err == nil {
+		if err := yaml.Unmarshal(data, &doc); err != nil {
+			return fmt.Errorf("기존 설정 파일을 해석할 수 없습니다 (%s)", path)
+		}
+	} else if !os.IsNotExist(err) {
+		return fmt.Errorf("설정 파일을 읽을 수 없습니다 (%s): %w", path, err)
+	}
+	def, _ := doc["default"].(map[string]any)
+	if def == nil {
+		def = map[string]any{}
+	}
+	for k, v := range map[string]string{"client_id": clientID, "tenant": tenant, "profile": profile} {
+		if v != "" {
+			def[k] = v
+		}
+	}
+	if _, ok := def["timeout"]; !ok {
+		def["timeout"] = 30
+	}
+	doc["default"] = def
+	out, err := yaml.Marshal(doc)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return fmt.Errorf("설정 디렉터리를 만들 수 없습니다: %w", err)
+	}
+	if err := os.WriteFile(path, out, 0o600); err != nil {
+		return fmt.Errorf("설정 파일을 저장할 수 없습니다 (%s): %w", path, err)
+	}
+	return nil
+}
