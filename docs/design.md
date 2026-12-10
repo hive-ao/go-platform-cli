@@ -38,6 +38,7 @@ go-platform-cli/
 │   ├── rawapi/                범용 호출 `api` 명령 공용 — 메서드 게이트·값 노출 경로·경로 검사
 │   ├── output/                표·JSON·YAML 출력
 │   ├── google/                구글 워크스페이스 API 클라이언트(OAuth·지메일·챗·캘린더·드라이브·킵)
+│   ├── openmeteo/             Open-Meteo 날씨 API 클라이언트(예보·지오코딩·대기질·아카이브, 키 없음)
 │   └── <이름>/                 새 CLI가 쓰는 API 클라이언트
 ├── .github/workflows/         ci.yml(수동 실행 — 모듈 순회 build·vet·test) · release.yml(잡 하나, 바뀐 CLI만 태그·Release)
 ├── scripts/release/           clis.tsv(CLI 목록·빌드 대상) · plan.sh(대상·버전) · publish.sh → publish-one.sh(CLI마다 릴리스)
@@ -110,4 +111,5 @@ go-platform-cli/
 | `cli/sqlite` | `sqlite-cli` | [cli/sqlite/docs/design.md](../cli/sqlite/docs/design.md) | 새로 만듦(2026-11-04, [docs/tasks/20261104-guard-and-new-clis.md](tasks/20261104-guard-and-new-clis.md) 3단계). 가드·클라이언트 `pkg/sqlite`(순수 Go 드라이버 `modernc.org/sqlite`) |
 | `cli/telegram` | `telegram-cli` | [cli/telegram/docs/design.md](../cli/telegram/docs/design.md) | 새로 만듦(2026-12-10, 하이브 할일 #3f30f553). 클라이언트 `pkg/telegram`(봇 API HTTPS + 계정 API gotd/td) |
 | `cli/terraform` | `terraform-cli` | [cli/terraform/docs/design.md](../cli/terraform/docs/design.md) | 새로 만듦(2026-11-04) — 설치된 `terraform`을 감싼다. 계획: [docs/tasks/20261104-guard-and-new-clis.md](tasks/20261104-guard-and-new-clis.md) |
+| `cli/weather` | `weather-cli` | [cli/weather/docs/design.md](../cli/weather/docs/design.md) | 새로 만듦(2026-12-10, 하이브 #8db1d750) — 클라이언트 `pkg/openmeteo`(Open-Meteo, 키 없음·읽기 전용) |
 | `cli/youtube` | `youtube-cli` | [cli/youtube/README.md](../cli/youtube/README.md) | `go-youtube-cli` main `49c0b13`에서 subtree로 옮김(이력 보존), `157ae9b`까지 동기화 |

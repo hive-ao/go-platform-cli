@@ -34,4 +34,5 @@ sonar	sonar-cli	0.1.3	pkg/agent pkg/guard pkg/output pkg/rawapi
 sqlite	sqlite-cli	0.1.0	pkg/agent pkg/guard pkg/output pkg/sqlite
 telegram	telegram-cli	0.1.0	pkg/telegram pkg/agent pkg/configsrc pkg/guard pkg/output pkg/rawapi
 terraform	terraform-cli	0.1.0	pkg/agent pkg/guard pkg/output
+weather	weather-cli	0.1.0	pkg/agent pkg/configsrc pkg/guard pkg/openmeteo pkg/output pkg/rawapi
 youtube	youtube-cli	0.1.3	pkg/agent pkg/guard pkg/output pkg/rawapi

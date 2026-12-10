@@ -23,6 +23,7 @@ use (
 	./cli/sonar
 	./cli/sqlite
 	./cli/telegram
+	./cli/weather
 	./cli/terraform
 	./cli/youtube
 	./pkg/agent
@@ -33,6 +34,7 @@ use (
 	./pkg/mariadb
 	./pkg/notion
 	./pkg/msgraph
+	./pkg/openmeteo
 	./pkg/output
 	./pkg/rawapi
 	./pkg/sqlite

@@ -2,6 +2,7 @@
 
 ## 2026-12-10
 - release: 릴리스에 tar.gz·deb·rpm·brew formula·SHA256SUMS와 CLI별 빌드 대상(clis.tsv targets 열) — package.sh·tap-sync.sh, 옛 Release는 다시 빌드하지 않는다. 상세는 changelog/20261210.md
+- pkg/openmeteo(새 모듈)·weather(새 CLI `weather-cli`): Open-Meteo 읽기 전용 — forecast·air·history·geocode·범용 api·auth status. 키 없이 무료 주소, 선택 apikey면 상업 주소. --place 지오코딩, 기본 위치 비출력, attribution(CC BY 4.0), 429 quota. 상세는 cli/weather/docs/design.md.
 - notion-cli: database update의 형 바꾸기(--change-type)·선택지 빼기(--remove-option)도 허용 목록으로 막고 확인 문구를 하는 일에 맞춘다. 상세는 changelog/20261210.md.
 - msgraph(`m365-cli`)·pkg/msgraph: 새 CLI — Microsoft Graph로 메일·캘린더·To Do·OneDrive·OneNote와 범용 `api`. OAuth 루프백+PKCE, 회전한 리프레시 토큰을 호출 전에 저장. 삭제 없음, 보내기·초대 응답·공유 링크·덮어쓰기는 허용 목록. 상세는 `changelog/20261210.md`.
 - pkg/brave(새 모듈)·brave(새 CLI `brave-cli`): Brave Search API 읽기 전용 — 웹·뉴스·이미지·동영상 검색, 자동완성, 맞춤법, 요약, 지역 장소, 범용 `api`(GET·HEAD 그대로, POST·PUT·PATCH는 허용 목록, DELETE 불가), `auth login|status|logout`. 호출 한도 429는 quota 오류(종료 코드 5). 토큰은 `BRAVE_CLI_TOKEN`·`BRAVE_CLI_CONFIG_DATA`·설정 파일. 상세는 `changelog/20261210.md`.

@@ -29,6 +29,7 @@ CLI 모노레포. 파편화된 go-*-cli를 한곳에 모아 관리한다. CLI �
 | [cli/sqlite](cli/sqlite) | `sqlite-cli` | SQLite 파일 DB에 SQL 한 문장, 표 목록·스키마 — DELETE·DROP·REPLACE·VACUUM은 허용 목록 |
 | [cli/telegram](cli/telegram) | `telegram-cli` | 텔레그램 봇 API(메시지·파일·채팅·웹훅)와 사용자 계정 API(MTProto — 대화·메시지·검색·연락처) — 메시지 삭제·세션 폐기는 허용 목록 |
 | [cli/terraform](cli/terraform) | `terraform-cli` | 설치된 terraform을 감싸 init·validate·fmt·plan·show·output·state 조회 — apply·destroy 등은 허용 목록 |
+| [cli/weather](cli/weather) | `weather-cli` | Open-Meteo(키 없음) 날씨 예보·대기질·과거 관측·지명 찾기 — 읽기 전용 |
 | [cli/youtube](cli/youtube) | `youtube-cli` | YouTube 채널·영상 업로드·재생목록·댓글·통계 |
 
 ## 설치
