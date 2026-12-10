@@ -646,14 +646,14 @@ func TestDatabaseUpdateNullPropertyBlockedByDefault(t *testing.T) {
 func TestDatabaseUpdateNullPropertyAllowed(t *testing.T) {
 	noEnv(t)
 	allow(t, "database update --remove-property")
-	srv, got := fake(t, 200, `{}`)
+	srv, got := fakeDB(t, 200, dbSchema)
 	if _, err := run(t, srv.URL, "database", "update", id1, "--properties", `{"Old":null,"New":{"rich_text":{}}}`, "--yes"); err != nil {
 		t.Fatal(err)
 	}
-	if len(*got) != 1 {
-		t.Fatalf("requests = %d", len(*got))
+	if m := methods(*got); m != "GET,PATCH" {
+		t.Fatalf("requests = %s", m)
 	}
-	props := (*got)[0].Body["properties"].(map[string]any)
+	props := (*got)[1].Body["properties"].(map[string]any)
 	if v, ok := props["Old"]; !ok || v != nil {
 		t.Errorf("properties = %+v", props)
 	}
@@ -661,11 +661,11 @@ func TestDatabaseUpdateNullPropertyAllowed(t *testing.T) {
 
 func TestDatabaseUpdateWithoutNullGoesThrough(t *testing.T) {
 	noEnv(t)
-	srv, got := fake(t, 200, `{}`)
+	srv, got := fakeDB(t, 200, dbSchema)
 	if _, err := run(t, srv.URL, "database", "update", id1, "--properties", `{"Status":{"select":{}}}`); err != nil {
 		t.Fatal(err)
 	}
-	if len(*got) != 1 || (*got)[0].Method != "PATCH" {
+	if m := methods(*got); m != "GET,PATCH" {
 		t.Errorf("requests = %+v", *got)
 	}
 }

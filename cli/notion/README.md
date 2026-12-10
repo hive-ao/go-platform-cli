@@ -44,7 +44,7 @@ notion-cli block append <page-id> --text "첫 문단" --text "둘째 문단"
 
 ## 되돌릴 수 없는 명령은 막혀 있다
 
-`page archive`·`block archive`·`database archive`(휴지통으로 보냄 — `restore`로 되돌릴 수 있지만 삭제 성격)와 HTTP DELETE는 기본으로 막힌다. `database update --properties`에 값이 `null`인 속성이 있으면(속성과 그 칸의 모든 값이 사라진다) `database update --remove-property`가 허용 목록에 있어야 한다. `block update --content`에 최상위 `archived`·`in_trash`는 넣을 수 없다(`block archive`·`block restore`를 쓴다). 사람이 `~/.config/hive-cli/allow.yaml`에 넣은 것만 열린다(열려도 확인 프롬프트가 있고 `--yes`·`--agent`면 생략).
+`page archive`·`block archive`·`database archive`(휴지통으로 보냄 — `restore`로 되돌릴 수 있지만 삭제 성격)와 HTTP DELETE는 기본으로 막힌다. `database update --properties`는 되돌릴 수 없는 변경 셋을 따로 막는다 — 값이 `null`인 속성(속성과 그 칸의 모든 값이 사라진다)은 `database update --remove-property`, 지금과 다른 형으로 바꾸기(기존 값을 읽지 못하게 될 수 있다)는 `database update --change-type`, `select`·`multi_select`·`status`의 지금 선택지를 `options`에서 빼기는 `database update --remove-option`이 허용 목록에 있어야 한다. null이 아닌 항목이 있으면 먼저 데이터베이스를 한 번 읽어 지금 스키마와 견준다(읽지 못하면 보내지 않는다). `options`는 남길 선택지 전체라서 선택지를 더할 때는 지금 목록을 모두 담아야 한다(빠뜨린 것은 지워지므로 막힌다). 새 속성 더하기·이름 바꾸기·같은 형 유지는 허용 목록 없이 나간다. `block update --content`에 최상위 `archived`·`in_trash`는 넣을 수 없다(`block archive`·`block restore`를 쓴다). 사람이 `~/.config/hive-cli/allow.yaml`에 넣은 것만 열린다(열려도 확인 프롬프트가 있고 `--yes`·`--agent`면 생략).
 
 ```yaml
 notion-cli:

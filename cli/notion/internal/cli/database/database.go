@@ -152,15 +152,35 @@ func newUpdateCmd() *cobra.Command {
 			if len(body) == 0 {
 				return &cliutil.ArgError{Err: errors.New("--title·--description·--properties 중 하나가 필요합니다")}
 			}
-			if removed := nullProperties(props); len(removed) > 0 {
+			removed := nullProperties(props)
+			if len(removed) > 0 {
 				if err := cliutil.Guard(cmd, "속성 "+strings.Join(removed, "·")+"을(를) 지우면 그 칸의 모든 값이 사라집니다", "remove-property"); err != nil {
-					return err
-				}
-				if err := cliutil.Confirm(cmd, "속성 "+strings.Join(removed, "·")); err != nil {
 					return err
 				}
 			}
 			return cliutil.Run(cmd, func(ctx context.Context, c *notion.Client) (any, *cliutil.Meta, error) {
+				var changes schemaChanges
+				if len(removed) < len(props) {
+					// null이 아닌 항목이 있으면 지금 스키마와 견줘 형 바꾸기·선택지 빼기를 찾는다.
+					current, err := c.GetDatabase(ctx, args[0])
+					if err != nil {
+						return nil, nil, err
+					}
+					if changes, err = diffSchema(current, props); err != nil {
+						return nil, nil, err
+					}
+					if err := guardChanges(cmd, changes); err != nil {
+						return nil, nil, err
+					}
+				}
+				if len(removed) > 0 {
+					if err := cliutil.ConfirmAction(cmd, "속성 "+strings.Join(removed, "·")+"을(를) 지웁니다 (그 칸의 모든 값이 사라집니다)"); err != nil {
+						return nil, nil, err
+					}
+				}
+				if err := confirmChanges(cmd, changes); err != nil {
+					return nil, nil, err
+				}
 				raw, err := c.UpdateDatabase(ctx, args[0], body)
 				return raw, nil, err
 			})
@@ -168,7 +188,7 @@ func newUpdateCmd() *cobra.Command {
 	}
 	cmd.Flags().String("title", "", "새 제목")
 	cmd.Flags().String("description", "", "새 설명")
-	cmd.Flags().String("properties", "", "속성 스키마 변경 JSON 객체 (속성을 null로 두면 그 속성과 값이 사라진다 — 기본으로 막힘, 허용 목록 \"database update --remove-property\")")
+	cmd.Flags().String("properties", "", "속성 스키마 변경 JSON 객체. 되돌릴 수 없는 변경은 기본으로 막힌다 — 속성을 null로 두기(허용 목록 \"database update --remove-property\"), 속성의 형 바꾸기(\"database update --change-type\"), 지금 선택지 빼기(\"database update --remove-option\"). select·multi_select·status의 options는 남길 선택지 전체라서 선택지를 더할 때도 지금 목록을 모두 담는다")
 	cliutil.AddYesFlag(cmd)
 	return cmd
 }
@@ -220,4 +240,51 @@ func nullProperties(props map[string]any) []string {
 	}
 	sort.Strings(out)
 	return out
+}
+
+// guardChanges는 형 바꾸기·선택지 빼기가 있으면 허용 목록을 본다. 하나라도 막히면 그 오류다 —
+// 사람에게 묻는 확인(confirmChanges)은 모든 문이 열린 뒤에 한다.
+func guardChanges(cmd *cobra.Command, ch schemaChanges) error {
+	if len(ch.Types) > 0 {
+		if err := cliutil.Guard(cmd, "속성의 형을 바꾸면 기존 값을 읽지 못하게 될 수 있습니다 ("+describeTypes(ch.Types)+")", "change-type"); err != nil {
+			return err
+		}
+	}
+	if len(ch.Options) > 0 {
+		if err := cliutil.Guard(cmd, "선택지를 빼면 그 선택지가 사라집니다 ("+describeOptions(ch.Options)+")", "remove-option"); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// confirmChanges는 열린 형 바꾸기·선택지 빼기를 터미널에서 한 번 더 묻는다(--yes·--agent면 생략).
+func confirmChanges(cmd *cobra.Command, ch schemaChanges) error {
+	if len(ch.Types) > 0 {
+		if err := cliutil.ConfirmAction(cmd, "속성의 형을 바꿉니다: "+describeTypes(ch.Types)+" (기존 값을 읽지 못하게 될 수 있습니다)"); err != nil {
+			return err
+		}
+	}
+	if len(ch.Options) > 0 {
+		if err := cliutil.ConfirmAction(cmd, "선택지를 뺍니다: "+describeOptions(ch.Options)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func describeTypes(ts []typeChange) string {
+	parts := make([]string, len(ts))
+	for i, t := range ts {
+		parts[i] = t.Property + ": " + t.From + " → " + t.To
+	}
+	return strings.Join(parts, ", ")
+}
+
+func describeOptions(rs []optionRemoval) string {
+	parts := make([]string, len(rs))
+	for i, o := range rs {
+		parts[i] = o.Property + ": " + strings.Join(o.Options, "·")
+	}
+	return strings.Join(parts, ", ")
 }

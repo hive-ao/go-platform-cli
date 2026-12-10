@@ -2,6 +2,7 @@
 
 ## 2026-12-10
 - release: 릴리스에 tar.gz·deb·rpm·brew formula·SHA256SUMS와 CLI별 빌드 대상(clis.tsv targets 열) — package.sh·tap-sync.sh, 옛 Release는 다시 빌드하지 않는다. 상세는 changelog/20261210.md
+- notion-cli: database update의 형 바꾸기(--change-type)·선택지 빼기(--remove-option)도 허용 목록으로 막고 확인 문구를 하는 일에 맞춘다. 상세는 changelog/20261210.md.
 - msgraph(`m365-cli`)·pkg/msgraph: 새 CLI — Microsoft Graph로 메일·캘린더·To Do·OneDrive·OneNote와 범용 `api`. OAuth 루프백+PKCE, 회전한 리프레시 토큰을 호출 전에 저장. 삭제 없음, 보내기·초대 응답·공유 링크·덮어쓰기는 허용 목록. 상세는 `changelog/20261210.md`.
 - pkg/brave(새 모듈)·brave(새 CLI `brave-cli`): Brave Search API 읽기 전용 — 웹·뉴스·이미지·동영상 검색, 자동완성, 맞춤법, 요약, 지역 장소, 범용 `api`(GET·HEAD 그대로, POST·PUT·PATCH는 허용 목록, DELETE 불가), `auth login|status|logout`. 호출 한도 429는 quota 오류(종료 코드 5). 토큰은 `BRAVE_CLI_TOKEN`·`BRAVE_CLI_CONFIG_DATA`·설정 파일. 상세는 `changelog/20261210.md`.
 - apple(새 CLI `apple-cli`): 맥의 메일·메모·캘린더(osascript JXA, cgo 없음)·iCloud 드라이브 읽기·쓰기, `auth login|status|logout`·`verify`(맥 권한 안내). `mail send`·`drive get|put --force`는 허용 목록, 삭제 없음, 맥이 아니면 `mac_only`. 상세는 `changelog/20261210.md`.
