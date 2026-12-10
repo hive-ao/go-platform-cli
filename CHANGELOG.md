@@ -7,6 +7,8 @@
 - apple(새 CLI `apple-cli`): 맥의 메일·메모·캘린더(osascript JXA, cgo 없음)·iCloud 드라이브 읽기·쓰기, `auth login|status|logout`·`verify`(맥 권한 안내). `mail send`·`drive get|put --force`는 허용 목록, 삭제 없음, 맥이 아니면 `mac_only`. 상세는 `changelog/20261210.md`.
 - telegram: 새 CLI `telegram-cli` + `pkg/telegram` — 봇 API(보내기·편집·파일·updates·웹훅·채팅 정보)와 사용자 계정 API(MTProto/gotd — 대화·메시지·검색·연락처), `auth login`, 범용 `api`. 보내기 간격·FLOOD_WAIT 대기, `bot delete`·`auth logout`은 허용 목록. 상세는 `changelog/20261210.md`.
 
+- pkg/google(새 모듈)·cli/google(`google-cli`, 새 CLI): 구글 워크스페이스 지메일·챗·캘린더·드라이브·킵. OAuth 루프백+PKCE, 서비스별 동의 범위, 삭제·메일/챗 보내기·휴지통 비우기·링크 공유·알림 일정은 허용 목록. 상세는 `changelog/20261210.md`.
+
 ## 2026-12-09
 - 저장소를 공개로 바꾸고 MIT 라이선스(`LICENSE`)를 넣는다. 릴리스는 이 저장소 Release(`cli/<이름>/vX.Y.Z`)에만 올린다 — garble 빌드·hive-releases 업로드·문자열 점검·출력 대조(`check-strings.sh`·`output-diff/`·`local-public.sh`)와 `clis.tsv`의 prefix·gogarble·heavy·deny 열을 걷어 냈다. 태그·자산 이름은 그대로. hive-releases의 기존 릴리스는 남긴다.
 

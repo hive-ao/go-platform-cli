@@ -37,6 +37,7 @@ go-platform-cli/
 │   ├── guard/                 되돌릴 수 없는 명령의 허용 목록(~/.config/hive-cli/allow.yaml)
 │   ├── rawapi/                범용 호출 `api` 명령 공용 — 메서드 게이트·값 노출 경로·경로 검사
 │   ├── output/                표·JSON·YAML 출력
+│   ├── google/                구글 워크스페이스 API 클라이언트(OAuth·지메일·챗·캘린더·드라이브·킵)
 │   └── <이름>/                 새 CLI가 쓰는 API 클라이언트
 ├── .github/workflows/         ci.yml(수동 실행 — 모듈 순회 build·vet·test) · release.yml(잡 하나, 바뀐 CLI만 태그·Release)
 ├── scripts/release/           clis.tsv(CLI 목록·빌드 대상) · plan.sh(대상·버전) · publish.sh → publish-one.sh(CLI마다 릴리스)
@@ -98,6 +99,7 @@ go-platform-cli/
 | `cli/git` | `git-cli` | [cli/git/docs/design.md](../cli/git/docs/design.md) | `go-git-cli` main `d79367d`에서 subtree로 옮김(이력 보존), `97f173c`까지 동기화 |
 | `cli/github` | `github-cli` | [cli/github/docs/design.md](../cli/github/docs/design.md) | `go-github-cli` main `7b3a0c4`에서 subtree로 옮김(이력 보존), `0c277cc`까지 동기화 |
 | `cli/gitlab` | `gitlab-cli` | [cli/gitlab/docs/design.md](../cli/gitlab/docs/design.md) | `go-gitlab-cli` main `f3e09eb`에서 subtree로 옮김(이력 보존), `fa76409`까지 동기화 |
+| `cli/google` | `google-cli` | [cli/google/docs/design.md](../cli/google/docs/design.md) | 새로 만듦(2026-12-10) — 클라이언트 `pkg/google`(표준 라이브러리만), OAuth 루프백+PKCE |
 | `cli/grafana` | `grafana-cli` | [cli/grafana/docs/design.md](../cli/grafana/docs/design.md) | `go-grafana-cli` main `a7c5566`에서 subtree로 옮김(이력 보존), `fff64ff`까지 동기화 |
 | `cli/kafka` | `kafka-cli` | [cli/kafka/docs/design.md](../cli/kafka/docs/design.md) | `go-kafka-cli` main `2bec785`에서 subtree로 옮김(이력 보존), `8243068`까지 동기화 |
 | `cli/mariadb` | `mariadb-cli` | [cli/mariadb/docs/design.md](../cli/mariadb/docs/design.md) | `go-mariadb-cli` `a62c2c6`에서 옮김. 클라이언트·가드 `pkg/mariadb`는 `go-integrations-sdk` `4b7ffb0`(태그 없음, 로컬 브랜치 `feat/mariadb-sdk`는 지웠다)에서 옮김 |

@@ -1,0 +1,26 @@
+# ~/.google-cli/config.yaml
+# 같은 내용을 GOOGLE_CLI_CONFIG_DATA 환경변수에 담아도 된다(있으면 이 파일 대신 그 값을 쓴다).
+
+default:
+  # 사용자가 자기 구글 클라우드 프로젝트에 만든 OAuth 클라이언트(데스크톱 앱)의 값.
+  client_id: ""                        # 예: 1234-abc.apps.googleusercontent.com (GOOGLE_CLI_CLIENT_ID)
+  client_secret: ""                    # 예: GOCSPX-... 비밀 값 (GOOGLE_CLI_CLIENT_SECRET)
+  client_secret_file: ""               # 콘솔에서 받은 클라이언트 JSON 경로. client_id가 비었을 때만 읽는다. 비우면 ~/.google-cli/client_secret.json
+  refresh_token: ""                    # 로그인(auth login --print-refresh-token)으로 받은 리프레시 토큰. 비밀 값. 있으면 토큰 파일보다 먼저 쓴다
+  profile: ""                          # 계정 이름. 비우면 default(토큰 ~/.google-cli/token.json), 그 외는 token-<이름>.json
+  timeout: 30                          # 요청 타임아웃(초). 업로드·내려받기에는 적용하지 않는다
+  # 로그인에서 동의받을 서비스별 수준. 비우면 모든 서비스 write.
+  # readonly | write — gmail은 compose(초안·보내기만)·modify, drive는 file(이 앱이 만든 파일만)도 된다.
+  scopes: {}
+  #  gmail: modify
+  #  calendar: write
+  #  drive: file
+  #  chat: readonly
+  #  keep: readonly
+
+output:
+  format: "human"                      # human | json | yaml  (--agent이면 항상 JSON 봉투)
+  color: true
+
+agent:
+  enabled: false                       # true(또는 --agent, GOOGLE_CLI_AGENT_MODE=true)면 항상 JSON 봉투로만 출력, 프롬프트 없음

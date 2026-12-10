@@ -1,0 +1,148 @@
+# google-cli
+
+구글 워크스페이스 REST API — **지메일·챗·캘린더·드라이브·킵** — 를 터미널에서 다루는 CLI(`google-cli`)다. API 클라이언트는 이 저장소의 `pkg/google`(표준 라이브러리만 쓰는 독립 모듈)이고 CLI가 그 위에 얹혀 있다. 사람이 쓰는 모드와, n8n·Claude Code·MCP 서버가 호출하는 AI 에이전트 모드(`--agent`: 항상 JSON 봉투, 프롬프트 없음)를 함께 지원한다.
+
+**되돌릴 수 없는 명령은 기본으로 막혀 있다** — 메일·챗 보내기, 삭제, 휴지통 비우기, 링크·도메인 공유, 참석자 알림이 나가는 일정 변경. [허용 목록](#되돌릴-수-없는-명령)에 사람이 적어야 열린다.
+
+## 빌드 및 설치
+
+```bash
+./build.sh        # dist/에 darwin arm64·amd64 빌드, 현재 아키텍처를 ~/.local/bin/google-cli에 설치
+```
+
+저장소 루트에서 `make build vet test`로 전체 검사를 한다.
+
+## OAuth 클라이언트 준비 (사람이 한 번)
+
+공용 앱을 심사받지 않는다 — **자기 구글 클라우드 프로젝트에 OAuth 클라이언트를 만들어 쓴다.**
+
+1. [Google Cloud Console](https://console.cloud.google.com/)에서 프로젝트를 만들고 쓸 API(Gmail·Google Chat·Google Calendar·Google Drive·Google Keep API)를 켠다.
+2. **OAuth 동의 화면**을 구성한다. 사용자 유형이 외부이고 게시 상태가 "테스트"면 로그인할 계정을 **테스트 사용자**에 넣어야 한다(테스트 상태의 리프레시 토큰은 7일 뒤 만료된다 — 오래 쓰려면 게시하거나 워크스페이스 조직 내부용으로 만든다).
+3. **사용자 인증 정보 → OAuth 클라이언트 ID → 애플리케이션 유형 "데스크톱 앱"**을 만든다.
+4. `client_id`·`client_secret`을 설정에 넣는다(아래 「설정」). 콘솔에서 받은 JSON 파일을 `~/.google-cli/client_secret.json`(권한 `600`)에 두어도 된다.
+
+`client_secret`·리프레시 토큰은 비밀 값이다. 저장소·문서·로그에 넣지 않는다. 하이브에서는 키 저장소에 등록하고 설정 화면의 「저장된 키에서」로 넣는다.
+
+## 로그인
+
+```bash
+google-cli auth login                                  # 브라우저가 열린다 (루프백 리디렉트 + PKCE)
+google-cli auth login --no-browser                     # 동의 URL만 출력
+google-cli auth login --services gmail:readonly,drive  # 이번에 동의할 서비스·수준을 고른다
+google-cli auth status                                 # 네트워크 없이 클라이언트·토큰 유무만 본다
+google-cli auth status --verify                        # 액세스 토큰을 실제로 받아 본다
+google-cli auth logout                                 # 이 프로필의 로컬 토큰 파일만 지운다
+```
+
+- 로그인은 `http://127.0.0.1:<임의 포트>`로 코드를 받아 **리프레시 토큰**을 `~/.google-cli/token.json`(권한 `600`)에 저장한다. 이후 명령은 액세스 토큰을 자동 갱신한다.
+- **동의 범위는 서비스별로 고른다.** `--services 서비스[:수준]`(쉼표) 또는 설정의 `default.scopes`. 수준은 `readonly`·`write`(기본)이고, gmail은 `compose`(초안·보내기만)·`modify`, drive는 `file`(이 앱이 만든 파일만)이 더 있다. 범위를 바꾸려면 다시 로그인한다.
+- **계정이 여럿이면** `--profile <이름>`(`GOOGLE_CLI_PROFILE`)으로 나눈다(토큰 `token-<이름>.json`).
+- **설정을 `GOOGLE_CLI_CONFIG_DATA`로 받는 중이면** 토큰을 파일에 쓰지 않는다. `auth login --print-refresh-token`으로 받은 리프레시 토큰을 키 저장소에 넣고 `refresh_token`(`GOOGLE_CLI_REFRESH_TOKEN`)으로 준다.
+- 토큰이 없거나 철회되면 모든 명령이 `auth` 오류(종료 코드 2)를 낸다.
+
+### 개인 계정과 워크스페이스 계정
+
+**챗·킵 API는 워크스페이스(회사·학교) 계정에서만 되는 것으로 알려져 있다**(실계정으로 확인하지 못한 추정이다). 개인(gmail.com) 계정에서 `chat`·`keep` 명령이 403(`PERMISSION_DENIED`)이나 `FAILED_PRECONDITION`을 받으면 CLI는 원 오류에 **계정 종류 안내**를 붙이고 `error.code`를 `account_type`(종료 코드 7)으로 낸다. 지메일·캘린더·드라이브는 두 계정 모두 된다.
+
+## 설정
+
+`~/.google-cli/config.yaml`(`--config`로 변경, 디렉터리는 `GOOGLE_CLI_HOME`으로 변경). 전체 항목은 [`config.yaml.example`](config.yaml.example). 우선순위는 **플래그 > 환경변수 > 설정 파일**이다.
+
+| config.yaml | 환경변수 | 플래그 |
+|---|---|---|
+| `default.client_id` | `GOOGLE_CLI_CLIENT_ID` | |
+| `default.client_secret` | `GOOGLE_CLI_CLIENT_SECRET` | |
+| `default.client_secret_file` | `GOOGLE_CLI_CLIENT_SECRET_FILE` | `--client-secret-file` |
+| `default.refresh_token` | `GOOGLE_CLI_REFRESH_TOKEN` | |
+| `default.profile` | `GOOGLE_CLI_PROFILE` | `--profile` |
+| `default.timeout` | `GOOGLE_CLI_TIMEOUT` | |
+| `default.scopes` (서비스 → 수준) | | `auth login --services` |
+| `output.format` | `GOOGLE_CLI_OUTPUT` | `--json` · `--yaml` |
+| `agent.enabled` | `GOOGLE_CLI_AGENT_MODE` | `--agent` |
+
+`GOOGLE_CLI_CONFIG_DATA`에 같은 YAML을 담으면 설정 파일(`--config` 포함) 대신 그 값을 쓴다 — 비밀을 디스크에 남기지 않는다. 값은 오류 메시지에 실리지 않는다. `google-cli config show`는 비밀 값을 내용 없이 설정 여부만 보여 준다.
+
+## 명령
+
+모든 명령은 `--agent`(JSON 봉투)·`--json`·`--yaml`을 따른다. 목록은 `--max`·`--page-token`(JSON의 `nextPageToken`)으로 쪽을 넘긴다.
+
+| 영역 | 명령 |
+|---|---|
+| `gmail` | `profile` · `label list\|view\|create\|update\|delete`* · `message list\|view\|modify\|trash\|untrash\|attachments\|attachment\|delete`* · `thread list\|view\|modify` · `draft list\|view\|create\|update\|send`*`\|delete`* · `send`* |
+| `chat` | `space list\|view\|create` · `member list` · `message list\|view\|send`*`\|update\|delete`* |
+| `calendar` | `list` · `event list\|view\|create\|quick\|update\|respond\|delete`* · `freebusy` |
+| `drive` | `about` · `list` · `view` · `mkdir` · `upload` · `update-content` · `update` · `move` · `copy` · `trash` · `untrash` · `download` · `export` · `drives` · `permission list\|share\|update\|delete`* · `delete`* · `empty-trash`* |
+| `keep` | `note list\|view\|create\|attachment\|delete`* |
+| `api` | 범용 REST 호출(아래) |
+| `auth` · `config` | `login\|status\|logout` · `show` |
+
+\* 허용 목록이 열어야 하는 명령이다(아래).
+
+```bash
+google-cli gmail message list -q "is:unread newer_than:7d" --details --max 10
+google-cli gmail message view <id>                       # 헤더·본문 글·첨부 목록
+google-cli gmail draft create --to a@x.com --subject 안녕 --body-file body.txt --attach report.pdf
+google-cli gmail draft create --reply-to-message <id> --body "확인했습니다"   # 스레드·제목·받는 사람을 원 메일에서
+google-cli calendar event list --from 2026-12-11T00:00:00+09:00 --to 2026-12-12T00:00:00+09:00
+google-cli calendar event create --summary 점심 --start 2026-12-11T12:00:00+09:00 --end 2026-12-11T13:00:00+09:00 --meet
+google-cli calendar event respond <id> --status declined --comment "다른 일정이 있습니다"
+google-cli drive list --name 보고서 --order-by "modifiedTime desc"
+google-cli drive upload ./report.pdf --parent <폴더ID>
+google-cli drive download <id> --output ./report.pdf
+google-cli drive export <docId> --mime application/pdf --output ./doc.pdf
+google-cli keep note create --title 장보기 --item 우유 --item 달걀
+```
+
+초안을 만들어 확인한 뒤 `draft send`로 보내는 길과, `send`로 바로 보내는 길이 있다. 둘 다 허용 목록이 필요하다. 일정의 참석자 알림은 기본이 꺼져 있다(`--notify none`).
+
+### `api` — 범용 호출
+
+`google-cli api <경로> [--api gmail|chat|calendar|drive|keep] [-X METHOD] [-f key=value] [--input 파일|-]`. 경로는 그 API 기준 주소(`https://gmail.googleapis.com/gmail/v1/` · `https://chat.googleapis.com/v1/` · `https://www.googleapis.com/calendar/v3/` · `https://www.googleapis.com/drive/v3/` · `https://keep.googleapis.com/v1/`) 뒤 부분이다.
+
+GET·HEAD는 그대로 나가고, POST·PUT·PATCH는 허용 목록의 `api <METHOD>`가 있을 때만, **DELETE는 허용 목록으로도 열리지 않는다**(`pkg/rawapi`).
+
+## 되돌릴 수 없는 명령
+
+`~/.config/hive-cli/allow.yaml`에 사람이 `google-cli` 아래로 명령 경로를 적으면 그 명령만 열린다. 열린 삭제는 확인 프롬프트가 있다(`--yes`·`--agent`면 생략). 에이전트는 이 파일을 고치지 않는다.
+
+```yaml
+google-cli:
+  - gmail send                      # 메일 보내기 (보낸 메일은 취소할 수 없다)
+  - gmail draft send
+  - gmail message delete            # 휴지통을 거치지 않는 영구 삭제
+  - gmail draft delete
+  - gmail label delete
+  - chat message send
+  - chat message delete
+  - calendar event delete
+  - calendar event create --notify  # 참석자에게 메일이 나가는 일정 만들기·수정·응답
+  - calendar event update --notify
+  - calendar event respond --notify
+  - calendar event quick --notify
+  - drive delete                    # 영구 삭제
+  - drive empty-trash
+  - drive permission share --public # 링크가 있는 모두·도메인 전체 공유
+  - drive permission delete
+  - keep note delete
+  - api POST                        # 범용 호출의 쓰기 메서드
+```
+
+휴지통으로 옮기기(`gmail message trash`·`drive trash`)는 되돌릴 수 있어 열려 있다.
+
+## 종료 코드와 오류
+
+| 종료 코드 | `error.code` | 뜻 |
+|---|---|---|
+| 0 | | 성공 |
+| 1 | `error` | 그 밖 |
+| 2 | `auth` | 클라이언트·토큰 없음, 거절된 토큰(`auth login`을 다시) |
+| 3 | `invalid_argument` | 잘못된 입력·400 |
+| 4 | `not_found` | 404 |
+| 5 | `quota` | 429·사용량 한도 |
+| 6 | `network` · `timeout` | 네트워크 |
+| 7 | `forbidden` · `account_type` | 403 · 챗·킵의 계정 종류 가능성 |
+| 8 | `not_allowed` | 허용 목록이 닫은 명령 |
+
+`--agent` 오류는 `{"status":"error","error":{"code":…,"message":…}}`로 stderr에 나간다.
+
+설계·결정은 [docs/design.md](docs/design.md).

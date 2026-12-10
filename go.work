@@ -9,6 +9,7 @@ use (
 	./cli/docker
 	./cli/dooray
 	./cli/ga4
+	./cli/google
 	./cli/git
 	./cli/github
 	./cli/gitlab
@@ -27,6 +28,7 @@ use (
 	./pkg/agent
 	./pkg/brave
 	./pkg/configsrc
+	./pkg/google
 	./pkg/guard
 	./pkg/mariadb
 	./pkg/notion
