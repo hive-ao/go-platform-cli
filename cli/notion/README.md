@@ -44,7 +44,7 @@ notion-cli block append <page-id> --text "첫 문단" --text "둘째 문단"
 
 ## 되돌릴 수 없는 명령은 막혀 있다
 
-`page archive`·`block archive`·`database archive`(휴지통으로 보냄 — `restore`로 되돌릴 수 있지만 삭제 성격)와 HTTP DELETE는 기본으로 막힌다. 사람이 `~/.config/hive-cli/allow.yaml`에 넣은 것만 열린다(열려도 확인 프롬프트가 있고 `--yes`·`--agent`면 생략).
+`page archive`·`block archive`·`database archive`(휴지통으로 보냄 — `restore`로 되돌릴 수 있지만 삭제 성격)와 HTTP DELETE는 기본으로 막힌다. `database update --properties`에 값이 `null`인 속성이 있으면(속성과 그 칸의 모든 값이 사라진다) `database update --remove-property`가 허용 목록에 있어야 한다. `block update --content`에 최상위 `archived`·`in_trash`는 넣을 수 없다(`block archive`·`block restore`를 쓴다). 사람이 `~/.config/hive-cli/allow.yaml`에 넣은 것만 열린다(열려도 확인 프롬프트가 있고 `--yes`·`--agent`면 생략).
 
 ```yaml
 notion-cli:

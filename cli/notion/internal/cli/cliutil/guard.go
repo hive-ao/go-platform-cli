@@ -20,8 +20,11 @@ const Bin = "notion-cli"
 
 // Guard는 되돌릴 수 없는(삭제 성격의) 명령의 맨 앞에서 부른다. 사람이 allow.yaml의
 // notion-cli 목록에 명령 경로(예: "page archive")를 넣어 둔 때만 nil이다.
-func Guard(cmd *cobra.Command, reason string) error {
-	return guard.Check(Bin, guard.Op(cmd.CommandPath()), reason)
+//
+// flag를 주면 허용 항목이 "database update --remove-property"처럼 명령 경로 뒤에 붙는다 —
+// 한 명령의 위험한 용법만 따로 여는 데 쓴다.
+func Guard(cmd *cobra.Command, reason string, flag ...string) error {
+	return guard.Check(Bin, guard.Op(cmd.CommandPath(), flag...), reason)
 }
 
 // Confirmed는 --yes 또는 --agent일 때 true다. 열린 보관 명령의 확인 프롬프트를 건너뛰는 기준이다.

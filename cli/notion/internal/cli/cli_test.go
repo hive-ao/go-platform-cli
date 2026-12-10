@@ -627,3 +627,62 @@ func TestHumanListIsTable(t *testing.T) {
 		t.Errorf("table = %q", s)
 	}
 }
+
+func TestDatabaseUpdateNullPropertyBlockedByDefault(t *testing.T) {
+	noEnv(t)
+	srv, got := fake(t, 200, `{}`)
+	_, err := run(t, srv.URL, "database", "update", id1, "--properties", `{"Old":null}`, "--yes")
+	if err == nil || !guard.IsNotAllowed(err) || cliutil.ExitCode(err) != 7 {
+		t.Fatalf("err=%v exit=%d", err, cliutil.ExitCode(err))
+	}
+	if !strings.Contains(err.Error(), "database update --remove-property") {
+		t.Errorf("message = %v", err)
+	}
+	if len(*got) != 0 {
+		t.Errorf("requests sent while blocked: %d", len(*got))
+	}
+}
+
+func TestDatabaseUpdateNullPropertyAllowed(t *testing.T) {
+	noEnv(t)
+	allow(t, "database update --remove-property")
+	srv, got := fake(t, 200, `{}`)
+	if _, err := run(t, srv.URL, "database", "update", id1, "--properties", `{"Old":null,"New":{"rich_text":{}}}`, "--yes"); err != nil {
+		t.Fatal(err)
+	}
+	if len(*got) != 1 {
+		t.Fatalf("requests = %d", len(*got))
+	}
+	props := (*got)[0].Body["properties"].(map[string]any)
+	if v, ok := props["Old"]; !ok || v != nil {
+		t.Errorf("properties = %+v", props)
+	}
+}
+
+func TestDatabaseUpdateWithoutNullGoesThrough(t *testing.T) {
+	noEnv(t)
+	srv, got := fake(t, 200, `{}`)
+	if _, err := run(t, srv.URL, "database", "update", id1, "--properties", `{"Status":{"select":{}}}`); err != nil {
+		t.Fatal(err)
+	}
+	if len(*got) != 1 || (*got)[0].Method != "PATCH" {
+		t.Errorf("requests = %+v", *got)
+	}
+}
+
+func TestBlockUpdateContentRejectsArchiveKeys(t *testing.T) {
+	noEnv(t)
+	srv, got := fake(t, 200, `{}`)
+	for _, c := range []string{`{"archived":true}`, `{"in_trash":true}`, `{"paragraph":{"rich_text":[]},"archived":false}`} {
+		_, err := run(t, srv.URL, "block", "update", id1, "--content", c)
+		if err == nil || cliutil.ExitCode(err) != 3 {
+			t.Errorf("%s: err=%v exit=%d", c, err, cliutil.ExitCode(err))
+		}
+		if err != nil && !strings.Contains(err.Error(), "block archive") {
+			t.Errorf("%s: 안내 없음: %v", c, err)
+		}
+	}
+	if len(*got) != 0 {
+		t.Errorf("requests sent: %d", len(*got))
+	}
+}

@@ -8,6 +8,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"sort"
+	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -150,6 +152,14 @@ func newUpdateCmd() *cobra.Command {
 			if len(body) == 0 {
 				return &cliutil.ArgError{Err: errors.New("--title·--description·--properties 중 하나가 필요합니다")}
 			}
+			if removed := nullProperties(props); len(removed) > 0 {
+				if err := cliutil.Guard(cmd, "속성 "+strings.Join(removed, "·")+"을(를) 지우면 그 칸의 모든 값이 사라집니다", "remove-property"); err != nil {
+					return err
+				}
+				if err := cliutil.Confirm(cmd, "속성 "+strings.Join(removed, "·")); err != nil {
+					return err
+				}
+			}
 			return cliutil.Run(cmd, func(ctx context.Context, c *notion.Client) (any, *cliutil.Meta, error) {
 				raw, err := c.UpdateDatabase(ctx, args[0], body)
 				return raw, nil, err
@@ -158,7 +168,8 @@ func newUpdateCmd() *cobra.Command {
 	}
 	cmd.Flags().String("title", "", "새 제목")
 	cmd.Flags().String("description", "", "새 설명")
-	cmd.Flags().String("properties", "", "속성 스키마 변경 JSON 객체 (속성을 null로 두면 그 속성이 사라진다 — 주의)")
+	cmd.Flags().String("properties", "", "속성 스키마 변경 JSON 객체 (속성을 null로 두면 그 속성과 값이 사라진다 — 기본으로 막힘, 허용 목록 \"database update --remove-property\")")
+	cliutil.AddYesFlag(cmd)
 	return cmd
 }
 
@@ -197,4 +208,16 @@ func newRestoreCmd() *cobra.Command {
 			})
 		},
 	}
+}
+
+// nullProperties는 값이 null인 최상위 속성 이름(정렬)이다 — Notion은 그 속성을 지운다.
+func nullProperties(props map[string]any) []string {
+	var out []string
+	for k, v := range props {
+		if v == nil {
+			out = append(out, k)
+		}
+	}
+	sort.Strings(out)
+	return out
 }

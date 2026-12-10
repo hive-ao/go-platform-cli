@@ -8,6 +8,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 
 	"github.com/spf13/cobra"
 
@@ -118,6 +119,11 @@ func newUpdateCmd() *cobra.Command {
 				var err error
 				if body, err = cliutil.ObjectArg("content", contentArg, cmd.InOrStdin()); err != nil {
 					return err
+				}
+				for _, k := range []string{"archived", "in_trash"} {
+					if _, ok := body[k]; ok {
+						return &cliutil.ArgError{Err: fmt.Errorf("--content에 %q를 넣을 수 없습니다 — block archive·block restore를 쓰세요(archive는 허용 목록)", k)}
+					}
 				}
 			} else {
 				if typ == "" {
