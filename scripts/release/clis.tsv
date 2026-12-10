@@ -4,6 +4,11 @@
 # bin      바이너리 이름. 자산 이름은 <bin>-<os>-<arch>
 # first    이 저장소에 cli/<name>/v* 태그가 아직 없을 때 쓸 첫 버전
 # paths    cli/<name>/ 밖에서 이 CLI 빌드에 들어가는 경로(공백으로 가름, 없으면 -). pkg/agent·pkg/guard·pkg/output은 모든 CLI가 쓴다
+# targets  (선택, 5번째 열) 이 CLI를 빌드할 대상. 쉼표로 가른 os/arch — darwin·linux × arm64·amd64 중에서
+#          (예: darwin/arm64,darwin/amd64). 열이 없거나 비면 4개 전부. 맥 전용 CLI(osascript 등)는 darwin만 준다.
+#          이 열이 build.sh(빌드)·package.sh(tar.gz·deb·rpm·formula)·plan.sh(빌드 매트릭스·덜 끝난 릴리스 판정)를
+#          모두 정한다 — linux 대상이 없으면 deb·rpm이 없고 formula는 on_linux 대신 depends_on :macos다.
+#          행 끝에 탭 하나와 값을 덧붙인다: <name>\t<bin>\t<first>\t<paths>\t<targets>
 #
 # name	bin	first	paths
 aws	aws-ro-cli	0.3.2	pkg/agent pkg/guard pkg/output

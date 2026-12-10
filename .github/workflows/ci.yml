@@ -25,7 +25,11 @@ jobs:
       - run: make test
       - name: 릴리스 스크립트 테스트
         run: |
+          sudo apt-get install -y libarchive-tools   # package_test가 deb·rpm 안을 bsdtar로 연다
+          make nfpm-install
           scripts/release/plan_test.sh
+          scripts/release/package_test.sh
+          scripts/release/tap-sync_test.sh
       - name: 등록 누락 점검
         run: |
           set -euo pipefail

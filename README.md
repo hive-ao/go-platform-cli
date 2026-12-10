@@ -25,6 +25,28 @@ CLI 모노레포. 파편화된 go-*-cli를 한곳에 모아 관리한다. CLI �
 | [cli/terraform](cli/terraform) | `terraform-cli` | 설치된 terraform을 감싸 init·validate·fmt·plan·show·output·state 조회 — apply·destroy 등은 허용 목록 |
 | [cli/youtube](cli/youtube) | `youtube-cli` | YouTube 채널·영상 업로드·재생목록·댓글·통계 |
 
+## 설치
+
+릴리스(`cli/<이름>/vX.Y.Z`)마다 [Releases](https://github.com/hive-ao/go-platform-cli/releases)에 실행 파일 외에 패키지가 함께 올라간다 — `<bin>`은 위 표의 바이너리 이름, `<ver>`는 `v`를 뗀 버전이다. 맥 전용 CLI는 darwin 자산만 있고 deb·rpm이 없다. 패키지는 이 기능이 들어간 뒤의 릴리스부터 붙는다(그 전 릴리스는 `<bin>-<os>-<arch>` 실행 파일 4개뿐).
+
+```bash
+# Homebrew(맥·리눅스) — 탭에 올라간 CLI만. formula 이름이 바이너리 이름이라 homebrew-core와 섞이지 않는다
+brew install hive-ao/tap/<bin>
+
+# Debian·Ubuntu(amd64·arm64)
+curl -fsSLO https://github.com/hive-ao/go-platform-cli/releases/download/cli/<이름>/v<ver>/<bin>_<ver>_amd64.deb
+sudo apt install ./<bin>_<ver>_amd64.deb
+
+# RHEL·Fedora(x86_64·aarch64)
+sudo dnf install https://github.com/hive-ao/go-platform-cli/releases/download/cli/<이름>/v<ver>/<bin>-<ver>-1.x86_64.rpm
+
+# 그 밖 — tar.gz(<bin>과 LICENSE 두 파일)
+curl -fsSL https://github.com/hive-ao/go-platform-cli/releases/download/cli/<이름>/v<ver>/<bin>-v<ver>-<os>-<arch>.tar.gz | tar -xz
+install -m 0755 <bin> ~/.local/bin/
+```
+
+받은 파일은 같은 Release의 `SHA256SUMS`로 검증한다(`sha256sum -c`, 맥은 `shasum -a 256 -c`). 설치 위치는 deb·rpm이 `/usr/bin/<bin>`이고 의존성은 없다.
+
 ## 되돌릴 수 없는 명령 — 허용 목록
 
 삭제·초기화·강제 push처럼 되돌릴 수 없는 명령은 **기본으로 막혀 있다.** 사람이 `~/.config/hive-cli/allow.yaml`에 바이너리 이름 아래로 명령 경로를 넣으면 그 명령만 열린다(MCP도 같은 파일을 따른다).
@@ -54,7 +76,9 @@ slack-cli:
 ## 개발
 
 - 루트에서 `make build vet test`. 개발 중 설치는 `cd cli/<이름> && ./build.sh`.
-- 릴리스: `develop` → `main` 병합 때 `.github/workflows/release.yml`이 바뀐 CLI만 태그 `cli/<이름>/vX.Y.Z`를 달고, 빌드를 이 저장소 [Releases](https://github.com/hive-ao/go-platform-cli/releases)에 올린다. 저장소가 공개라 로그인 없이 받는다. CLI 목록은 [scripts/release/clis.tsv](scripts/release/clis.tsv).
+- 릴리스: `develop` → `main` 병합 때 `.github/workflows/release.yml`이 바뀐 CLI만 태그 `cli/<이름>/vX.Y.Z`를 달고, 빌드와 패키지(tar.gz·deb·rpm·Homebrew formula·`SHA256SUMS`)를 이 저장소 [Releases](https://github.com/hive-ao/go-platform-cli/releases)에 올린다. 저장소가 공개라 로그인 없이 받는다. CLI 목록과 CLI별 빌드 대상(`targets` 열)은 [scripts/release/clis.tsv](scripts/release/clis.tsv).
+- 릴리스 스크립트 시험: `scripts/release/plan_test.sh`·`package_test.sh`·`tap-sync_test.sh`(`package_test.sh`는 nfpm이 필요하다 — `make nfpm-install`).
+- 탭(`hive-ao/homebrew-tap`)에는 Actions가 올리지 않는다. 탭 클론에서 `scripts/release/tap-sync.sh <CLI…>`로 최신 Release의 formula를 넣고 커밋한 뒤 push는 사람이 한다.
 
 ## 라이선스
 

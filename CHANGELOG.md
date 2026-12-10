@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 2026-12-10
+- release: 릴리스에 tar.gz·deb·rpm·brew formula·SHA256SUMS와 CLI별 빌드 대상(clis.tsv targets 열) — package.sh·tap-sync.sh, 옛 Release는 다시 빌드하지 않는다. 상세는 changelog/20261210.md
+
 ## 2026-12-09
 - 저장소를 공개로 바꾸고 MIT 라이선스(`LICENSE`)를 넣는다. 릴리스는 이 저장소 Release(`cli/<이름>/vX.Y.Z`)에만 올린다 — garble 빌드·hive-releases 업로드·문자열 점검·출력 대조(`check-strings.sh`·`output-diff/`·`local-public.sh`)와 `clis.tsv`의 prefix·gogarble·heavy·deny 열을 걷어 냈다. 태그·자산 이름은 그대로. hive-releases의 기존 릴리스는 남긴다.
 

@@ -4,13 +4,15 @@
 # 사용: scripts/release/plan.sh [<CLI 이름>]
 #   이름 없음  변경 검사 — 마지막 태그 cli/<x>/vX.Y.Z 이후 그 CLI 빌드 경로가 바뀐 CLI만
 #   이름 있음  그 CLI만, 변경 검사 없이(workflow_dispatch 강제 실행)
-# 환경변수: REPAIR_CHECK=1(release.yml) — 건너뛸 CLI라도 그 태그의 Release에 자산
-#           4개가 다 없으면 그 태그로 다시 빌드·업로드한다(덜 끝난 릴리스 마무리, gh·GH_TOKEN 필요).
+# 환경변수: REPAIR_CHECK=1(release.yml) — 건너뛸 CLI라도 그 태그의 Release에 있어야 할 자산이
+#           다 없으면 그 태그로 다시 빌드·업로드한다(덜 끝난 릴리스 마무리, gh·GH_TOKEN 필요).
 #           태그 뒤 빌드 경로가 바뀌지 않았을 때만 오므로 같은 코드로 빌드된다.
+#           있어야 할 자산은 그 Release가 만들어진 방식을 따른다 — complete() 참고.
+#           CLIS_TSV  clis.tsv 경로(시험용, 기본 이 디렉터리의 것)
 #
 # 출력(stdout, JSON 한 줄): {"targets":[…],"builds":[…]}
 #   targets: CLI마다 {cli,bin,version,tag,create_tag,last}
-#   builds : targets × darwin·linux × arm64·amd64 — 빌드 매트릭스
+#   builds : CLI마다 clis.tsv targets 열의 대상(없으면 darwin·linux × arm64·amd64) — 빌드 매트릭스
 # 진행 설명은 stderr.
 #
 # 버전: 마지막 태그(그 CLI의 모든 태그 중 semver 최대값)가 있으면 그 뒤 커밋 제목(빌드 경로를 건드린 것)에 feat(feat:·feat(…):·feat!:)가 있으면
@@ -19,33 +21,50 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
+# shellcheck source=lib.sh
+. "$here/lib.sh"
 force="${1:-}"
 log() { echo "$*" >&2; }
 
 # 이 저장소 owner/name — Actions는 GITHUB_REPOSITORY, 로컬은 origin URL에서.
-self_repo="${GITHUB_REPOSITORY:-$(git remote get-url origin 2>/dev/null | sed -E 's#^.*github\.com[:/]##; s#\.git$##')}"
+self_repo="$(release_repo)"
 
-# complete <태그> <바이너리> — Release에 <바이너리>-{darwin,linux}-{arm64,amd64}가
-# 다 있으면 0. REPAIR_CHECK가 없으면 늘 0(검사 안 함). REST(gh api)로 읽는다 — gh release view는 GraphQL을 쓴다.
+# complete <태그> <바이너리> <targets 열> — 그 Release에 있어야 할 자산이 다 있으면 0.
+# REPAIR_CHECK가 없으면 늘 0(검사 안 함). REST(gh api)로 읽는다 — gh release view는 GraphQL을 쓴다.
+# 있어야 할 자산은 Release가 만들어진 방식을 따른다:
+#   - 실행 파일(<바이너리>-<os>-<arch>)이 아닌 자산이 하나라도 있으면 패키지까지 올리던 릴리스 —
+#     실행 파일·tar.gz·deb·rpm·formula·SHA256SUMS를 그 CLI의 targets 열대로 모두 본다.
+#   - 실행 파일뿐이면 패키징이 생기기 전의 옛 릴리스 — 실행 파일만 본다(다시 빌드하지 않는다).
+# 패키지는 올리는 순서가 정해져 있다(publish-one.sh: 패키지 → 실행 파일 → SHA256SUMS). 그래서 올리다 멈춘
+# 릴리스는 실행 파일만 있는 모양이 되지 않는다.
 # 초안(draft) Release는 태그 이름으로 조회되지 않아(404) 덜 끝난 것으로 본다 — 릴리스 잡이 정식으로 바꾼다.
 complete() {
   [ "${REPAIR_CHECK:-}" = 1 ] || return 0
-  local tag="$1" bin="$2" want n
-  want="$(printf '%s\n' "$bin-darwin-amd64" "$bin-darwin-arm64" "$bin-linux-amd64" "$bin-linux-arm64")"
-  n="$(gh api "repos/$self_repo/releases/tags/$tag" --jq '.assets[].name' 2>/dev/null | sort | comm -12 - <(echo "$want"))"
-  [ "$(printf '%s' "$n" | grep -c .)" -eq 4 ] || { log "  $tag: Release 자산이 4개가 아니다"; return 1; }
+  local tag="$1" bin="$2" col="$3" have want missing
+  have="$(gh api "repos/$self_repo/releases/tags/$tag" --jq '.assets[].name' 2>/dev/null | LC_ALL=C sort)" || have=""
+  [ -n "$have" ] || { log "  $tag: Release가 없거나 자산이 비었다"; return 1; }
+  want="$(exe_assets "$bin" "$col")"
+  # have 중 실행 파일 이름이 아닌 줄이 있으면 패키지 릴리스다(-v: 안 맞는 줄, -x: 줄 전체, -F: 글자 그대로).
+  if grep -qvxF -f <(exe_assets "$bin") <<< "$have"; then
+    want="$want"$'\n'"$(package_assets "$bin" "${tag##*/v}" "$col")"
+  fi
+  missing="$(LC_ALL=C comm -13 <(printf '%s\n' "$have") <(printf '%s\n' "$want" | LC_ALL=C sort))"
+  [ -z "$missing" ] || { log "  $tag: Release에 없는 자산: $(echo $missing)"; return 1; }
   return 0
 }
 
-if [ -n "$force" ] && ! awk -F'\t' -v n="$force" '!/^#/ && $1 == n {f=1} END {exit !f}' "$here/clis.tsv"; then
+if [ -n "$force" ] && ! awk -F'\t' -v n="$force" '!/^#/ && $1 == n {f=1} END {exit !f}' "$CLIS_TSV"; then
   echo "::error::clis.tsv에 CLI '$force'가 없다" >&2
   exit 1
 fi
 
 targets="[]"
-while IFS=$'\t' read -r name bin first paths; do
+builds="[]"
+while IFS=$'\t' read -r name bin first paths targets_col; do
   case "$name" in ''|'#'*) continue ;; esac
   [ -z "$force" ] || [ "$force" = "$name" ] || continue
+  # 빌드 대상 — 잘못된 값이면 이 CLI를 고르기 전에 멈춘다(cli_targets가 오류를 낸다).
+  target_list="$(cli_targets "${targets_col:-}")" || exit 1
 
   watch=("cli/$name/cmd" "cli/$name/internal" "cli/$name/go.mod" "cli/$name/go.sum")
   if [ "$paths" != "-" ]; then
@@ -60,7 +79,7 @@ while IFS=$'\t' read -r name bin first paths; do
   if [ -n "$head_tag" ]; then
     version="${head_tag##*/v}"; create=false
     if [ -z "$force" ]; then
-      if complete "$head_tag" "$bin"; then
+      if complete "$head_tag" "$bin" "${targets_col:-}"; then
         log "$name: HEAD에 이미 $head_tag — 건너뛴다"; continue
       fi
       log "$name: $head_tag 릴리스가 덜 끝났다 — 그 태그로 다시 빌드·업로드한다"
@@ -72,7 +91,7 @@ while IFS=$'\t' read -r name bin first paths; do
     log "$name: 이 저장소 태그 없음 — 첫 버전 $version (clis.tsv)"
   elif [ -z "$force" ] && [ -z "$(git diff --name-only "$last" HEAD -- "${watch[@]}")" ]; then
     version="${last##*/v}"; create=false
-    if complete "$last" "$bin"; then
+    if complete "$last" "$bin" "${targets_col:-}"; then
       log "$name: $last 이후 빌드 경로 변경 없음 — 건너뛴다"; continue
     fi
     log "$name: $last 릴리스가 덜 끝났다 — 빌드 경로가 그대로라 그 태그로 다시 빌드·업로드한다"
@@ -104,7 +123,9 @@ while IFS=$'\t' read -r name bin first paths; do
     --arg version "$version" --arg tag "$tag" --argjson create "$create" --arg last "$last" \
     '. + [{cli:$cli, bin:$bin, version:$version, tag:$tag, create_tag:$create, last:$last}]' \
     <<< "$targets")"
-done < "$here/clis.tsv"
+  builds="$(jq -c --arg cli "$name" --arg bin "$bin" \
+    --argjson ts "$(printf '%s\n' "$target_list" | jq -Rsc 'split("\n") | map(select(length > 0))')" \
+    '. + [$ts[] | {cli: $cli, bin: $bin, os: (split("/")[0]), arch: (split("/")[1])}]' <<< "$builds")"
+done < "$CLIS_TSV"
 
-jq -c '{targets: ., builds: [.[] as $t | ("darwin", "linux") as $os | ("arm64", "amd64") as $arch
-  | {cli: $t.cli, bin: $t.bin, os: $os, arch: $arch}]}' <<< "$targets"
+jq -nc --argjson targets "$targets" --argjson builds "$builds" '{targets: $targets, builds: $builds}'

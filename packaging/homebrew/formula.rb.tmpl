@@ -1,0 +1,16 @@
+# @BIN@ Homebrew formula — go-platform-cli의 scripts/release/package.sh가 릴리스마다 버전·주소·체크섬을 채워 만든다.
+# 직접 고치지 않는다. 탭 저장소(hive-ao/homebrew-tap)의 Formula/@BIN@.rb에는 scripts/release/tap-sync.sh가 넣는다.
+class @CLASS@ < Formula
+  desc "@DESC@"
+  homepage "@HOMEPAGE@"
+  version "@VERSION@"
+  license "MIT"
+@BLOCKS@@DEPENDS@
+  def install
+    bin.install "@BIN@"
+  end
+
+  test do
+    system "#{bin}/@BIN@", "--help"
+  end
+end

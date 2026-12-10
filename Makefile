@@ -14,3 +14,11 @@ tidy:
 
 vet:
 	@for m in $(MODULES); do echo "▶ vet $$m" && (cd $$m && go vet ./...) || exit 1; done
+
+# 릴리스 패키지(.deb·.rpm)를 만드는 nfpm — 버전은 scripts/release/package.sh의 NFPM_VERSION 한 줄이 소유한다.
+# release.yml과 로컬이 같은 진입점을 쓴다. GOBIN(기본 $(go env GOPATH)/bin)에 설치된다.
+NFPM_VERSION := $(shell sed -n 's/^NFPM_VERSION="\(.*\)"/\1/p' scripts/release/package.sh)
+
+.PHONY: nfpm-install
+nfpm-install:
+	GOWORK=off go install github.com/goreleaser/nfpm/v2/cmd/nfpm@$(NFPM_VERSION)

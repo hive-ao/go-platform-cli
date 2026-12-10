@@ -1,0 +1,25 @@
+# @BIN@ .deb·.rpm — go-platform-cli의 scripts/release/package.sh가 @…@를 채워 nfpm에 넘긴다.
+# nfpm은 contents.src의 ${…}를 풀어 주지 않아 환경 변수 대신 이 자리 표시를 쓴다. 의존성은 없다.
+name: @BIN@
+arch: @ARCH@
+platform: linux
+version: @VERSION@
+version_schema: semver
+section: utils
+priority: optional
+maintainer: @MAINTAINER@
+description: @DESC@
+homepage: @HOMEPAGE@
+license: MIT
+contents:
+  # 폴더도 패키지 소유로 둔다 — 안 그러면 rpm은 지운 뒤 빈 폴더를 남긴다.
+  - dst: /usr/share/doc/@BIN@
+    type: dir
+  - src: @BIN_FILE@
+    dst: /usr/bin/@BIN@
+    file_info:
+      mode: 0755
+  - src: @LICENSE_FILE@
+    dst: /usr/share/doc/@BIN@/LICENSE
+    file_info:
+      mode: 0644

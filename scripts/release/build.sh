@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# CLI 하나의 4개 대상(darwin·linux × arm64·amd64)을 교차 빌드한다. publish-one.sh가 부른다.
+# CLI 하나의 대상(기본 darwin·linux × arm64·amd64 4개)을 교차 빌드한다. publish-one.sh가 부른다.
+# 대상은 clis.tsv의 선택 열 targets(쉼표로 가른 os/arch, 예: darwin/arm64,darwin/amd64)를 따른다 — 비면 4개 전부.
 #
 # 사용: scripts/release/build.sh <CLI 이름>
 # 환경변수:
 #   DIST       출력 디렉터리(기본 <저장소>/dist). DIST 아래 <바이너리>-<os>-<arch>
 #   PARALLEL   동시에 빌드할 대상 수(기본 4). 메모리가 모자라면 줄인다
+#   CLIS_TSV   clis.tsv 경로(시험용, 기본 이 디렉터리의 것)
 #
 # 모듈 하나만으로 빌드되는지(go.mod의 replace만으로) 보도록 GOWORK=off, CGO_ENABLED=0.
 # 하나라도 실패하면 0이 아닌 코드로 끝난다.
@@ -17,20 +19,21 @@ fi
 name="$1"
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$root"
+# shellcheck source=lib.sh
+. "$root/scripts/release/lib.sh"
 
-row="$(awk -F'\t' -v n="$name" '!/^#/ && $1 == n' scripts/release/clis.tsv)"
+row="$(cli_row "$name")"
 [ -n "$row" ] || { echo "clis.tsv에 $name 없음" >&2; exit 2; }
-IFS=$'\t' read -r _ bin _ <<< "$row"
+IFS=$'\t' read -r _ bin _ _ targets_col <<< "$row"
 
 dist="${DIST:-$root/dist}"
 mkdir -p "$dist"
 export CGO_ENABLED=0 GOWORK=off
 
 parallel="${PARALLEL:-4}"
+target_list="$(cli_targets "${targets_col:-}")" || exit 2
 targets=()
-for os in darwin linux; do
-  for arch in arm64 amd64; do targets+=("$os/$arch"); done
-done
+while read -r t; do targets+=("$t"); done <<< "$target_list"
 
 build_one() { # <os/arch>
   local os="${1%/*}" arch="${1#*/}"
