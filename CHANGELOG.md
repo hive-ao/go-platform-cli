@@ -4,6 +4,7 @@
 - release: 릴리스에 tar.gz·deb·rpm·brew formula·SHA256SUMS와 CLI별 빌드 대상(clis.tsv targets 열) — package.sh·tap-sync.sh, 옛 Release는 다시 빌드하지 않는다. 상세는 changelog/20261210.md
 - msgraph(`m365-cli`)·pkg/msgraph: 새 CLI — Microsoft Graph로 메일·캘린더·To Do·OneDrive·OneNote와 범용 `api`. OAuth 루프백+PKCE, 회전한 리프레시 토큰을 호출 전에 저장. 삭제 없음, 보내기·초대 응답·공유 링크·덮어쓰기는 허용 목록. 상세는 `changelog/20261210.md`.
 - pkg/brave(새 모듈)·brave(새 CLI `brave-cli`): Brave Search API 읽기 전용 — 웹·뉴스·이미지·동영상 검색, 자동완성, 맞춤법, 요약, 지역 장소, 범용 `api`(GET·HEAD 그대로, POST·PUT·PATCH는 허용 목록, DELETE 불가), `auth login|status|logout`. 호출 한도 429는 quota 오류(종료 코드 5). 토큰은 `BRAVE_CLI_TOKEN`·`BRAVE_CLI_CONFIG_DATA`·설정 파일. 상세는 `changelog/20261210.md`.
+- apple(새 CLI `apple-cli`): 맥의 메일·메모·캘린더(osascript JXA, cgo 없음)·iCloud 드라이브 읽기·쓰기, `auth login|status|logout`·`verify`(맥 권한 안내). `mail send`·`drive get|put --force`는 허용 목록, 삭제 없음, 맥이 아니면 `mac_only`. 상세는 `changelog/20261210.md`.
 
 ## 2026-12-09
 - 저장소를 공개로 바꾸고 MIT 라이선스(`LICENSE`)를 넣는다. 릴리스는 이 저장소 Release(`cli/<이름>/vX.Y.Z`)에만 올린다 — garble 빌드·hive-releases 업로드·문자열 점검·출력 대조(`check-strings.sh`·`output-diff/`·`local-public.sh`)와 `clis.tsv`의 prefix·gogarble·heavy·deny 열을 걷어 냈다. 태그·자산 이름은 그대로. hive-releases의 기존 릴리스는 남긴다.

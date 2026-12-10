@@ -6,6 +6,7 @@ CLI 모노레포. 파편화된 go-*-cli를 한곳에 모아 관리한다. CLI �
 
 | CLI | 바이너리 | 하는 일 |
 |---|---|---|
+| [cli/apple](cli/apple) | `apple-cli` | 맥의 메일·메모·캘린더(osascript)·iCloud 드라이브 읽기·쓰기(macOS 전용, 인증은 맥 권한) — `mail send`·덮어쓰기는 허용 목록 |
 | [cli/aws](cli/aws) | `aws-ro-cli` | AWS 읽기 전용 조회(Secrets Manager 값 조회 포함) — 타입 명령에 없는 `<서비스> <작업>`은 공식 aws CLI v2로 넘긴다(`describe-`·`list-`·`get-`만, 값 노출 작업은 막음) |
 | [cli/client](cli/client) | `client-cli` | HTTP(S)·TCP·UDP·TLS·DNS·WebSocket 통신(curl 대체) — HTTP DELETE는 허용 목록 |
 | [cli/brave](cli/brave) | `brave-cli` | Brave Search API 웹·뉴스·이미지·동영상 검색, 자동완성, 요약 |
@@ -63,9 +64,11 @@ git-cli:
   - reset --hard
 docker-cli:
   - compose down --volumes
+apple-cli:
+  - mail send
 ```
 
-범용 호출 `api` 명령(aws·client·docker·git·kafka·mariadb·quality·sqlite·terraform 제외 9개 CLI)은 GET·HEAD를 그대로 보내고, POST·PUT·PATCH는 `api <METHOD>`(slack은 `api <API 메서드>`)가 있을 때만 연다. DELETE와 값 노출 경로(CI 변수 등)는 열리지 않는다. `aws-ro-cli`의 공식 aws 바이패스는 `<서비스> <작업>`(예: `ec2 authorize-security-group-ingress`)을 넣는다.
+범용 호출 `api` 명령(apple·aws·client·docker·git·kafka·mariadb·quality·sqlite·terraform 제외 10개 CLI)은 GET·HEAD를 그대로 보내고, POST·PUT·PATCH는 `api <METHOD>`(slack은 `api <API 메서드>`)가 있을 때만 연다. DELETE와 값 노출 경로(CI 변수 등)는 열리지 않는다. `aws-ro-cli`의 공식 aws 바이패스는 `<서비스> <작업>`(예: `ec2 authorize-security-group-ingress`)을 넣는다.
 
 ```yaml
 github-cli:

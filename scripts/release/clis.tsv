@@ -11,6 +11,7 @@
 #          행 끝에 탭 하나와 값을 덧붙인다: <name>\t<bin>\t<first>\t<paths>\t<targets>
 #
 # name	bin	first	paths
+apple	apple-cli	0.1.0	pkg/agent pkg/guard pkg/output
 aws	aws-ro-cli	0.3.2	pkg/agent pkg/guard pkg/output
 brave	brave-cli	0.1.0	pkg/agent pkg/brave pkg/configsrc pkg/guard pkg/output pkg/rawapi
 client	client-cli	0.1.0	pkg/agent pkg/guard pkg/output

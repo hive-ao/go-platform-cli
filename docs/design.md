@@ -87,6 +87,7 @@ go-platform-cli/
 
 | CLI | 바이너리 | 설계 | 출처 |
 |---|---|---|---|
+| `cli/apple` | `apple-cli` | [cli/apple/docs/design.md](../cli/apple/docs/design.md) | 새로 만듦(2026-12-10) — 맥 메일·메모·캘린더는 osascript(JXA), iCloud 드라이브는 로컬 폴더. SDK·`api` 없음 |
 | `cli/aws` | `aws-ro-cli` | [cli/aws/README.md](../cli/aws/README.md) | `go-aws-cli` main `0669e72`에서 subtree로 옮김(이력 보존), `7bfcccf`까지 동기화 |
 | `cli/brave` | `brave-cli` | [cli/brave/README.md](../cli/brave/README.md) | 새로 만듦(2026-12-10) — 클라이언트 `pkg/brave`(Brave Search API, 읽기 전용) |
 | `cli/client` | `client-cli` | [cli/client/docs/design.md](../cli/client/docs/design.md) | 새로 만듦(2026-11-04, curl 대체) |
