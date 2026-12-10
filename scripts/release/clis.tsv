@@ -31,5 +31,6 @@ quality	quality-cli	0.1.4	pkg/agent pkg/guard pkg/output
 slack	slack-cli	0.2.2	pkg/agent pkg/guard pkg/output pkg/rawapi
 sonar	sonar-cli	0.1.3	pkg/agent pkg/guard pkg/output pkg/rawapi
 sqlite	sqlite-cli	0.1.0	pkg/agent pkg/guard pkg/output pkg/sqlite
+telegram	telegram-cli	0.1.0	pkg/telegram pkg/agent pkg/configsrc pkg/guard pkg/output pkg/rawapi
 terraform	terraform-cli	0.1.0	pkg/agent pkg/guard pkg/output
 youtube	youtube-cli	0.1.3	pkg/agent pkg/guard pkg/output pkg/rawapi

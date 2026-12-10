@@ -21,6 +21,7 @@ use (
 	./cli/slack
 	./cli/sonar
 	./cli/sqlite
+	./cli/telegram
 	./cli/terraform
 	./cli/youtube
 	./pkg/agent

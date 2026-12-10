@@ -1,0 +1,27 @@
+# ~/.telegram-cli/config.yaml  (또는 --config, 또는 내용 전체를 TELEGRAM_CLI_CONFIG_DATA 환경변수로)
+# 비밀 값(bot_token·api_hash·session)은 파일 권한 0600으로 두고 저장소에 올리지 않는다.
+
+default:
+  bot_token: "123456789:AA..."     # 봇 API — @BotFather가 준 토큰
+  api_id: 12345678                 # 계정 API — https://my.telegram.org 의 API development tools
+  api_hash: "0123456789abcdef0123456789abcdef"
+  session: ""                      # 'telegram-cli auth login'이 채운다(로그인 세션 문자열 — 계정 비밀번호와 같다)
+  # base_url: "https://api.telegram.org"   # 자체 호스팅 봇 API 서버를 쓸 때
+  timeout: 30                      # 요청 제한 시간(초) — 프로필과 무관한 전역 값
+  # profile: work                  # 기본 프로필 (--profile > TELEGRAM_CLI_PROFILE > 이 값 > "default")
+
+# 봇·계정이 여럿이면 프로필로 나눈다. profiles가 없으면 위 default.* 값이 프로필 "default"다.
+# 프로필은 default.* 값을 물려받지 않는다.
+# profiles:
+#   work:
+#     bot_token: "..."
+#     api_id: 12345678
+#     api_hash: "..."
+#     session: "..."
+
+output:
+  format: "human"                  # human | json | yaml  (--agent면 항상 JSON)
+  color: true
+
+agent:
+  enabled: false                   # true 또는 --agent, TELEGRAM_CLI_AGENT_MODE=true

@@ -106,5 +106,6 @@ go-platform-cli/
 | `cli/slack` | `slack-cli` | [cli/slack/docs/design.md](../cli/slack/docs/design.md) | `go-slack-cli` main `f2360b4`에서 subtree로 옮김(이력 보존), `73f3b52`까지 동기화 |
 | `cli/sonar` | `sonar-cli` | [cli/sonar/README.md](../cli/sonar/README.md) | `go-sonar-cli` main `edfb63b`에서 subtree로 옮김(이력 보존) |
 | `cli/sqlite` | `sqlite-cli` | [cli/sqlite/docs/design.md](../cli/sqlite/docs/design.md) | 새로 만듦(2026-11-04, [docs/tasks/20261104-guard-and-new-clis.md](tasks/20261104-guard-and-new-clis.md) 3단계). 가드·클라이언트 `pkg/sqlite`(순수 Go 드라이버 `modernc.org/sqlite`) |
+| `cli/telegram` | `telegram-cli` | [cli/telegram/docs/design.md](../cli/telegram/docs/design.md) | 새로 만듦(2026-12-10, 하이브 할일 #3f30f553). 클라이언트 `pkg/telegram`(봇 API HTTPS + 계정 API gotd/td) |
 | `cli/terraform` | `terraform-cli` | [cli/terraform/docs/design.md](../cli/terraform/docs/design.md) | 새로 만듦(2026-11-04) — 설치된 `terraform`을 감싼다. 계획: [docs/tasks/20261104-guard-and-new-clis.md](tasks/20261104-guard-and-new-clis.md) |
 | `cli/youtube` | `youtube-cli` | [cli/youtube/README.md](../cli/youtube/README.md) | `go-youtube-cli` main `49c0b13`에서 subtree로 옮김(이력 보존), `157ae9b`까지 동기화 |

@@ -1,6 +1,5 @@
 PKGS    := pkg/agent pkg/brave pkg/configsrc pkg/guard pkg/mariadb pkg/notion pkg/msgraph pkg/output pkg/rawapi pkg/sqlite pkg/telegram
 CLIS    := cli/apple cli/aws cli/brave cli/client cli/cloudflare cli/docker cli/dooray cli/ga4 cli/git cli/github cli/gitlab cli/grafana cli/kafka cli/mariadb cli/notion cli/msgraph cli/quality cli/slack cli/sonar cli/sqlite cli/telegram cli/terraform cli/youtube
-CLIS    := cli/aws cli/brave cli/client cli/cloudflare cli/docker cli/dooray cli/ga4 cli/git cli/github cli/gitlab cli/grafana cli/kafka cli/mariadb cli/notion cli/msgraph cli/quality cli/slack cli/sonar cli/sqlite cli/telegram cli/terraform cli/youtube
 MODULES := $(PKGS) $(CLIS)
 
 build:
