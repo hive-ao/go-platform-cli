@@ -11,7 +11,7 @@
 #          행 끝에 탭 하나와 값을 덧붙인다: <name>\t<bin>\t<first>\t<paths>\t<targets>
 #
 # name	bin	first	paths
-apple	apple-cli	0.1.0	pkg/agent pkg/guard pkg/output
+apple	apple-cli	0.1.0	pkg/agent pkg/guard pkg/output	darwin/arm64,darwin/amd64
 aws	aws-ro-cli	0.3.2	pkg/agent pkg/guard pkg/output
 brave	brave-cli	0.1.0	pkg/agent pkg/brave pkg/configsrc pkg/guard pkg/output pkg/rawapi
 client	client-cli	0.1.0	pkg/agent pkg/guard pkg/output
@@ -26,7 +26,7 @@ google	google-cli	0.1.0	pkg/agent pkg/configsrc pkg/google pkg/guard pkg/output 
 grafana	grafana-cli	0.2.2	pkg/agent pkg/guard pkg/output pkg/rawapi
 kafka	kafka-cli	0.2.2	pkg/agent pkg/guard pkg/output
 mariadb	mariadb-cli	0.1.0	pkg/mariadb pkg/agent pkg/guard pkg/output
-msgraph	m365-cli	m365-cli	0.1.0	pkg/agent pkg/configsrc pkg/guard pkg/msgraph pkg/output pkg/rawapi	github.com/hive-ao/*	-	microsoft-client-secret=[A-Za-z0-9_~.]{3}[0-9]Q~[A-Za-z0-9_~.-]{31,34}
+msgraph	m365-cli	0.1.0	pkg/agent pkg/configsrc pkg/guard pkg/msgraph pkg/output pkg/rawapi
 notion	notion-cli	0.1.0	pkg/notion pkg/agent pkg/guard pkg/output pkg/rawapi pkg/configsrc
 quality	quality-cli	0.1.4	pkg/agent pkg/guard pkg/output
 slack	slack-cli	0.2.2	pkg/agent pkg/guard pkg/output pkg/rawapi

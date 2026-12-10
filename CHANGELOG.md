@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 2026-12-11
+- release: clis.tsv msgraph 행 4열로, apple 행 targets(darwin만) 추가, output-diff/msgraph.sh 삭제 — 비서 앱 CLI 7개 첫 릴리스 준비. 상세는 changelog/20261211.md
+
 ## 2026-12-10
 - release: 릴리스에 tar.gz·deb·rpm·brew formula·SHA256SUMS와 CLI별 빌드 대상(clis.tsv targets 열) — package.sh·tap-sync.sh, 옛 Release는 다시 빌드하지 않는다. 상세는 changelog/20261210.md
 - pkg/openmeteo(새 모듈)·weather(새 CLI `weather-cli`): Open-Meteo 읽기 전용 — forecast·air·history·geocode·범용 api·auth status. 키 없이 무료 주소, 선택 apikey면 상업 주소. --place 지오코딩, 기본 위치 비출력, attribution(CC BY 4.0), 429 quota. 상세는 cli/weather/docs/design.md.
