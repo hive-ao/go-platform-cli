@@ -456,6 +456,11 @@ func newPermShare() *cobra.Command {
 	cmd := &cobra.Command{
 		Use: "share <fileId>", Short: "파일을 공유한다 (user·group은 --email, domain은 --domain, 링크가 있는 모두는 --type anyone)", Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if notify || message != "" {
+				if err := cliutil.Guard(cmd, "공유 알림 메일이 나가고 취소할 수 없다", "notify"); err != nil {
+					return err
+				}
+			}
 			switch typ {
 			case "user", "group":
 				if email == "" {

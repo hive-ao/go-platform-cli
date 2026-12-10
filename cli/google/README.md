@@ -113,6 +113,7 @@ google-cli:
   - gmail draft delete
   - gmail label delete
   - chat message send
+  - chat message update            # 보낸 챗 메시지 고치기
   - chat message delete
   - calendar event delete
   - calendar event create --notify  # 참석자에게 메일이 나가는 일정 만들기·수정·응답
@@ -122,6 +123,7 @@ google-cli:
   - drive delete                    # 영구 삭제
   - drive empty-trash
   - drive permission share --public # 링크가 있는 모두·도메인 전체 공유
+  - drive permission share --notify # 공유 알림 메일이 나가는 공유
   - drive permission delete
   - keep note delete
   - api POST                        # 범용 호출의 쓰기 메서드

@@ -490,7 +490,12 @@ func TestDrivePublicSharingIsGuarded(t *testing.T) {
 	if len(e.calls) != n {
 		t.Fatal("막힌 공유가 API를 불렀다")
 	}
-	e.open(t, "drive permission share --public")
+	_, err := run(t, "--agent", "drive", "permission", "share", "f1", "--email", "a@x.com", "--notify")
+	mustBlocked(t, err)
+	e.open(t, "drive permission share --notify", "drive permission share --public")
+	if _, err = run(t, "--agent", "drive", "permission", "share", "f1", "--email", "a@x.com", "--notify"); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := run(t, "--agent", "drive", "permission", "share", "f1", "--type", "anyone"); err != nil {
 		t.Fatal(err)
 	}
@@ -530,6 +535,8 @@ func TestChatAndKeepNeedWorkspaceHint(t *testing.T) {
 	if len(e.calls) != n {
 		t.Fatal("막힌 챗 보내기가 API를 불렀다")
 	}
+	_, err = run(t, "--agent", "chat", "message", "update", "spaces/AA/messages/BB", "--text", "수정")
+	mustBlocked(t, err)
 	e.open(t, "chat message send")
 	if _, err := run(t, "--agent", "chat", "message", "send", "spaces/AA", "--text", "안녕", "--thread", "spaces/AA/threads/T"); err != nil {
 		t.Fatal(err)

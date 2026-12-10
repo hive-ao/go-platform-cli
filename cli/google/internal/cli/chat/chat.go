@@ -242,8 +242,11 @@ func newMsgSend() *cobra.Command {
 func newMsgUpdate() *cobra.Command {
 	var text, file string
 	cmd := &cobra.Command{
-		Use: "update <spaces/ID/messages/ID>", Short: "내가 보낸 메시지의 본문을 고친다", Args: cobra.ExactArgs(1),
+		Use: "update <spaces/ID/messages/ID>", Short: "내가 보낸 메시지의 본문을 고친다 (허용 목록에 사람이 넣어야 열린다)", Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if err := cliutil.Guard(cmd, "고친 메시지가 받은 사람에게 바로 보이고 되돌릴 수 없다"); err != nil {
+				return err
+			}
 			body, err := cliutil.ReadText(cmd, text, file, "text", "text-file")
 			if err != nil {
 				return err
