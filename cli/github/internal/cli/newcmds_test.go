@@ -13,6 +13,8 @@ import (
 	"github.com/hive-ao/go-platform-cli/pkg/guard"
 )
 
+var editBody string
+
 type hit struct{ Method, Path string }
 
 // fakeGitHub serves the few endpoints release/secret need under /api/v3/.
@@ -29,6 +31,12 @@ func fakeGitHub(t *testing.T) (*httptest.Server, *[]hit) {
 			_, _ = w.Write([]byte(`{"total_count":1,"secrets":[{"name":"TOKEN","created_at":"2026-01-02T03:04:05Z","updated_at":"2026-01-03T03:04:05Z"}]}`))
 		case r.Method == "GET" && p == "/repos/o/r/releases/tags/v1":
 			_, _ = w.Write([]byte(`{"id":7,"tag_name":"v1","assets":[{"id":70,"name":"a.txt"}]}`))
+		case r.Method == "PATCH" && p == "/repos/o/r/releases/7":
+			var in map[string]any
+			_ = json.NewDecoder(r.Body).Decode(&in)
+			b, _ := json.Marshal(in)
+			editBody = string(b)
+			_, _ = w.Write([]byte(`{"id":7,"tag_name":"v1","name":"n","body":"new body","assets":[]}`))
 		case r.Method == "GET" && p == "/repos/o/r/releases/7":
 			_, _ = w.Write([]byte(`{"id":7,"tag_name":"v1","assets":[{"id":71,"name":"a.txt"},{"id":72,"name":"b.txt"}]}`))
 		case r.Method == "DELETE" && p == "/repos/o/r/releases/assets/70":
@@ -148,5 +156,33 @@ func TestAPIOnlyGET(t *testing.T) {
 		if h.Method != "GET" {
 			t.Errorf("api sent %s", h.Method)
 		}
+	}
+}
+
+func TestReleaseEditBody(t *testing.T) {
+	srv, hits := fakeGitHub(t)
+	editBody = ""
+	out, err := runRoot(t, srv.URL, "release", "edit", "v1", "--notes", "new body")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out, "new body") {
+		t.Errorf("출력에 본문이 없다: %s", out)
+	}
+	if editBody != `{"body":"new body"}` {
+		t.Errorf("PATCH 본문 = %s, 본문만 보내야 한다", editBody)
+	}
+	if got := (*hits)[len(*hits)-1]; got.Method != "PATCH" {
+		t.Errorf("마지막 요청 = %v", got)
+	}
+}
+
+func TestReleaseEditNeedsSomething(t *testing.T) {
+	srv, _ := fakeGitHub(t)
+	if _, err := runRoot(t, srv.URL, "release", "edit", "v1"); err == nil {
+		t.Fatal("옵션 없이 성공하면 안 된다")
+	}
+	if _, err := runRoot(t, srv.URL, "release", "edit", "v1", "--notes", "a", "--notes-file", "x"); err == nil {
+		t.Fatal("notes와 notes-file 동시는 거부해야 한다")
 	}
 }

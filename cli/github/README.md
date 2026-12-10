@@ -111,6 +111,7 @@ github-cli --help
 | `file get <path>` | 저장소 파일 전체 내용 조회 (`--ref`로 브랜치·태그·커밋 SHA 지정) |
 | `release list [--limit]` / `release view <tag>` | Release 목록·상세(본문·자산) 조회 |
 | `release create <tag> [파일…] [--title --notes\|--notes-file --generate-notes --target --draft --prerelease --latest]` | Release를 만들고 파일을 자산으로 올림 |
+| `release edit <tag> [--notes\|--notes-file --title]` | 기존 Release의 본문·제목을 바꾼다(본문은 통째로 교체) |
 | `release upload <tag> <파일…> [--clobber]` | 기존 Release에 자산 추가. 같은 이름이 있으면 거부, `--clobber`(바꾸기)는 **기본으로 막힘** — 허용 목록 `release upload --clobber` |
 | `secret list [--env]` | Actions 시크릿 이름·만든/바꾼 시각(값은 API로 읽을 수 없다). 설정·삭제는 없다 |
 | `api <경로> [-X 메서드] [-f k=v] [--input 파일] [--paginate]` | REST API를 직접 부른다(`{owner}`·`{repo}`는 `--repo`). GET·HEAD 그대로, POST·PUT·PATCH는 **허용 목록 `api POST` 등**, DELETE는 늘 막힘 — 아래 「api」 |

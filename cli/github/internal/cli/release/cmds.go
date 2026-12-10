@@ -173,6 +173,60 @@ func newCreateCmd() *cobra.Command {
 	return cmd
 }
 
+func newEditCmd() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "edit <tag>",
+		Short: "기존 Release의 본문·제목을 고친다(--notes·--notes-file·--title 중 하나 이상)",
+		Long: `기존 Release의 본문(--notes·--notes-file)과 제목(--title)을 고친다. 줄 옵션만 바꾸고 나머지는 그대로 둔다.
+초안은 태그로 찾지 못한다 — 초안은 release list로 본다.`,
+		Args: cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			f := cmd.Flags()
+			title, _ := f.GetString("title")
+			notes, _ := f.GetString("notes")
+			notesFile, _ := f.GetString("notes-file")
+			if f.Changed("notes") && notesFile != "" {
+				return fmt.Errorf("--notes와 --notes-file은 함께 줄 수 없습니다")
+			}
+			if notesFile != "" {
+				b, err := os.ReadFile(notesFile)
+				if err != nil {
+					return err
+				}
+				notes = string(b)
+			}
+			setNotes := f.Changed("notes") || notesFile != ""
+			if !setNotes && title == "" {
+				return fmt.Errorf("--notes·--notes-file·--title 중 하나 이상이 필요합니다")
+			}
+			e, err := setup(cmd)
+			if err != nil {
+				return err
+			}
+			r, _, err := e.client.Repositories.GetReleaseByTag(cmd.Context(), e.owner, e.repo, args[0])
+			if err != nil {
+				return err
+			}
+			patch := &github.RepositoryRelease{}
+			if setNotes {
+				patch.Body = github.Ptr(notes)
+			}
+			if title != "" {
+				patch.Name = github.Ptr(title)
+			}
+			r, _, err = e.client.Repositories.EditRelease(cmd.Context(), e.owner, e.repo, r.GetID(), patch)
+			if err != nil {
+				return err
+			}
+			return cliutil.WriteResult(cmd.OutOrStdout(), e.cfg, newReleaseResult(r, true), nil)
+		},
+	}
+	cmd.Flags().String("title", "", "새 제목")
+	cmd.Flags().String("notes", "", "새 본문(전체를 바꾼다)")
+	cmd.Flags().String("notes-file", "", "새 본문 파일(전체를 바꾼다)")
+	return cmd
+}
+
 func newUploadCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "upload <tag> <파일…>",

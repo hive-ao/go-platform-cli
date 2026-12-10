@@ -1,4 +1,4 @@
-// Package release lists, views, creates GitHub Releases and uploads assets.
+// Package release lists, views, creates, edits GitHub Releases and uploads assets.
 // There is no delete; replacing an existing asset (upload --clobber) deletes
 // the old one and is closed by default (pkg/guard).
 package release
@@ -17,7 +17,7 @@ func NewCommand() *cobra.Command {
 		Use:   "release",
 		Short: "GitHub Release를 조회·생성하고 자산을 올린다 (삭제 없음)",
 	}
-	cmd.AddCommand(newListCmd(), newViewCmd(), newCreateCmd(), newUploadCmd())
+	cmd.AddCommand(newListCmd(), newViewCmd(), newCreateCmd(), newEditCmd(), newUploadCmd())
 	return cmd
 }
 
