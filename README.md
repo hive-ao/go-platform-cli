@@ -19,6 +19,7 @@ CLI 모노레포. 파편화된 go-*-cli를 한곳에 모아 관리한다. CLI �
 | [cli/grafana](cli/grafana) | `grafana-cli` | Grafana 대시보드·Loki·Prometheus·알림·Tempo 조회 |
 | [cli/kafka](cli/kafka) | `kafka-cli` | Kafka 클러스터·토픽·컨슈머 그룹 조회 |
 | [cli/mariadb](cli/mariadb) | `mariadb-cli` | MariaDB에 SQL 한 문장 — DELETE·DROP·TRUNCATE 차단 |
+| [cli/notion](cli/notion) | `notion-cli` | Notion 검색·페이지·블록·데이터베이스·댓글·사용자 조회·작성 — archive는 허용 목록 |
 | [cli/quality](cli/quality) | `quality-cli` | 커버리지 보고서에서 테스트가 지나지 않은 줄 조회 |
 | [cli/slack](cli/slack) | `slack-cli` | Slack 채널·스레드·사용자 조회, 메시지 전송 |
 | [cli/sonar](cli/sonar) | `sonar-cli` | SonarQube(Server·Cloud) 품질 게이트·이슈·커버리지 조회 |

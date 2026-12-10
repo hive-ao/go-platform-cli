@@ -1,0 +1,23 @@
+# ~/.notion-cli/config.yaml — notion-cli auth login 이 만든다(권한 600).
+# 우선순위: 플래그 > 환경변수(NOTION_CLI_*) > 프로필. 내용 전체를 NOTION_CLI_CONFIG_DATA 로 줄 수도 있다.
+default:
+  # 내부 통합 토큰 (노션 › 설정 › 연결 › 통합 개발 › 내부 통합 시크릿). 환경변수 NOTION_CLI_TOKEN
+  token: ""
+  # API 주소. 기본 https://api.notion.com (NOTION_CLI_URL)
+  # url: https://api.notion.com
+  # Notion-Version 헤더. 기본 2022-06-28 (NOTION_CLI_VERSION)
+  # version: "2022-06-28"
+  # 요청 시간 상한(초). 기본 30 (NOTION_CLI_TIMEOUT)
+  # timeout: 30
+
+# 워크스페이스가 여럿이면 --profile <이름> 또는 NOTION_CLI_PROFILE
+# profiles:
+#   work:
+#     token: ""
+
+output:
+  # human(표) | json | yaml  (NOTION_CLI_OUTPUT, --json, --yaml)
+  format: human
+agent:
+  # true 면 항상 JSON 봉투 (NOTION_CLI_AGENT_MODE, --agent)
+  enabled: false
