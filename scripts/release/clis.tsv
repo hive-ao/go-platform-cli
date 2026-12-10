@@ -12,6 +12,7 @@
 #
 # name	bin	first	paths
 aws	aws-ro-cli	0.3.2	pkg/agent pkg/guard pkg/output
+brave	brave-cli	0.1.0	pkg/agent pkg/brave pkg/configsrc pkg/guard pkg/output pkg/rawapi
 client	client-cli	0.1.0	pkg/agent pkg/guard pkg/output
 cloudflare	cloudflare-cli	0.1.3	pkg/agent pkg/guard pkg/output pkg/rawapi
 docker	docker-cli	0.1.0	pkg/agent pkg/guard pkg/output
