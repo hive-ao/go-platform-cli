@@ -59,3 +59,9 @@
 - 탭 push, 6개 CLI 실제 릴리스: 배포 할일 #f3ea4988이 한다.
 - `main` push·버전 올리기: 이 일은 `develop` 커밋까지만 한다.
 - apt·rpm 저장소 호스팅(서명 키 운영): 하이브와 같이 파일 내려받기로 대신한다.
+
+## 결과 (12-10, #1c3cf1b5 `f76c258`)
+
+- 완료 기준 전부 실측 통과(plan_test 43·package_test 33·tap-sync_test 18, github 0.0.0-test 패키지·`shasum -c`·bsdtar·brew 로컬 탭 설치, `REPAIR_CHECK=1` 다시 빌드 0, actionlint, `make build vet test`).
+- 정한 것은 [docs/design.md](../design.md) 「결정」에 옮겼다(nfpm `v2.46.3` 고정, formula 설명 출처, tap-sync는 정식 태그만).
+- 남은 것: Actions에서 nfpm 설치 단계의 실제 실행은 첫 릴리스 때 본다. 탭 push·6개 CLI 실제 릴리스는 #f3ea4988. apt·dnf 컨테이너 설치 시험은 하지 않았다(범위 밖).

@@ -8,4 +8,4 @@
 - [x] [20261112-bypass](20261112-bypass.md) — SDK 범용 경로·공식 aws CLI 바이패스, 위험한 것만 CLI가 거름 #4336f99e #c37ef6b0
 - [x] [20261119-git-credential-helper](20261119-git-credential-helper.md) — github-cli·gitlab-cli git credential helper 하위 명령 #1ace04d6 #3d5e691d
 - [ ] [20261122-config-data-env](20261122-config-data-env.md) — 설정 파일 내용을 env `<NAME>_CLI_CONFIG_DATA`로(하이브 실행기 메모리 전용 설정) #995c3bfe
-- [ ] [20261210-release-packaging](20261210-release-packaging.md) — 릴리스에 tar.gz·deb·rpm·brew formula와 CLI별 빌드 대상(맥 전용) — 배포 #f3ea4988의 선행
+- [x] [20261210-release-packaging](20261210-release-packaging.md) — 릴리스에 tar.gz·deb·rpm·brew formula와 CLI별 빌드 대상(맥 전용) — 배포 #f3ea4988의 선행 #1c3cf1b5(f76c258)

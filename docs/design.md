@@ -39,8 +39,10 @@ go-platform-cli/
 │   ├── output/                표·JSON·YAML 출력
 │   └── <이름>/                 새 CLI가 쓰는 API 클라이언트
 ├── .github/workflows/         ci.yml(수동 실행 — 모듈 순회 build·vet·test) · release.yml(잡 하나, 바뀐 CLI만 태그·Release)
-├── scripts/release/           clis.tsv(CLI 목록) · plan.sh(대상·버전) · publish.sh → publish-one.sh(CLI마다 릴리스)
-│                              · build.sh(4개 대상 교차 빌드) · plan_test.sh
+├── scripts/release/           clis.tsv(CLI 목록·빌드 대상) · plan.sh(대상·버전) · publish.sh → publish-one.sh(CLI마다 릴리스)
+│                              · build.sh(targets 대상 교차 빌드) · package.sh(tar.gz·deb·rpm·formula·SHA256SUMS)
+│                              · tap-sync.sh(탭 클론에 formula 커밋, 로컬 전용) · lib.sh · *_test.sh
+├── packaging/                 homebrew/formula.rb.tmpl · nfpm/nfpm.yaml.tmpl — package.sh가 CLI마다 채운다
 ├── docs/                      저장소 전체 설계·작업 계획
 ├── go.work / go.work.sum      모든 cli/*·pkg/* 를 use
 ├── Makefile                   모듈 순회 build·vet·test·tidy
@@ -64,9 +66,13 @@ go-platform-cli/
 | 변경 로그는 저장소 루트 하나 | `hivectl commit --changelog`가 루트 `changelog/`에 쓴다. 항목 제목에 CLI 이름을 붙여 가른다 |
 | 기존 go-*-cli는 `git subtree add`로 옮겼다(이력 보존). 그 뒤 이력 전체의 작성자를 `syaku@naver.com`으로 맞춰 다시 썼다(사람 결정 2026-11-04). 옛 저장소에 그 뒤 들어온 변경은 옛 diff를 `cli/<이름>`에 적용해 더했고, 2026-11-04 옛 저장소 main 병합을 멈춘 뒤 마지막으로 맞췄다(출처 커밋은 아래 「CLI 목록」). 이전용 스크립트(`scripts/migrate/`)는 이전이 끝나 지웠다 — git 이력에 있다 | 옛 저장소는 보관한다. 새 작업은 이 저장소에서만 한다. 계획: [docs/tasks/20261104-cli-consolidation.md](tasks/20261104-cli-consolidation.md) |
 | `go.work`는 `go 1.26.2` | `go.work`의 `go` 줄은 모든 `use` 모듈의 `go` 줄 이상이어야 한다 — `cli/git`의 `go.mod`가 1.26.2다. 옛 CI도 1.26.x였다 |
-| 태그 `cli/<이름>/vX.Y.Z`, 자산 `<바이너리>-<os>-<arch>` — 이 저장소(공개) Release | 모듈 경로가 `<저장소>/cli/<이름>`이라 Go가 그 접두로 태그를 찾는다. 저장소가 공개라 로그인 없이 받는다. 옛 hive-releases의 `<이름>-cli/…` 릴리스는 그대로 남아 있고 더 올리지 않는다 |
+| 태그 `cli/<이름>/vX.Y.Z`, 이 저장소(공개) Release. 자산은 실행 파일 `<바이너리>-<os>-<arch>`, `<바이너리>-v<ver>-<os>-<arch>.tar.gz`, linux 대상만 `<바이너리>_<ver>_<arch>.deb`·`<바이너리>-<ver>-1.<x86_64\|aarch64>.rpm`(nfpm, `/usr/bin/<바이너리>`, 의존성 없음), Homebrew formula `<바이너리>.rb`, `SHA256SUMS`(`<ver>`는 `v`를 뗀 버전) | 모듈 경로가 `<저장소>/cli/<이름>`이라 Go가 그 접두로 태그를 찾는다. 저장소가 공개라 로그인 없이 받는다. 실행 파일 이름은 하이브 노드·설치기가 받는 이름이라 그대로 두고, 패키지는 하이브 본체와 같은 길(brew·deb·rpm·tar.gz)로 더했다(2026-12-10, 주제 #ffdc6ed0 「brew 와 같은 저장소 패키지도 제공한다」). 옛 hive-releases의 `<이름>-cli/…` 릴리스는 그대로 남아 있고 더 올리지 않는다. 계획: [docs/tasks/20261210-release-packaging.md](tasks/20261210-release-packaging.md) |
+| CLI별 빌드 대상은 `clis.tsv`의 선택 5번째 열 `targets`(쉼표로 가른 `os/arch`, 비면 darwin·linux × arm64·amd64 4개). 이 열 하나가 빌드·패키지·빌드 매트릭스·덜 끝난 릴리스 판정을 정한다 — linux가 없으면 deb·rpm이 없고 formula는 `on_linux` 대신 `depends_on :macos` | 맥 전용 CLI(osascript를 쓰는 apple-cli)는 빌드 태그가 없어 linux로도 빌드된다. linux 자산이 올라가면 리눅스에서 깔리고 실행에서 실패한다 |
+| formula 이름 = 바이너리 이름(`brew install hive-ao/tap/<바이너리>`), 설명은 루트 `README.md` CLI 표의 첫 마디. 탭 `hive-ao/homebrew-tap`에는 Actions가 올리지 않는다 — 로컬 `scripts/release/tap-sync.sh <CLI…>`가 정식(접미 없는) 태그의 최신 Release에서 formula를 받아 탭 클론(기본 `../homebrew-tap`)에 커밋만 하고 push는 부른 쪽이 정한다 | `git`·`docker`·`aws`·`terraform`이 homebrew-core 이름과 겹쳐 탭 이름까지 붙여 깐다. 다른 저장소에 쓸 토큰 시크릿이 새로 필요하고, Actions는 배포 때만 최소로 쓴다는 결정(2026-11-05)과 맞지 않는다 |
+| nfpm은 `v2.46.3` 고정 — 버전은 `scripts/release/package.sh`의 `NFPM_VERSION` 한 줄, 설치는 `make nfpm-install`(Actions·로컬 같은 진입점) | v2.47부터 go.mod가 더 높은 Go를 요구해 toolchain 내려받기가 생긴다 |
+| `REPAIR_CHECK`의 덜 끝난 릴리스 판정은 그 Release가 만들어진 방식을 따른다 — 실행 파일 아닌 자산이 하나라도 있으면 targets대로 실행 파일·패키지 전부를, 실행 파일뿐이면(패키징 전 옛 릴리스) 실행 파일만 본다. 올리는 순서는 패키지 → 실행 파일 → `SHA256SUMS` | 옛 18개 CLI의 Release를 패키지가 없다고 모두 다시 빌드하지 않게 한다. 순서를 정해 두어 올리다 멈춘 릴리스가 옛 릴리스 모양이 되지 않는다 |
 | 태그는 `main` push 때 `release.yml`이 단다 — 마지막 태그 뒤 그 CLI 빌드 경로(`cmd/`·`internal/`·`go.mod`·`go.sum`, `clis.tsv` paths)가 바뀐 CLI만, feat → minor·그 밖 → patch. 태그가 아직 없으면 `clis.tsv` first(옛 저장소 마지막 태그의 다음) | 옛 go-*-cli release.yml 규칙 그대로, CLI별로. 바뀐 CLI만 빌드해야 비공개 저장소 Actions 분(무료 월 2,000분)을 넘지 않는다 |
-| Actions는 배포할 때만 쓴다 — `release.yml`(main push)만 자동, `ci.yml`은 수동 실행. 배포는 **잡 하나**: `plan.sh`로 바뀐 CLI를 정하고, CLI마다 차례로(`publish.sh` → `publish-one.sh`) vet·test → 4개 대상 병렬 교차 빌드(`build.sh`) → 태그 → Release. 한 CLI가 실패해도 나머지는 계속하고 끝에 실패 목록을 요약에 적어 실패로 끝낸다 | 사람 결정 2026-11-05 "액션은 정식 배포할때만 사용해라", "github actions 컴퓨트 사용을 최소화해라". 잡은 분 단위로 올림되므로 잡 수 자체를 줄인다. 다시 돌리기는 `rerun --failed` 대신 workflow_dispatch(CLI 하나)나 다음 main push의 `REPAIR_CHECK`. 모듈·GOCACHE는 CLI 사이에 공유한다 |
+| Actions는 배포할 때만 쓴다 — `release.yml`(main push)만 자동, `ci.yml`은 수동 실행. 배포는 **잡 하나**: `plan.sh`로 바뀐 CLI를 정하고, CLI마다 차례로(`publish.sh` → `publish-one.sh`) vet·test → `targets` 대상 병렬 교차 빌드(`build.sh`) → 패키지(`package.sh`) → 태그 → Release. 한 CLI가 실패해도 나머지는 계속하고 끝에 실패 목록을 요약에 적어 실패로 끝낸다 | 사람 결정 2026-11-05 "액션은 정식 배포할때만 사용해라", "github actions 컴퓨트 사용을 최소화해라". 잡은 분 단위로 올림되므로 잡 수 자체를 줄인다. 다시 돌리기는 `rerun --failed` 대신 workflow_dispatch(CLI 하나)나 다음 main push의 `REPAIR_CHECK`. 모듈·GOCACHE는 CLI 사이에 공유한다 |
 
 ## 새 CLI를 더할 때
 
@@ -75,7 +81,7 @@ go-platform-cli/
 3. 클라이언트는 위 결정대로 — 태그 있는 SDK면 `require`, 없으면 `pkg/<이름>`을 만든다.
 4. `cli/<이름>/docs/design.md`(계획자)·`cli/<이름>/README.md`를 둔다. 루트 `README.md` 목록에 한 줄.
 5. 결과·오류 출력은 `pkg/output`·`pkg/agent`, 되돌릴 수 없는 명령은 `RunE` 맨 앞에서 `pkg/guard`(`guard.Check(<바이너리>, guard.Op(cmd.CommandPath()), <이유>)`)로 막는다. 문자열 오류 코드를 쓰면 막힌 명령은 `not_allowed`.
-6. 릴리스 등록 — `scripts/release/clis.tsv`에 한 줄(바이너리·첫 버전·빌드 경로). 빠지면 `ci.yml`이 실패한다.
+6. 릴리스 등록 — `scripts/release/clis.tsv`에 한 줄(바이너리·첫 버전·빌드 경로, 맥 전용이면 5번째 열 `targets`에 `darwin/arm64,darwin/amd64`). 빠지면 `ci.yml`이 실패한다. 탭에 올리려면 첫 릴리스 뒤 `scripts/release/tap-sync.sh <이름>`.
 
 ## CLI 목록
 
