@@ -33,4 +33,5 @@ use (
 	./pkg/output
 	./pkg/rawapi
 	./pkg/sqlite
+	./pkg/telegram
 )
