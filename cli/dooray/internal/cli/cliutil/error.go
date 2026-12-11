@@ -9,6 +9,7 @@ import (
 	"net/url"
 
 	"github.com/hive-ao/go-platform-cli/pkg/agent"
+	"github.com/hive-ao/go-platform-cli/pkg/guard"
 
 	"github.com/hive-ao/go-integrations-sdk/pkg/dooray"
 	"github.com/hive-ao/go-platform-cli/cli/dooray/internal/config"
@@ -40,6 +41,10 @@ func classify(err error) (httpCode, exitCode int) {
 	var profileErr *config.ProfileError
 	if errors.As(err, &profileErr) {
 		return http.StatusBadRequest, 5
+	}
+
+	if guard.IsNotAllowed(err) {
+		return http.StatusForbidden, 3
 	}
 
 	status := httpStatusCode(err)

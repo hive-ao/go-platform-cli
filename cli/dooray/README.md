@@ -147,6 +147,7 @@ Dooray 업무 화면은 `"DEV/42"` 같은 별칭을 클릭 한 번으로 복사�
 | `post comment get <number\|id> <log-id>` | 업무 댓글 상세 조회 (`--project`) |
 | `post comment create <number\|id>` | 업무 댓글 등록 (`--project`, `--body`(필수)) |
 | `post comment update <number\|id> <log-id>` | 업무 댓글 수정 (`--project`, `--body`(필수)) |
+| `post comment delete <number\|id> <log-id>` | 업무 댓글 삭제 (`--project`, `--yes`). 기본으로 막힘 — `~/.config/hive-cli/allow.yaml`의 `dooray-cli`에 `post comment delete`가 있어야 한다 |
 | `wiki list` | 위키 페이지 목록 조회 (`--project`, `--parent` 생략 시 최상위 페이지) |
 | `wiki get <page-id>` | 위키 페이지 상세 조회 (`--project` 불필요 — page-id만으로 조회 가능) |
 | `wiki create <md-file>` | 위키 페이지 등록 (`--project`, `--subject`로 제목을 따로 주면 파일 내용이 그대로 본문이 된다(H1을 제목으로 뽑지 않음), `--parent` 생략 시 루트에 생성, `--referrer` 참조자 id·이메일, 반복 지정 가능) |
@@ -295,7 +296,7 @@ dooray-cli cache clear
 
 ## ⚠️ 삭제·수정 제약 안내
 
-`dooray-cli`는 삭제(comment/wiki/drive 등) 기능을 제공하지 않는다 — 내부적으로 쓰는 [`go-integrations-sdk`](https://github.com/hive-ao/go-integrations-sdk)가 정책상 삭제 API를 감싸지 않기 때문이다(과거엔 `post comment delete`/`wiki delete`/`wiki comment delete`가 확인 프롬프트와 함께 존재했으나 2026-07-09 SDK 전환 시 완전히 제거했다. `drive file delete`/`drive shared-link delete`는 애초에 만들지 않았다). 이름은 `delete`/`update`지만 Dooray REST API 자체에 엔드포인트가 없어 실행 전에 항상 거부되는 stub 커맨드도 별도로 있다. 실행 전 아래 표로 확인한다.
+`dooray-cli`는 업무 댓글 삭제(`post comment delete`, 허용 목록으로 열었을 때만)를 빼고 삭제(wiki/drive 등) 기능을 제공하지 않는다 — 내부적으로 쓰는 [`go-integrations-sdk`](https://github.com/hive-ao/go-integrations-sdk)가 정책상 삭제 API를 감싸지 않기 때문이다(과거엔 `post comment delete`/`wiki delete`/`wiki comment delete`가 확인 프롬프트와 함께 존재했으나 2026-07-09 SDK 전환 시 완전히 제거했다. `drive file delete`/`drive shared-link delete`는 애초에 만들지 않았다). 이름은 `delete`/`update`지만 Dooray REST API 자체에 엔드포인트가 없어 실행 전에 항상 거부되는 stub 커맨드도 별도로 있다. 실행 전 아래 표로 확인한다.
 
 | 커맨드 | 상태 | 비고 |
 |---|---|---|
