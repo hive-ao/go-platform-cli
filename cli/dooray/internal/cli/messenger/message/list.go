@@ -66,9 +66,9 @@ type listOptions struct {
 	Since     string
 }
 
-// fetchMessages reads the messages the options select. hasMore is only
-// meaningful without --since (the since read stops at the time boundary or
-// the size limit, never reporting server paging).
+// fetchMessages reads the messages the options select. hasMore reports that
+// more messages exist beyond the page (with --since: sent at or after the
+// time but past the size limit).
 func fetchMessages(client *dooray.Client, o listOptions) (result listResult, hasMore bool, err error) {
 	if o.ChannelID == "" {
 		return nil, false, errors.New("channel id is required")
@@ -86,12 +86,11 @@ func fetchMessages(client *dooray.Client, o listOptions) (result listResult, has
 		if perr != nil {
 			return nil, false, errors.New("--since must be RFC 3339, e.g. 2026-12-11T09:00:00+09:00")
 		}
-		msgs, err = client.ListChannelMessagesSince(o.ChannelID, since, o.Size)
-		if err != nil {
-			return nil, false, err
+		sp, serr := client.ListChannelMessagesSince(o.ChannelID, since, o.Size)
+		if serr != nil {
+			return nil, false, serr
 		}
-		// 몇 개까지 읽는지가 limit이라 꽉 찼으면 더 있을 수 있다.
-		hasMore = len(msgs) >= o.Size
+		msgs, hasMore = sp.Messages, sp.HasMore
 	} else {
 		page, perr := client.ListChannelMessages(o.ChannelID, dooray.ListChannelMessagesOptions{
 			Size:     o.Size,
