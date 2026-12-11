@@ -15,6 +15,11 @@ require (
 	gopkg.in/yaml.v3 v3.0.1
 )
 
+require (
+	github.com/inconshreveable/mousetrap v1.1.0 // indirect
+	golang.org/x/sys v0.49.0 // indirect
+)
+
 replace github.com/hive-ao/go-platform-cli/pkg/agent => ../../pkg/agent
 
 replace github.com/hive-ao/go-platform-cli/pkg/brave => ../../pkg/brave
