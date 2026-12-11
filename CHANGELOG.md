@@ -1,6 +1,7 @@
 # CHANGELOG
 
 ## 2026-12-11
+- release: 삭제 명령 대상 대조·id 형식 검증 고침(afc474a)이 든 dooray-cli v0.10.1·gitlab-cli v0.15.1·github-cli v0.11.1 릴리스, 리눅스 기계 교체(맥·탭 formula는 남음). 상세는 changelog/20261211.md
 - release 마무리: 맥 `~/.local/bin`의 dooray-cli v0.10.0·gitlab-cli v0.15.0·github-cli v0.11.0 교체(SHA256 대조, 옛 판 `*.prev`)와 탭 formula 3개 push. 상세는 changelog/20261211.md
 - release: 삭제 명령이 든 dooray-cli v0.10.0·gitlab-cli v0.15.0·github-cli v0.11.0 릴리스(run 48702124836). 상세는 changelog/20261211.md
 - gitlab-cli·github-cli: 댓글 삭제 명령 5개(`comment delete`·`issue comment delete`·`discussion delete` / `issue comment delete`·`pr comment delete`·`pr review delete`) — 가드로 기본 막힘. 상세는 changelog/20261211.md
