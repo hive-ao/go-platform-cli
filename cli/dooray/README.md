@@ -176,6 +176,7 @@ Dooray 업무 화면은 `"DEV/42"` 같은 별칭을 클릭 한 번으로 복사�
 | `messenger dm` | 메신저로 1:1 다이렉트 메시지 전송 (`--to`(필수, organizationMemberId), `--text`(필수)) |
 | `messenger channel list` | 내가 속한 메신저 채널 목록 조회 |
 | `messenger channel members <channel-id>` | 메신저 채널의 참여자 목록 조회 — 이름·이메일 포함 (채널 목록 응답에서 파생, 구성원별 단건 조회) |
+| `messenger message list <channel-id>` | 메신저 채널·스레드 채널의 메시지 조회 (읽기 전용, 공식 문서 밖 엔드포인트) — 기본 최신순 `--size`(기본 50), `--before <메시지 id>`(더 오래된 것 최신순), `--after <메시지 id>`(더 새것 오래된 순), `--since <RFC 3339>`(그 시각 이후 오래된 순 최대 `--size`개). 멘션 대상은 `mentionedMemberIds`, 스레드는 `threadChannelId`를 채널 id로 다시 넣어 읽는다 |
 | `member me` | 내 회원 정보 조회 (일반 토큰) |
 | `member search` | 이름·이메일·사용자 코드로 구성원 검색 (일반 토큰, `--name`, `--email`, `--user-code` 중 하나 이상) |
 | `member list` | 조직 전체 회원 목록 조회 (**Admin API 토큰 필요**, `--email`, `--user-code`, `--tenant-role`) |

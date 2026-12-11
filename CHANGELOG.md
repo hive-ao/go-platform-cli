@@ -1,6 +1,7 @@
 # CHANGELOG
 
 ## 2026-12-11
+- dooray-cli: `messenger message list <channel-id>` 신설(채널·스레드 메시지 읽기, `--size/--before/--after/--since`). SDK `pkg/dooray` 메시지 조회(551d5bf22, 아직 태그 없음 — 의존은 임시 pseudo-version). 새 판 릴리스는 SDK 태그 뒤. 상세는 changelog/20261211.md
 - release 마무리: 맥 `~/.local/bin`의 dooray-cli v0.10.1·gitlab-cli v0.15.1·github-cli v0.11.1 교체(SHA256 대조, 직전 판 `*.prev`)와 탭 formula 3개 push. 상세는 changelog/20261211.md
 - release: 삭제 명령 대상 대조·id 형식 검증 고침(afc474a)이 든 dooray-cli v0.10.1·gitlab-cli v0.15.1·github-cli v0.11.1 릴리스, 리눅스 기계 교체(맥·탭 formula는 남음). 상세는 changelog/20261211.md
 - release 마무리: 맥 `~/.local/bin`의 dooray-cli v0.10.0·gitlab-cli v0.15.0·github-cli v0.11.0 교체(SHA256 대조, 옛 판 `*.prev`)와 탭 formula 3개 push. 상세는 changelog/20261211.md
