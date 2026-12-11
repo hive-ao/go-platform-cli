@@ -16,10 +16,10 @@ import (
 func NewCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "comment",
-		Short: "GitLab MR 댓글을 조회·생성·수정한다",
+		Short: "GitLab MR 댓글을 조회·생성·수정·삭제한다",
 	}
 
-	cmd.AddCommand(newListCmd(), newCreateCmd(), newUpdateCmd())
+	cmd.AddCommand(newListCmd(), newCreateCmd(), newUpdateCmd(), newDeleteCmd())
 
 	return cmd
 }

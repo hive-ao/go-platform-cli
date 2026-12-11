@@ -75,6 +75,7 @@ github-cli --help
 | `issue update <number>` | 이슈 수정 (제목/본문/담당자/라벨/마일스톤 등) |
 | `issue close <number>` / `issue reopen <number>` | 이슈 닫기/다시 열기 |
 | `issue comment list/create/update <issue-number>` | 이슈 댓글 조회/생성/수정 (`--body` 없으면 `$EDITOR`) |
+| `issue comment delete <issue-number> <comment-id>` | 이슈 댓글 삭제 — **기본으로 막힘**, 허용 목록에 `issue comment delete` (`--yes`) |
 | `pr list` | PR 목록 조회 (`--repo` 단일 저장소만) |
 | `pr view <number>` | PR 상세 조회 |
 | `pr diff <number>` | PR 변경 파일과 unified diff 조회 — AI 코드리뷰용 |
@@ -84,7 +85,9 @@ github-cli --help
 | `pr reopen <number>` | 닫힌 PR을 다시 열기 |
 | `pr merge <number>` | PR 병합 실행 (기본은 fast-forward — base 브랜치를 PR head로 옮겨 머지 커밋이 생기지 않는다. 리베이스가 필요하면 실패한다. `--merge-method`로 ff/merge/squash/rebase 지정. `--delete-branch`로 병합 후 head 브랜치 삭제(같은 저장소 브랜치만, 허용 목록 없이 된다). `git revert`로 되돌릴 수 있다) |
 | `pr comment list/create/update <pr-number>` | PR 대화형 댓글 조회/생성/수정 |
+| `pr comment delete <pr-number> <comment-id>` | PR 대화형 댓글 삭제 — **기본으로 막힘**, 허용 목록에 `pr comment delete` (`--yes`) |
 | `pr review list <pr-number>` | 인라인 diff 코드리뷰 댓글 목록 |
+| `pr review delete <pr-number> <comment-id>` | PR 인라인 리뷰 댓글 삭제 — **기본으로 막힘**, 허용 목록에 `pr review delete` (`--yes`) |
 | `pr review create <pr-number>` | 리뷰 제출 (`--event` 필수, `--comment path:line:body` 반복 지정으로 인라인 댓글 포함) |
 | `workflow list` | 레포의 워크플로우 정의 목록 조회 |
 | `workflow run <file\|id> --ref <branch\|tag>` | 워크플로우 수동 실행(workflow_dispatch) — `--input KEY=VALUE` 반복, 확인 프롬프트(`--yes`·`--agent`면 생략). 새 run ID는 주지 않으니 `run list --branch <ref> --event workflow_dispatch`로 찾는다 |

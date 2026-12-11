@@ -155,6 +155,9 @@ gitlab-cli --help
 | `comment list <mr-iid>` | MR 댓글 목록 조회 |
 | `comment create <mr-iid>` | 댓글 작성 (`--body` 없으면 `$EDITOR`) |
 | `comment update <mr-iid> <note-id>` | 댓글 수정 |
+| `comment delete <mr-iid> <note-id>` | MR 댓글 삭제 — **기본으로 막힘**, 허용 목록에 `comment delete` (`--yes`) |
+| `issue comment delete <issue-iid> <note-id>` | 이슈 댓글 삭제 — **기본으로 막힘**, 허용 목록에 `issue comment delete` (`--yes`) |
+| `discussion delete <mr-iid> <discussion-id> <note-id>` | 인라인 디스커션의 댓글 삭제 — **기본으로 막힘**, 허용 목록에 `discussion delete` (`--yes`) |
 | `discussion list <mr-iid>` | 인라인 코드리뷰 댓글 목록 (해결 여부 포함) |
 | `discussion create <mr-iid>` | diff의 특정 파일·줄에 인라인 댓글 게시 |
 | `discussion resolve <mr-iid> <discussion-id>` | 인라인 댓글 해결/`--unresolve`로 취소 |

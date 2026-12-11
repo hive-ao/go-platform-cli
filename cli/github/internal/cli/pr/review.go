@@ -17,10 +17,10 @@ import (
 func newReviewCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "review",
-		Short: "GitHub PR 인라인 코드리뷰 댓글을 조회·생성한다",
+		Short: "GitHub PR 인라인 코드리뷰 댓글을 조회·생성·삭제한다",
 	}
 
-	cmd.AddCommand(newReviewListCmd(), newReviewCreateCmd())
+	cmd.AddCommand(newReviewListCmd(), newReviewCreateCmd(), newReviewDeleteCmd())
 
 	return cmd
 }
