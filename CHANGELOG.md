@@ -1,6 +1,7 @@
 # CHANGELOG
 
 ## 2026-12-11
+- release: 비서 앱 CLI 7개 v0.1.0 Release·탭 formula·brew install 완료 — brave go.mod tidy, telegram 교차 빌드는 대상을 하나씩. 상세는 changelog/20261211.md
 - release: clis.tsv msgraph 행 4열로, apple 행 targets(darwin만) 추가, output-diff/msgraph.sh 삭제 — 비서 앱 CLI 7개 첫 릴리스 준비. 상세는 changelog/20261211.md
 
 ## 2026-12-10
