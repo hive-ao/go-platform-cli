@@ -44,11 +44,23 @@ func newReviewDeleteCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if _, err := parseNumber("PR 번호", args[0]); err != nil {
+			number, err := parseNumber("PR 번호", args[0])
+			if err != nil {
 				return err
 			}
 			commentID, err := parseCommentID(args[1])
 			if err != nil {
+				return err
+			}
+			client, err := api.NewClientWithBaseURL(cfg.Default.Token, cfg.Default.Timeout, cfg.Default.Host)
+			if err != nil {
+				return err
+			}
+			c, _, err := client.PullRequests.GetComment(cmd.Context(), owner, name, commentID)
+			if err != nil {
+				return err
+			}
+			if err := cliutil.CheckBelongs("PR", number, commentID, c.GetPullRequestURL()); err != nil {
 				return err
 			}
 			yes, _ := cmd.Flags().GetBool("yes")
@@ -60,10 +72,6 @@ func newReviewDeleteCmd() *cobra.Command {
 				if !ok {
 					return nil
 				}
-			}
-			client, err := api.NewClientWithBaseURL(cfg.Default.Token, cfg.Default.Timeout, cfg.Default.Host)
-			if err != nil {
-				return err
 			}
 			if _, err := client.PullRequests.DeleteComment(cmd.Context(), owner, name, commentID); err != nil {
 				return err

@@ -4,6 +4,7 @@ package discussion
 
 import (
 	"fmt"
+	"regexp"
 
 	"github.com/spf13/cobra"
 
@@ -12,6 +13,9 @@ import (
 	"github.com/hive-ao/go-platform-cli/cli/gitlab/internal/cli/cliutil"
 	"github.com/hive-ao/go-platform-cli/cli/gitlab/internal/config"
 )
+
+// discussionIDPattern is the GitLab discussion id shape: a 40-char lowercase hex SHA.
+var discussionIDPattern = regexp.MustCompile(`^[0-9a-f]{40}$`)
 
 type discussionDeleteResult struct {
 	IID          int    `json:"iid" yaml:"iid"`
@@ -51,6 +55,9 @@ func newDeleteCmd() *cobra.Command {
 				return err
 			}
 			discussionID := args[1]
+			if !discussionIDPattern.MatchString(discussionID) {
+				return fmt.Errorf("디스커션 ID는 40자리 16진 문자열이어야 합니다: %s", discussionID)
+			}
 			noteID, err := parseInt("note ID", args[2])
 			if err != nil {
 				return err

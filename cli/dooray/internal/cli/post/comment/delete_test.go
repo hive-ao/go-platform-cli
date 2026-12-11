@@ -71,3 +71,16 @@ func TestDeleteCommentAPIError(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 }
+
+func TestLogIDPattern(t *testing.T) {
+	for _, ok := range []string{"4484997260246095613", "1"} {
+		if !logIDPattern.MatchString(ok) {
+			t.Errorf("%q는 통과해야 한다", ok)
+		}
+	}
+	for _, bad := range []string{"", "abc", "12/34", "../1", "12 3", "1\n2", "-1"} {
+		if logIDPattern.MatchString(bad) {
+			t.Errorf("%q는 거절돼야 한다", bad)
+		}
+	}
+}

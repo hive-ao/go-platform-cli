@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strings"
 	"time"
 
@@ -30,6 +31,9 @@ type deleteResult struct {
 func (r deleteResult) String() string {
 	return "삭제됨: " + r.ID
 }
+
+// logIDPattern은 두레이 댓글(log) id 모양(숫자만, 예: 4484997260246095613)이다.
+var logIDPattern = regexp.MustCompile(`^[0-9]+$`)
 
 // deleteComment는 업무 댓글을 지운다(DELETE …/posts/{post-id}/logs/{log-id}).
 // SDK에는 삭제 메서드를 두지 않으므로(정책) 허용 목록으로 연 이 명령만 직접 부른다.
@@ -72,6 +76,9 @@ func newDeleteCmd() *cobra.Command {
 				return err
 			}
 			logID := args[1]
+			if !logIDPattern.MatchString(logID) {
+				return fmt.Errorf("댓글 ID(log-id)는 숫자여야 합니다: %s", logID)
+			}
 
 			yes, _ := cmd.Flags().GetBool("yes")
 			if !yes && !cfg.Agent.Enabled {

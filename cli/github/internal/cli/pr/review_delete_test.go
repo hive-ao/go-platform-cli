@@ -33,6 +33,12 @@ func runReviewDelete(t *testing.T, allow string, args ...string) ([]string, stri
 	var mu sync.Mutex
 	var reqs []string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet {
+			// 소속 대조용 단건 조회: 댓글은 항상 #7 소속이다.
+			w.Header().Set("Content-Type", "application/json")
+			fmt.Fprintf(w, `{"id":99,"pull_request_url":"https://api.github.com/repos/my-org/my-repo/pulls/7"}`)
+			return
+		}
 		mu.Lock()
 		reqs = append(reqs, r.Method+" "+r.URL.EscapedPath())
 		mu.Unlock()
@@ -88,5 +94,12 @@ func TestReviewDeleteBadCommentID(t *testing.T) {
 	reqs, _, err := runReviewDelete(t, "github-cli:\n  - pr review delete\n", "7", "abc")
 	if err == nil || len(reqs) != 0 {
 		t.Fatalf("숫자 아닌 ID는 요청 없이 오류여야 한다: err=%v reqs=%v", err, reqs)
+	}
+}
+
+func TestReviewDeleteRejectsOtherParent(t *testing.T) {
+	reqs, _, err := runReviewDelete(t, "github-cli:\n  - pr review delete\n", "8", "99")
+	if err == nil || len(reqs) != 0 {
+		t.Fatalf("소속이 다른 댓글은 DELETE 없이 오류여야 한다: err=%v reqs=%v", err, reqs)
 	}
 }
