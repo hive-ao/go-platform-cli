@@ -53,9 +53,15 @@ func fakeGitHub(t *testing.T) (*httptest.Server, *[]hit) {
 
 func runRoot(t *testing.T, srvURL string, args ...string) (string, error) {
 	t.Helper()
+	return runRootWithConfig(t, srvURL, "", args...)
+}
+
+// runRootWithConfig is runRoot with extra lines under the config's default: block.
+func runRootWithConfig(t *testing.T, srvURL, extra string, args ...string) (string, error) {
+	t.Helper()
 	dir := t.TempDir()
 	cfg := filepath.Join(dir, "config.yaml")
-	if err := os.WriteFile(cfg, []byte("default:\n  token: dummy\n  host: \""+srvURL+"/\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(cfg, []byte("default:\n  token: dummy\n  host: \""+srvURL+"/\"\n"+extra), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("HOME", dir)

@@ -114,8 +114,8 @@ github-cli --help
 | `file get <path>` | 저장소 파일 전체 내용 조회 (`--ref`로 브랜치·태그·커밋 SHA 지정) |
 | `release list [--limit]` / `release view <tag>` | Release 목록·상세(본문·자산) 조회 |
 | `release create <tag> [파일…] [--title --notes\|--notes-file --generate-notes --target --draft --prerelease --latest]` | Release를 만들고 파일을 자산으로 올림 |
-| `release edit <tag> [--notes\|--notes-file --title]` | 기존 Release의 본문·제목을 바꾼다(본문은 통째로 교체) |
-| `release upload <tag> <파일…> [--clobber]` | 기존 Release에 자산 추가. 같은 이름이 있으면 거부, `--clobber`(바꾸기)는 **기본으로 막힘** — 허용 목록 `release upload --clobber` |
+| `release edit <tag> [--notes\|--notes-file --title --draft=true\|false --latest true\|false\|legacy]` | 기존 Release의 본문·제목·초안 여부·Latest 표시를 바꾼다(준 것만, 본문은 통째로 교체). 초안 흐름: `create --draft 파일…`(또는 `upload`)로 다 올린 뒤 `edit <tag> --draft=false --latest true` |
+| `release upload <tag> <파일…> [--clobber]` | 기존 Release(초안 포함, 태그로 못 찾으면 초안 목록에서 찾음)에 자산 추가. 큰 파일도 견디게 파일 크기에 맞춘 올리기 시간 상한을 쓴다. 같은 이름이 있으면 거부, `--clobber`(바꾸기)는 **기본으로 막힘** — 허용 목록 `release upload --clobber` |
 | `secret list [--env]` | Actions 시크릿 이름·만든/바꾼 시각(값은 API로 읽을 수 없다). 설정·삭제는 없다 |
 | `api <경로> [-X 메서드] [-f k=v] [--input 파일] [--paginate]` | REST API를 직접 부른다(`{owner}`·`{repo}`는 `--repo`). GET·HEAD 그대로, POST·PUT·PATCH는 **허용 목록 `api POST` 등**, DELETE는 늘 막힘 — 아래 「api」 |
 | `credential <get\|store\|erase>` | git credential helper — `get`이 요청 host와 같은 프로필의 토큰을 username/password로 출력, `store`·`erase`는 무동작. 등록: `git config --global credential.https://github.com.helper '!github-cli credential'` |

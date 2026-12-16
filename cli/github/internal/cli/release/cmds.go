@@ -1,9 +1,14 @@
 package release
 
 import (
+	"context"
+	"errors"
 	"fmt"
+	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
+	"time"
 
 	"github.com/google/go-github/v69/github"
 	"github.com/spf13/cobra"
@@ -78,14 +83,14 @@ func newListCmd() *cobra.Command {
 func newViewCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "view <tag>",
-		Short: "Release 하나(본문·자산 포함)를 조회한다. 초안은 태그로 찾지 못한다 — release list로 본다",
+		Short: "Release 하나(본문·자산 포함)를 조회한다(태그로 못 찾으면 같은 태그의 초안을 찾는다)",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			e, err := setup(cmd)
 			if err != nil {
 				return err
 			}
-			r, _, err := e.client.Repositories.GetReleaseByTag(cmd.Context(), e.owner, e.repo, args[0])
+			r, err := findRelease(cmd.Context(), e, args[0])
 			if err != nil {
 				return err
 			}
@@ -127,10 +132,8 @@ func newCreateCmd() *cobra.Command {
 				}
 				notes = string(b)
 			}
-			switch latest {
-			case "", "true", "false", "legacy":
-			default:
-				return fmt.Errorf("--latest는 true·false·legacy 중 하나입니다")
+			if err := checkLatest(latest); err != nil {
+				return err
 			}
 			if title == "" {
 				title = args[0]
@@ -176,9 +179,10 @@ func newCreateCmd() *cobra.Command {
 func newEditCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "edit <tag>",
-		Short: "기존 Release의 본문·제목을 고친다(--notes·--notes-file·--title 중 하나 이상)",
-		Long: `기존 Release의 본문(--notes·--notes-file)과 제목(--title)을 고친다. 줄 옵션만 바꾸고 나머지는 그대로 둔다.
-초안은 태그로 찾지 못한다 — 초안은 release list로 본다.`,
+		Short: "기존 Release의 본문·제목·초안 여부·Latest 표시를 고친다(하나 이상)",
+		Long: `기존 Release의 본문(--notes·--notes-file)·제목(--title)·초안 여부(--draft=true|false)·Latest 표시(--latest true|false|legacy)를 고친다.
+준 옵션만 바꾸고 나머지는 요청에 싣지 않는다. 태그로 못 찾으면 같은 태그의 초안을 찾고, 초안이 둘 이상이면 후보를 보이고 멈춘다.
+초안으로 파일을 다 올린 뒤 공개: release edit <태그> --draft=false --latest true`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			f := cmd.Flags()
@@ -196,18 +200,36 @@ func newEditCmd() *cobra.Command {
 				notes = string(b)
 			}
 			setNotes := f.Changed("notes") || notesFile != ""
-			if !setNotes && title == "" {
-				return fmt.Errorf("--notes·--notes-file·--title 중 하나 이상이 필요합니다")
+			setDraft := f.Changed("draft")
+			latest, _ := f.GetString("latest")
+			setLatest := f.Changed("latest")
+			if setLatest {
+				if err := checkLatest(latest); err != nil {
+					return err
+				}
+				if latest == "" {
+					return fmt.Errorf("--latest는 true·false·legacy 중 하나입니다")
+				}
+			}
+			if !setNotes && title == "" && !setDraft && !setLatest {
+				return fmt.Errorf("--notes·--notes-file·--title·--draft·--latest 중 하나 이상이 필요합니다")
 			}
 			e, err := setup(cmd)
 			if err != nil {
 				return err
 			}
-			r, _, err := e.client.Repositories.GetReleaseByTag(cmd.Context(), e.owner, e.repo, args[0])
+			r, err := findRelease(cmd.Context(), e, args[0])
 			if err != nil {
 				return err
 			}
 			patch := &github.RepositoryRelease{}
+			if setDraft {
+				d, _ := f.GetBool("draft")
+				patch.Draft = github.Ptr(d)
+			}
+			if setLatest {
+				patch.MakeLatest = github.Ptr(latest)
+			}
 			if setNotes {
 				patch.Body = github.Ptr(notes)
 			}
@@ -224,13 +246,15 @@ func newEditCmd() *cobra.Command {
 	cmd.Flags().String("title", "", "새 제목")
 	cmd.Flags().String("notes", "", "새 본문(전체를 바꾼다)")
 	cmd.Flags().String("notes-file", "", "새 본문 파일(전체를 바꾼다)")
+	cmd.Flags().Bool("draft", false, "초안 여부(--draft=false로 공개)")
+	cmd.Flags().String("latest", "", "Latest 표시: true·false·legacy")
 	return cmd
 }
 
 func newUploadCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "upload <tag> <파일…>",
-		Short: "기존 Release에 파일을 자산으로 올린다(같은 이름이 있으면 거부, --clobber는 허용 목록)",
+		Short: "기존 Release(초안 포함)에 파일을 자산으로 올린다(같은 이름이 있으면 거부, --clobber는 허용 목록)",
 		Long: `기존 Release에 파일을 자산으로 올린다. 같은 이름의 자산이 이미 있으면 올리지 않고 실패한다.
 --clobber는 기존 자산을 지우고 새로 올리는 되돌릴 수 없는 작업이라 기본으로 막혀 있다 —
 사람이 ~/.config/hive-cli/allow.yaml의 github-cli 목록에 "release upload --clobber"를 넣어야 열린다.`,
@@ -250,7 +274,7 @@ func newUploadCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			r, _, err := e.client.Repositories.GetReleaseByTag(cmd.Context(), e.owner, e.repo, args[0])
+			r, err := findRelease(cmd.Context(), e, args[0])
 			if err != nil {
 				return err
 			}
@@ -318,11 +342,93 @@ func upload(cmd *cobra.Command, e *env, id int64, files []string, replace map[st
 		if err != nil {
 			return err
 		}
-		_, _, err = e.client.Repositories.UploadReleaseAsset(cmd.Context(), e.owner, e.repo, id, &github.UploadOptions{Name: name}, fh)
+		st, err := fh.Stat()
+		if err != nil {
+			_ = fh.Close()
+			return err
+		}
+		ctx, cancel := context.WithTimeout(cmd.Context(), uploadTimeout(st.Size(), e.cfg.Default.Timeout))
+		_, _, err = e.uploader().Repositories.UploadReleaseAsset(ctx, e.owner, e.repo, id, &github.UploadOptions{Name: name}, fh)
+		cancel()
 		_ = fh.Close()
 		if err != nil {
 			return fmt.Errorf("%s 올리기: %w", name, err)
 		}
 	}
 	return nil
+}
+
+func checkLatest(latest string) error {
+	switch latest {
+	case "", "true", "false", "legacy":
+		return nil
+	}
+	return fmt.Errorf("--latest는 true·false·legacy 중 하나입니다")
+}
+
+// uploader returns a client for asset uploads: same auth and base URLs as the
+// regular client, but without the overall http.Client timeout (a deadline is
+// set per file from its size, see uploadTimeout). The regular client keeps the
+// configured timeout for ordinary requests.
+func (e *env) uploader() *github.Client {
+	hc := e.client.Client() // copy that keeps the auth transport
+	hc.Timeout = 0
+	c := github.NewClient(hc)
+	c.BaseURL = e.client.BaseURL
+	c.UploadURL = e.client.UploadURL
+	return c
+}
+
+// uploadTimeout is the deadline for sending one file: at least 5 minutes (and
+// never below the configured request timeout), plus 1 second per 256 KiB, i.e.
+// it tolerates a link of about 256 KiB/s. A 130 MB file gets about 14 minutes.
+func uploadTimeout(size int64, cfgSeconds int) time.Duration {
+	d := 5*time.Minute + time.Duration(size/(256<<10))*time.Second
+	if c := time.Duration(cfgSeconds) * time.Second; c > d {
+		d = c
+	}
+	return d
+}
+
+// findRelease looks a release up by tag; if no published release has the tag it
+// looks through drafts (GitHub does not return drafts by tag). More than one
+// draft with the same tag is ambiguous: nothing is picked and the candidates
+// are listed.
+func findRelease(ctx context.Context, e *env, tag string) (*github.RepositoryRelease, error) {
+	r, _, err := e.client.Repositories.GetReleaseByTag(ctx, e.owner, e.repo, tag)
+	if err == nil {
+		return r, nil
+	}
+	var er *github.ErrorResponse
+	if !errors.As(err, &er) || er.Response == nil || er.Response.StatusCode != http.StatusNotFound {
+		return nil, err
+	}
+	var drafts []*github.RepositoryRelease
+	opts := &github.ListOptions{PerPage: 100}
+	for {
+		rs, resp, lerr := e.client.Repositories.ListReleases(ctx, e.owner, e.repo, opts)
+		if lerr != nil {
+			return nil, err
+		}
+		for _, x := range rs {
+			if x.GetDraft() && x.GetTagName() == tag {
+				drafts = append(drafts, x)
+			}
+		}
+		if resp.NextPage == 0 {
+			break
+		}
+		opts.Page = resp.NextPage
+	}
+	switch len(drafts) {
+	case 0:
+		return nil, err
+	case 1:
+		return drafts[0], nil
+	}
+	var b strings.Builder
+	for _, d := range drafts {
+		fmt.Fprintf(&b, "\n  - id %d, %q, 만든 때 %s", d.GetID(), d.GetName(), d.GetCreatedAt().UTC().Format("2006-01-02T15:04:05Z"))
+	}
+	return nil, fmt.Errorf("태그 %s의 초안이 %d개라 고르지 않고 멈춥니다(release list로 확인해 하나만 남기세요):%s", tag, len(drafts), b.String())
 }
