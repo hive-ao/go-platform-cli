@@ -27,8 +27,7 @@ else
   SRC="$TMP_BIN"
 fi
 
-rm -f "$INSTALL_DIR/${APP_NAME}"
-cp "$SRC" "$INSTALL_DIR/${APP_NAME}"
+"$(dirname "$0")/../../scripts/install-bin.sh" "$SRC" "$INSTALL_DIR/${APP_NAME}"
 [ -n "$TMP_BIN" ] && rm -f "$TMP_BIN"
 echo ""
 echo "Installed: $INSTALL_DIR/${APP_NAME} (from $SRC)"

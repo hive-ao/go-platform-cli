@@ -29,7 +29,7 @@ go-platform-cli/
 │       ├── internal/cli/      root.go · <도메인>/ · cliutil/
 │       ├── internal/output/   (필요할 때) 표·JSON 출력
 │       ├── internal/config/   (필요할 때) 설정·환경변수 해석
-│       ├── build.sh           ./dist 빌드 + ~/.local/bin 설치 — cli/<이름>에서 실행(개발용)
+│       ├── build.sh           ./dist 빌드 + ~/.local/bin 설치(scripts/install-bin.sh: 임시 이름 복사 후 mv -f, 설치 뒤 --help 실행 확인) — cli/<이름>에서 실행(개발용)
 │       ├── README.md          그 CLI의 사용법
 │       └── docs/design.md     그 CLI의 명령·출력 계약·결정
 ├── pkg/                       독립 모듈들

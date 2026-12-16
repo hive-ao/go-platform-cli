@@ -19,8 +19,7 @@ case "$ARCH" in
   *)     SRC="$BUILD_DIR/${APP_NAME}-darwin-amd64" ;;
 esac
 
-rm -f "$INSTALL_DIR/${APP_NAME}"
-cp "$SRC" "$INSTALL_DIR/${APP_NAME}"
+"$(dirname "$0")/../../scripts/install-bin.sh" "$SRC" "$INSTALL_DIR/${APP_NAME}"
 echo ""
 echo "Installed: $INSTALL_DIR/${APP_NAME} (from $SRC)"
 echo "OAuth 클라이언트를 설정(~/.google-cli/config.yaml)에 넣은 뒤 '${APP_NAME} auth login'을 실행하세요."

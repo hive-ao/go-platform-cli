@@ -19,7 +19,7 @@ case "$ARCH" in
   *)     SRC="$BUILD_DIR/${APP_NAME}-darwin-amd64" ;;
 esac
 
-cp "$SRC" "$INSTALL_DIR/${APP_NAME}"
+"$(dirname "$0")/../../scripts/install-bin.sh" "$SRC" "$INSTALL_DIR/${APP_NAME}"
 echo ""
 echo "Installed: $INSTALL_DIR/${APP_NAME} (from $SRC)"
 
