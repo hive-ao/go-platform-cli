@@ -6,6 +6,10 @@
 
 아래 「공통 계약」과 조각의 내용은 계획자 판단이다. 사람이 뒤집으면 바꾼다.
 
+## 범위 (2026-12-22에 좁힘)
+
+사람 지시(그대로, #029a3172 스레드 19777): 「우선 비서앱에 필요한 mcp 만 대상으로 해」. 이 저장소에서는 **google(지메일·구글 챗)만** 한다. github(C)·gitlab(D)·ga4(E)와 F의 youtube·msgraph 몫은 미룬다. 아래 절은 다시 할 때 쓰도록 남긴다. 끝난 커밋은 되돌리지 않는다.
+
 ## 지금 (코드 확인 2026-12-22)
 
 | CLI | 로그인 | PKCE | 설정 값의 토큰만으로 돌기 | 내보내기 |
@@ -49,7 +53,7 @@
 ### B. google · msgraph
 
 - 두 CLI에 내장 자리·`builtin_client`·`status` 칸. google에 `auth export`를 더하고, msgraph `auth export`에는 `builtin_client`만 더한다.
-- **google 내장 클라이언트는 캘린더만이다**(채택된 결정: 「구글 로그인은 유튜브·캘린더부터 열고 지메일·드라이브는 그 검증이 끝난 뒤 더한다」). 내장으로 로그인할 때 범위를 고르지 않으면 `calendar:write`, 다른 서비스를 고르면 입력 오류로 「내 OAuth 클라이언트로 로그인하라」고 안내한다. 허용 서비스 목록은 `builtin.go`에 둔다. 사용자 클라이언트의 기본(전부 write)은 그대로다.
+- **google 내장 클라이언트는 캘린더만이다**(채택된 결정: 「구글 로그인은 유튜브·캘린더부터 열고 지메일·드라이브는 그 검증이 끝난 뒤 더한다」). 내장으로 로그인할 때 범위를 고르지 않으면 `calendar:write`, 다른 서비스를 고르면 입력 오류로 「내 OAuth 클라이언트로 로그인하라」고 안내한다. 허용 서비스 목록은 `builtin.go`에 둔다. → **2026-12-22 바뀜:** 비서 앱에 지메일·챗 로그인이 필요해 허용 목록에 `gmail`·`chat`을 더한다(F). 공용 앱을 모두에게 여는 것은 구글 검증 뒤라는 결정은 그대로다. 사용자 클라이언트의 기본(전부 write)은 그대로다.
 - **`google-cli auth status --verify`가 드라이브 `about`을 부른다**(`internal/cli/auth/auth.go` `verifyToken`). 캘린더만 동의한 토큰이면 멀쩡해도 실패한다. 동의한 범위와 무관하게 토큰 갱신이 되는지로 판정한다.
 
 ### C. 공용 `pkg/oauthlogin` · github
@@ -89,6 +93,10 @@
 
 **지금**(코드 확인, develop `d1ab7b0`): youtube에는 `profiles.<이름>`이 있다(`internal/config/client.go` `applyProfile`). google·msgraph는 `--profile`이 토큰 파일 이름만 바꾸고, 설정의 토큰을 어느 프로필에나 쓴다. `auth builtin`(설정을 읽지 않는 준비 여부)은 youtube에만 있다.
 
+**지금 하는 것은 google뿐이다**(#46ddd244). youtube·msgraph는 미룬다. 규칙은 셋이 같게 적어 둔다.
+
+- **google 내장 클라이언트의 지메일·챗**: `BuiltinServices`에 `gmail`·`chat`을 더한다. 범위를 고르지 않은 기본은 `calendar:write` 그대로다 — 지메일·챗은 `--services`나 `scopes`로 고를 때만 동의를 받는다. 드라이브·킵은 계속 입력 오류다. 시험: 내장·사용자 클라이언트 각각 `--services gmail,chat`으로 로그인하면 인가 주소에 두 서비스의 범위가 있고, `auth export`의 값을 `GOOGLE_CLI_CONFIG_DATA`의 프로필에 넣어 빈 홈에서 지메일·챗 명령이 된다.
+
 세 CLI가 같은 규칙을 쓴다. 파일로 읽든 `*_CLI_CONFIG_DATA`로 받든 같다.
 
 - **칸** — 공통 `client_id`, `client_secret`, `refresh_token`, `builtin_client`. youtube·google은 `client_secret_file`, google은 `scopes`, msgraph는 `tenant`·`scopes`를 더한다. msgraph도 프로필 안에서는 `refresh_token`이다(`auth.refresh_token`은 `default` 구획의 짝으로 남는다). `timeout`·`output`·`agent`는 프로필에 두지 않는다.
@@ -101,7 +109,7 @@
 - **표시** — `config show`는 고른 프로필의 합쳐진 값을 지금처럼 가려서 낸다. `config init`은 `profiles` 구획을 지우지 않는다.
 - msgraph의 회전 토큰은 지금처럼 그 프로필의 토큰 파일에 두고, 비교하는 설정 토큰도 그 프로필의 것이다.
 
-**완료 기준**: 가짜 OAuth·API 서버 시험에서 세 CLI 모두 —
+**완료 기준**: 가짜 OAuth·API 서버 시험에서 (지금은 google) —
 - 한 설정의 프로필 셋(내장 로그인·자기 클라이언트·`default`)이 각각 자기 클라이언트와 토큰으로 요청한다. 파일 설정과 `*_CLI_CONFIG_DATA`에서 같다.
 - 한 프로필의 로그인·갱신이 다른 프로필의 토큰 파일을 바꾸지 않는다.
 - 없는 프로필은 요청 0번으로 끝난다. `profiles` 항목 없이 토큰 파일만 있는 지금 프로필과 `default.profile` + `default` 토큰 설정은 그대로 된다. 있던 시험은 고치지 않고 통과한다.
@@ -131,7 +139,8 @@
 
 - [x] A youtube — #d097d199 `6fafef9`
 - [x] B google · msgraph — #e2003685 `d1ab7b0`
-- [ ] C pkg/oauthlogin · github
-- [ ] D gitlab
-- [ ] E ga4
-- [ ] F youtube · google · msgraph 프로필 — #46ddd244
+- [ ] C pkg/oauthlogin · github — 미룸(#330d3c7d)
+- [ ] D gitlab — 미룸(#5fe55b3c)
+- [ ] E ga4 — 미룸(#606ca322)
+- [ ] F google 프로필 · 내장 지메일·챗 — #46ddd244
+- [ ] F youtube · msgraph 프로필 — 미룸
