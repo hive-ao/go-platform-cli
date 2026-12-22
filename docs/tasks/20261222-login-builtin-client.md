@@ -1,0 +1,99 @@
+# CLI 로그인 — 내장 OAuth 클라이언트 자리·PKCE·토큰 내보내기, GitHub·GitLab 로그인
+
+원문 할일 #a2286936(하이브 #029a3172의 조각 E). 시작 프로젝트의 계획: `/Volumes/Develop/workspace/devtools/hive/docs/tasks/20261222-mcp-login-connections.md` 「설계 2 · 설계 3」.
+
+요구(사람 2026-12-22, 그대로): 「하이브에서 만든 mcp 들은 둘다 되도록 해야겟네 로그인이나 액세스키 사용」 · 「자동화 앱에서 비서 앱에서 하이브 세션에서 같은 것을 사용한다고 그렇게 개발해야한다」
+
+아래 「공통 계약」과 조각의 내용은 계획자 판단이다. 사람이 뒤집으면 바꾼다.
+
+## 지금 (코드 확인 2026-12-22)
+
+| CLI | 로그인 | PKCE | 설정 값의 토큰만으로 돌기 | 내보내기 |
+|---|---|---|---|---|
+| youtube | 있음 | **없음**(SDK `youtube.AuthURL`·`Exchange`에 자리가 없다) | **안 됨** — 클라이언트 JSON 파일과 `token.json`만 읽는다 | **없음** |
+| google | 있음 | 있음 | 됨(`default.refresh_token`) | `auth login --print-refresh-token`만 |
+| msgraph(`m365-cli`) | 있음 | 있음 | 됨(`auth.refresh_token`) | `auth export` |
+| github | 없음(토큰만) | - | 토큰만 | - |
+| gitlab | 없음(토큰만) | - | 토큰만, SDK가 `PRIVATE-TOKEN` 헤더로 보낸다 | - |
+
+내장 클라이언트 자리는 다섯 곳 모두 없다.
+
+## 문서로 확인한 것 (2026-12-22)
+
+- **구글**: 데스크톱 앱의 토큰 교환 표에서 `client_secret`은 「Optional」이다([native-app](https://developers.google.com/identity/protocols/oauth2/native-app)). PKCE면 생략해도 된다고 적은 문장은 없다. 설치형 앱의 비밀은 「obviously not treated as a secret」이다([개요](https://developers.google.com/identity/protocols/oauth2)). **비밀 없이 실제로 교환되는지는 확인하지 못했다** — 내장 앱이 등록된 뒤에만 잴 수 있다. 그래서 비밀 자리는 만들지 않고 #029a3172 스레드에 근거를 올렸다.
+- **GitHub**([OAuth 앱](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps)): 기기 코드 로그인에 비밀이 필요 없고, 앱 설정에서 켜야 한다. 만료형 토큰은 8시간이고 갱신하면 옛 접근·갱신 토큰이 둘 다 죽는다. 기기 코드로 받은 토큰은 갱신에도 비밀이 필요 없다. **2027-01-05부터 새로 등록하는 앱은 만료형 토큰만 된다** — 만료·갱신을 처음부터 다룬다.
+- **GitLab**([OAuth2 API](https://docs.gitlab.com/api/oauth2/), [제공자](https://docs.gitlab.com/integration/oauth_provider/)): PKCE면 비밀 없이 교환·갱신된다. 접근 토큰은 기본 2시간이고 갱신하면 옛 토큰 쌍이 죽는다. Git HTTPS는 사용자 이름 `oauth2`에 토큰을 비밀번호로 쓴다. 루프백 임의 포트가 되는지는 문서에 없다.
+- **Microsoft**([인가 코드 흐름](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-auth-code-flow)): 공용 클라이언트는 비밀을 쓰면 안 되고 PKCE로 교환한다. 지금 코드 그대로다.
+
+## 공통 계약
+
+다섯 CLI가 같은 이름을 쓴다. 래퍼(go-mcp-server)는 이것만 보고 부른다.
+
+1. **내장 클라이언트** — 각 CLI `internal/config/builtin.go`의 `var BuiltinClientID = ""`. 앱이 등록되면 이 한 줄을 채운다. `-ldflags -X`로 덮을 수도 있다. 소스에 두는 까닭: 릴리스 대상은 `cli/<이름>/internal/` 등이 바뀐 CLI만이라(`scripts/release/plan.sh`), 빌드 스크립트 쪽 파일에 두면 id를 채워도 그 CLI가 다시 릴리스되지 않는다. 비밀 자리는 만들지 않는다.
+2. **고르는 순서** — 사용자 클라이언트(플래그·환경 변수·설정·파일) → 내장 → 없음(지금 오류 그대로). 사용자 클라이언트가 있는 PC에서도 내장으로 로그인할 수 있게 `auth login --builtin-client`와 설정 `builtin_client: true`를 둔다. 토큰은 발급한 클라이언트에 묶이므로, 토큰 파일에도 `builtin_client`를 적고 그 토큰을 쓸 때 같은 클라이언트를 고른다. 내장 id가 빈 채로 요구하면 입력 오류다.
+3. **`auth status`**(네트워크 없음) — 지금 칸은 두고 `builtinClientReady`(내장 id가 있는가), `clientSource`(`config`·`file:<경로>`·`builtin`·빈 값), `tokenSource`(`config`·`file`·`none`)를 갖춘다.
+4. **`auth export`** — 지금 쓰는 토큰을 낸다. JSON 칸은 `refresh_token`, `fingerprint`, `builtin_client`이고 github·gitlab은 `access_token`, `expires_at`(RFC 3339)을 더한다. 없으면 인증 오류.
+5. **설정 내용 환경 변수(`<NAME>_CLI_CONFIG_DATA`)로 돌 때** youtube·google·github·gitlab은 토큰을 파일에 쓰지 않는다. msgraph는 회전된 토큰을 파일에 두는 지금 동작을 바꾸지 않는다.
+6. **토큰이 보이는 곳은 `auth export`·`auth refresh`·`auth login --print-refresh-token`의 결과뿐이다.** 진행 줄(stderr)·오류 글·`auth status`·`config show`·`--debug`에는 없다. 토큰 엔드포인트 오류는 상태·오류 코드·설명만 싣는다.
+7. CLI 코드·도움말에 하이브 이름·경로·환경 변수를 넣지 않는다. 고치는 파일에 이미 있는 「하이브 키 저장소」 문구는 「키 저장소」로 바꾼다.
+
+## 조각
+
+### A. youtube
+
+- `internal/config/config.go`·`resolve.go`: `default`에 `client_id`, `client_secret`, `refresh_token`, `builtin_client`와 짝이 되는 `YOUTUBE_CLI_*` 환경 변수. 클라이언트를 고르는 함수 하나(`client_id` → `client_secret_file` → 내장)를 두고 `auth`와 `cliutil.NewClient`가 함께 쓴다. `google`의 `OAuthClient()`가 본보기다.
+- `internal/login/login.go`: PKCE(S256). SDK를 바꾸지 않고 `oauth2.Config`를 직접 쓴다 — `oauth2.GenerateVerifier`·`S256ChallengeOption`·`VerifierOption`. `access_type=offline`·`prompt=consent`는 그대로. SDK `Exchange`가 하던 오류 바꾸기(`oauth2.RetrieveError` → `youtube.APIError` 401)를 여기서 한다. 원래 오류 글에는 응답 본문이 실린다.
+- `internal/cli/cliutil/client.go`: 설정에 `refresh_token`이 있으면 메모리 저장소로 SDK에 넘기고 토큰 파일을 읽지도 쓰지도 않는다.
+- `internal/cli/auth/auth.go`: `export`, `login --builtin-client`, `login --print-refresh-token`(설정이 환경 변수로 올 때 필요 — google과 같다), `status` 칸.
+
+### B. google · msgraph
+
+- 두 CLI에 내장 자리·`builtin_client`·`status` 칸. google에 `auth export`를 더하고, msgraph `auth export`에는 `builtin_client`만 더한다.
+- **google 내장 클라이언트는 캘린더만이다**(채택된 결정: 「구글 로그인은 유튜브·캘린더부터 열고 지메일·드라이브는 그 검증이 끝난 뒤 더한다」). 내장으로 로그인할 때 범위를 고르지 않으면 `calendar:write`, 다른 서비스를 고르면 입력 오류로 「내 OAuth 클라이언트로 로그인하라」고 안내한다. 허용 서비스 목록은 `builtin.go`에 둔다. 사용자 클라이언트의 기본(전부 write)은 그대로다.
+- **`google-cli auth status --verify`가 드라이브 `about`을 부른다**(`internal/cli/auth/auth.go` `verifyToken`). 캘린더만 동의한 토큰이면 멀쩡해도 실패한다. 동의한 범위와 무관하게 토큰 갱신이 되는지로 판정한다.
+
+### C. 공용 `pkg/oauthlogin` · github
+
+- 새 독립 모듈 `pkg/oauthlogin`(`go.work`·`Makefile` `PKGS`·`scripts/release/clis.tsv`의 github 빌드 경로에 등록): 기기 코드 흐름, PKCE + 루프백 흐름, 갱신, 0600 토큰 파일, 파일 잠금. 엔드포인트는 인자로 받아 시험이 가짜 서버를 쓴다.
+  - HTTP는 자기 전송 계층을 쓴다. `gitlab-cli --debug`는 `http.DefaultTransport`를 바꿔 응답 본문을 찍으므로, 기본 전송을 쓰면 토큰이 stderr에 나온다.
+  - 기기 코드 폴링: `authorization_pending`은 계속, `slow_down`은 간격 +5초, `expired_token`·`access_denied`·`device_flow_disabled`는 까닭을 적은 오류.
+- **토큰을 고르는 순서**(github·gitlab 같음): `--token`·환경 변수 → 프로필 `token` → 프로필 `oauth_token` → 로그인 토큰 파일. 기존 토큰 방식은 바뀌지 않는다. `token`이 있는 프로필로 로그인하면 그 토큰이 먼저라고 stderr에 알린다.
+- **갱신은 로그인 토큰 파일로 돌 때만 스스로 한다.** 설정(`oauth_token`)으로 받은 토큰은 만료돼도 갱신하지 않고 인증 오류로 끝낸다 — 갱신하면 옛 쌍이 죽는데 새 쌍을 부른 쪽에 돌려줄 길이 없다. 파일로 돌 때는 잠금을 잡고 파일을 다시 읽은 뒤 갱신하고, 새 쌍을 저장한 다음에 쓴다.
+- 설정 칸(프로필마다): `oauth_token`, `oauth_refresh_token`, `oauth_expires_at`, `client_id`, `builtin_client`.
+- **`auth refresh`**: 한 번 갱신하고 새 쌍을 `auth export`와 같은 모양으로 낸다. 설정의 `oauth_refresh_token`을 쓰면 저장하지 않고 내기만 한다(갱신을 맡은 쪽이 부른다). 로그인 파일을 쓰면 저장도 한다.
+- github 명령: `auth login`(기기 코드, `--scopes` 기본 `repo,workflow,read:org`, `--no-browser`, `--timeout`), `status`, `export`, `refresh`, `logout`. 주소와 사용자 코드는 stderr 첫 출력에 함께 낸다. github.com만 — 프로필 `host`가 있으면(Enterprise) `client_id`를 요구한다.
+- 토큰을 쓰는 자리: 명령 파일들의 `api.NewClientWithBaseURL(cfg.Default.Token, cfg.Default.Timeout, cfg.Default.Host)`를 `cliutil.NewClient(cfg)` 하나로 바꾼다. 같은 줄이라 스크립트로 한 번에 바꾼다. `credential` 명령도 같은 토큰 고르기를 쓴다.
+- 설정에 없는 프로필이라도 로그인 토큰 파일이 있으면 프로필로 친다. 로그인은 아직 없는 프로필 이름도 받는다.
+
+### D. gitlab (C 뒤)
+
+- 명령은 github과 같고 로그인만 PKCE + 루프백이다. `client_id`가 없으면 내장, 내장은 `https://gitlab.com`에만 쓴다. 자체 설치 GitLab은 그 서버에 등록한 `client_id`가 있어야 한다. 범위 기본은 `api write_repository`.
+- 되돌아올 주소는 **`http://127.0.0.1:17171/callback`으로 고정**한다. 임의 포트가 되는지 문서에 없어 앱 등록 값과 글자까지 같게 둔다. 포트가 쓰이고 있으면 그렇게 적은 오류로 끝낸다.
+- OAuth 토큰은 `Authorization: Bearer`로 보내야 한다. SDK `NewClient`는 `PRIVATE-TOKEN`만 쓰므로, `cliutil.NewClient(cfg)`가 OAuth 토큰일 때 go-gitlab `NewOAuthClient`를 SDK와 같은 옵션(호스트·시간 상한·재시도 2)으로 직접 만든다. SDK 변경은 없다. 명령 파일들의 `api.NewClient(cfg.Default.Host, …)`는 스크립트로 바꾼다.
+- `scripts/release/clis.tsv`의 gitlab 빌드 경로에 `pkg/oauthlogin`을 더한다.
+
+## 완료 기준 (조각 공통)
+
+가짜 OAuth·API 서버로 가르는 시험 코드가 있고 `make build vet test`가 통과한다.
+
+- 내장 id가 비면 지금 동작·오류가 그대로이고 `builtinClientReady`가 false다. 채우면 사용자 클라이언트 없이 로그인되고, 둘 다 있으면 사용자 것이, `--builtin-client`면 내장이 쓰인다.
+- 인가 주소에 `code_challenge`(S256)가 있고 교환 요청의 `code_verifier`가 짝이 맞는다. 내장 클라이언트의 요청에는 `client_secret`이 없다.
+- 로그인 → `auth export`의 값만 설정 내용 환경 변수에 넣고 빈 홈에서 API 명령이 된다. 홈에 파일이 생기지 않는다(msgraph 제외).
+- 성공·실패·`--debug` 어느 출력에도 토큰·인가 코드·verifier가 없다(내보내는 명령의 결과 제외).
+- github·gitlab: 설정으로 준 만료 토큰은 갱신 요청이 0번이다. 로그인 파일은 두 프로세스가 동시에 불러도 갱신이 한 번이다. 기존 `token` 방식의 요청 헤더가 바뀌지 않는다.
+
+## 사람만 할 수 있는 것 (하이브 논의 세션이 묻는다 — 이 코드는 기다리지 않는다)
+
+앱 등록. 등록할 때 맞춰야 하는 값: GitHub은 기기 코드 흐름 켜기, GitLab은 비기밀(public) 앱 · 되돌아올 주소 `http://127.0.0.1:17171/callback` · 범위 `api`·`write_repository`, 구글은 데스크톱 앱, Azure는 공용 클라이언트 · `http://localhost`. 등록 뒤 구글이 비밀 없이 토큰을 주는지 한 번 재고, 거절하면 #029a3172에서 다시 정한다.
+
+## 범위 밖
+
+- 래퍼(go-mcp-server #df5af70b), 앱 등록, 내장 id 채우기, `main` 병합·릴리스(끝난 뒤 사람 허락).
+- youtube·google·msgraph의 루프백 코드를 `pkg/oauthlogin`으로 합치기 — 동작은 같고 A·B를 C 뒤로 세우게 된다. 묶음이 끝난 뒤 정리로 다룬다.
+
+## 진행 상태
+
+- [ ] A youtube
+- [ ] B google · msgraph
+- [ ] C pkg/oauthlogin · github
+- [ ] D gitlab
