@@ -1,11 +1,13 @@
 // @author Seok Kyun. Choi.
 // @since 2026-12-10
 
-// Package auth is the `auth` command: login, status, logout and export.
+// Package auth is the `auth` command: login, status, logout, export and builtin.
 package auth
 
 import (
 	"fmt"
+	"os"
+	"strings"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -19,7 +21,7 @@ import (
 // NewCommand returns the `auth` command.
 func NewCommand() *cobra.Command {
 	cmd := &cobra.Command{Use: "auth", Short: "Microsoft 계정 로그인 상태를 관리한다"}
-	cmd.AddCommand(newLoginCmd(), newStatusCmd(), newLogoutCmd(), newExportCmd())
+	cmd.AddCommand(newLoginCmd(), newStatusCmd(), newLogoutCmd(), newExportCmd(), newBuiltinCmd())
 	return cmd
 }
 
@@ -185,6 +187,9 @@ func newExportCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			if err := cfg.CheckProfile(); err != nil {
+				return &cliutil.ArgError{Err: err}
+			}
 			path, err := cfg.TokenPath()
 			if err != nil {
 				return &cliutil.ArgError{Err: err}
@@ -201,6 +206,34 @@ func newExportCmd() *cobra.Command {
 			res := exportResult{RefreshToken: start.RefreshToken, Fingerprint: tokenstore.Fingerprint(start.RefreshToken), BuiltinClient: cred.BuiltinClient}
 			return cliutil.WriteResult(cmd.OutOrStdout(), cfg, cliutil.View(res, "FINGERPRINT", res.Fingerprint,
 				"BUILTIN_CLIENT", fmt.Sprint(res.BuiltinClient), "REFRESH_TOKEN", res.RefreshToken), nil)
+		},
+	}
+}
+
+// newBuiltinCmd answers whether the built-in client can be used without
+// reading any configuration.
+func newBuiltinCmd() *cobra.Command {
+	return &cobra.Command{
+		Use:   "builtin",
+		Short: "내장 클라이언트가 준비됐는지 답한다 (네트워크·설정을 읽지 않는다)",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			cfg := &config.Config{Output: config.Output{Format: "human"}}
+			flags := cmd.Flags()
+			if v, _ := flags.GetBool("json"); v {
+				cfg.Output.Format = "json"
+			}
+			if v, _ := flags.GetBool("yaml"); v {
+				cfg.Output.Format = "yaml"
+			}
+			cfg.Agent.Enabled, _ = flags.GetBool("agent")
+			if v := os.Getenv("M365_CLI_AGENT_MODE"); v == "1" || strings.EqualFold(v, "true") {
+				cfg.Agent.Enabled = true
+			}
+			ready := config.BuiltinClientID != ""
+			return cliutil.WriteResult(cmd.OutOrStdout(), cfg, cliutil.View(struct {
+				BuiltinClientReady bool `json:"builtinClientReady" yaml:"builtinClientReady"`
+			}{ready}, "BUILTIN_CLIENT_READY", fmt.Sprint(ready)), nil)
 		},
 	}
 }

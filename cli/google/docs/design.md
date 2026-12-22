@@ -11,6 +11,7 @@
 | 클라이언트는 `pkg/google`에 두고 SDK(go-integrations-sdk)에는 넣지 않는다 | 저장소 결정 #45a12f7f. 공개 저장소에서 `go install`이 되려면 태그 없는 SDK 패키지의 저장소 밖 `replace`를 피해야 한다 |
 | `pkg/google`은 `golang.org/x/oauth2`·구글 공식 클라이언트 라이브러리 없이 표준 라이브러리만 쓴다 | OAuth(PKCE·리프레시)는 짧고, 의존성이 없으면 5개 API를 한 모듈로 덮으면서 garble 빌드·공개 릴리스가 가볍다 |
 | 인증은 OAuth 2.0 설치형 앱(루프백 + PKCE) — 클라이언트는 **사용자가 자기 구글 클라우드 프로젝트에 만든 것**, 없으면 **내장 클라이언트**(`builtin.go`, id만 — 비밀 없음) | 로그인만으로도, 자기 앱으로도 쓰게 한다. 토큰은 발급한 클라이언트에 묶여 토큰 파일에 `builtin_client`를 남긴다 |
+| `profiles.<이름>`이 프로필마다 클라이언트·토큰을 갖는다. 토큰은 물려받지 않고, 클라이언트를 적은 항목은 `default`의 클라이언트·scopes도 물려받지 않는다. `youtube`·`m365`와 같은 규칙이다 | 프로필마다 다른 계정·인증 방식을 둔다. `default.scopes`의 지메일이 내장 프로필의 캘린더 로그인을 깨지 않게 |
 | 내장 클라이언트는 캘린더만 동의를 받는다. `auth status --verify`는 API를 부르지 않고 토큰 갱신만 본다 | 내장 앱은 검증받은 범위만 연다. 동의한 범위가 무엇이든 확인이 되게 |
 | 비밀 값(client_secret·refresh_token)의 정본은 하이브 키 저장소다. 이 CLI는 하이브를 모르고 설정·환경변수로만 받는다(`GOOGLE_CLI_*`, `GOOGLE_CLI_CONFIG_DATA`) | 사람 결정: 키 정보·개인 정보는 하이브 키 관리에 등록해 쓴다. 디스크에 남기지 않는 길이 `pkg/configsrc`다 |
 | `auth login`은 설정이 env로 오면 파일에 저장하지 않고 `--print-refresh-token`으로만 토큰을 내보낸다 | env 설정(읽기 전용)과 토큰 파일 저장이 충돌하지 않게. 토큰은 사람이 키 저장소에 넣는다 |

@@ -40,6 +40,7 @@ google-cli auth status                                 # 네트워크 없이 클
 google-cli auth status --verify                        # 액세스 토큰을 실제로 받아 본다 (동의한 범위와 무관)
 google-cli auth login --builtin-client                 # CLI에 내장된 클라이언트로 (캘린더만)
 google-cli auth export --agent                         # 지금 쓰는 리프레시 토큰을 JSON으로 (비밀 출력)
+google-cli auth builtin --agent                        # 내장 클라이언트 준비 여부 (설정·네트워크를 읽지 않는다)
 google-cli auth logout                                 # 이 프로필의 로컬 토큰 파일만 지운다
 ```
 
@@ -50,6 +51,29 @@ google-cli auth logout                                 # 이 프로필의 로컬
 - `auth status`의 `tokenSource`는 `config`·`file`·`none`, `clientSource`는 `config`·`file:<경로>`·`builtin`·빈 값이다.
 - `auth export`는 `refresh_token`·`fingerprint`·`builtin_client`를 낸다(없으면 `auth` 오류).
 - 토큰이 없거나 철회되면 모든 명령이 `auth` 오류(종료 코드 2)를 낸다.
+
+### 프로필마다 클라이언트·토큰
+
+`profiles.<이름>`에 `client_id`·`client_secret`·`client_secret_file`·`refresh_token`·`builtin_client`·`scopes`를 둔다. 파일 설정과 `GOOGLE_CLI_CONFIG_DATA`에서 같고, 이름은 적힌 그대로 비교한다. `timeout`·`output`·`agent`는 프로필에 두지 않는다. `config show --profile <이름>`은 합쳐진 값을 보여 준다.
+
+```yaml
+profiles:
+  work:                        # 내 클라이언트
+    client_id: "..."
+    client_secret: "..."
+    refresh_token: "..."
+  personal:                    # 내장 클라이언트
+    builtin_client: true
+    refresh_token: "..."
+```
+
+- **프로필 `default`** 의 값은 `default` 구획이다. `profiles.default`가 있으면 그 항목이 먼저다.
+- **클라이언트** — 항목에 클라이언트 칸(`client_id`·`client_secret_file`·`builtin_client: true`)이 하나라도 있으면 `default`의 클라이언트를 쓰지 않고 항목의 것만 쓴다. 없으면 `default`의 클라이언트를 같이 쓴다.
+- **토큰은 물려받지 않는다.** 예외 하나: `default.profile`에 적힌 이름은 `profiles`에 항목이 없으면 `default` 구획의 토큰을 쓴다.
+- **덮는 순서** — 플래그 > 환경 변수 > 고른 프로필 항목 > `default` 구획.
+- **없는 프로필** — `profiles` 구획이 있는데 고른 이름이 항목·`default`·`default.profile`·토큰 파일·환경 변수 토큰 어디에도 없으면 API 명령과 `auth export`가 입력 오류로 끝나고 요청을 보내지 않는다. `auth login --profile <새 이름>`은 된다. `profiles` 구획이 없는 설정은 지금처럼 「로그인되어 있지 않습니다」다.
+- 준비 여부는 `google-cli auth builtin`(설정·네트워크를 읽지 않는다), 프로필별 상태는 `auth status --profile <이름>`이 답한다.
+- **범위** — 클라이언트 칸이 있는 항목은 `default.scopes`도 쓰지 않는다. 그 밖의 항목은 `default.scopes`를 쓰되 항목의 `scopes`가 이긴다.
 
 ### 개인 계정과 워크스페이스 계정
 

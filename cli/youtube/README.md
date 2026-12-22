@@ -81,7 +81,16 @@ youtube-cli auth logout           # 이 프로필의 로컬 토큰 파일만 지
 
 우선순위: `CLI 플래그 > YOUTUBE_CLI_* 환경변수 > config.yaml`.
 
-프로필마다 클라이언트·토큰을 두려면 `profiles:`를 쓴다(칸은 `client_secret_file`·`client_id`·`client_secret`·`refresh_token`·`builtin_client`). `default.*`는 프로필 `default`의 값이다. 항목에 클라이언트 칸이 하나도 없으면 `default`의 클라이언트를 같이 쓰고, `refresh_token`은 나눠 쓰지 않는다. 이름의 대소문자는 구분하지 않는다.
+### 프로필마다 클라이언트·토큰
+
+`profiles.<이름>`에 `client_secret_file`·`client_id`·`client_secret`·`refresh_token`·`builtin_client`를 둔다. 파일 설정과 `YOUTUBE_CLI_CONFIG_DATA`에서 같고, 이름의 대소문자는 구분하지 않는다.
+
+- **프로필 `default`** 의 값은 `default` 구획이다. `profiles.default`가 있으면 그 항목이 먼저다.
+- **클라이언트** — 항목에 클라이언트 칸(`client_id`·`client_secret_file`·`builtin_client: true`)이 하나라도 있으면 `default`의 클라이언트를 쓰지 않고 항목의 것만 쓴다. 없으면 `default`의 클라이언트를 같이 쓴다.
+- **토큰은 물려받지 않는다.** 예외 하나: `default.profile`에 적힌 이름은 `profiles`에 항목이 없으면 `default` 구획의 토큰을 쓴다.
+- **덮는 순서** — 플래그 > 환경 변수 > 고른 프로필 항목 > `default` 구획.
+- **없는 프로필** — `profiles` 구획이 있는데 고른 이름이 항목·`default`·`default.profile`·토큰 파일·환경 변수 토큰 어디에도 없으면 API 명령과 `auth export`가 입력 오류로 끝나고 요청을 보내지 않는다. `auth login --profile <새 이름>`은 된다. `profiles` 구획이 없는 설정은 지금처럼 「로그인되어 있지 않습니다」다.
+- 준비 여부는 `youtube-cli auth builtin`(설정·네트워크를 읽지 않는다), 프로필별 상태는 `auth status --profile <이름>`이 답한다.
 
 ```yaml
 profiles:

@@ -1,6 +1,7 @@
 # CHANGELOG
 
 ## 2026-12-22
+- youtube-cli·google-cli·m365-cli: 설정 `profiles.<이름>`마다 클라이언트·토큰, google·m365 `auth builtin`. `profiles`가 없는 이름을 고르면 입력 오류. 상세는 changelog/20261222.md
 - youtube-cli: 로그인 PKCE·내장 OAuth 클라이언트 자리(id는 비어 있음), `auth export`·`auth builtin`·`login --builtin-client/--print-refresh-token`, 설정 `refresh_token`·`client_id`·`profiles:`(파일 없이 실행). 상세는 changelog/20261222.md
 - google-cli·m365-cli: 내장 OAuth 클라이언트 자리·`builtin_client`·준비 여부 조회, google `auth export`. 상세는 changelog/20261222.md
 - github-cli: `auth login|status|export|refresh|logout` — OAuth 기기 코드 로그인(공용 모듈 `pkg/oauthlogin` 신설). `token` 방식은 그대로, 내장 client_id는 비어 있다. 상세는 changelog/20261222.md

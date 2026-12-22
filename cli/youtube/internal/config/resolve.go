@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"fmt"
 	"path/filepath"
+	"strings"
 
 	"github.com/spf13/pflag"
 	"github.com/spf13/viper"
@@ -52,6 +53,14 @@ func Load(flags *pflag.FlagSet) (*Config, error) {
 		}
 	}
 
+	// Read before env and flags are bound: these are the file's own values.
+	// The raw map also keeps entries that have no keys.
+	fileProfile := strings.ToLower(strings.TrimSpace(v.GetString("default.profile")))
+	var entries []string
+	for name := range v.GetStringMap("profiles") {
+		entries = append(entries, name)
+	}
+
 	bindEnv(v)
 	bindFlags(v, flags)
 
@@ -60,7 +69,7 @@ func Load(flags *pflag.FlagSet) (*Config, error) {
 		return nil, fmt.Errorf("설정을 해석할 수 없습니다: %w", err)
 	}
 
-	applyProfile(cfg)
+	applyProfile(cfg, fileProfile, entries)
 	applyClientOverrides(cfg, flags)
 	applyOutputFlags(cfg, flags)
 	applyAgentFlag(cfg, flags)

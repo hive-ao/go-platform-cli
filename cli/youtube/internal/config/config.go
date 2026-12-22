@@ -24,6 +24,10 @@ type Config struct {
 	Agent   Agent   `mapstructure:"agent"`
 	// Profiles holds per-profile clients and tokens; see applyProfile.
 	Profiles map[string]*Profile `mapstructure:"profiles"`
+
+	// undeclared and declared are set by Load for CheckProfile.
+	undeclared bool
+	declared   []string
 }
 
 // Default holds the settings shared by every command.

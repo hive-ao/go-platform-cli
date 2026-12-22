@@ -11,8 +11,14 @@ default:
   timeout: 30                          # 요청 타임아웃(초). 업로드·자막 업로드에는 적용하지 않는다
 
 # 프로필별 클라이언트·토큰 (선택). 칸: client_secret_file, client_id, client_secret, refresh_token, builtin_client
+# 클라이언트 칸이 있는 항목은 default의 클라이언트를 쓰지 않는다. refresh_token은 물려받지 않는다.
 # profiles:
-#   work:
+#   work:                              # 내 클라이언트
+#     client_id: ""
+#     client_secret: ""
+#     refresh_token: ""
+#   personal:                          # 내장 클라이언트
+#     builtin_client: true
 #     refresh_token: ""
 
 # 출력 설정 (--agent 사용 시에는 이 설정과 무관하게 항상 JSON으로 고정됨)

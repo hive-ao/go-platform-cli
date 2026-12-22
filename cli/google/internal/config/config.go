@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -36,6 +37,22 @@ type Config struct {
 	Default Default `yaml:"default"`
 	Output  Output  `yaml:"output"`
 	Agent   Agent   `yaml:"agent"`
+	// Profiles는 프로필별 클라이언트·토큰이다(applyProfile).
+	Profiles map[string]*Profile `yaml:"profiles"`
+
+	// undeclared·declared는 CheckProfile이 쓰려고 Load가 채운다.
+	undeclared bool
+	declared   []string
+}
+
+// Profile은 profiles 항목 하나의 클라이언트와 토큰이다.
+type Profile struct {
+	ClientID         string            `yaml:"client_id"`
+	ClientSecret     string            `yaml:"client_secret"`
+	ClientSecretFile string            `yaml:"client_secret_file"`
+	BuiltinClient    bool              `yaml:"builtin_client"`
+	RefreshToken     string            `yaml:"refresh_token"`
+	Scopes           map[string]string `yaml:"scopes"`
 }
 
 // Default는 모든 명령이 쓰는 값이다.
@@ -130,9 +147,87 @@ func Load(flags *pflag.FlagSet) (*Config, error) {
 	if cfg.Output.Format == "" {
 		cfg.Output.Format = "human"
 	}
+	applyProfile(cfg, selectedProfile(cfg, flags))
 	applyEnv(cfg)
 	applyFlags(cfg, flags)
 	return cfg, nil
+}
+
+// selectedProfile은 고른 프로필 이름이다: --profile > GOOGLE_CLI_PROFILE > default.profile > default.
+func selectedProfile(c *Config, flags *pflag.FlagSet) string {
+	name := c.Default.Profile
+	if v := os.Getenv("GOOGLE_CLI_PROFILE"); v != "" {
+		name = v
+	}
+	if flags != nil {
+		if f := flags.Lookup("profile"); f != nil && f.Value.String() != "" {
+			name = f.Value.String()
+		}
+	}
+	if name = strings.TrimSpace(name); name == "" {
+		return DefaultProfile
+	}
+	return name
+}
+
+// applyProfile은 고른 profiles 항목을 Default에 합친다(환경변수·플래그는 그 뒤에 덮는다).
+// 클라이언트를 적은 항목은 default의 클라이언트·scopes를 물려받지 않는다. 토큰은 물려받지 않는다 —
+// default.refresh_token은 프로필 default의 것이고, 항목이 없으면 default.profile에 적힌 이름도 쓴다.
+func applyProfile(c *Config, name string) {
+	fileProfile := strings.TrimSpace(c.Default.Profile)
+	d := &c.Default
+	p, ok := c.Profiles[name]
+	if !ok {
+		if name != DefaultProfile && name != fileProfile {
+			d.RefreshToken = ""
+			c.undeclared = len(c.Profiles) > 0 && os.Getenv("GOOGLE_CLI_REFRESH_TOKEN") == ""
+			c.declared = declaredProfiles(fileProfile, slices.Collect(maps.Keys(c.Profiles)))
+		}
+		return
+	}
+	if p == nil {
+		p = &Profile{}
+	}
+	if p.ClientID != "" || p.ClientSecretFile != "" || p.BuiltinClient {
+		d.ClientID, d.ClientSecret = p.ClientID, p.ClientSecret
+		d.ClientSecretFile, d.BuiltinClient = p.ClientSecretFile, p.BuiltinClient
+		d.Scopes = p.Scopes
+	} else if len(p.Scopes) > 0 {
+		d.Scopes = p.Scopes
+	}
+	d.RefreshToken = p.RefreshToken
+}
+
+// CheckProfile fails when the config has a profiles section and the selected
+// profile is declared nowhere: no entry, not default or default.profile, no
+// token in the environment and no token file. Commands that need a token call
+// it before any request.
+func (c *Config) CheckProfile() error {
+	if !c.undeclared {
+		return nil
+	}
+	path, err := c.TokenPath()
+	if err != nil {
+		return err
+	}
+	if _, err := os.Stat(path); !errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	name, err := c.ResolveProfile()
+	if err != nil {
+		return err
+	}
+	return fmt.Errorf("프로필 %q이(가) 없습니다 — 설정에 있는 프로필: %s (새로 만들려면 auth login --profile %s)", name, strings.Join(c.declared, ", "), name)
+}
+
+// declaredProfiles lists the names the config knows, sorted.
+func declaredProfiles(fileProfile string, entries []string) []string {
+	names := append([]string{DefaultProfile}, entries...)
+	if fileProfile != "" {
+		names = append(names, fileProfile)
+	}
+	slices.Sort(names)
+	return slices.Compact(names)
 }
 
 func applyEnv(c *Config) {

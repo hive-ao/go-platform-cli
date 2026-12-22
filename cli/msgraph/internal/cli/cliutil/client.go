@@ -98,6 +98,9 @@ func StartToken(cfg *config.Config, stored *tokenstore.Stored) (tok *msgraph.Tok
 // NewClient builds the Graph client for cfg. Tests replace it to point the
 // commands at a fake server; it is not otherwise a configuration point.
 var NewClient = func(ctx context.Context, cfg *config.Config) (*msgraph.Client, error) {
+	if err := cfg.CheckProfile(); err != nil {
+		return nil, &ArgError{Err: err}
+	}
 	path, err := cfg.TokenPath()
 	if err != nil {
 		return nil, &ArgError{Err: err}

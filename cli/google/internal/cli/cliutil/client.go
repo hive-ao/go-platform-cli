@@ -77,6 +77,9 @@ var TokenURL = ""
 
 // TokenSource는 이 설정으로 액세스 토큰을 받는 길이다. 클라이언트·토큰이 없으면 오류다.
 func TokenSource(cfg *config.Config) (*google.RefreshSource, error) {
+	if err := cfg.CheckProfile(); err != nil {
+		return nil, Args("%v", err)
+	}
 	cred, err := Resolve(cfg)
 	if err != nil {
 		return nil, err

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -114,17 +115,22 @@ func builtinClient() (Client, error) {
 // applyProfile copies the selected profiles entry into Default. An entry that
 // names a client replaces the whole default client; one that does not shares
 // it. A token is never shared: default.refresh_token belongs to the profile
-// "default".
-func applyProfile(cfg *Config) {
+// "default" — and, when it has no entry, to the one default.profile names.
+func applyProfile(cfg *Config, fileProfile string, entries []string) {
 	// viper lower-cases map keys.
 	name := strings.ToLower(strings.TrimSpace(cfg.Default.Profile))
 	if name == "" {
 		name = DefaultProfile
 	}
 	p := cfg.Profiles[name]
+	if p == nil && slices.Contains(entries, name) {
+		p = &Profile{}
+	}
 	if p == nil {
-		if name != DefaultProfile {
+		if name != DefaultProfile && name != fileProfile {
 			cfg.Default.RefreshToken = ""
+			cfg.undeclared = len(entries) > 0 && os.Getenv("YOUTUBE_CLI_REFRESH_TOKEN") == ""
+			cfg.declared = declaredProfiles(fileProfile, entries)
 		}
 		return
 	}
@@ -134,6 +140,38 @@ func applyProfile(cfg *Config) {
 		d.ClientSecretFile, d.BuiltinClient = p.ClientSecretFile, p.BuiltinClient
 	}
 	d.RefreshToken = p.RefreshToken
+}
+
+// CheckProfile fails when the config has a profiles section and the selected
+// profile is declared nowhere: no entry, not default or default.profile, no
+// token in the environment and no token file. Commands that need a token call
+// it before any request.
+func (c *Config) CheckProfile() error {
+	if !c.undeclared {
+		return nil
+	}
+	path, err := c.TokenPath()
+	if err != nil {
+		return err
+	}
+	if _, err := os.Stat(path); !errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	name, err := c.ResolveProfile()
+	if err != nil {
+		return err
+	}
+	return fmt.Errorf("프로필 %q이(가) 없습니다 — 설정에 있는 프로필: %s (새로 만들려면 auth login --profile %s)", name, strings.Join(c.declared, ", "), name)
+}
+
+// declaredProfiles lists the names the config knows, sorted.
+func declaredProfiles(fileProfile string, entries []string) []string {
+	names := append([]string{DefaultProfile}, entries...)
+	if fileProfile != "" {
+		names = append(names, fileProfile)
+	}
+	slices.Sort(names)
+	return slices.Compact(names)
 }
 
 // applyClientOverrides puts environment variables and flags back on top of

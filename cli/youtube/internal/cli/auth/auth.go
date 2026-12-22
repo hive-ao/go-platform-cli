@@ -193,6 +193,9 @@ func newExportCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			if err := cfg.CheckProfile(); err != nil {
+				return &cliutil.ArgError{Err: err}
+			}
 			res := exportResult{RefreshToken: cfg.Default.RefreshToken, BuiltinClient: cfg.Default.BuiltinClient}
 			if res.RefreshToken == "" {
 				file := tokenstore.File{Path: tokenPath}

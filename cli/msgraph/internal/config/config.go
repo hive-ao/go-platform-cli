@@ -8,9 +8,11 @@ package config
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -39,6 +41,23 @@ type Config struct {
 
 	// FromEnv is true when the content came from ConfigDataEnv.
 	FromEnv bool `yaml:"-"`
+
+	// Profiles holds per-profile clients and tokens; see applyProfile.
+	Profiles map[string]*Profile `yaml:"profiles"`
+
+	// undeclared and declared are set by Load for CheckProfile.
+	undeclared bool
+	declared   []string
+}
+
+// Profile is the client and token of one entry of the profiles section.
+type Profile struct {
+	ClientID      string   `yaml:"client_id"`
+	ClientSecret  string   `yaml:"client_secret"`
+	BuiltinClient bool     `yaml:"builtin_client"`
+	RefreshToken  string   `yaml:"refresh_token"`
+	Tenant        string   `yaml:"tenant"`
+	Scopes        []string `yaml:"scopes"`
 }
 
 // Default holds the registered Azure app and shared settings.
@@ -126,6 +145,7 @@ func Load(flags *pflag.FlagSet) (*Config, error) {
 		}
 		cfg.FromEnv = fromEnv
 	}
+	applyProfile(cfg, selectedProfile(cfg, flags))
 	env := func(name string, dst *string) {
 		if v := os.Getenv(name); v != "" {
 			*dst = v
@@ -162,6 +182,90 @@ func Load(flags *pflag.FlagSet) (*Config, error) {
 		}
 	}
 	return cfg, nil
+}
+
+// selectedProfile is --profile, else M365_CLI_PROFILE, else default.profile,
+// else "default".
+func selectedProfile(c *Config, flags *pflag.FlagSet) string {
+	name := c.Default.Profile
+	if v := os.Getenv("M365_CLI_PROFILE"); v != "" {
+		name = v
+	}
+	if flags != nil {
+		if f := flags.Lookup("profile"); f != nil && f.Value.String() != "" {
+			name = f.Value.String()
+		}
+	}
+	if name = strings.TrimSpace(name); name == "" {
+		return DefaultProfile
+	}
+	return name
+}
+
+// applyProfile merges the selected profiles entry into Default and Auth;
+// environment variables and flags go on top afterwards. An entry that names a
+// client inherits neither the default client nor its tenant and scopes. A token
+// is never inherited: auth.refresh_token belongs to the profile "default" and,
+// when it has no entry, to the one default.profile names.
+func applyProfile(c *Config, name string) {
+	fileProfile := strings.TrimSpace(c.Default.Profile)
+	d := &c.Default
+	p, ok := c.Profiles[name]
+	if !ok {
+		if name != DefaultProfile && name != fileProfile {
+			c.Auth.RefreshToken = ""
+			c.undeclared = len(c.Profiles) > 0 && os.Getenv("M365_CLI_REFRESH_TOKEN") == ""
+			c.declared = declaredProfiles(fileProfile, slices.Collect(maps.Keys(c.Profiles)))
+		}
+		return
+	}
+	if p == nil {
+		p = &Profile{}
+	}
+	if p.ClientID != "" || p.BuiltinClient {
+		d.ClientID, d.ClientSecret, d.BuiltinClient = p.ClientID, p.ClientSecret, p.BuiltinClient
+		d.Tenant, d.Scopes = p.Tenant, p.Scopes
+	} else {
+		if p.Tenant != "" {
+			d.Tenant = p.Tenant
+		}
+		if len(p.Scopes) > 0 {
+			d.Scopes = p.Scopes
+		}
+	}
+	c.Auth.RefreshToken = p.RefreshToken
+}
+
+// CheckProfile fails when the config has a profiles section and the selected
+// profile is declared nowhere: no entry, not default or default.profile, no
+// token in the environment and no token file. Commands that need a token call
+// it before any request.
+func (c *Config) CheckProfile() error {
+	if !c.undeclared {
+		return nil
+	}
+	path, err := c.TokenPath()
+	if err != nil {
+		return err
+	}
+	if _, err := os.Stat(path); !errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	name, err := c.ResolveProfile()
+	if err != nil {
+		return err
+	}
+	return fmt.Errorf("프로필 %q이(가) 없습니다 — 설정에 있는 프로필: %s (새로 만들려면 auth login --profile %s)", name, strings.Join(c.declared, ", "), name)
+}
+
+// declaredProfiles lists the names the config knows, sorted.
+func declaredProfiles(fileProfile string, entries []string) []string {
+	names := append([]string{DefaultProfile}, entries...)
+	if fileProfile != "" {
+		names = append(names, fileProfile)
+	}
+	slices.Sort(names)
+	return slices.Compact(names)
 }
 
 // errNoValue drops yaml's quoted source text: the content holds secrets.

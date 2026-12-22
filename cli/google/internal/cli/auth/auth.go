@@ -7,6 +7,8 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"os"
+	"strconv"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -22,10 +24,10 @@ import (
 // loginHook은 테스트가 브라우저·토큰 엔드포인트(cfg.TokenURL)를 바꿔 끼우는 자리다.
 var loginHook = func(cfg *google.OAuthConfig) login.Options { return login.Options{} }
 
-// NewCommand는 `auth` 명령(login·status·export·logout)이다.
+// NewCommand는 `auth` 명령(login·status·export·builtin·logout)이다.
 func NewCommand() *cobra.Command {
 	cmd := &cobra.Command{Use: "auth", Short: "구글 OAuth 로그인 상태를 관리한다"}
-	cmd.AddCommand(newLoginCmd(), newStatusCmd(), newExportCmd(), newLogoutCmd())
+	cmd.AddCommand(newLoginCmd(), newStatusCmd(), newExportCmd(), newBuiltinCmd(), newLogoutCmd())
 	return cmd
 }
 
@@ -238,6 +240,9 @@ func newExportCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			if err := cfg.CheckProfile(); err != nil {
+				return cliutil.Args("%v", err)
+			}
 			cred, err := cliutil.Resolve(cfg)
 			if err != nil {
 				return err
@@ -251,6 +256,33 @@ func newExportCmd() *cobra.Command {
 			res := exportResult{RefreshToken: cred.RefreshToken, Fingerprint: tokenstore.Fingerprint(cred.RefreshToken), BuiltinClient: cred.BuiltinClient}
 			return cliutil.WriteResult(cmd.OutOrStdout(), cfg, cliutil.View(res,
 				"FINGERPRINT", res.Fingerprint, "BUILTIN_CLIENT", fmt.Sprint(res.BuiltinClient), "REFRESH_TOKEN", res.RefreshToken), nil)
+		},
+	}
+}
+
+// newBuiltinCmd는 설정을 읽지 않고 내장 클라이언트 준비 여부만 답한다.
+func newBuiltinCmd() *cobra.Command {
+	return &cobra.Command{
+		Use:   "builtin",
+		Short: "내장 OAuth 클라이언트가 준비됐는지 답한다 (네트워크·설정을 읽지 않는다)",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			cfg := &config.Config{Output: config.Output{Format: "human"}}
+			flags := cmd.Flags()
+			if v, _ := flags.GetBool("json"); v {
+				cfg.Output.Format = "json"
+			}
+			if v, _ := flags.GetBool("yaml"); v {
+				cfg.Output.Format = "yaml"
+			}
+			cfg.Agent.Enabled, _ = flags.GetBool("agent")
+			if v, err := strconv.ParseBool(os.Getenv("GOOGLE_CLI_AGENT_MODE")); err == nil && v {
+				cfg.Agent.Enabled = true
+			}
+			ready := config.BuiltinClientID != ""
+			return cliutil.WriteResult(cmd.OutOrStdout(), cfg, cliutil.View(struct {
+				BuiltinClientReady bool `json:"builtinClientReady" yaml:"builtinClientReady"`
+			}{ready}, "BUILTIN_CLIENT_READY", fmt.Sprint(ready)), nil)
 		},
 	}
 }
