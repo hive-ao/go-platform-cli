@@ -117,6 +117,15 @@
 - 출력·오류 글에 어느 프로필의 토큰도 없다(`auth export` 결과 제외).
 - 각 CLI README와 설정 예시에 이름과 규칙이 있다. `make build vet test`가 통과한다.
 
+### G. google 내장 id 릴리스 (구글 앱 등록 뒤) — #085220e2
+
+id가 든 판을 내면 누구나 그 앱으로 로그인할 수 있다. 공용 앱은 구글 검증 뒤에 연다는 사람 결정(#029a3172)이 있어, 등록 직후가 아니라 **검증 뒤**에 낸다. 차례:
+
+1. **교환 확인(릴리스 전)** — id를 커밋하지 않고 `go build -ldflags "-X …/cli/google/internal/config.BuiltinClientID=<id>"`로 만든 로컬 실행 파일로 재본다. 앱의 테스트 사용자 계정으로 사람이 동의 화면을 누르고, 비밀 없이 교환·갱신되는지 본다. 구글이 거절하면 비밀을 넣지 않고 #029a3172에 올린 뒤 멈춘다.
+2. **id 커밋** — `cli/google/internal/config/builtin.go`의 `BuiltinClientID` 한 줄. 검증된 범위가 `BuiltinServices`(calendar·gmail·chat)보다 좁으면 그 목록도 맞춘다. `fix`가 아니라 `feat(google)`로 적는다. main에 붙는 순간 나가므로 검증 전에는 develop에도 두지 않는다 — 다른 CLI를 릴리스할 때 함께 나간다.
+3. **릴리스(사람 허락 뒤)** — `develop`을 `main`에 ff로 병합·push하면 `release.yml`이 태그와 Release를 만든다. 바뀐 CLI가 모두 나간다. 2026-12-22에 `scripts/release/plan.sh`로 잰 값은 github 0.12.0 · google 0.2.0 · msgraph 0.2.0 · youtube 0.4.0이다. google만 내는 길은 없다 — `workflow_dispatch`도 main의 코드로 돈다. 내기 직전에 다시 잰다.
+4. **확인** — Release에서 받은 실행 파일의 `auth builtin`이 `builtinClientReady: true`. Homebrew 탭은 `scripts/release/tap-sync.sh google`로 커밋하고 push는 3의 허락에 함께 묻는다.
+
 ## 완료 기준 (조각 공통)
 
 가짜 OAuth·API 서버로 가르는 시험 코드가 있고 `make build vet test`가 통과한다.
@@ -145,3 +154,4 @@
 - [ ] E ga4 — 미룸(#606ca322)
 - [x] F google 프로필 · 내장 지메일·챗 — #46ddd244 (「없는 프로필」 입력 오류는 설정에 `profiles` 구획이 있을 때만 — 구획이 없으면 지금의 인증 오류)
 - [x] F youtube · msgraph 프로필 — 범위를 좁히기 전에 #46ddd244의 프로필 커밋으로 끝냄
+- [ ] G google 내장 id 릴리스 — #085220e2, 구글 앱 등록·검증(사람)과 릴리스 허락을 기다린다
