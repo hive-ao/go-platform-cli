@@ -232,7 +232,7 @@ func TestBuiltinRefusesOtherServicesBeforeNetwork(t *testing.T) {
 	noUserClient(t)
 	builtinID(t, "BUILTIN")
 	f := newOAuthFake(t)
-	for _, services := range []string{"gmail", "drive:file", "calendar,drive"} {
+	for _, services := range []string{"keep", "drive:file", "calendar,drive"} {
 		_, _, err := execAll(t, "auth", "login", "--services", services)
 		if err == nil || cliutil.ExitCode(err) != 3 {
 			t.Fatalf("%s: %v", services, err)

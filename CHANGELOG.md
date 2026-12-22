@@ -1,6 +1,7 @@
 # CHANGELOG
 
 ## 2026-12-22
+- google-cli: 내장 클라이언트로 지메일·챗 로그인, 설정 토큰이 있는 프로필에서 다시 로그인한 토큰이 `auth export`로 나감(`refreshTokenRotated`). 상세는 changelog/20261222.md
 - youtube-cli·google-cli·m365-cli: 설정 `profiles.<이름>`마다 클라이언트·토큰, google·m365 `auth builtin`. `profiles`가 없는 이름을 고르면 입력 오류. 상세는 changelog/20261222.md
 - youtube-cli: 로그인 PKCE·내장 OAuth 클라이언트 자리(id는 비어 있음), `auth export`·`auth builtin`·`login --builtin-client/--print-refresh-token`, 설정 `refresh_token`·`client_id`·`profiles:`(파일 없이 실행). 상세는 changelog/20261222.md
 - google-cli·m365-cli: 내장 OAuth 클라이언트 자리·`builtin_client`·준비 여부 조회, google `auth export`. 상세는 changelog/20261222.md

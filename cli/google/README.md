@@ -28,7 +28,7 @@
 - 내장 id는 `internal/config/builtin.go`의 `BuiltinClientID`다. 비어 있으면 쓸 수 없고 `auth status`의 `builtinClientReady`가 `false`다(네트워크·설정 없이 답한다). `client_secret`은 없다(PKCE).
 - 고르는 순서: 사용자 클라이언트(`client_id` → `client_secret_file`) → 내장. 사용자 클라이언트가 있어도 내장을 쓰려면 `auth login --builtin-client` 또는 `default.builtin_client: true`.
 - 토큰은 발급한 클라이언트에 묶인다. 토큰 파일에 `builtin_client`가 남고, 설정으로 옮길 때는 `auth export`의 `builtin_client`를 함께 넣는다.
-- **내장 클라이언트는 캘린더만 동의를 받는다.** 범위를 고르지 않으면 `calendar:write`, 다른 서비스를 고르면 입력 오류다.
+- **내장 클라이언트는 캘린더·지메일·챗만 동의를 받는다.** 범위를 고르지 않으면 `calendar:write`이고 지메일·챗은 `--services`나 `scopes`로 고를 때만 받는다. 드라이브·킵을 고르면 입력 오류다.
 
 ## 로그인
 
@@ -38,7 +38,7 @@ google-cli auth login --no-browser                     # 동의 URL만 출력
 google-cli auth login --services gmail:readonly,drive  # 이번에 동의할 서비스·수준을 고른다
 google-cli auth status                                 # 네트워크 없이 클라이언트·토큰 유무만 본다
 google-cli auth status --verify                        # 액세스 토큰을 실제로 받아 본다 (동의한 범위와 무관)
-google-cli auth login --builtin-client                 # CLI에 내장된 클라이언트로 (캘린더만)
+google-cli auth login --builtin-client                 # CLI에 내장된 클라이언트로 (기본은 캘린더)
 google-cli auth export --agent                         # 지금 쓰는 리프레시 토큰을 JSON으로 (비밀 출력)
 google-cli auth builtin --agent                        # 내장 클라이언트 준비 여부 (설정·네트워크를 읽지 않는다)
 google-cli auth logout                                 # 이 프로필의 로컬 토큰 파일만 지운다
@@ -50,6 +50,7 @@ google-cli auth logout                                 # 이 프로필의 로컬
 - **설정을 `GOOGLE_CLI_CONFIG_DATA`로 받는 중이면** 토큰을 파일에 쓰지 않는다. `auth login --print-refresh-token`으로 받은 리프레시 토큰을 키 저장소에 넣고 `refresh_token`(`GOOGLE_CLI_REFRESH_TOKEN`)으로 준다.
 - `auth status`의 `tokenSource`는 `config`·`file`·`none`, `clientSource`는 `config`·`file:<경로>`·`builtin`·빈 값이다.
 - `auth export`는 `refresh_token`·`fingerprint`·`builtin_client`를 낸다(없으면 `auth` 오류).
+- **설정에 토큰이 있는 프로필에서 다시 로그인하면** 새 토큰(토큰 파일)이 설정 값보다 먼저 쓰인다. `auth status`의 `refreshTokenRotated`가 `true`이고 `auth export`가 새 값을 낸다. 설정의 `refresh_token`을 다른 값으로 바꾸면 다시 설정이 이긴다.
 - 토큰이 없거나 철회되면 모든 명령이 `auth` 오류(종료 코드 2)를 낸다.
 
 ### 프로필마다 클라이언트·토큰

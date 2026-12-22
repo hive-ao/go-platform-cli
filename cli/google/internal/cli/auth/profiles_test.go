@@ -207,3 +207,48 @@ func TestBuiltinReadsNoConfig(t *testing.T) {
 		t.Errorf("builtin = %s, %v", out, err)
 	}
 }
+
+// A new login over a config token wins until the config value changes.
+func TestReloginBeatsConfigToken(t *testing.T) {
+	home := noUserClient(t)
+	builtinID(t, "")
+	f := newOAuthFake(t)
+	setConfig(t, home, threeProfiles, false)
+
+	state := func(profile string) (rotated any, exported any) {
+		t.Helper()
+		out, _, err := execAll(t, "--agent", "auth", "status", "--profile", profile)
+		if err != nil {
+			t.Fatal(err)
+		}
+		rotated = data(t, out)["refreshTokenRotated"]
+		out, _, err = execAll(t, "--agent", "auth", "export", "--profile", profile)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return rotated, data(t, out)["refresh_token"]
+	}
+
+	if r, tok := state("own"); r != false || tok != "rt-own" {
+		t.Fatalf("before login: %v %v", r, tok)
+	}
+	if _, _, err := execAll(t, "auth", "login", "--profile", "own", "--services", "calendar"); err != nil {
+		t.Fatal(err)
+	}
+	if r, tok := state("own"); r != true || tok != "REFRESH-1" {
+		t.Errorf("after login: %v %v", r, tok)
+	}
+	if _, _, err := execAll(t, "auth", "status", "--verify", "--profile", "own"); err != nil {
+		t.Fatal(err)
+	}
+	if form := f.forms[len(f.forms)-1]; form.Get("refresh_token") != "REFRESH-1" || form.Get("client_id") != "own-id" {
+		t.Errorf("request after login: %v", form)
+	}
+	if r, tok := state("default"); r != false || tok != "rt-default" {
+		t.Errorf("other profile: %v %v", r, tok)
+	}
+	setConfig(t, home, strings.Replace(threeProfiles, "rt-own", "rt-own-new", 1), false)
+	if r, tok := state("own"); r != false || tok != "rt-own-new" {
+		t.Errorf("after the config value changed: %v %v", r, tok)
+	}
+}

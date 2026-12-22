@@ -420,17 +420,14 @@ func (c *Config) ScopeProfile(only []string) (map[google.Service]google.Level, e
 }
 
 // LoginProfile은 ScopeProfile에 내장 클라이언트의 제한을 더한 것이다. 내장 클라이언트는
-// BuiltinServices만 동의를 받고, 아무것도 고르지 않았으면 그 서비스들의 write가 기본이다.
+// BuiltinServices만 동의를 받고, 아무것도 고르지 않았으면 calendar:write가 기본이다 — 지메일·챗은
+// --services나 scopes로 고를 때만 동의를 받는다.
 func (c *Config) LoginProfile(only []string, builtin bool) (map[google.Service]google.Level, error) {
 	if !builtin {
 		return c.ScopeProfile(only)
 	}
 	if len(only) == 0 && len(c.Default.Scopes) == 0 {
-		p := map[google.Service]google.Level{}
-		for _, svc := range BuiltinServices {
-			p[svc] = google.LevelWrite
-		}
-		return p, nil
+		return map[google.Service]google.Level{google.SvcCalendar: google.LevelWrite}, nil
 	}
 	p, err := c.ScopeProfile(only)
 	if err != nil {

@@ -33,11 +33,13 @@ type Credential struct {
 	Expiry time.Time
 	// BuiltinClient는 이 토큰이 내장 클라이언트의 것인지다.
 	BuiltinClient bool
+	// Rotated는 다시 로그인한 파일 토큰이 설정의 refresh_token을 대신하는지다.
+	Rotated bool
 	// TokenErr는 토큰 파일을 읽지 못한 오류, ClientErr는 요구한 내장 클라이언트가 없는 오류다.
 	TokenErr, ClientErr error
 }
 
-// Resolve는 설정의 refresh_token, 없으면 토큰 파일을 고르고 그 토큰에 맞는 클라이언트를 정한다.
+// Resolve는 설정의 refresh_token(그 토큰 위에서 다시 로그인했으면 토큰 파일), 없으면 토큰 파일을 고르고 그 토큰에 맞는 클라이언트를 정한다.
 func Resolve(cfg *config.Config) (Credential, error) {
 	path, err := cfg.TokenPath()
 	if err != nil {
@@ -45,8 +47,15 @@ func Resolve(cfg *config.Config) (Credential, error) {
 	}
 	cred := Credential{Source: "none", TokenPath: path}
 	var stored *tokenstore.Stored
-	if cfg.Default.RefreshToken != "" {
-		cred.Source, cred.RefreshToken = "config", cfg.Default.RefreshToken
+	if seed := cfg.Default.RefreshToken; seed != "" {
+		cred.Source, cred.RefreshToken = "config", seed
+		// 파일이 없거나 못 읽으면 설정의 토큰을 쓴다.
+		tok, err := (tokenstore.File{Path: path}).Load()
+		if err == nil && tok.RefreshToken != "" && tok.Seed == tokenstore.Fingerprint(seed) {
+			stored = tok
+			cred.Source, cred.RefreshToken, cred.Expiry = "file", tok.RefreshToken, tok.Expiry
+			cred.Rotated = tok.RefreshToken != seed
+		}
 	} else {
 		tok, err := (tokenstore.File{Path: path}).Load()
 		switch {

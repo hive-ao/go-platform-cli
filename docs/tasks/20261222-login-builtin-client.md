@@ -142,4 +142,5 @@
 - [x] C pkg/oauthlogin · github — #330d3c7d `fd5928e`·`a51e4b5`
 - [ ] D gitlab — 미룸(#5fe55b3c)
 - [ ] E ga4 — 미룸(#606ca322)
-- [x] F youtube · google · msgraph 프로필 — #46ddd244 (「없는 프로필」 입력 오류는 설정에 `profiles` 구획이 있을 때만 — 구획이 없으면 지금의 인증 오류)
+- [x] F google 프로필 · 내장 지메일·챗 — #46ddd244 (「없는 프로필」 입력 오류는 설정에 `profiles` 구획이 있을 때만 — 구획이 없으면 지금의 인증 오류)
+- [x] F youtube · msgraph 프로필 — 범위를 좁히기 전에 #46ddd244의 프로필 커밋으로 끝냄

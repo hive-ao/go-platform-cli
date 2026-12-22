@@ -9,4 +9,4 @@ import "github.com/hive-ao/go-platform-cli/pkg/google"
 var BuiltinClientID = ""
 
 // BuiltinServices는 내장 클라이언트로 동의를 받을 수 있는 서비스다.
-var BuiltinServices = []google.Service{google.SvcCalendar}
+var BuiltinServices = []google.Service{google.SvcCalendar, google.SvcGmail, google.SvcChat}

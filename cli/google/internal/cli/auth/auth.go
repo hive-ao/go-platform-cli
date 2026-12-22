@@ -36,13 +36,15 @@ type statusResult struct {
 	ClientConfigured bool   `json:"clientConfigured"`
 	ClientSource     string `json:"clientSource,omitempty"`
 	// BuiltinClientReady는 내장 클라이언트 id가 있는지다(설정·네트워크와 무관).
-	BuiltinClientReady bool     `json:"builtinClientReady"`
-	TokenSource        string   `json:"tokenSource"` // config | file | none
-	TokenFile          string   `json:"tokenFile"`
-	LoggedIn           bool     `json:"loggedIn"`
-	Verified           *bool    `json:"verified,omitempty"`
-	AccessExpiry       string   `json:"accessTokenExpiry,omitempty"`
-	Scopes             []string `json:"scopes,omitempty"`
+	BuiltinClientReady bool   `json:"builtinClientReady"`
+	TokenSource        string `json:"tokenSource"` // config | file | none
+	TokenFile          string `json:"tokenFile"`
+	LoggedIn           bool   `json:"loggedIn"`
+	// RefreshTokenRotated가 true면 설정의 refresh_token은 낡았고 auth export가 새 값을 낸다.
+	RefreshTokenRotated bool     `json:"refreshTokenRotated"`
+	Verified            *bool    `json:"verified,omitempty"`
+	AccessExpiry        string   `json:"accessTokenExpiry,omitempty"`
+	Scopes              []string `json:"scopes,omitempty"`
 	// RefreshToken은 login --print-refresh-token일 때만 채워진다.
 	RefreshToken string `json:"refreshToken,omitempty"`
 }
@@ -57,7 +59,7 @@ func status(cfg *config.Config) (statusResult, error) {
 		return statusResult{}, err
 	}
 	res := statusResult{Profile: profile, ClientConfigured: cred.Client.Source != "", ClientSource: cred.Client.Source,
-		BuiltinClientReady: config.BuiltinClientID != "", TokenFile: cred.TokenPath, TokenSource: cred.Source, LoggedIn: cred.Source != "none"}
+		BuiltinClientReady: config.BuiltinClientID != "", TokenFile: cred.TokenPath, TokenSource: cred.Source, LoggedIn: cred.Source != "none", RefreshTokenRotated: cred.Rotated}
 	if !cred.Expiry.IsZero() {
 		res.AccessExpiry = cred.Expiry.Format(time.RFC3339)
 	}
@@ -74,6 +76,7 @@ func view(res statusResult) any {
 		"BUILTIN_CLIENT_READY", fmt.Sprint(res.BuiltinClientReady),
 		"TOKEN", fmt.Sprintf("%s (%s)", res.TokenSource, res.TokenFile),
 		"LOGGED_IN", fmt.Sprint(res.LoggedIn),
+		"ROTATED", fmt.Sprint(res.RefreshTokenRotated),
 		"ACCESS_TOKEN_EXPIRY", res.AccessExpiry)
 }
 
@@ -85,7 +88,8 @@ func newLoginCmd() *cobra.Command {
 --services로 이번에 동의할 서비스·수준을 고른다("gmail:readonly,drive,calendar:write"). 수준은
 readonly, write(기본), gmail은 compose·modify, drive는 file(이 앱이 만든 파일만)도 된다.
 --builtin-client는 내 OAuth 클라이언트가 설정돼 있어도 CLI에 내장된 클라이언트로 로그인한다. 내장
-클라이언트는 캘린더만 동의를 받는다(범위를 고르지 않으면 calendar:write).
+클라이언트는 캘린더·지메일·챗만 동의를 받는다(범위를 고르지 않으면 calendar:write).
+설정에 refresh_token이 있는 프로필에서 다시 로그인하면, 설정의 값이 바뀌기 전까지 새 토큰이 먼저 쓰인다.
 설정을 GOOGLE_CLI_CONFIG_DATA로 받는 중이면 파일에 저장하지 않으므로 --print-refresh-token으로 토큰을 받아
 키 저장소 같은 곳에 직접 넣어야 한다.`,
 		Args: cobra.NoArgs,
@@ -144,7 +148,7 @@ readonly, write(기본), gmail은 compose·modify, drive는 file(이 앱이 만�
 			}
 			if configsrc.Active(config.ConfigDataEnv) {
 				// 저장하지 않는다 — 아래 결과로 토큰을 내보낸다.
-			} else if err := (tokenstore.File{Path: path}).Save(&tokenstore.Stored{Token: *tok, BuiltinClient: builtin}); err != nil {
+			} else if err := (tokenstore.File{Path: path}).Save(&tokenstore.Stored{Token: *tok, BuiltinClient: builtin, Seed: tokenstore.Fingerprint(cfg.Default.RefreshToken)}); err != nil {
 				return fmt.Errorf("토큰을 저장할 수 없습니다: %w", err)
 			}
 			res, err := status(cfg)
@@ -232,7 +236,7 @@ func newExportCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "export",
 		Short: "지금 쓰는 리프레시 토큰을 내보낸다 (키 저장소에 넣을 때 — 비밀 값이 출력된다)",
-		Long: `설정의 refresh_token, 없으면 토큰 파일의 값을 낸다. builtin_client가 true이면 내장 클라이언트의
+		Long: `설정의 refresh_token(그 위에서 다시 로그인했으면 토큰 파일), 없으면 토큰 파일의 값을 낸다. builtin_client가 true이면 내장 클라이언트의
 토큰이니 옮긴 설정에도 builtin_client: true를 함께 넣는다. 출력에 비밀이 들어 있으니 로그에 남기지 않는다.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
