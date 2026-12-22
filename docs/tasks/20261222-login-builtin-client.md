@@ -8,7 +8,7 @@
 
 ## 범위 (2026-12-22에 좁힘)
 
-사람 지시(그대로, #029a3172 스레드 19777): 「우선 비서앱에 필요한 mcp 만 대상으로 해」. 이 저장소에서는 **google(지메일·구글 챗)만** 한다. github(C)·gitlab(D)·ga4(E)와 F의 youtube·msgraph 몫은 미룬다. 아래 절은 다시 할 때 쓰도록 남긴다. 끝난 커밋은 되돌리지 않는다.
+사람 지시(그대로, #029a3172 스레드 19777): 「우선 비서앱에 필요한 mcp 만 대상으로 해」. 이 저장소에서는 **google(지메일·구글 챗)만** 한다. gitlab(D)·ga4(E)와 F의 youtube·msgraph 몫은 미룬다. github(C)는 지시 전에 코드가 끝나 그대로 둔다. 아래 절은 다시 할 때 쓰도록 남긴다. 끝난 커밋은 되돌리지 않는다.
 
 ## 지금 (코드 확인 2026-12-22)
 
@@ -139,8 +139,8 @@
 
 - [x] A youtube — #d097d199 `6fafef9`
 - [x] B google · msgraph — #e2003685 `d1ab7b0`
-- [ ] C pkg/oauthlogin · github — 미룸(#330d3c7d)
+- [x] C pkg/oauthlogin · github — #330d3c7d `ed7b64dad`(병합 전)
 - [ ] D gitlab — 미룸(#5fe55b3c)
 - [ ] E ga4 — 미룸(#606ca322)
 - [ ] F google 프로필 · 내장 지메일·챗 — #46ddd244
-- [ ] F youtube · msgraph 프로필 — 미룸
+- [ ] F youtube · msgraph 프로필 — 미룸(#f3651331)
