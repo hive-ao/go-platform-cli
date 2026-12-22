@@ -8,7 +8,7 @@
 
 ## 범위 (2026-12-22에 좁힘)
 
-사람 지시(그대로, #029a3172 스레드 19777): 「우선 비서앱에 필요한 mcp 만 대상으로 해」. 이 저장소에서는 **google(지메일·구글 챗)만** 한다. gitlab(D)·ga4(E)와 F의 youtube·msgraph 몫은 미룬다. github(C)는 지시 전에 코드가 끝나 그대로 둔다. 아래 절은 다시 할 때 쓰도록 남긴다. 끝난 커밋은 되돌리지 않는다.
+사람 지시(그대로, #029a3172 스레드 19777): 「우선 비서앱에 필요한 mcp 만 대상으로 해」. 이 저장소에서는 **google(지메일·구글 챗)만** 한다. gitlab(D)·ga4(E)는 미룬다. github(C)와 F의 youtube·msgraph 몫은 지시 전에 코드가 끝나 그대로 둔다. 아래 절은 다시 할 때 쓰도록 남긴다. 끝난 커밋은 되돌리지 않는다.
 
 ## 지금 (코드 확인 2026-12-22)
 
@@ -93,7 +93,7 @@
 
 **지금**(코드 확인, develop `d1ab7b0`): youtube에는 `profiles.<이름>`이 있다(`internal/config/client.go` `applyProfile`). google·msgraph는 `--profile`이 토큰 파일 이름만 바꾸고, 설정의 토큰을 어느 프로필에나 쓴다. `auth builtin`(설정을 읽지 않는 준비 여부)은 youtube에만 있다.
 
-**지금 하는 것은 google뿐이다**(#46ddd244). youtube·msgraph는 미룬다. 규칙은 셋이 같게 적어 둔다.
+셋 다 끝났다(#46ddd244). 아래 규칙은 셋이 같고, 「다시 로그인한 토큰」만 google·msgraph에 있다.
 
 - **google 내장 클라이언트의 지메일·챗**: `BuiltinServices`에 `gmail`·`chat`을 더한다. 범위를 고르지 않은 기본은 `calendar:write` 그대로다 — 지메일·챗은 `--services`나 `scopes`로 고를 때만 동의를 받는다. 드라이브·킵은 계속 입력 오류다. 시험: 내장·사용자 클라이언트 각각 `--services gmail,chat`으로 로그인하면 인가 주소에 두 서비스의 범위가 있고, `auth export`의 값을 `GOOGLE_CLI_CONFIG_DATA`의 프로필에 넣어 빈 홈에서 지메일·챗 명령이 된다.
 
@@ -104,12 +104,13 @@
 - **토큰은 물려받지 않는다** — `default` 구획의 토큰은 프로필 `default`의 것이다. 예외 하나: `default.profile`에 적힌 이름은 `profiles`에 항목이 없으면 그 토큰을 쓴다(지금 `default.profile: work`와 토큰을 함께 적은 설정이 그대로 돌아야 한다). `--profile`·환경 변수로 고른 다른 이름에는 쓰지 않는다. youtube도 이 예외를 따르게 고친다.
 - `profiles.default`가 있으면 그 항목이 `default` 구획보다 먼저다.
 - **덮는 순서** — 플래그 > 환경 변수 > 고른 프로필 항목 > `default` 구획.
-- **없는 프로필** — `profiles` 항목도, 토큰 파일도, 위 예외도, 환경 변수로 준 토큰도 없는 이름이면 토큰이 필요한 명령(API 명령·`auth export`·`auth status --verify`)은 입력 오류로 끝나고 요청을 보내지 않는다. 오류에는 고른 이름과 설정에 있는 이름만 적는다. `auth login`은 새 이름을 받고, `auth status`는 `tokenSource: none`으로 답하고, `auth logout`은 지금 그대로다. 항목은 있는데 토큰이 없으면 지금의 「로그인되어 있지 않습니다」 인증 오류다.
+- **없는 프로필** — 설정에 `profiles` 구획이 있을 때만 가른다(없으면 지금의 인증 오류 그대로). `profiles` 항목도, 토큰 파일도, 위 예외도, 환경 변수로 준 토큰도 없는 이름이면 토큰이 필요한 명령(API 명령·`auth export`·`auth status --verify`)은 입력 오류로 끝나고 요청을 보내지 않는다. 오류에는 고른 이름과 설정에 있는 이름만 적는다. `auth login`은 새 이름을 받고, `auth status`는 `tokenSource: none`으로 답하고, `auth logout`은 지금 그대로다. 항목은 있는데 토큰이 없으면 지금의 「로그인되어 있지 않습니다」 인증 오류다.
 - **준비 여부** — google·msgraph에 youtube와 같은 `auth builtin`(`builtinClientReady`, 설정·네트워크를 읽지 않는다)을 더한다. 프로필별 상태는 `auth status --profile`이 답한다.
 - **표시** — `config show`는 고른 프로필의 합쳐진 값을 지금처럼 가려서 낸다. `config init`은 `profiles` 구획을 지우지 않는다.
+- **다시 로그인한 토큰** — google은 설정에 토큰이 있는 프로필에서 다시 로그인하면 토큰 파일이 이긴다. 토큰 파일에 설정 토큰의 지문을 적어 두고, 설정 값이 그대로인 동안 `auth status`가 `refreshTokenRotated: true`, `auth export`가 새 토큰을 낸다. 설정의 토큰을 바꾸면 다시 설정이 이긴다.
 - msgraph의 회전 토큰은 지금처럼 그 프로필의 토큰 파일에 두고, 비교하는 설정 토큰도 그 프로필의 것이다.
 
-**완료 기준**: 가짜 OAuth·API 서버 시험에서 (지금은 google) —
+**완료 기준**: 가짜 OAuth·API 서버 시험에서 —
 - 한 설정의 프로필 셋(내장 로그인·자기 클라이언트·`default`)이 각각 자기 클라이언트와 토큰으로 요청한다. 파일 설정과 `*_CLI_CONFIG_DATA`에서 같다.
 - 한 프로필의 로그인·갱신이 다른 프로필의 토큰 파일을 바꾸지 않는다.
 - 없는 프로필은 요청 0번으로 끝난다. `profiles` 항목 없이 토큰 파일만 있는 지금 프로필과 `default.profile` + `default` 토큰 설정은 그대로 된다. 있던 시험은 고치지 않고 통과한다.
