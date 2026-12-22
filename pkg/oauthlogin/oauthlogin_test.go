@@ -137,10 +137,14 @@ func TestPKCE(t *testing.T) {
 	c, forms := server(t, okToken)
 	var challenge, redirect string
 	tok, err := c.PKCE(t.Context(), PKCEOptions{ListenAddr: "127.0.0.1:0", Path: "/callback", Scopes: []string{"api"},
+		AuthParams: url.Values{"prompt": {"consent"}, "state": {"fixed"}},
 		Open: func(authURL string) {
 			u, _ := url.Parse(authURL)
 			q := u.Query()
 			challenge, redirect = q.Get("code_challenge"), q.Get("redirect_uri")
+			if q.Get("prompt") != "consent" || q.Get("state") == "fixed" {
+				t.Errorf("auth params: %s", authURL)
+			}
 			if q.Get("code_challenge_method") != "S256" || q.Get("client_id") != "cid" || q.Has("client_secret") {
 				t.Errorf("auth url = %s", authURL)
 			}
@@ -167,6 +171,17 @@ func TestPKCE(t *testing.T) {
 	}
 	if f.Get("code") != "the-code" || f.Get("redirect_uri") != redirect || f.Has("client_secret") {
 		t.Errorf("exchange = %v", f)
+	}
+}
+
+func TestClientSecretOnlyWhenSet(t *testing.T) {
+	c, forms := server(t, okToken)
+	c.ClientSecret = "sec"
+	if _, err := c.Refresh(t.Context(), "r"); err != nil {
+		t.Fatal(err)
+	}
+	if (*forms)[0].Get("client_secret") != "sec" {
+		t.Errorf("form = %v", (*forms)[0])
 	}
 }
 

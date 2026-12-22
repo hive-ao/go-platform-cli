@@ -4,7 +4,7 @@
 // Package oauthlogin은 CLI의 OAuth 로그인 공용 코드다: 기기 코드 흐름, PKCE +
 // 루프백 흐름, 갱신, 0600 토큰 파일과 파일 잠금.
 //
-// 클라이언트 비밀은 다루지 않는다(공용 클라이언트만). 토큰·인가 코드·verifier는
+// 공용 클라이언트를 전제로 하며 비밀은 필수가 아니다. 토큰·인가 코드·verifier는
 // 오류 글에 싣지 않으며, HTTP는 http.DefaultTransport와 무관한 자기 전송 계층을
 // 쓴다(디버그용으로 기본 전송을 바꾼 CLI에서도 토큰이 찍히지 않는다).
 package oauthlogin
@@ -64,7 +64,9 @@ func (e *Error) Error() string {
 // Client는 한 OAuth 클라이언트(client_id)로 서버와 말한다.
 type Client struct {
 	ClientID string
-	Endpoint Endpoint
+	// ClientSecret은 비밀을 요구하는 서버에만 준다. 비면 보내지 않는다.
+	ClientSecret string
+	Endpoint     Endpoint
 	// Timeout은 요청 하나의 상한이다(0이면 30초).
 	Timeout time.Duration
 	// Sleep은 기기 코드 폴링 사이의 대기다(nil이면 실제 대기). 시험이 바꾼다.
@@ -150,6 +152,9 @@ func (c Client) post(ctx context.Context, endpoint string, form url.Values) (*re
 // token은 토큰 엔드포인트에 form을 보낸다.
 func (c Client) token(ctx context.Context, form url.Values) (Token, error) {
 	form.Set("client_id", c.ClientID)
+	if c.ClientSecret != "" {
+		form.Set("client_secret", c.ClientSecret)
+	}
 	res, err := c.post(ctx, c.Endpoint.TokenURL, form)
 	if err != nil {
 		return Token{}, err

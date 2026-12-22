@@ -26,6 +26,9 @@ type PKCEOptions struct {
 	// Path는 되돌아올 경로다(예: /callback).
 	Path   string
 	Scopes []string
+	// AuthParams는 인가 주소에 덧붙이는 인자다(예: access_type=offline,
+	// prompt=consent). 흐름이 정하는 인자는 덮지 못한다.
+	AuthParams url.Values
 	// Open은 인가 주소를 받는다. 주소를 사람에게 보여 주고 브라우저를 여는 일이다.
 	Open func(authURL string)
 }
@@ -82,15 +85,22 @@ func (c Client) PKCE(ctx context.Context, o PKCEOptions) (Token, error) {
 	if strings.Contains(c.Endpoint.AuthURL, "?") {
 		sep = "&"
 	}
-	o.Open(c.Endpoint.AuthURL + sep + url.Values{
-		"response_type":         {"code"},
-		"client_id":             {c.ClientID},
-		"redirect_uri":          {redirectURI},
-		"scope":                 {strings.Join(o.Scopes, " ")},
-		"state":                 {state},
-		"code_challenge":        {challenge},
-		"code_challenge_method": {"S256"},
-	}.Encode())
+	params := url.Values{}
+	for k, v := range o.AuthParams {
+		params[k] = v
+	}
+	for k, v := range map[string]string{
+		"response_type":         "code",
+		"client_id":             c.ClientID,
+		"redirect_uri":          redirectURI,
+		"scope":                 strings.Join(o.Scopes, " "),
+		"state":                 state,
+		"code_challenge":        challenge,
+		"code_challenge_method": "S256",
+	} {
+		params.Set(k, v)
+	}
+	o.Open(c.Endpoint.AuthURL + sep + params.Encode())
 
 	select {
 	case <-ctx.Done():
@@ -109,6 +119,9 @@ func (c Client) PKCE(ctx context.Context, o PKCEOptions) (Token, error) {
 		if errors.As(err, &oe) {
 			// 서버가 설명에 코드·verifier를 되돌려 적어도 내보내지 않는다.
 			oe.Description = strings.NewReplacer(res.code, "***", verifier, "***").Replace(oe.Description)
+			if c.ClientSecret != "" {
+				oe.Description = strings.ReplaceAll(oe.Description, c.ClientSecret, "***")
+			}
 		}
 		return t, err
 	}
