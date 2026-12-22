@@ -83,6 +83,31 @@
 - 명령: `auth login`(`--builtin-client`·`--no-browser`·`--timeout`·`--print-refresh-token`) · `status` · `export` · `logout`. `status`에는 공통 칸에 더해 `authMethod`(`service_account`·`login`·`adc`)를 둔다. 구글 갱신 토큰은 갱신해도 남으므로 `auth refresh`는 없다.
 - 설정에 없는 프로필이라도 로그인 토큰 파일이 있으면 프로필로 친다.
 
+### F. youtube · google · msgraph 프로필 (A·B 뒤) — #46ddd244
+
+요구(사람 2026-12-22, 그대로): 「같은 계정은 아니야 앱마다 다를수있어 그레서 프로필이 있는거잖나 mcp 설정에 있어 이해하냐?」
+
+**지금**(코드 확인, develop `d1ab7b0`): youtube에는 `profiles.<이름>`이 있다(`internal/config/client.go` `applyProfile`). google·msgraph는 `--profile`이 토큰 파일 이름만 바꾸고, 설정의 토큰을 어느 프로필에나 쓴다. `auth builtin`(설정을 읽지 않는 준비 여부)은 youtube에만 있다.
+
+세 CLI가 같은 규칙을 쓴다. 파일로 읽든 `*_CLI_CONFIG_DATA`로 받든 같다.
+
+- **칸** — 공통 `client_id`, `client_secret`, `refresh_token`, `builtin_client`. youtube·google은 `client_secret_file`, google은 `scopes`, msgraph는 `tenant`·`scopes`를 더한다. msgraph도 프로필 안에서는 `refresh_token`이다(`auth.refresh_token`은 `default` 구획의 짝으로 남는다). `timeout`·`output`·`agent`는 프로필에 두지 않는다.
+- **클라이언트 물려받기** — 항목에 클라이언트 칸(`client_id`·`client_secret_file`·`builtin_client: true`)이 하나라도 있으면 `default`의 클라이언트·`tenant`·`scopes`를 쓰지 않고 항목의 것만 쓴다. 없으면 `default`의 것을 쓰되 항목에 적은 `tenant`·`scopes`가 이긴다. 까닭: `default.scopes`에 지메일이 있으면 내장 프로필의 캘린더 로그인이 입력 오류가 되고, 회사 `tenant`가 개인 계정 프로필에 섞인다.
+- **토큰은 물려받지 않는다** — `default` 구획의 토큰은 프로필 `default`의 것이다. 예외 하나: `default.profile`에 적힌 이름은 `profiles`에 항목이 없으면 그 토큰을 쓴다(지금 `default.profile: work`와 토큰을 함께 적은 설정이 그대로 돌아야 한다). `--profile`·환경 변수로 고른 다른 이름에는 쓰지 않는다. youtube도 이 예외를 따르게 고친다.
+- `profiles.default`가 있으면 그 항목이 `default` 구획보다 먼저다.
+- **덮는 순서** — 플래그 > 환경 변수 > 고른 프로필 항목 > `default` 구획.
+- **없는 프로필** — `profiles` 항목도, 토큰 파일도, 위 예외도, 환경 변수로 준 토큰도 없는 이름이면 토큰이 필요한 명령(API 명령·`auth export`·`auth status --verify`)은 입력 오류로 끝나고 요청을 보내지 않는다. 오류에는 고른 이름과 설정에 있는 이름만 적는다. `auth login`은 새 이름을 받고, `auth status`는 `tokenSource: none`으로 답하고, `auth logout`은 지금 그대로다. 항목은 있는데 토큰이 없으면 지금의 「로그인되어 있지 않습니다」 인증 오류다.
+- **준비 여부** — google·msgraph에 youtube와 같은 `auth builtin`(`builtinClientReady`, 설정·네트워크를 읽지 않는다)을 더한다. 프로필별 상태는 `auth status --profile`이 답한다.
+- **표시** — `config show`는 고른 프로필의 합쳐진 값을 지금처럼 가려서 낸다. `config init`은 `profiles` 구획을 지우지 않는다.
+- msgraph의 회전 토큰은 지금처럼 그 프로필의 토큰 파일에 두고, 비교하는 설정 토큰도 그 프로필의 것이다.
+
+**완료 기준**: 가짜 OAuth·API 서버 시험에서 세 CLI 모두 —
+- 한 설정의 프로필 셋(내장 로그인·자기 클라이언트·`default`)이 각각 자기 클라이언트와 토큰으로 요청한다. 파일 설정과 `*_CLI_CONFIG_DATA`에서 같다.
+- 한 프로필의 로그인·갱신이 다른 프로필의 토큰 파일을 바꾸지 않는다.
+- 없는 프로필은 요청 0번으로 끝난다. `profiles` 항목 없이 토큰 파일만 있는 지금 프로필과 `default.profile` + `default` 토큰 설정은 그대로 된다. 있던 시험은 고치지 않고 통과한다.
+- 출력·오류 글에 어느 프로필의 토큰도 없다(`auth export` 결과 제외).
+- 각 CLI README와 설정 예시에 이름과 규칙이 있다. `make build vet test`가 통과한다.
+
 ## 완료 기준 (조각 공통)
 
 가짜 OAuth·API 서버로 가르는 시험 코드가 있고 `make build vet test`가 통과한다.
@@ -104,8 +129,9 @@
 
 ## 진행 상태
 
-- [ ] A youtube
-- [ ] B google · msgraph
+- [x] A youtube — #d097d199 `6fafef9`
+- [x] B google · msgraph — #e2003685 `d1ab7b0`
 - [ ] C pkg/oauthlogin · github
 - [ ] D gitlab
 - [ ] E ga4
+- [ ] F youtube · google · msgraph 프로필 — #46ddd244
