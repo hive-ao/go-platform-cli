@@ -72,6 +72,17 @@
 - OAuth 토큰은 `Authorization: Bearer`로 보내야 한다. SDK `NewClient`는 `PRIVATE-TOKEN`만 쓰므로, `cliutil.NewClient(cfg)`가 OAuth 토큰일 때 go-gitlab `NewOAuthClient`를 SDK와 같은 옵션(호스트·시간 상한·재시도 2)으로 직접 만든다. SDK 변경은 없다. 명령 파일들의 `api.NewClient(cfg.Default.Host, …)`는 스크립트로 바꾼다.
 - `scripts/release/clis.tsv`의 gitlab 빌드 경로에 `pkg/oauthlogin`을 더한다.
 
+### E. ga4 (C 뒤) — #606ca322
+
+원문은 go-mcp-server 계획 `/Volumes/Develop/workspace/devtools/go-mcp-server/docs/tasks/20261222-config-auth.md` 「결정 3」에서 왔다. 구글 문서는 GA4 Data API를 사용자 계정으로도 인증한다고 적는다(범위 `analytics.readonly`). 데스크톱 앱 로그인으로 되는지와 범위의 검증 등급은 확인하지 못했다 — 앱 등록 뒤에 잰다.
+
+- **SDK는 바꾸지 않는다.** `pkg/ga4` `Options.HTTPClient`를 주면 인증된 클라이언트를 통째로 대신하므로, 액세스 토큰을 붙이는 HTTP 클라이언트를 CLI가 만들어 넘긴다. Data·Admin·`api` 명령이 모두 그 클라이언트를 쓴다.
+- 로그인은 C의 `pkg/oauthlogin`(PKCE + 루프백, 임의 포트)을 쓴다. 구글은 `access_type=offline`·`prompt=consent`와, 사용자 클라이언트일 때 `client_secret`이 필요하다. 모듈에 그 자리가 없으면 이 조각이 더한다. 범위는 `analytics.readonly` 하나로 고정한다.
+- 설정 칸(프로필마다, `default`에도): `client_id`, `client_secret`, `refresh_token`, `builtin_client`. 클라이언트 JSON 파일 칸은 두지 않는다. 프로필은 지금 규칙대로 `default.*`를 물려받지 않는다.
+- **연결을 고르는 순서**: `--credentials-file`·환경 변수 → 프로필 `credentials_file` → 프로필 `refresh_token` → 로그인 토큰 파일(`~/.ga4-cli/token(-프로필).json`) → ADC. 서비스 계정을 쓰던 프로필은 그대로다. `credentials_file`이 있는 프로필로 로그인하면 그 파일이 먼저라고 stderr에 알린다. 로그인한 프로필에서 ADC로 돌아가려면 `auth logout`을 한다.
+- 명령: `auth login`(`--builtin-client`·`--no-browser`·`--timeout`·`--print-refresh-token`) · `status` · `export` · `logout`. `status`에는 공통 칸에 더해 `authMethod`(`service_account`·`login`·`adc`)를 둔다. 구글 갱신 토큰은 갱신해도 남으므로 `auth refresh`는 없다.
+- 설정에 없는 프로필이라도 로그인 토큰 파일이 있으면 프로필로 친다.
+
 ## 완료 기준 (조각 공통)
 
 가짜 OAuth·API 서버로 가르는 시험 코드가 있고 `make build vet test`가 통과한다.
@@ -97,3 +108,4 @@
 - [ ] B google · msgraph
 - [ ] C pkg/oauthlogin · github
 - [ ] D gitlab
+- [ ] E ga4
