@@ -4,10 +4,12 @@ package credential
 
 import (
 	"bufio"
+	"context"
 	"fmt"
 	"io"
 	"net/url"
 	"strings"
+	"time"
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
@@ -16,7 +18,7 @@ import (
 )
 
 // defaultUsername is the username sent when git's request carries none.
-// GitHub accepts a personal access token as the password for any username.
+// GitHub accepts a personal access or OAuth token as the password for any username.
 const defaultUsername = "x-access-token"
 
 // NewCommand returns `credential`, a git credential helper.
@@ -75,25 +77,34 @@ func get(out io.Writer, attrs map[string]string, flags *pflag.FlagSet) error {
 	}
 	want := strings.ToLower(attrs["host"])
 
-	var candidates []config.Profile
+	var candidates []*config.Config
 	if cfg, err := config.Load(flags); err == nil {
-		candidates = append(candidates, config.Profile{Token: cfg.Default.Token, Host: cfg.Default.Host})
+		candidates = append(candidates, cfg)
 	}
-	if names, byName, _, err := config.Profiles(flags); err == nil {
+	if names, _, _, err := config.Profiles(flags); err == nil {
 		for _, n := range names {
-			candidates = append(candidates, byName[n])
+			if cfg, err := config.LoadProfile(flags, n); err == nil {
+				candidates = append(candidates, cfg)
+			}
 		}
 	}
 
-	for _, p := range candidates {
-		if p.Token == "" || profileHost(p.Host) != want {
+	for _, cfg := range candidates {
+		// 요청 host의 프로필만 토큰을 고른다 — 다른 계정의 로그인을 갱신하지 않는다.
+		if cfg.TokenSource == config.SourceNone || profileHost(cfg.Default.Host) != want {
+			continue
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		token, err := cfg.AccessToken(ctx)
+		cancel()
+		if err != nil || token == "" {
 			continue
 		}
 		username := attrs["username"]
 		if username == "" {
 			username = defaultUsername
 		}
-		_, err := fmt.Fprintf(out, "username=%s\npassword=%s\n", username, p.Token)
+		_, err = fmt.Fprintf(out, "username=%s\npassword=%s\n", username, token)
 		return err
 	}
 	return nil

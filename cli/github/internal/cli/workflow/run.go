@@ -10,8 +10,6 @@ import (
 	"github.com/google/go-github/v69/github"
 	"github.com/spf13/cobra"
 
-	api "github.com/hive-ao/go-integrations-sdk/pkg/github"
-
 	"github.com/hive-ao/go-platform-cli/cli/github/internal/cli/cliutil"
 	"github.com/hive-ao/go-platform-cli/cli/github/internal/config"
 )
@@ -130,7 +128,7 @@ func newRunCmd() *cobra.Command {
 				}
 			}
 
-			client, err := api.NewClientWithBaseURL(cfg.Default.Token, cfg.Default.Timeout, cfg.Default.Host)
+			client, err := cliutil.NewClient(cfg)
 			if err != nil {
 				return err
 			}

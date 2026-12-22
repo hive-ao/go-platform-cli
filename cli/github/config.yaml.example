@@ -16,6 +16,14 @@ default:
 #     token: "ghp_enterprise"
 #     host: "https://github.example.com/"
 
+# OAuth 로그인(auth login)을 쓰면 token이 없어도 된다. 로그인 토큰을 설정으로 넘길 때는 아래 칸을
+# default나 profiles.<이름>에 적는다(token이 있으면 token이 먼저다). README.md 「로그인」.
+#   oauth_token: "..."
+#   oauth_refresh_token: "..."
+#   oauth_expires_at: "2026-01-02T15:04:05Z"
+#   client_id: "..."                   # 내 OAuth 앱 (Device Flow 켜기)
+#   builtin_client: true               # client_id 대신 내장 앱
+
 # 출력 설정 (--agent 사용 시에는 이 설정과 무관하게 항상 JSON으로 고정됨)
 output:
   format: "human"                      # human | json | yaml

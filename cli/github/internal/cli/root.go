@@ -7,6 +7,7 @@ import (
 	"os"
 
 	"github.com/hive-ao/go-platform-cli/cli/github/internal/cli/apicmd"
+	"github.com/hive-ao/go-platform-cli/cli/github/internal/cli/auth"
 	"github.com/hive-ao/go-platform-cli/cli/github/internal/cli/release"
 	"github.com/hive-ao/go-platform-cli/cli/github/internal/cli/secret"
 
@@ -71,7 +72,7 @@ n8n, Claude Code 같은 자동화 도구에서 호출하기 적합하다.`,
 
 	cmd.PersistentFlags().String("config", "", "설정 파일 경로 (기본값: ~/.github-cli/config.yaml)")
 	cmd.PersistentFlags().String("profile", "", "연결 프로필 이름 (기본값: GITHUB_CLI_PROFILE → default.profile → default)")
-	cmd.PersistentFlags().String("token", "", "Personal Access Token (config 오버라이드)")
+	cmd.PersistentFlags().String("token", "", "접근 토큰 (config·로그인 토큰 오버라이드)")
 	cmd.PersistentFlags().String("repo", "", "저장소(owner/repo 형식, issue/pr/label/webhook 커맨드에서 사용)")
 	cmd.PersistentFlags().Bool("json", false, "JSON 형식으로 출력")
 	cmd.PersistentFlags().Bool("yaml", false, "YAML 형식으로 출력")
@@ -80,6 +81,7 @@ n8n, Claude Code 같은 자동화 도구에서 호출하기 적합하다.`,
 	cmd.PersistentFlags().Bool("debug", false, "HTTP 요청/응답 디버그 출력")
 
 	cmd.AddCommand(clicfg.NewCommand())
+	cmd.AddCommand(auth.NewCommand())
 	cmd.AddCommand(repo.NewCommand())
 	cmd.AddCommand(issue.NewCommand())
 	cmd.AddCommand(pr.NewCommand())

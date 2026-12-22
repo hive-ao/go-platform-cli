@@ -3,6 +3,7 @@ module github.com/hive-ao/go-platform-cli/cli/github
 go 1.26.0
 
 require (
+	github.com/go-viper/mapstructure/v2 v2.4.0
 	github.com/google/go-github/v69 v69.2.0
 	github.com/hive-ao/go-integrations-sdk/pkg/github v0.10.1
 	github.com/spf13/cobra v1.10.2
@@ -13,7 +14,6 @@ require (
 
 require (
 	github.com/fsnotify/fsnotify v1.9.0 // indirect
-	github.com/go-viper/mapstructure/v2 v2.4.0 // indirect
 	github.com/google/go-querystring v1.1.0 // indirect
 	github.com/inconshreveable/mousetrap v1.1.0 // indirect
 	github.com/pelletier/go-toml/v2 v2.2.4 // indirect
@@ -32,6 +32,7 @@ require (
 	github.com/hive-ao/go-platform-cli/pkg/agent v0.0.0
 	github.com/hive-ao/go-platform-cli/pkg/configsrc v0.0.0
 	github.com/hive-ao/go-platform-cli/pkg/guard v0.0.0
+	github.com/hive-ao/go-platform-cli/pkg/oauthlogin v0.0.0
 	github.com/hive-ao/go-platform-cli/pkg/output v0.0.0
 	github.com/hive-ao/go-platform-cli/pkg/rawapi v0.0.0
 )
@@ -45,3 +46,5 @@ replace github.com/hive-ao/go-platform-cli/pkg/guard => ../../pkg/guard
 replace github.com/hive-ao/go-platform-cli/pkg/rawapi => ../../pkg/rawapi
 
 replace github.com/hive-ao/go-platform-cli/pkg/configsrc => ../../pkg/configsrc
+
+replace github.com/hive-ao/go-platform-cli/pkg/oauthlogin => ../../pkg/oauthlogin

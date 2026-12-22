@@ -13,6 +13,7 @@ import (
 	"github.com/google/go-github/v69/github"
 
 	"github.com/hive-ao/go-platform-cli/cli/github/internal/config"
+	"github.com/hive-ao/go-platform-cli/pkg/oauthlogin"
 )
 
 // PrintAgentError writes err to w as the JSON error envelope documented in
@@ -23,7 +24,8 @@ func PrintAgentError(w io.Writer, err error) {
 }
 
 // ExitCode maps err to the exit code scheme documented in docs/design.md:
-// 2=401, 3=403, 4=404, 5=422 또는 존재하지 않는 프로필 지정, 6=network/timeout, 1=everything else.
+// 2=401 또는 로그인 토큰 없음·만료, 3=403, 4=404, 5=422·존재하지 않는 프로필·설정 입력 오류,
+// 6=network/timeout, 1=everything else.
 func ExitCode(err error) int {
 	_, exit := classify(err)
 	return exit
@@ -36,6 +38,18 @@ func classify(err error) (httpCode, exitCode int) {
 	var profileErr *config.ProfileError
 	if errors.As(err, &profileErr) {
 		return http.StatusBadRequest, 5
+	}
+
+	var (
+		authErr  *config.AuthError
+		inputErr *config.InputError
+		oauthErr *oauthlogin.Error
+	)
+	switch {
+	case errors.As(err, &inputErr):
+		return http.StatusBadRequest, 5
+	case errors.As(err, &authErr) && !isNetwork(err), errors.As(err, &oauthErr), errors.Is(err, oauthlogin.ErrNoToken):
+		return http.StatusUnauthorized, 2
 	}
 
 	status := httpStatusCode(err)
@@ -51,8 +65,7 @@ func classify(err error) (httpCode, exitCode int) {
 		return status, 5
 	}
 
-	var netErr net.Error
-	if errors.As(err, &netErr) {
+	if isNetwork(err) {
 		return status, 6
 	}
 
@@ -60,6 +73,11 @@ func classify(err error) (httpCode, exitCode int) {
 		return status, 1
 	}
 	return 1, 1
+}
+
+func isNetwork(err error) bool {
+	var netErr net.Error
+	return errors.As(err, &netErr)
 }
 
 // httpStatusCode extracts the GitHub API HTTP status code from err, or 0 if

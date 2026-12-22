@@ -33,6 +33,7 @@ use (
 	./pkg/guard
 	./pkg/mariadb
 	./pkg/notion
+	./pkg/oauthlogin
 	./pkg/msgraph
 	./pkg/openmeteo
 	./pkg/output

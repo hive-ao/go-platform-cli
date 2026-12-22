@@ -38,7 +38,7 @@ func newDiffCmd() *cobra.Command {
 			page, _ := flags.GetInt("page")
 			perPage, _ := flags.GetInt("per-page")
 
-			client, err := api.NewClientWithBaseURL(cfg.Default.Token, cfg.Default.Timeout, cfg.Default.Host)
+			client, err := cliutil.NewClient(cfg)
 			if err != nil {
 				return err
 			}

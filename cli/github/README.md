@@ -46,9 +46,45 @@ profiles:
 
 - 선택 순서: `--profile` → `GITHUB_CLI_PROFILE` → `default.profile` → `default`. 없는 프로필은 오류(`--agent`에서는 code 400, exit 5).
 - `--token`·`GITHUB_CLI_TOKEN`은 선택된 프로필의 토큰을 덮는다.
+- 설정에 없어도 로그인 토큰 파일이 있는 이름은 프로필이다(아래 「로그인」).
 - 프로필에 없는 필드는 `default.*`로 채우지 않는다(다른 계정 토큰·호스트와 섞이지 않게) — `host`가 없는 프로필은 github.com이다. `timeout`·`output`·`repo`·`agent`는 전역이다.
 - `host`는 `https://<host>/` 또는 `https://<host>/api/v3/` — `/api/v3/`가 없으면 붙인다.
 - `github-cli config profile list` — 프로필 이름·host·기본 여부(토큰은 출력하지 않는다).
+
+### 로그인 (OAuth 기기 코드) — `auth`
+
+토큰을 직접 만들어 넣는 대신 브라우저 승인으로 로그인할 수 있다. 토큰 방식(`token`)은 그대로다.
+
+```bash
+github-cli auth login                     # 주소와 코드가 stderr에 나온다. 브라우저에서 코드를 넣어 승인
+github-cli --profile work auth login      # 설정에 없는 프로필 이름도 받는다
+github-cli auth status                    # 네트워크 없음, 토큰 값은 보이지 않는다
+```
+
+| 명령 | 하는 일 |
+|---|---|
+| `auth login [--scopes repo,workflow,read:org] [--client-id ID\|--builtin-client] [--no-browser] [--timeout 15m] [--print-refresh-token]` | 기기 코드 로그인. `~/.github-cli/tokens/<프로필>.json`(0600)에 저장 |
+| `auth status` | `builtinClientReady`(이 빌드에 내장 클라이언트가 있는가) · `clientSource`(`config`·`file:<경로>`·`builtin`·빈 값) · `tokenSource`(`config`·`file`·`none`) · `expiresAt` |
+| `auth export` | 지금 쓰는 토큰 `access_token`·`refresh_token`·`expires_at`(RFC 3339)·`fingerprint`·`builtin_client`. **비밀 값이 출력된다** |
+| `auth refresh` | 한 번 갱신하고 새 쌍을 `export`와 같은 모양으로 낸다. **비밀 값이 출력된다** |
+| `auth logout` | 로그인 토큰 파일 삭제(GitHub의 앱 승인은 남는다) |
+
+- **클라이언트**: `--builtin-client` → 내 OAuth 앱(`--client-id`·`GITHUB_CLI_CLIENT_ID`·프로필 `client_id`) → 내장 앱. 프로필에 `builtin_client: true`를 두면 `client_id`가 있어도 내장을 쓴다. OAuth 앱 설정에서 **Device Flow**를 켜야 한다. 내장 앱은 github.com에만 쓰고, Enterprise(`host`)는 `client_id`가 있어야 한다. 비밀(client secret)은 쓰지 않는다.
+- **토큰을 고르는 순서**: `--token`·`GITHUB_CLI_TOKEN` → 프로필 `token` → 프로필 `oauth_token` → 로그인 토큰 파일. 로그인 토큰 파일은 발급한 서버가 프로필 `host`와 같을 때만 쓴다.
+- **갱신**: 로그인 토큰 파일은 만료가 가까우면 알아서 갱신한다(파일 잠금으로 한 번만). 설정의 `oauth_token`은 갱신하지 않고, 만료되면 인증 오류(exit 2)다 — 갱신하면 옛 쌍이 죽으므로, 토큰을 보관하는 쪽이 `auth refresh`를 불러 새 쌍을 저장한다. `auth refresh`는 설정에 `oauth_refresh_token`이 있으면 그것으로 갱신하고 파일에 쓰지 않는다.
+
+설정으로 로그인 토큰을 넘길 때(프로필마다, 모두 선택):
+
+```yaml
+profiles:
+  work:
+    oauth_token: "..."            # auth export의 access_token
+    oauth_refresh_token: "..."    # auth export의 refresh_token
+    oauth_expires_at: "2026-01-02T15:04:05Z"
+    client_id: "..."              # 내 OAuth 앱 (내장 앱이면 builtin_client: true)
+```
+
+`GITHUB_CLI_CONFIG_DATA`로 돌 때는 로그인 토큰 파일을 읽지도 쓰지도 않는다. 이때 `auth login`은 `--print-refresh-token`이 있어야 하고 발급 결과를 출력만 한다.
 
 ## 사용법
 
@@ -63,6 +99,7 @@ github-cli --help
 | 커맨드 | 설명 |
 |---|---|
 | `config profile list` | 연결 프로필 이름·host·기본 여부 (토큰 제외) |
+| `auth login\|status\|export\|refresh\|logout` | OAuth 로그인 — 위 「로그인」 |
 | `repo list` | 저장소 목록 조회. `--org`/`--user` 생략 시 인증된 사용자 자신의 저장소 |
 | `repo view <owner/repo>` | 저장소 상세 조회 |
 | `repo create <name>` | 저장소 생성 (`config.yaml`의 `repo.*` 기본값 + `webhooks`/`protected_branches`/`secrets` 함께 적용) |

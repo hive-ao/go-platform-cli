@@ -11,9 +11,14 @@ type Config struct {
 	// Default.Token/Host hold that profile's values (after the --token and
 	// GITHUB_CLI_TOKEN overrides).
 	Active string `mapstructure:"-"`
-	Output Output `mapstructure:"output"`
-	Repo   Repo   `mapstructure:"repo"`
-	Agent  Agent  `mapstructure:"agent"`
+	// TokenSource is where AccessToken gets the token: SourceConfig,
+	// SourceFile or SourceNone. Set by Load.
+	TokenSource string `mapstructure:"-"`
+	// FromOAuthToken is true when Default.Token is the profile's oauth_token.
+	FromOAuthToken bool   `mapstructure:"-"`
+	Output         Output `mapstructure:"output"`
+	Repo           Repo   `mapstructure:"repo"`
+	Agent          Agent  `mapstructure:"agent"`
 }
 
 // DefaultProfile is the profile used when none is selected, and the name
@@ -28,17 +33,44 @@ type Profile struct {
 	// Host is the GitHub Enterprise Server host (https://<host>/ or
 	// https://<host>/api/v3/). Empty targets github.com.
 	Host string `mapstructure:"host"`
+	// OAuthToken, OAuthRefreshToken and OAuthExpiresAt (RFC 3339) are a login
+	// token handed in through the config. Token wins over OAuthToken. The CLI
+	// never refreshes them by itself.
+	OAuthToken        string `mapstructure:"oauth_token"`
+	OAuthRefreshToken string `mapstructure:"oauth_refresh_token"`
+	OAuthExpiresAt    string `mapstructure:"oauth_expires_at"`
+	// ClientID is the user's own OAuth app. BuiltinClient picks the built-in
+	// one even when a client_id is available.
+	ClientID      string `mapstructure:"client_id"`
+	BuiltinClient bool   `mapstructure:"builtin_client"`
 }
 
 // Default holds the GitHub connection settings shared by every command.
 // Profile names the profile used when --profile and GITHUB_CLI_PROFILE are
-// absent; Token/Host in the file are the profile "default". Timeout is not
-// per profile.
+// absent; the connection fields in the file are the profile "default".
+// Timeout is not per profile.
 type Default struct {
 	Profile string `mapstructure:"profile"`
 	Token   string `mapstructure:"token"`
 	Host    string `mapstructure:"host"`
 	Timeout int    `mapstructure:"timeout"`
+
+	OAuthToken        string `mapstructure:"oauth_token"`
+	OAuthRefreshToken string `mapstructure:"oauth_refresh_token"`
+	OAuthExpiresAt    string `mapstructure:"oauth_expires_at"`
+	ClientID          string `mapstructure:"client_id"`
+	BuiltinClient     bool   `mapstructure:"builtin_client"`
+}
+
+// profile returns the connection fields written directly under default.
+func (d Default) profile() Profile {
+	return Profile{Token: d.Token, Host: d.Host, OAuthToken: d.OAuthToken, OAuthRefreshToken: d.OAuthRefreshToken,
+		OAuthExpiresAt: d.OAuthExpiresAt, ClientID: d.ClientID, BuiltinClient: d.BuiltinClient}
+}
+
+func (d *Default) setProfile(p Profile) {
+	d.Token, d.Host, d.OAuthToken, d.OAuthRefreshToken = p.Token, p.Host, p.OAuthToken, p.OAuthRefreshToken
+	d.OAuthExpiresAt, d.ClientID, d.BuiltinClient = p.OAuthExpiresAt, p.ClientID, p.BuiltinClient
 }
 
 // Output controls how command results are rendered.

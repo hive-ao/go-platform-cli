@@ -79,7 +79,7 @@ func newMergeCmd() *cobra.Command {
 				return fmt.Errorf("fast-forward 병합은 커밋을 만들지 않으므로 --commit-title·--commit-message를 쓸 수 없습니다 (머지 커밋이 필요하면 --merge-method merge|squash|rebase)")
 			}
 
-			client, err := api.NewClientWithBaseURL(cfg.Default.Token, cfg.Default.Timeout, cfg.Default.Host)
+			client, err := cliutil.NewClient(cfg)
 			if err != nil {
 				return err
 			}

@@ -4,15 +4,21 @@ package config
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
+	"slices"
 	"sort"
+	"time"
 
+	"github.com/go-viper/mapstructure/v2"
 	"github.com/spf13/pflag"
 	"github.com/spf13/viper"
 
 	"github.com/hive-ao/go-platform-cli/pkg/configsrc"
+	"github.com/hive-ao/go-platform-cli/pkg/oauthlogin"
 )
 
 // ConfigDataEnv는 설정 파일 내용(같은 YAML)을 담는 환경변수다. 값이 있으면 설정
@@ -68,25 +74,58 @@ func readFile(flags *pflag.FlagSet) (*Config, error) {
 	bindEnv(v)
 
 	cfg := defaultConfig()
-	if err := v.Unmarshal(cfg); err != nil {
+	hooks := viper.DecodeHook(mapstructure.ComposeDecodeHookFunc(
+		mapstructure.StringToTimeDurationHookFunc(),
+		mapstructure.StringToSliceHookFunc(","),
+		timeToString,
+	))
+	if err := v.Unmarshal(cfg, hooks); err != nil {
 		return nil, fmt.Errorf("설정을 해석할 수 없습니다: %w", err)
 	}
 	return cfg, nil
+}
+
+// timeToString keeps an unquoted YAML timestamp (oauth_expires_at) a string.
+func timeToString(from, to reflect.Type, data any) (any, error) {
+	if t, ok := data.(time.Time); ok && to.Kind() == reflect.String {
+		return t.Format(time.RFC3339), nil
+	}
+	return data, nil
 }
 
 // Load resolves the configuration by merging, in priority order,
 // CLI flags, GITHUB_CLI_* environment variables, and the YAML config file.
 //
 // The connection profile is chosen by --profile, GITHUB_CLI_PROFILE,
-// default.profile, then "default". --token and GITHUB_CLI_TOKEN override the
-// selected profile's token.
+// default.profile, then "default". The token is --token, GITHUB_CLI_TOKEN,
+// the profile's token, its oauth_token, then its login token file. A profile
+// that only has a login token file counts as a profile.
 func Load(flags *pflag.FlagSet) (*Config, error) {
+	return load(flags, "", true, false)
+}
+
+// LoadForLogin is Load that also accepts a profile name not defined yet.
+func LoadForLogin(flags *pflag.FlagSet) (*Config, error) {
+	return load(flags, "", true, true)
+}
+
+// LoadProfile loads the named profile as written, ignoring --profile, --token
+// and GITHUB_CLI_TOKEN.
+func LoadProfile(flags *pflag.FlagSet, name string) (*Config, error) {
+	return load(flags, name, false, false)
+}
+
+func load(flags *pflag.FlagSet, name string, override, allowMissing bool) (*Config, error) {
 	cfg, err := readFile(flags)
 	if err != nil {
 		return nil, err
 	}
 
-	if err := selectProfile(cfg, flags); err != nil {
+	cfg.Active = name
+	if cfg.Active == "" {
+		cfg.Active = activeName(cfg, flags)
+	}
+	if err := selectProfile(cfg, flags, override, allowMissing); err != nil {
 		return nil, err
 	}
 
@@ -96,10 +135,9 @@ func Load(flags *pflag.FlagSet) (*Config, error) {
 	return cfg, nil
 }
 
-// Profiles returns the profiles defined in the config file in name order,
-// plus the name of the one that would be selected. A file without profiles
-// yields the single profile "default". It does not fail on an unknown
-// --profile.
+// Profiles returns the profiles (config and login files) in name order, plus
+// the name of the one that would be selected. A file without profiles yields
+// the single profile "default". It does not fail on an unknown --profile.
 func Profiles(flags *pflag.FlagSet) (names []string, byName map[string]Profile, active string, err error) {
 	cfg, err := readFile(flags)
 	if err != nil {
@@ -111,8 +149,15 @@ func Profiles(flags *pflag.FlagSet) (names []string, byName map[string]Profile, 
 			byName[n] = *p
 		}
 	}
-	if _, ok := byName[DefaultProfile]; !ok && (cfg.Default.Token != "" || cfg.Default.Host != "") {
-		byName[DefaultProfile] = Profile{Token: cfg.Default.Token, Host: cfg.Default.Host}
+	if d := cfg.Default.profile(); d != (Profile{}) {
+		if _, ok := byName[DefaultProfile]; !ok {
+			byName[DefaultProfile] = d
+		}
+	}
+	for _, n := range loginProfiles() {
+		if _, ok := byName[n]; !ok {
+			byName[n] = Profile{}
+		}
 	}
 	for n := range byName {
 		names = append(names, n)
@@ -136,30 +181,49 @@ func activeName(cfg *Config, flags *pflag.FlagSet) string {
 	return DefaultProfile
 }
 
-// selectProfile fills cfg.Active and cfg.Default.Token/Host from the
-// selected profile, then applies the GITHUB_CLI_TOKEN env and --token flag
-// overrides. Without a profiles entry for "default", the default.* values
-// are used unchanged.
-func selectProfile(cfg *Config, flags *pflag.FlagSet) error {
-	cfg.Active = activeName(cfg, flags)
-
+// selectProfile fills cfg.Default with the cfg.Active profile and picks its
+// token. Without a profiles entry for "default", the default.* values are used
+// unchanged. override applies GITHUB_CLI_TOKEN and --token.
+func selectProfile(cfg *Config, flags *pflag.FlagSet, override, allowMissing bool) error {
 	if p := cfg.Profiles[cfg.Active]; p != nil {
-		cfg.Default.Token, cfg.Default.Host = p.Token, p.Host
+		cfg.Default.setProfile(*p)
 	} else if cfg.Active != DefaultProfile {
-		names := make([]string, 0, len(cfg.Profiles))
-		for n := range cfg.Profiles {
-			names = append(names, n)
+		cfg.Default.setProfile(Profile{})
+		if !allowMissing && !slices.Contains(loginProfiles(), cfg.Active) {
+			names := make([]string, 0, len(cfg.Profiles))
+			for n := range cfg.Profiles {
+				names = append(names, n)
+			}
+			sort.Strings(names)
+			return &ProfileError{Name: cfg.Active, Available: names}
 		}
-		sort.Strings(names)
-		return &ProfileError{Name: cfg.Active, Available: names}
 	}
 
-	if t := os.Getenv("GITHUB_CLI_TOKEN"); t != "" {
-		cfg.Default.Token = t
+	var token string
+	if override {
+		token = os.Getenv("GITHUB_CLI_TOKEN")
+		if flags != nil {
+			if f := flags.Lookup("token"); f != nil && f.Value.String() != "" {
+				token = f.Value.String()
+			}
+		}
 	}
-	if flags != nil {
-		if f := flags.Lookup("token"); f != nil && f.Value.String() != "" {
-			cfg.Default.Token = f.Value.String()
+	if token != "" {
+		cfg.Default.Token = token
+	}
+
+	cfg.TokenSource = SourceConfig
+	switch {
+	case cfg.Default.Token != "":
+	case cfg.Default.OAuthToken != "":
+		cfg.Default.Token, cfg.FromOAuthToken = cfg.Default.OAuthToken, true
+	default:
+		cfg.TokenSource = SourceNone
+		if _, _, err := cfg.Login(); err == nil {
+			cfg.TokenSource = SourceFile
+		} else if !errors.Is(err, oauthlogin.ErrNoToken) && !allowMissing {
+			// 로그인·로그아웃은 깨진 토큰 파일 위에서도 돼야 한다(allowMissing).
+			return &AuthError{err}
 		}
 	}
 	return nil
@@ -176,7 +240,7 @@ func configPath(flags *pflag.FlagSet) (string, error) {
 
 // bindEnv wires the GITHUB_CLI_* environment variables documented in
 // docs/design.md to their config.yaml key. GITHUB_CLI_TOKEN and
-// GITHUB_CLI_PROFILE are not bound: selectProfile applies them.
+// GITHUB_CLI_PROFILE are not bound: load applies them.
 func bindEnv(v *viper.Viper) {
 	envMap := map[string]string{
 		"output.format": "GITHUB_CLI_OUTPUT",
