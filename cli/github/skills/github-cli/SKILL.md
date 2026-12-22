@@ -13,7 +13,7 @@ description: Use when the user needs to manage public GitHub (github.com only, n
 which github-cli
 ```
 
-설정 파일 `~/.github-cli/config.yaml`이 없으면 `./build.sh` 최초 실행 시 자동 생성되거나, `config.yaml.example`을 복사해 Personal Access Token을 채운다.
+설정 파일 `~/.github-cli/config.yaml`이 없으면 `./build.sh` 최초 실행 시 자동 생성되거나, `config.yaml.example`을 복사해 Personal Access Token을 채운다. 토큰 대신 `github-cli auth login`(기기 코드)으로 로그인할 수도 있다 — 사람이 브라우저에서 코드를 넣어 승인해야 한다. 지금 무엇으로 인증하는지는 `github-cli --agent auth status`로 본다.
 
 대상 저장소는 매 커맨드에 `--repo owner/repo` 또는 `GITHUB_CLI_REPO` 환경변수로 지정한다.
 
@@ -25,6 +25,9 @@ which github-cli
 
 | 커맨드 | 설명 |
 |---|---|
+| `auth status` | 토큰·클라이언트 출처와 내장 클라이언트 준비 여부(네트워크 없음, 토큰 값은 안 보인다) |
+| `auth login [--scopes] [--client-id\|--builtin-client] [--no-browser]` / `auth logout` | 기기 코드 로그인 / 로그인 토큰 파일 삭제 |
+| `auth export` / `auth refresh` | 지금 토큰 내보내기 / 한 번 갱신해 새 쌍 내기 — **비밀 값이 출력된다**. 사용자가 시킬 때만 부르고 대화·로그에 옮기지 않는다 |
 | `repo list [--org\|--user]` / `repo view <owner/repo>` | 저장소 조회 |
 | `repo create <name>` / `repo update <owner/repo>` | 저장소 생성/수정(webhooks·protected_branches·secrets 함께 적용) |
 | `repo archive <owner/repo>` | 저장소 아카이브(읽기 전용). 해제는 API가 지원하지 않아 GitHub 웹(Settings > Danger Zone)에서 사람이 한다 |

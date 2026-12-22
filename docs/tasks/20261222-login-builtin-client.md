@@ -139,7 +139,7 @@
 
 - [x] A youtube — #d097d199 `6fafef9`
 - [x] B google · msgraph — #e2003685 `d1ab7b0`
-- [x] C pkg/oauthlogin · github — #330d3c7d `ed7b64dad`(병합 전)
+- [x] C pkg/oauthlogin · github — #330d3c7d `fd5928e`·`a51e4b5`
 - [ ] D gitlab — 미룸(#5fe55b3c)
 - [ ] E ga4 — 미룸(#606ca322)
 - [ ] F google 프로필 · 내장 지메일·챗 — #46ddd244

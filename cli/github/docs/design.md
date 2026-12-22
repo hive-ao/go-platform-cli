@@ -25,7 +25,7 @@
 - 전역 설치형 CLI 도구다. `go-gitlab-cli`의 `build.sh`(arm64/amd64 빌드 → `dist/` → 현재 아키텍처 바이너리를 `~/.local/bin/github-cli`로 자동 복사, 최초 실행 시 대화형이면 토큰만 물어 최소 설정 생성)를 그대로 이식한다. 서버에 배포되지 않는다.
 - CI는 GitHub Actions(`.github/workflows/ci.yml`)다. `push`/`pull_request`마다 `go vet`·`go test`·`go build`를 돌고, 태그(`v*`) push 시에는 darwin arm64/amd64 바이너리를 GitHub Release로 발행한다(`github-cli-darwin-arm64`·`github-cli-darwin-amd64`). 기존 `.gitlab-ci.yml`은 GitLab 시절 설정이라 남아 있을 뿐 현재 CI는 아니다.
 - 설정 파일 경로는 Go CLI 공통 지침의 기본값(`~/.config/<앱명>/config.yaml`)이 아니라 `~/.github-cli/config.yaml`을 쓴다 — `go-gitlab-cli`가 전역 설치형이라는 이유로 예외를 둔 것과 동일한 근거(`~/.claude/guidelines/go-cli.md`의 "설정 파일" 절 참고)이며, 두 CLI의 관례를 맞추는 의미도 있다.
-- **host는 선택값이다** — 비우면 github.com, GitHub Enterprise Server면 `default.host` 또는 프로필 `host`에 적는다. 모든 명령이 `pkg/github.NewClientWithBaseURL(token, timeout, host)`(SDK `pkg/github/v0.8.0`)로 클라이언트를 만든다. `go-gitlab-cli`와 달리 `--host` 플래그·`GITHUB_CLI_HOST`는 없다 — 호스트는 계정(토큰)에 묶이므로 프로필로만 바꾼다.
+- **host는 선택값이다** — 비우면 github.com, GitHub Enterprise Server면 `default.host` 또는 프로필 `host`에 적는다. 모든 명령이 `internal/cli/cliutil.NewClient(cfg)`로 클라이언트를 만든다 — 토큰(개인 토큰 또는 로그인 토큰)을 고르고 `pkg/github.NewClientWithBaseURL(token, timeout, host)`(SDK `pkg/github/v0.8.0`)를 부르는 곳은 여기 하나다. `go-gitlab-cli`와 달리 `--host` 플래그·`GITHUB_CLI_HOST`는 없다 — 호스트는 계정(토큰)에 묶이므로 프로필로만 바꾼다.
 - 기반 라이브러리는 `google/go-github/v69 v69.2.0`(SDK가 이미 고정한 버전)을 그대로 따른다.
 
 ## 컴포넌트 역할과 현재 상태
