@@ -10,7 +10,7 @@ import (
 
 // OpenBrowser opens url in the default browser (macOS open, Linux xdg-open,
 // Windows rundll32).
-func OpenBrowser(url string) error {
+var OpenBrowser = func(url string) error {
 	var cmd *exec.Cmd
 	switch runtime.GOOS {
 	case "darwin":

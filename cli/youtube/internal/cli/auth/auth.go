@@ -6,17 +6,21 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strconv"
 	"time"
 
 	"github.com/spf13/cobra"
+
+	"github.com/hive-ao/go-integrations-sdk/pkg/youtube"
 
 	"github.com/hive-ao/go-platform-cli/cli/youtube/internal/cli/cliutil"
 	"github.com/hive-ao/go-platform-cli/cli/youtube/internal/config"
 	"github.com/hive-ao/go-platform-cli/cli/youtube/internal/login"
 	"github.com/hive-ao/go-platform-cli/cli/youtube/internal/tokenstore"
+	"github.com/hive-ao/go-platform-cli/pkg/configsrc"
 )
 
-// NewCommand returns the `auth` command with login, status and logout.
+// NewCommand returns the `auth` command with login, status, export, builtin and logout.
 func NewCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "auth",
@@ -25,6 +29,8 @@ func NewCommand() *cobra.Command {
 
 	cmd.AddCommand(newLoginCmd())
 	cmd.AddCommand(newStatusCmd())
+	cmd.AddCommand(newExportCmd())
+	cmd.AddCommand(newBuiltinCmd())
 	cmd.AddCommand(newLogoutCmd())
 
 	return cmd
@@ -39,6 +45,14 @@ type statusResult struct {
 	// AccessTokenExpiry is when the cached access token lapses; it is
 	// refreshed automatically while the refresh token is valid.
 	AccessTokenExpiry string `json:"accessTokenExpiry,omitempty"`
+	// BuiltinClientReady reports whether this build ships a client id.
+	BuiltinClientReady bool `json:"builtinClientReady"`
+	// ClientSource is config, file:<path>, builtin or empty.
+	ClientSource string `json:"clientSource"`
+	// TokenSource is config, file or none.
+	TokenSource string `json:"tokenSource"`
+	// RefreshToken is filled only by login --print-refresh-token.
+	RefreshToken string `json:"refreshToken,omitempty"`
 }
 
 func resolve(cmd *cobra.Command) (*config.Config, string, string, string, error) {
@@ -65,17 +79,26 @@ func newLoginCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "login",
 		Short: "브라우저로 동의하고 리프레시 토큰을 저장한다",
+		Long: `브라우저 동의(PKCE)로 리프레시 토큰을 받아 토큰 파일에 저장한다.
+YOUTUBE_CLI_CONFIG_DATA로 설정을 받는 중이면 파일에 저장하지 않으므로 --print-refresh-token으로
+토큰을 받아 설정에 넣는다.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cfg, profile, secretPath, tokenPath, err := resolve(cmd)
 			if err != nil {
 				return err
 			}
-			secret, err := os.ReadFile(secretPath)
+			printRT, _ := cmd.Flags().GetBool("print-refresh-token")
+			readOnly := configsrc.CheckWritable(config.ConfigDataEnv)
+			if readOnly != nil && !printRT {
+				return cliutil.Args("%v — 로그인 결과를 파일에 저장할 수 없으니 --print-refresh-token으로 토큰을 받아 설정에 넣으세요", readOnly)
+			}
+			builtin, _ := cmd.Flags().GetBool("builtin-client")
+			client, err := cfg.OAuthClient(builtin || cfg.Default.BuiltinClient)
+			if errors.Is(err, config.ErrNoClient) {
+				return &cliutil.AuthError{Err: fmt.Errorf("OAuth 클라이언트 파일이 없습니다 (%s) — README의 'OAuth 클라이언트 준비'를 먼저 하세요", secretPath)}
+			}
 			if err != nil {
-				if errors.Is(err, os.ErrNotExist) {
-					return &cliutil.AuthError{Err: fmt.Errorf("OAuth 클라이언트 파일이 없습니다 (%s) — README의 'OAuth 클라이언트 준비'를 먼저 하세요", secretPath)}
-				}
-				return fmt.Errorf("OAuth 클라이언트 파일을 읽을 수 없습니다 (%s): %w", secretPath, err)
+				return cliutil.ClientError(cfg, err)
 			}
 
 			noBrowser, _ := cmd.Flags().GetBool("no-browser")
@@ -84,45 +107,146 @@ func newLoginCmd() *cobra.Command {
 			if !noBrowser {
 				opts.OpenBrowser = login.OpenBrowser
 			}
-			tok, err := login.Login(cmd.Context(), secret, tokenstore.File{Path: tokenPath}, opts)
+			var store login.Store
+			if readOnly == nil {
+				store = tokenstore.File{Path: tokenPath, Builtin: client.Builtin()}
+			}
+			tok, err := login.WithConfig(cmd.Context(), client.OAuth, store, opts)
 			if err != nil {
 				return err
 			}
-			return cliutil.WriteResult(cmd.OutOrStdout(), cfg, cliutil.View(
-				statusResult{Profile: profile, ClientSecretFile: secretPath, ClientSecretFound: true, TokenFile: tokenPath, LoggedIn: true, AccessTokenExpiry: expiry(tok.Expiry)},
-				"PROFILE", profile, "TOKEN_FILE", tokenPath, "LOGGED_IN", "true"), nil)
+			if cfg.Default.RefreshToken != "" {
+				fmt.Fprintln(cmd.ErrOrStderr(), "설정의 refresh_token이 토큰 파일보다 먼저 쓰입니다 — 새 로그인을 쓰려면 설정 값을 바꾸세요.")
+			}
+
+			res := statusResult{Profile: profile, ClientSecretFile: secretPath, ClientSecretFound: fileExists(secretPath),
+				LoggedIn: true, AccessTokenExpiry: expiry(tok.Expiry), BuiltinClientReady: config.BuiltinClientID != "",
+				ClientSource: client.Source, TokenSource: "none"}
+			if store != nil {
+				res.TokenFile, res.TokenSource = tokenPath, "file"
+			}
+			row := []string{"PROFILE", profile, "TOKEN_FILE", res.TokenFile, "LOGGED_IN", "true"}
+			if printRT {
+				res.RefreshToken = tok.RefreshToken
+				row = append(row, "REFRESH_TOKEN", tok.RefreshToken)
+			}
+			return cliutil.WriteResult(cmd.OutOrStdout(), cfg, cliutil.View(res, row...), nil)
 		},
 	}
 	cmd.Flags().Bool("no-browser", false, "브라우저를 열지 않고 동의 URL만 출력")
 	cmd.Flags().Duration("timeout", 5*time.Minute, "브라우저 응답을 기다리는 시간")
+	cmd.Flags().Bool("builtin-client", false, "내 OAuth 클라이언트가 있어도 내장 클라이언트로 로그인")
+	cmd.Flags().Bool("print-refresh-token", false, "결과에 리프레시 토큰을 싣는다 (비밀 값 — 키 저장소에 넣을 때만)")
 	return cmd
 }
 
 func newStatusCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "status",
-		Short: "클라이언트 파일과 토큰 존재 여부를 보여준다 (네트워크를 쓰지 않는다)",
+		Short: "클라이언트와 토큰이 어디서 오는지 보여준다 (네트워크를 쓰지 않는다)",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cfg, profile, secretPath, tokenPath, err := resolve(cmd)
 			if err != nil {
 				return err
 			}
-			res := statusResult{Profile: profile, ClientSecretFile: secretPath, TokenFile: tokenPath}
-			if _, err := os.Stat(secretPath); err == nil {
-				res.ClientSecretFound = true
-			}
-			if tok, err := (tokenstore.File{Path: tokenPath}).Load(cmd.Context()); err == nil {
-				res.LoggedIn = true
+			res := statusResult{Profile: profile, ClientSecretFile: secretPath, ClientSecretFound: fileExists(secretPath),
+				TokenFile: tokenPath, BuiltinClientReady: config.BuiltinClientID != "", TokenSource: "none"}
+			builtin := cfg.Default.BuiltinClient
+			file := tokenstore.File{Path: tokenPath}
+			if cfg.Default.RefreshToken != "" {
+				res.LoggedIn, res.TokenSource = true, "config"
+			} else if tok, err := file.Load(cmd.Context()); err == nil {
+				res.LoggedIn, res.TokenSource = true, "file"
 				res.AccessTokenExpiry = expiry(tok.Expiry)
+				builtin = file.BuiltinClient()
+			}
+			// A missing or broken client leaves clientSource empty.
+			if client, err := cfg.OAuthClient(builtin); err == nil {
+				res.ClientSource = client.Source
 			}
 			return cliutil.WriteResult(cmd.OutOrStdout(), cfg, cliutil.View(res,
 				"PROFILE", res.Profile,
 				"CLIENT_SECRET", fmt.Sprintf("%s (found=%t)", res.ClientSecretFile, res.ClientSecretFound),
+				"CLIENT_SOURCE", res.ClientSource,
+				"BUILTIN_CLIENT_READY", fmt.Sprint(res.BuiltinClientReady),
 				"TOKEN_FILE", res.TokenFile,
+				"TOKEN_SOURCE", res.TokenSource,
 				"LOGGED_IN", fmt.Sprint(res.LoggedIn),
 				"ACCESS_TOKEN_EXPIRY", res.AccessTokenExpiry), nil)
 		},
 	}
+}
+
+type exportResult struct {
+	RefreshToken  string `json:"refresh_token"`
+	Fingerprint   string `json:"fingerprint"`
+	BuiltinClient bool   `json:"builtin_client"`
+}
+
+func newExportCmd() *cobra.Command {
+	return &cobra.Command{
+		Use:   "export",
+		Short: "지금 쓰는 리프레시 토큰을 내보낸다 (비밀 값이 출력된다)",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			cfg, profile, _, tokenPath, err := resolve(cmd)
+			if err != nil {
+				return err
+			}
+			res := exportResult{RefreshToken: cfg.Default.RefreshToken, BuiltinClient: cfg.Default.BuiltinClient}
+			if res.RefreshToken == "" {
+				file := tokenstore.File{Path: tokenPath}
+				tok, err := file.Load(cmd.Context())
+				if err != nil && !errors.Is(err, youtube.ErrNoToken) {
+					return err
+				}
+				if tok == nil || tok.RefreshToken == "" {
+					return &cliutil.AuthError{Err: fmt.Errorf("내보낼 리프레시 토큰이 없습니다 (프로필 %s)", profile)}
+				}
+				res.RefreshToken, res.BuiltinClient = tok.RefreshToken, file.BuiltinClient()
+			} else if client, err := cfg.OAuthClient(res.BuiltinClient); err == nil {
+				res.BuiltinClient = client.Builtin()
+			}
+			res.Fingerprint = tokenstore.Fingerprint(res.RefreshToken)
+			return cliutil.WriteResult(cmd.OutOrStdout(), cfg, cliutil.View(res,
+				"FINGERPRINT", res.Fingerprint,
+				"BUILTIN_CLIENT", fmt.Sprint(res.BuiltinClient),
+				"REFRESH_TOKEN", res.RefreshToken), nil)
+		},
+	}
+}
+
+// newBuiltinCmd answers whether the built-in client can be used without
+// reading any configuration.
+func newBuiltinCmd() *cobra.Command {
+	return &cobra.Command{
+		Use:   "builtin",
+		Short: "내장 OAuth 클라이언트가 준비됐는지 답한다 (네트워크·설정을 읽지 않는다)",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			cfg := &config.Config{Output: config.Output{Format: "human"}}
+			flags := cmd.Flags()
+			if v, _ := flags.GetBool("json"); v {
+				cfg.Output.Format = "json"
+			}
+			if v, _ := flags.GetBool("yaml"); v {
+				cfg.Output.Format = "yaml"
+			}
+			cfg.Agent.Enabled, _ = flags.GetBool("agent")
+			if v, err := strconv.ParseBool(os.Getenv("YOUTUBE_CLI_AGENT_MODE")); err == nil && v {
+				cfg.Agent.Enabled = true
+			}
+			ready := config.BuiltinClientID != ""
+			return cliutil.WriteResult(cmd.OutOrStdout(), cfg, cliutil.View(struct {
+				BuiltinClientReady bool `json:"builtinClientReady"`
+			}{ready}, "BUILTIN_CLIENT_READY", fmt.Sprint(ready)), nil)
+		},
+	}
+}
+
+func fileExists(path string) bool {
+	_, err := os.Stat(path)
+	return err == nil
 }
 
 func newLogoutCmd() *cobra.Command {

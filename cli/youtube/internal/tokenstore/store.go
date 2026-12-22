@@ -4,6 +4,8 @@ package tokenstore
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -17,7 +19,29 @@ import (
 
 // File is a youtube.TokenStore that keeps the OAuth token (with its refresh
 // token) in one JSON file with permission 0600.
-type File struct{ Path string }
+type File struct {
+	Path string
+	// Builtin is written with the token: a refresh token only works with the
+	// client that issued it.
+	Builtin bool
+}
+
+// stored is the file's content.
+type stored struct {
+	oauth2.Token
+	BuiltinClient bool `json:"builtin_client,omitempty"`
+}
+
+// BuiltinClient reports whether the stored token was issued to the built-in
+// client; false when there is no readable token.
+func (f File) BuiltinClient() bool {
+	data, err := os.ReadFile(f.Path)
+	if err != nil {
+		return false
+	}
+	var s stored
+	return json.Unmarshal(data, &s) == nil && s.BuiltinClient
+}
 
 // Load returns the stored token, or youtube.ErrNoToken when the file is
 // missing or holds no token.
@@ -41,7 +65,7 @@ func (f File) Load(context.Context) (*oauth2.Token, error) {
 
 // Save writes the token atomically (temp file + rename) with permission 0600.
 func (f File) Save(_ context.Context, tok *oauth2.Token) error {
-	data, err := json.MarshalIndent(tok, "", "  ")
+	data, err := json.MarshalIndent(stored{Token: *tok, BuiltinClient: f.Builtin}, "", "  ")
 	if err != nil {
 		return fmt.Errorf("토큰을 직렬화할 수 없습니다: %w", err)
 	}
@@ -76,3 +100,33 @@ func (f File) Remove() (bool, error) {
 	}
 	return err == nil, err
 }
+
+// Fingerprint is a short, non-reversible tag of a secret, safe to show.
+func Fingerprint(secret string) string {
+	if secret == "" {
+		return ""
+	}
+	sum := sha256.Sum256([]byte(secret))
+	return hex.EncodeToString(sum[:])[:12]
+}
+
+// Memory holds a refresh token that came from the configuration; nothing is
+// ever written.
+type Memory struct{ RefreshToken string }
+
+// Load implements youtube.TokenStore.
+func (m Memory) Load(context.Context) (*oauth2.Token, error) {
+	return &oauth2.Token{RefreshToken: m.RefreshToken}, nil
+}
+
+// Save implements youtube.TokenStore and keeps nothing.
+func (Memory) Save(context.Context, *oauth2.Token) error { return nil }
+
+// ReadOnly loads from Store and discards saves.
+type ReadOnly struct{ Store youtube.TokenStore }
+
+// Load implements youtube.TokenStore.
+func (r ReadOnly) Load(ctx context.Context) (*oauth2.Token, error) { return r.Store.Load(ctx) }
+
+// Save implements youtube.TokenStore and keeps nothing.
+func (ReadOnly) Save(context.Context, *oauth2.Token) error { return nil }

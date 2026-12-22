@@ -22,6 +22,8 @@ type Config struct {
 	Default Default `mapstructure:"default"`
 	Output  Output  `mapstructure:"output"`
 	Agent   Agent   `mapstructure:"agent"`
+	// Profiles holds per-profile clients and tokens; see applyProfile.
+	Profiles map[string]*Profile `mapstructure:"profiles"`
 }
 
 // Default holds the settings shared by every command.
@@ -29,6 +31,13 @@ type Default struct {
 	// ClientSecretFile is the path of the Google OAuth client (desktop app)
 	// JSON. Empty means <state dir>/client_secret.json.
 	ClientSecretFile string `mapstructure:"client_secret_file"`
+	// ClientID and ClientSecret are the user's own client; they win over the file.
+	ClientID     string `mapstructure:"client_id"`
+	ClientSecret string `mapstructure:"client_secret"`
+	// RefreshToken, when set, is used instead of the token file.
+	RefreshToken string `mapstructure:"refresh_token"`
+	// BuiltinClient selects the built-in client over a user client.
+	BuiltinClient bool `mapstructure:"builtin_client"`
 	// Profile selects the channel (token file); empty means "default".
 	Profile string `mapstructure:"profile"`
 	Timeout int    `mapstructure:"timeout"`

@@ -40,22 +40,33 @@ type Options struct {
 // code on the redirect, exchanges it and saves the token. It fails when
 // Google returned no refresh token, because the CLI could not stay logged in.
 func Login(ctx context.Context, clientSecretJSON []byte, store Store, opts Options) (*oauth2.Token, error) {
+	cfg, err := youtube.OAuthConfig(clientSecretJSON, "")
+	if err != nil {
+		return nil, err
+	}
+	return WithConfig(ctx, cfg, store, opts)
+}
+
+// WithConfig is Login for a client that is already an oauth2.Config (its
+// redirect URL is set here). The flow uses PKCE (S256). A nil store saves
+// nothing.
+func WithConfig(ctx context.Context, client *oauth2.Config, store Store, opts Options) (*oauth2.Token, error) {
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		return nil, fmt.Errorf("로컬 수신 포트를 열 수 없습니다: %w", err)
 	}
 	defer ln.Close()
 
-	cfg, err := youtube.OAuthConfig(clientSecretJSON, "http://"+ln.Addr().String())
-	if err != nil {
-		return nil, err
-	}
+	cfg := *client
+	cfg.RedirectURL = "http://" + ln.Addr().String()
 	state, err := randomState()
 	if err != nil {
 		return nil, err
 	}
 
-	url := youtube.AuthURL(cfg, state)
+	verifier := oauth2.GenerateVerifier()
+	url := cfg.AuthCodeURL(state, oauth2.AccessTypeOffline, oauth2.SetAuthURLParam("prompt", "consent"),
+		oauth2.S256ChallengeOption(verifier))
 	if opts.Out != nil {
 		fmt.Fprintf(opts.Out, "브라우저에서 아래 주소를 열어 동의하세요:\n%s\n", url)
 	}
@@ -76,17 +87,34 @@ func Login(ctx context.Context, clientSecretJSON []byte, store Store, opts Optio
 		return nil, err
 	}
 
-	tok, err := youtube.Exchange(ctx, cfg, code)
+	tok, err := cfg.Exchange(ctx, code, oauth2.VerifierOption(verifier))
 	if err != nil {
-		return nil, err
+		return nil, SanitizeError(err)
 	}
 	if tok.RefreshToken == "" {
 		return nil, errors.New("Google이 리프레시 토큰을 주지 않았습니다 — https://myaccount.google.com/permissions 에서 이 앱의 접근을 제거한 뒤 다시 로그인하세요")
 	}
-	if err := store.Save(ctx, tok); err != nil {
-		return nil, fmt.Errorf("토큰을 저장할 수 없습니다: %w", err)
+	if store != nil {
+		if err := store.Save(ctx, tok); err != nil {
+			return nil, fmt.Errorf("토큰을 저장할 수 없습니다: %w", err)
+		}
 	}
 	return tok, nil
+}
+
+// SanitizeError replaces a token endpoint error, whose text carries the raw
+// response body, with one holding only status, code and description.
+func SanitizeError(err error) error {
+	var re *oauth2.RetrieveError
+	if !errors.As(err, &re) {
+		return err
+	}
+	status := http.StatusUnauthorized
+	msg := re.ErrorDescription
+	if msg == "" && re.Response != nil {
+		msg = "토큰 엔드포인트 응답 " + re.Response.Status
+	}
+	return &youtube.APIError{StatusCode: status, Reason: re.ErrorCode, Message: msg}
 }
 
 type callbackResult struct {

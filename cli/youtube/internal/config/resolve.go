@@ -60,6 +60,8 @@ func Load(flags *pflag.FlagSet) (*Config, error) {
 		return nil, fmt.Errorf("설정을 해석할 수 없습니다: %w", err)
 	}
 
+	applyProfile(cfg)
+	applyClientOverrides(cfg, flags)
 	applyOutputFlags(cfg, flags)
 	applyAgentFlag(cfg, flags)
 
@@ -82,6 +84,10 @@ func bindEnv(v *viper.Viper) {
 	envMap := map[string]string{
 		"default.client_secret_file": "YOUTUBE_CLI_CLIENT_SECRET_FILE",
 		"default.profile":            "YOUTUBE_CLI_PROFILE",
+		"default.client_id":          "YOUTUBE_CLI_CLIENT_ID",
+		"default.client_secret":      "YOUTUBE_CLI_CLIENT_SECRET",
+		"default.refresh_token":      "YOUTUBE_CLI_REFRESH_TOKEN",
+		"default.builtin_client":     "YOUTUBE_CLI_BUILTIN_CLIENT",
 		"output.format":              "YOUTUBE_CLI_OUTPUT",
 		"agent.enabled":              "YOUTUBE_CLI_AGENT_MODE",
 	}

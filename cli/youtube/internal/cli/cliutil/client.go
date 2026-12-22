@@ -6,7 +6,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
 	"strings"
 	"time"
 
@@ -14,37 +13,64 @@ import (
 
 	"github.com/hive-ao/go-integrations-sdk/pkg/youtube"
 	"github.com/hive-ao/go-platform-cli/cli/youtube/internal/config"
+	"github.com/hive-ao/go-platform-cli/cli/youtube/internal/login"
 	"github.com/hive-ao/go-platform-cli/cli/youtube/internal/tokenstore"
+	"github.com/hive-ao/go-platform-cli/pkg/configsrc"
 )
 
 // NewClient builds the SDK client for cfg. Tests replace it to point the
 // commands at a fake server; it is not otherwise a configuration point.
 var NewClient = func(ctx context.Context, cfg *config.Config) (*youtube.Client, error) {
-	secretPath, err := cfg.ClientSecretPath()
-	if err != nil {
-		return nil, err
-	}
-	secret, err := os.ReadFile(secretPath)
-	if err != nil {
-		if errors.Is(err, os.ErrNotExist) {
-			return nil, &AuthError{Err: fmt.Errorf("OAuth 클라이언트 파일이 없습니다 (%s) — Google Cloud에서 데스크톱 앱 OAuth 클라이언트를 만들어 이 경로에 두거나 `youtube-cli config init --client-secret-file <경로>`로 지정하세요", secretPath), NoHint: true}
-		}
-		return nil, fmt.Errorf("OAuth 클라이언트 파일을 읽을 수 없습니다 (%s): %w", secretPath, err)
-	}
-	oauthCfg, err := youtube.OAuthConfig(secret, "http://127.0.0.1")
-	if err != nil {
-		return nil, &AuthError{Err: fmt.Errorf("OAuth 클라이언트 파일 형식이 잘못됐습니다 (%s): %w", secretPath, err)}
-	}
 	tokenPath, err := cfg.TokenPath()
 	if err != nil {
 		return nil, err
 	}
-	c, err := youtube.NewClient(ctx, youtube.Options{OAuth: oauthCfg, Store: tokenstore.File{Path: tokenPath}})
+	file := tokenstore.File{Path: tokenPath}
+
+	var store youtube.TokenStore
+	builtin := cfg.Default.BuiltinClient
+	if rt := cfg.Default.RefreshToken; rt != "" {
+		store = tokenstore.Memory{RefreshToken: rt}
+	} else {
+		// A token file is bound to the client that issued it.
+		if _, err := file.Load(ctx); err == nil {
+			builtin = file.BuiltinClient()
+		}
+		file.Builtin = builtin
+		store = file
+		if configsrc.Active(config.ConfigDataEnv) {
+			store = tokenstore.ReadOnly{Store: file}
+		}
+	}
+
+	client, err := cfg.OAuthClient(builtin)
+	if err != nil {
+		return nil, ClientError(cfg, err)
+	}
+	c, err := youtube.NewClient(ctx, youtube.Options{OAuth: client.OAuth, Store: store})
 	if errors.Is(err, youtube.ErrNoToken) {
 		profile, _ := cfg.ResolveProfile()
 		return nil, &AuthError{Err: fmt.Errorf("로그인되어 있지 않습니다 (프로필 %s)", profile)}
 	}
 	return c, err
+}
+
+// ClientError turns a Config.OAuthClient error into the command's error.
+func ClientError(cfg *config.Config, err error) error {
+	var fileErr *config.ClientFileError
+	switch {
+	case errors.Is(err, config.ErrNoBuiltinClient):
+		return &ArgError{Err: err}
+	case errors.As(err, &fileErr):
+		return &AuthError{Err: fileErr}
+	case errors.Is(err, config.ErrNoClient):
+		path, perr := cfg.ClientSecretPath()
+		if perr != nil {
+			return perr
+		}
+		return &AuthError{Err: fmt.Errorf("OAuth 클라이언트 파일이 없습니다 (%s) — Google Cloud에서 데스크톱 앱 OAuth 클라이언트를 만들어 이 경로에 두거나 `youtube-cli config init --client-secret-file <경로>`로 지정하세요", path), NoHint: true}
+	}
+	return err
 }
 
 // Run is the shared body of every API command: load config, build the client,
@@ -84,7 +110,7 @@ func run(cmd *cobra.Command, bounded bool, fn func(ctx context.Context, c *youtu
 	}
 	data, meta, err := fn(ctx, client)
 	if err != nil {
-		return err
+		return login.SanitizeError(err)
 	}
 	return WriteResult(cmd.OutOrStdout(), cfg, data, meta)
 }

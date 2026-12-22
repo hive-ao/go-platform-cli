@@ -4,7 +4,16 @@
 default:
   client_secret_file: ""               # Google OAuth 클라이언트(데스크톱 앱) JSON 경로. 비우면 ~/.youtube-cli/client_secret.json
   profile: ""                          # 채널 프로필. 비우면 default(토큰 ~/.youtube-cli/token.json), 그 외는 token-<이름>.json. --profile로 덮어쓴다
+  client_id: ""                        # 내 OAuth 클라이언트 id. 있으면 client_secret_file보다 먼저다
+  client_secret: ""                    # client_id의 secret
+  refresh_token: ""                    # 있으면 토큰 파일 대신 이 값(auth export로 얻는다)
+  builtin_client: false                # true면 내 클라이언트가 있어도 내장 클라이언트를 쓴다
   timeout: 30                          # 요청 타임아웃(초). 업로드·자막 업로드에는 적용하지 않는다
+
+# 프로필별 클라이언트·토큰 (선택). 칸: client_secret_file, client_id, client_secret, refresh_token, builtin_client
+# profiles:
+#   work:
+#     refresh_token: ""
 
 # 출력 설정 (--agent 사용 시에는 이 설정과 무관하게 항상 JSON으로 고정됨)
 output:

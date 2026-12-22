@@ -44,7 +44,9 @@ go build ./... && go vet ./... && gofmt -l . && go test ./...
 ```bash
 youtube-cli auth login            # 브라우저가 열린다. 열리지 않으면 출력된 URL을 직접 연다
 youtube-cli auth login --no-browser
-youtube-cli auth status           # 네트워크 없이 클라이언트 파일·토큰 유무만 본다
+youtube-cli auth status           # 네트워크 없이 클라이언트·토큰이 어디서 오는지 본다
+youtube-cli auth export           # 지금 쓰는 리프레시 토큰을 낸다(비밀 값이 출력된다)
+youtube-cli auth builtin          # 내장 클라이언트가 준비됐는지(설정을 읽지 않는다)
 youtube-cli auth logout           # 이 프로필의 로컬 토큰 파일만 지운다(다시 쓰려면 login)
 ```
 
@@ -52,6 +54,16 @@ youtube-cli auth logout           # 이 프로필의 로컬 토큰 파일만 지
 - 스코프: `youtube.upload` · `youtube` · `youtube.force-ssl`(댓글·자막) · `yt-analytics.readonly`.
 - **채널이 여럿이면** `--profile <이름>`으로 프로필을 나눈다(토큰 `token-<이름>.json`). 프로필마다 `auth login --profile <이름>`을 한 번씩 한다. 로그인할 때 브라우저에서 고른 Google 계정/브랜드 채널이 그 프로필의 채널이 된다.
 - 토큰이 없거나 동의가 철회되면 모든 명령이 `auth` 오류(종료 코드 2)를 낸다 — 터미널에서 `youtube-cli auth login`을 실행한다.
+
+- 로그인은 PKCE(S256)를 쓴다.
+
+### 어느 OAuth 클라이언트를 쓰나
+
+내 클라이언트(`client_id` → `client_secret_file`) → 내장 클라이언트 순이다. 내장 클라이언트는 앱이 등록된 빌드에만 있고(`builtinClientReady`), 지금 빌드에는 없어 내 클라이언트가 필요하다. 내 클라이언트가 있는 PC에서 내장으로 로그인하려면 `auth login --builtin-client`(또는 설정 `builtin_client: true`)를 쓴다. 토큰은 발급한 클라이언트로만 갱신되므로 토큰 파일에 적힌 클라이언트를 그대로 쓴다.
+
+### 파일 없이 쓰기
+
+`default.refresh_token`(환경변수 `YOUTUBE_CLI_REFRESH_TOKEN`)이 있으면 토큰 파일을 읽지도 쓰지도 않는다. 값은 `auth export`(`refresh_token`·`fingerprint`·`builtin_client`)로 얻고, `builtin_client`가 true면 설정에도 `builtin_client: true`를 함께 넣는다. `YOUTUBE_CLI_CONFIG_DATA`로 돌 때는 토큰을 파일에 쓰지 않으므로 로그인은 `auth login --print-refresh-token`(결과의 `refreshToken`)으로 한다.
 
 ## 설정
 
@@ -61,10 +73,22 @@ youtube-cli auth logout           # 이 프로필의 로컬 토큰 파일만 지
 |---|---|---|
 | `default.client_secret_file` | `YOUTUBE_CLI_CLIENT_SECRET_FILE` | `--client-secret-file` |
 | `default.profile` | `YOUTUBE_CLI_PROFILE` | `--profile` |
+| `default.client_id` · `client_secret` | `YOUTUBE_CLI_CLIENT_ID` · `YOUTUBE_CLI_CLIENT_SECRET` | — |
+| `default.refresh_token` | `YOUTUBE_CLI_REFRESH_TOKEN` | — |
+| `default.builtin_client` | `YOUTUBE_CLI_BUILTIN_CLIENT` | `auth login --builtin-client` |
 | `output.format` | `YOUTUBE_CLI_OUTPUT` | `--json` · `--yaml` |
 | `agent.enabled` | `YOUTUBE_CLI_AGENT_MODE` | `--agent` |
 
 우선순위: `CLI 플래그 > YOUTUBE_CLI_* 환경변수 > config.yaml`.
+
+프로필마다 클라이언트·토큰을 두려면 `profiles:`를 쓴다(칸은 `client_secret_file`·`client_id`·`client_secret`·`refresh_token`·`builtin_client`). `default.*`는 프로필 `default`의 값이다. 항목에 클라이언트 칸이 하나도 없으면 `default`의 클라이언트를 같이 쓰고, `refresh_token`은 나눠 쓰지 않는다. 이름의 대소문자는 구분하지 않는다.
+
+```yaml
+profiles:
+  work:
+    client_id: "..."
+    refresh_token: "..."
+```
 
 `YOUTUBE_CLI_CONFIG_DATA` 환경변수에 설정 파일과 같은 YAML 내용을 넣으면 설정 파일(`--config` 포함)을 읽지 않고 그 값으로 동작한다 — 디스크에 설정을 남기지 않고 쓸 때 쓴다. 개별 환경변수·플래그가 그 위에 덮고, 빈 값은 없는 것으로 본다. 이 값이 있으면 설정을 파일에 저장하는 명령은 종료 코드 2로 거절한다. `client_secret_file`·`token.json`은 경로·상태 파일 그대로다.
 
