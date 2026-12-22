@@ -26,6 +26,12 @@ m365-cli onenote notebooks
 m365-cli api me -f '$select=displayName,mail'
 ```
 
+**내장 클라이언트** — `internal/config/builtin.go`의 `BuiltinClientID`가 채워지면 Azure 앱 없이 로그인된다. 비어 있으면 `auth status`의 `builtinClientReady`가 `false`다.
+
+- 고르는 순서: 내 `client_id` → 내장. 내 `client_id`가 있어도 내장을 쓰려면 `auth login --builtin-client` 또는 `default.builtin_client: true`(`M365_CLI_BUILTIN_CLIENT`).
+- 토큰은 발급한 클라이언트에 묶인다. 토큰 파일에 `builtin_client`가 남고, 설정으로 옮길 때는 `auth export`의 `builtin_client`를 함께 넣는다.
+- `auth status`의 `clientSource`는 `config`·`builtin`·빈 값, `tokenSource`는 `config`·`file`·`none`이다.
+
 `--profile <이름>`으로 계정을 여럿 둔다(토큰 파일이 따로). `--agent`면 항상 JSON `{status, data|error}`이고 프롬프트가 없다.
 
 ## 명령
@@ -78,7 +84,7 @@ auth:
 Microsoft는 토큰을 갱신할 때 새 리프레시 토큰을 줄 수 있고 옛 값은 곧 무효가 된다. CLI는 새 값을 **먼저 토큰 파일에 저장한 뒤** 호출을 이어 간다(저장이 안 되면 호출을 실패시킨다). 설정의 `auth.refresh_token`(시작값)은 그대로라 낡은 값이 되는데, 토큰 파일이 시작값의 지문을 기억해서 **파일의 새 토큰이 이긴다.** 사람이 새로 로그인해 시작값을 바꾸면(지문이 달라지면) 그 새 값이 이긴다.
 
 - `auth status --agent` → `refreshTokenRotated: true`이면 설정의 값이 낡았다는 뜻(값은 보이지 않는다, `refreshTokenFingerprint`만).
-- `auth export --agent` → 현재 `refresh_token`을 낸다(비밀 출력). 하이브가 이 값을 키 저장소의 정본에 다시 넣는다.
+- `auth export --agent` → 현재 `refresh_token`·`fingerprint`·`builtin_client`를 낸다(비밀 출력). 하이브가 이 값을 키 저장소의 정본에 다시 넣는다.
 
 ## 빌드·검사
 

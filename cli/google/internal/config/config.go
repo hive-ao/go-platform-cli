@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -44,6 +45,8 @@ type Default struct {
 	ClientSecret string `yaml:"client_secret"`
 	// ClientSecretFile은 콘솔에서 받은 클라이언트 JSON 경로다. client_id가 없을 때만 읽는다.
 	ClientSecretFile string `yaml:"client_secret_file"`
+	// BuiltinClient가 켜지면 사용자 클라이언트가 있어도 내장 클라이언트를 쓴다.
+	BuiltinClient bool `yaml:"builtin_client"`
 	// RefreshToken은 로그인으로 받은 리프레시 토큰이다. 있으면 토큰 파일보다 먼저 쓴다.
 	RefreshToken string `yaml:"refresh_token"`
 	// Profile은 계정 하나를 가리키는 이름(토큰 파일 이름)이다. 비면 default.
@@ -144,6 +147,11 @@ func applyEnv(c *Config) {
 	set(&c.Default.RefreshToken, "GOOGLE_CLI_REFRESH_TOKEN")
 	set(&c.Default.Profile, "GOOGLE_CLI_PROFILE")
 	set(&c.Output.Format, "GOOGLE_CLI_OUTPUT")
+	if v := os.Getenv("GOOGLE_CLI_BUILTIN_CLIENT"); v != "" {
+		if b, err := strconv.ParseBool(v); err == nil {
+			c.Default.BuiltinClient = b
+		}
+	}
 	if v := os.Getenv("GOOGLE_CLI_TIMEOUT"); v != "" {
 		if n, err := strconv.Atoi(v); err == nil && n > 0 {
 			c.Default.Timeout = n
@@ -208,13 +216,47 @@ func (c *Config) TokenPath() (string, error) {
 // Client는 OAuth 클라이언트 값과 그 출처다.
 type Client struct {
 	ID, Secret string
-	// Source는 "config"(설정·환경변수의 client_id) 또는 "file:<경로>"다. 없으면 빈 값.
+	// Source는 "config"(설정·환경변수의 client_id), "file:<경로>", "builtin"이다. 없으면 빈 값.
 	Source string
 }
 
-// OAuthClient는 클라이언트 id·secret을 정한다 — client_id가 있으면 그 값, 없으면 client_secret_file
-// (비면 <상태 디렉터리>/client_secret.json)의 JSON. 둘 다 없으면 Source가 빈 Client다(오류 아님).
+// SourceBuiltin은 내장 클라이언트의 Client.Source다.
+const SourceBuiltin = "builtin"
+
+// ErrNoBuiltin은 내장 클라이언트를 요구했는데 아직 내장 id가 없을 때의 입력 오류다.
+var ErrNoBuiltin = errors.New("내장 OAuth 클라이언트가 아직 준비되지 않았습니다 — client_id·client_secret(또는 client_secret_file)으로 로그인하세요")
+
+// OAuthClient는 설정이 고르는 클라이언트다 — builtin_client면 내장, 아니면 사용자 클라이언트,
+// 그것도 없으면 내장. 아무것도 없으면 Source가 빈 Client다(오류 아님).
 func (c *Config) OAuthClient() (Client, error) {
+	if c.Default.BuiltinClient {
+		return builtinOAuthClient()
+	}
+	cl, err := c.userClient()
+	if err != nil || cl.Source != "" || BuiltinClientID == "" {
+		return cl, err
+	}
+	return builtinOAuthClient()
+}
+
+// TokenClient는 토큰을 발급한 종류의 클라이언트다. 토큰은 발급한 클라이언트에 묶인다.
+func (c *Config) TokenClient(issuedByBuiltin bool) (Client, error) {
+	if issuedByBuiltin {
+		return builtinOAuthClient()
+	}
+	return c.userClient()
+}
+
+func builtinOAuthClient() (Client, error) {
+	if BuiltinClientID == "" {
+		return Client{}, ErrNoBuiltin
+	}
+	return Client{ID: BuiltinClientID, Source: SourceBuiltin}, nil
+}
+
+// userClient는 사용자 클라이언트다 — client_id가 있으면 그 값, 없으면 client_secret_file
+// (비면 <상태 디렉터리>/client_secret.json)의 JSON.
+func (c *Config) userClient() (Client, error) {
 	if c.Default.ClientID != "" {
 		return Client{ID: c.Default.ClientID, Secret: c.Default.ClientSecret, Source: "config"}, nil
 	}
@@ -278,6 +320,31 @@ func (c *Config) ScopeProfile(only []string) (map[google.Service]google.Level, e
 	}
 	if _, err := google.ScopesFor(p); err != nil {
 		return nil, err
+	}
+	return p, nil
+}
+
+// LoginProfile은 ScopeProfile에 내장 클라이언트의 제한을 더한 것이다. 내장 클라이언트는
+// BuiltinServices만 동의를 받고, 아무것도 고르지 않았으면 그 서비스들의 write가 기본이다.
+func (c *Config) LoginProfile(only []string, builtin bool) (map[google.Service]google.Level, error) {
+	if !builtin {
+		return c.ScopeProfile(only)
+	}
+	if len(only) == 0 && len(c.Default.Scopes) == 0 {
+		p := map[google.Service]google.Level{}
+		for _, svc := range BuiltinServices {
+			p[svc] = google.LevelWrite
+		}
+		return p, nil
+	}
+	p, err := c.ScopeProfile(only)
+	if err != nil {
+		return nil, err
+	}
+	for svc := range p {
+		if !slices.Contains(BuiltinServices, svc) {
+			return nil, fmt.Errorf("내장 클라이언트로는 %s에 동의할 수 없습니다(%v만) — 내 OAuth 클라이언트(client_id·client_secret)로 로그인하세요", svc, BuiltinServices)
+		}
 	}
 	return p, nil
 }

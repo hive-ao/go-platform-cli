@@ -26,6 +26,7 @@ type showResult struct {
 	ClientID         string            `json:"clientId,omitempty"`
 	ClientSecret     string            `json:"clientSecret"`
 	ClientSecretFile string            `json:"clientSecretFile,omitempty"`
+	BuiltinClient    bool              `json:"builtinClient"`
 	RefreshToken     string            `json:"refreshToken"`
 	TokenFile        string            `json:"tokenFile"`
 	Timeout          int               `json:"timeout"`
@@ -67,19 +68,19 @@ func newShowCmd() *cobra.Command {
 				src = "env:" + config.ConfigDataEnv
 			}
 			scopes := map[string]string{}
-			if prof, err := cfg.ScopeProfile(nil); err == nil {
+			if prof, err := cfg.LoginProfile(nil, cfg.Default.BuiltinClient); err == nil {
 				for s, l := range prof {
 					scopes[string(s)] = string(l)
 				}
 			}
 			res := showResult{
 				ConfigSource: src, Profile: profile, ClientID: cfg.Default.ClientID, ClientSecret: mask(cfg.Default.ClientSecret),
-				ClientSecretFile: cfg.Default.ClientSecretFile, RefreshToken: mask(cfg.Default.RefreshToken), TokenFile: tokenPath,
+				ClientSecretFile: cfg.Default.ClientSecretFile, BuiltinClient: cfg.Default.BuiltinClient, RefreshToken: mask(cfg.Default.RefreshToken), TokenFile: tokenPath,
 				Timeout: cfg.Default.Timeout, Scopes: scopes, OutputFormat: cfg.Output.Format,
 			}
 			return cliutil.WriteResult(cmd.OutOrStdout(), cfg, cliutil.View(res,
 				"CONFIG", res.ConfigSource, "PROFILE", res.Profile, "CLIENT_ID", res.ClientID, "CLIENT_SECRET", res.ClientSecret,
-				"CLIENT_SECRET_FILE", res.ClientSecretFile, "REFRESH_TOKEN", res.RefreshToken, "TOKEN_FILE", res.TokenFile,
+				"CLIENT_SECRET_FILE", res.ClientSecretFile, "BUILTIN_CLIENT", fmt.Sprint(res.BuiltinClient), "REFRESH_TOKEN", res.RefreshToken, "TOKEN_FILE", res.TokenFile,
 				"TIMEOUT", fmt.Sprint(res.Timeout), "SCOPES", fmt.Sprint(googleScopes(scopes))), nil)
 		},
 	}

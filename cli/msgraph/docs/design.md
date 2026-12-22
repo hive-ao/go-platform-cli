@@ -12,6 +12,7 @@
 |---|---|
 | 리소스는 `Object`(디코드된 JSON)로 돌려준다 | Graph가 주는 필드를 구조체에 가두지 않는다. 사람용 표는 CLI가 필요한 칸만 뽑는다(`cliutil.Col`) |
 | OAuth를 직접 구현(표준 라이브러리) — 인가 코드 + PKCE, 루프백 `http://localhost:<포트>`, 공용 클라이언트 | 흐름이 짧아 의존을 늘릴 이유가 없고, 직접 쓰면 `RefreshSource.Save`가 실패할 때 호출을 실패시키는 순서(저장 먼저)를 우리가 정할 수 있다 |
+| 클라이언트는 내 `client_id`, 없으면 내장(`builtin.go`, id만). 토큰 파일에 `builtin_client`를 남긴다 | Azure 앱 없이도 로그인하게 한다. 토큰은 발급한 클라이언트로만 갱신된다 |
 | 삭제 메서드는 클라이언트에 없다. `api`는 DELETE를 열지 않는다 | 저장소 규칙. 테스트가 명령 트리의 `delete·remove·rm·destroy·purge·empty` 이름을 막는다 |
 | 되돌릴 수 없는 것만 `pkg/guard`: `mail send`, `mail draft send`, `calendar event respond`, `calendar event create --attendee`, `drive share`, `drive upload --overwrite`, `api <METHOD>` | 보낸 메일·응답·초대·공유 링크는 회수할 수 없다. 덮어쓰기는 내용을 잃는다. 그 밖은 초안·이동·표시처럼 되돌릴 수 있다 |
 | 업로드·폴더 만들기는 충돌하면 실패(`conflictBehavior=fail`) | 실수로 덮어쓰지 않는다. 덮어쓰기는 위 가드 |

@@ -6,10 +6,12 @@
 package config
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/spf13/pflag"
@@ -45,6 +47,8 @@ type Default struct {
 	ClientID string `yaml:"client_id"`
 	// ClientSecret is empty for a public client (the normal case).
 	ClientSecret string `yaml:"client_secret"`
+	// BuiltinClient selects the built-in client even when client_id is set.
+	BuiltinClient bool `yaml:"builtin_client"`
 	// Tenant is common (default), organizations, consumers, a tenant id or domain.
 	Tenant string `yaml:"tenant"`
 	// Scopes overrides the default scope list.
@@ -54,7 +58,7 @@ type Default struct {
 }
 
 // Auth seeds the login: a refresh token obtained elsewhere (for example
-// stored in the Hive key store). The local token file takes over once the
+// stored in a key store). The local token file takes over once the
 // token is refreshed — see cliutil.NewClient.
 type Auth struct {
 	RefreshToken string `yaml:"refresh_token"`
@@ -133,6 +137,11 @@ func Load(flags *pflag.FlagSet) (*Config, error) {
 	env("M365_CLI_PROFILE", &cfg.Default.Profile)
 	env("M365_CLI_REFRESH_TOKEN", &cfg.Auth.RefreshToken)
 	env("M365_CLI_OUTPUT", &cfg.Output.Format)
+	if v := os.Getenv("M365_CLI_BUILTIN_CLIENT"); v != "" {
+		if b, err := strconv.ParseBool(v); err == nil {
+			cfg.Default.BuiltinClient = b
+		}
+	}
 	if v := os.Getenv("M365_CLI_AGENT_MODE"); v == "1" || strings.EqualFold(v, "true") {
 		cfg.Agent.Enabled = true
 	}
@@ -192,6 +201,48 @@ func (c *Config) TokenPath() (string, error) {
 		return filepath.Join(d, "token.json"), nil
 	}
 	return filepath.Join(d, "token-"+p+".json"), nil
+}
+
+// SourceBuiltin is Client.Source of the built-in client.
+const SourceBuiltin = "builtin"
+
+// ErrNoBuiltin is the input error of asking for the built-in client before it exists.
+var ErrNoBuiltin = errors.New("내장 클라이언트가 아직 준비되지 않았습니다 — 내 Azure 앱의 client_id로 로그인하세요")
+
+// Client is an OAuth client and where it came from ("config", "builtin" or "").
+type Client struct{ ID, Secret, Source string }
+
+// OAuthClient is the client the configuration selects: the built-in one when
+// builtin_client is set, else the user's, else the built-in one. With neither
+// the result is the zero Client.
+func (c *Config) OAuthClient() (Client, error) {
+	if c.Default.BuiltinClient || (c.Default.ClientID == "" && BuiltinClientID != "") {
+		return builtinClient()
+	}
+	return c.userClient(), nil
+}
+
+// TokenClient is the client of the kind that issued a token: a token only
+// works with the client it was issued to.
+func (c *Config) TokenClient(issuedByBuiltin bool) (Client, error) {
+	if issuedByBuiltin {
+		return builtinClient()
+	}
+	return c.userClient(), nil
+}
+
+func (c *Config) userClient() Client {
+	if c.Default.ClientID == "" {
+		return Client{}
+	}
+	return Client{ID: c.Default.ClientID, Secret: c.Default.ClientSecret, Source: "config"}
+}
+
+func builtinClient() (Client, error) {
+	if BuiltinClientID == "" {
+		return Client{}, ErrNoBuiltin
+	}
+	return Client{ID: BuiltinClientID, Source: SourceBuiltin}, nil
 }
 
 // OAuthTenant is the tenant to use, "common" when unset.

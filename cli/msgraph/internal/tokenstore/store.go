@@ -24,6 +24,8 @@ import (
 type Stored struct {
 	msgraph.Token
 	Seed string `json:"seed,omitempty"`
+	// BuiltinClient is true when the built-in client issued the token.
+	BuiltinClient bool `json:"builtin_client,omitempty"`
 }
 
 // File is the token file of a profile.

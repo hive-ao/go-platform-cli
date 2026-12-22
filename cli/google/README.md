@@ -14,7 +14,7 @@
 
 ## OAuth 클라이언트 준비 (사람이 한 번)
 
-공용 앱을 심사받지 않는다 — **자기 구글 클라우드 프로젝트에 OAuth 클라이언트를 만들어 쓴다.**
+**자기 구글 클라우드 프로젝트에 OAuth 클라이언트를 만들어 쓴다.** CLI에 내장 클라이언트 자리도 있다(아래 「내장 클라이언트」).
 
 1. [Google Cloud Console](https://console.cloud.google.com/)에서 프로젝트를 만들고 쓸 API(Gmail·Google Chat·Google Calendar·Google Drive·Google Keep API)를 켠다.
 2. **OAuth 동의 화면**을 구성한다. 사용자 유형이 외부이고 게시 상태가 "테스트"면 로그인할 계정을 **테스트 사용자**에 넣어야 한다(테스트 상태의 리프레시 토큰은 7일 뒤 만료된다 — 오래 쓰려면 게시하거나 워크스페이스 조직 내부용으로 만든다).
@@ -23,6 +23,13 @@
 
 `client_secret`·리프레시 토큰은 비밀 값이다. 저장소·문서·로그에 넣지 않는다. 하이브에서는 키 저장소에 등록하고 설정 화면의 「저장된 키에서」로 넣는다.
 
+### 내장 클라이언트
+
+- 내장 id는 `internal/config/builtin.go`의 `BuiltinClientID`다. 비어 있으면 쓸 수 없고 `auth status`의 `builtinClientReady`가 `false`다(네트워크·설정 없이 답한다). `client_secret`은 없다(PKCE).
+- 고르는 순서: 사용자 클라이언트(`client_id` → `client_secret_file`) → 내장. 사용자 클라이언트가 있어도 내장을 쓰려면 `auth login --builtin-client` 또는 `default.builtin_client: true`.
+- 토큰은 발급한 클라이언트에 묶인다. 토큰 파일에 `builtin_client`가 남고, 설정으로 옮길 때는 `auth export`의 `builtin_client`를 함께 넣는다.
+- **내장 클라이언트는 캘린더만 동의를 받는다.** 범위를 고르지 않으면 `calendar:write`, 다른 서비스를 고르면 입력 오류다.
+
 ## 로그인
 
 ```bash
@@ -30,7 +37,9 @@ google-cli auth login                                  # 브라우저가 열린�
 google-cli auth login --no-browser                     # 동의 URL만 출력
 google-cli auth login --services gmail:readonly,drive  # 이번에 동의할 서비스·수준을 고른다
 google-cli auth status                                 # 네트워크 없이 클라이언트·토큰 유무만 본다
-google-cli auth status --verify                        # 액세스 토큰을 실제로 받아 본다
+google-cli auth status --verify                        # 액세스 토큰을 실제로 받아 본다 (동의한 범위와 무관)
+google-cli auth login --builtin-client                 # CLI에 내장된 클라이언트로 (캘린더만)
+google-cli auth export --agent                         # 지금 쓰는 리프레시 토큰을 JSON으로 (비밀 출력)
 google-cli auth logout                                 # 이 프로필의 로컬 토큰 파일만 지운다
 ```
 
@@ -38,6 +47,8 @@ google-cli auth logout                                 # 이 프로필의 로컬
 - **동의 범위는 서비스별로 고른다.** `--services 서비스[:수준]`(쉼표) 또는 설정의 `default.scopes`. 수준은 `readonly`·`write`(기본)이고, gmail은 `compose`(초안·보내기만)·`modify`, drive는 `file`(이 앱이 만든 파일만)이 더 있다. 범위를 바꾸려면 다시 로그인한다.
 - **계정이 여럿이면** `--profile <이름>`(`GOOGLE_CLI_PROFILE`)으로 나눈다(토큰 `token-<이름>.json`).
 - **설정을 `GOOGLE_CLI_CONFIG_DATA`로 받는 중이면** 토큰을 파일에 쓰지 않는다. `auth login --print-refresh-token`으로 받은 리프레시 토큰을 키 저장소에 넣고 `refresh_token`(`GOOGLE_CLI_REFRESH_TOKEN`)으로 준다.
+- `auth status`의 `tokenSource`는 `config`·`file`·`none`, `clientSource`는 `config`·`file:<경로>`·`builtin`·빈 값이다.
+- `auth export`는 `refresh_token`·`fingerprint`·`builtin_client`를 낸다(없으면 `auth` 오류).
 - 토큰이 없거나 철회되면 모든 명령이 `auth` 오류(종료 코드 2)를 낸다.
 
 ### 개인 계정과 워크스페이스 계정
@@ -54,6 +65,7 @@ google-cli auth logout                                 # 이 프로필의 로컬
 | `default.client_secret` | `GOOGLE_CLI_CLIENT_SECRET` | |
 | `default.client_secret_file` | `GOOGLE_CLI_CLIENT_SECRET_FILE` | `--client-secret-file` |
 | `default.refresh_token` | `GOOGLE_CLI_REFRESH_TOKEN` | |
+| `default.builtin_client` | `GOOGLE_CLI_BUILTIN_CLIENT` | `auth login --builtin-client` |
 | `default.profile` | `GOOGLE_CLI_PROFILE` | `--profile` |
 | `default.timeout` | `GOOGLE_CLI_TIMEOUT` | |
 | `default.scopes` (서비스 → 수준) | | `auth login --services` |
@@ -74,7 +86,7 @@ google-cli auth logout                                 # 이 프로필의 로컬
 | `drive` | `about` · `list` · `view` · `mkdir` · `upload` · `update-content` · `update` · `move` · `copy` · `trash` · `untrash` · `download` · `export` · `drives` · `permission list\|share\|update\|delete`* · `delete`* · `empty-trash`* |
 | `keep` | `note list\|view\|create\|attachment\|delete`* |
 | `api` | 범용 REST 호출(아래) |
-| `auth` · `config` | `login\|status\|logout` · `show` |
+| `auth` · `config` | `login\|status\|export\|logout` · `show` |
 
 \* 허용 목록이 열어야 하는 명령이다(아래).
 

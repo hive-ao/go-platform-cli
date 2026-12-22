@@ -18,17 +18,65 @@ import (
 	"github.com/hive-ao/go-platform-cli/pkg/msgraph"
 )
 
-// OAuth builds the OAuth settings from cfg.
+// OAuth builds the OAuth settings of the client cfg selects. Having no client
+// at all is an input error.
 func OAuth(cfg *config.Config) (msgraph.OAuthConfig, error) {
-	if cfg.Default.ClientID == "" {
+	cl, err := cfg.OAuthClient()
+	if err != nil {
+		return msgraph.OAuthConfig{}, &ArgError{Err: err}
+	}
+	return oauthFor(cfg, cl)
+}
+
+func oauthFor(cfg *config.Config, cl config.Client) (msgraph.OAuthConfig, error) {
+	if cl.Source == "" {
 		return msgraph.OAuthConfig{}, &ArgError{Err: errors.New("클라이언트 ID가 없습니다 — Azure 앱을 등록하고 `m365-cli config init --client-id <ID>`로 저장하거나 M365_CLI_CLIENT_ID·M365_CLI_CONFIG_DATA로 주세요 (README 참고)")}
 	}
 	return msgraph.OAuthConfig{
-		ClientID:     cfg.Default.ClientID,
-		ClientSecret: cfg.Default.ClientSecret,
+		ClientID:     cl.ID,
+		ClientSecret: cl.Secret,
 		Tenant:       cfg.Default.Tenant,
 		Scopes:       cfg.Default.Scopes,
 	}, nil
+}
+
+// Credential is the token to start from and the client that goes with it.
+type Credential struct {
+	// Token is nil when not logged in.
+	Token *msgraph.Token
+	Seed  string
+	// Source is where the token came from: config | file | none.
+	Source string
+	Client config.Client
+	// BuiltinClient says the token belongs to the built-in client.
+	BuiltinClient bool
+	// ClientErr is set when the needed built-in client does not exist.
+	ClientErr error
+}
+
+// Current picks the start token (StartToken) and the client that issued it: a
+// token from the file keeps the client recorded there, a config seed takes the
+// client the configuration selects.
+func Current(cfg *config.Config, stored *tokenstore.Stored) Credential {
+	cred := Credential{Source: "none"}
+	cred.Token, cred.Seed = StartToken(cfg, stored)
+	var err error
+	switch {
+	case cred.Token == nil:
+		cred.Client, err = cfg.OAuthClient()
+		cred.BuiltinClient = cred.Client.Source == config.SourceBuiltin
+	case stored != nil && cred.Seed == stored.Seed:
+		cred.Source, cred.BuiltinClient = "file", stored.BuiltinClient
+		cred.Client, err = cfg.TokenClient(stored.BuiltinClient)
+	default:
+		cred.Source = "config"
+		cred.Client, err = cfg.OAuthClient()
+		cred.BuiltinClient = cfg.Default.BuiltinClient || cred.Client.Source == config.SourceBuiltin
+	}
+	if err != nil {
+		cred.ClientErr = &ArgError{Err: err}
+	}
+	return cred
 }
 
 // StartToken picks the token to start from. A config refresh_token whose
@@ -50,10 +98,6 @@ func StartToken(cfg *config.Config, stored *tokenstore.Stored) (tok *msgraph.Tok
 // NewClient builds the Graph client for cfg. Tests replace it to point the
 // commands at a fake server; it is not otherwise a configuration point.
 var NewClient = func(ctx context.Context, cfg *config.Config) (*msgraph.Client, error) {
-	oc, err := OAuth(cfg)
-	if err != nil {
-		return nil, err
-	}
 	path, err := cfg.TokenPath()
 	if err != nil {
 		return nil, &ArgError{Err: err}
@@ -63,13 +107,20 @@ var NewClient = func(ctx context.Context, cfg *config.Config) (*msgraph.Client, 
 	if err != nil {
 		return nil, err
 	}
-	start, seed := StartToken(cfg, stored)
-	if start == nil {
+	cred := Current(cfg, stored)
+	if cred.ClientErr != nil {
+		return nil, cred.ClientErr
+	}
+	oc, err := oauthFor(cfg, cred.Client)
+	if err != nil {
+		return nil, err
+	}
+	if cred.Token == nil {
 		profile, _ := cfg.ResolveProfile()
 		return nil, &AuthError{Err: fmt.Errorf("로그인되어 있지 않습니다 (프로필 %s)", profile)}
 	}
-	src := msgraph.NewRefreshSource(oc, start, func(t *msgraph.Token) error {
-		return file.Save(&tokenstore.Stored{Token: *t, Seed: seed})
+	src := msgraph.NewRefreshSource(oc, cred.Token, func(t *msgraph.Token) error {
+		return file.Save(&tokenstore.Stored{Token: *t, Seed: cred.Seed, BuiltinClient: cred.BuiltinClient})
 	})
 	return msgraph.NewClient(msgraph.Options{Tokens: src})
 }

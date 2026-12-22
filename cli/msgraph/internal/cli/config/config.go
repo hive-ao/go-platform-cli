@@ -70,7 +70,8 @@ func newShowCmd() *cobra.Command {
 				return "***"
 			}
 			res := map[string]any{
-				"clientId": cfg.Default.ClientID, "clientSecret": mask(cfg.Default.ClientSecret),
+				"builtinClient": cfg.Default.BuiltinClient,
+				"clientId":      cfg.Default.ClientID, "clientSecret": mask(cfg.Default.ClientSecret),
 				"tenant": cfg.OAuthTenant(), "profile": profile, "timeout": cfg.Default.Timeout,
 				"refreshToken": mask(cfg.Auth.RefreshToken), "configFromEnv": cfg.FromEnv,
 			}

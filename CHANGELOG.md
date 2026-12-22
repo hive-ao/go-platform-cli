@@ -2,6 +2,7 @@
 
 ## 2026-12-22
 - youtube-cli: 로그인 PKCE·내장 OAuth 클라이언트 자리(id는 비어 있음), `auth export`·`auth builtin`·`login --builtin-client/--print-refresh-token`, 설정 `refresh_token`·`client_id`·`profiles:`(파일 없이 실행). 상세는 changelog/20261222.md
+- google-cli·m365-cli: 내장 OAuth 클라이언트 자리·`builtin_client`·준비 여부 조회, google `auth export`. 상세는 changelog/20261222.md
 
 ## 2026-12-11
 - dooray-cli: `messenger message list <channel-id>` 신설(채널·스레드 메시지 읽기, `--size/--before/--after/--since`). SDK `pkg/dooray` 메시지 조회(551d5bf22, 아직 태그 없음 — 의존은 임시 pseudo-version). 새 판 릴리스는 SDK 태그 뒤. 상세는 changelog/20261211.md

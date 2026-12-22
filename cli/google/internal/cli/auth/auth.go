@@ -3,6 +3,8 @@
 package auth
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"time"
@@ -20,23 +22,25 @@ import (
 // loginHook은 테스트가 브라우저·토큰 엔드포인트(cfg.TokenURL)를 바꿔 끼우는 자리다.
 var loginHook = func(cfg *google.OAuthConfig) login.Options { return login.Options{} }
 
-// NewCommand는 `auth` 명령(login·status·logout)이다.
+// NewCommand는 `auth` 명령(login·status·export·logout)이다.
 func NewCommand() *cobra.Command {
 	cmd := &cobra.Command{Use: "auth", Short: "구글 OAuth 로그인 상태를 관리한다"}
-	cmd.AddCommand(newLoginCmd(), newStatusCmd(), newLogoutCmd())
+	cmd.AddCommand(newLoginCmd(), newStatusCmd(), newExportCmd(), newLogoutCmd())
 	return cmd
 }
 
 type statusResult struct {
-	Profile          string   `json:"profile"`
-	ClientConfigured bool     `json:"clientConfigured"`
-	ClientSource     string   `json:"clientSource,omitempty"`
-	TokenSource      string   `json:"tokenSource"` // config | file | none
-	TokenFile        string   `json:"tokenFile"`
-	LoggedIn         bool     `json:"loggedIn"`
-	Verified         *bool    `json:"verified,omitempty"`
-	AccessExpiry     string   `json:"accessTokenExpiry,omitempty"`
-	Scopes           []string `json:"scopes,omitempty"`
+	Profile          string `json:"profile"`
+	ClientConfigured bool   `json:"clientConfigured"`
+	ClientSource     string `json:"clientSource,omitempty"`
+	// BuiltinClientReady는 내장 클라이언트 id가 있는지다(설정·네트워크와 무관).
+	BuiltinClientReady bool     `json:"builtinClientReady"`
+	TokenSource        string   `json:"tokenSource"` // config | file | none
+	TokenFile          string   `json:"tokenFile"`
+	LoggedIn           bool     `json:"loggedIn"`
+	Verified           *bool    `json:"verified,omitempty"`
+	AccessExpiry       string   `json:"accessTokenExpiry,omitempty"`
+	Scopes             []string `json:"scopes,omitempty"`
 	// RefreshToken은 login --print-refresh-token일 때만 채워진다.
 	RefreshToken string `json:"refreshToken,omitempty"`
 }
@@ -46,27 +50,16 @@ func status(cfg *config.Config) (statusResult, error) {
 	if err != nil {
 		return statusResult{}, cliutil.Args("%v", err)
 	}
-	tokenPath, err := cfg.TokenPath()
+	cred, err := cliutil.Resolve(cfg)
 	if err != nil {
 		return statusResult{}, err
 	}
-	cl, err := cfg.OAuthClient()
-	if err != nil {
-		return statusResult{}, err
+	res := statusResult{Profile: profile, ClientConfigured: cred.Client.Source != "", ClientSource: cred.Client.Source,
+		BuiltinClientReady: config.BuiltinClientID != "", TokenFile: cred.TokenPath, TokenSource: cred.Source, LoggedIn: cred.Source != "none"}
+	if !cred.Expiry.IsZero() {
+		res.AccessExpiry = cred.Expiry.Format(time.RFC3339)
 	}
-	res := statusResult{Profile: profile, ClientConfigured: cl.Source != "", ClientSource: cl.Source, TokenFile: tokenPath, TokenSource: "none"}
-	switch {
-	case cfg.Default.RefreshToken != "":
-		res.TokenSource, res.LoggedIn = "config", true
-	default:
-		if tok, err := (tokenstore.File{Path: tokenPath}).Load(); err == nil && tok.RefreshToken != "" {
-			res.TokenSource, res.LoggedIn = "file", true
-			if !tok.Expiry.IsZero() {
-				res.AccessExpiry = tok.Expiry.Format(time.RFC3339)
-			}
-		}
-	}
-	if prof, err := cfg.ScopeProfile(nil); err == nil {
+	if prof, err := cfg.LoginProfile(nil, cred.BuiltinClient); err == nil {
 		res.Scopes, _ = google.ScopesFor(prof)
 	}
 	return res, nil
@@ -76,6 +69,7 @@ func view(res statusResult) any {
 	return cliutil.View(res,
 		"PROFILE", res.Profile,
 		"CLIENT", fmt.Sprintf("%s (configured=%t)", res.ClientSource, res.ClientConfigured),
+		"BUILTIN_CLIENT_READY", fmt.Sprint(res.BuiltinClientReady),
 		"TOKEN", fmt.Sprintf("%s (%s)", res.TokenSource, res.TokenFile),
 		"LOGGED_IN", fmt.Sprint(res.LoggedIn),
 		"ACCESS_TOKEN_EXPIRY", res.AccessExpiry)
@@ -88,8 +82,10 @@ func newLoginCmd() *cobra.Command {
 		Long: `루프백 리디렉트 + PKCE로 동의를 받고 리프레시 토큰을 ~/.google-cli/token(-프로필).json에 저장한다.
 --services로 이번에 동의할 서비스·수준을 고른다("gmail:readonly,drive,calendar:write"). 수준은
 readonly, write(기본), gmail은 compose·modify, drive는 file(이 앱이 만든 파일만)도 된다.
+--builtin-client는 내 OAuth 클라이언트가 설정돼 있어도 CLI에 내장된 클라이언트로 로그인한다. 내장
+클라이언트는 캘린더만 동의를 받는다(범위를 고르지 않으면 calendar:write).
 설정을 GOOGLE_CLI_CONFIG_DATA로 받는 중이면 파일에 저장하지 않으므로 --print-refresh-token으로 토큰을 받아
-하이브 키 저장소 같은 곳에 직접 넣어야 한다.`,
+키 저장소 같은 곳에 직접 넣어야 한다.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cfg, err := config.Load(cmd.Flags())
@@ -97,10 +93,16 @@ readonly, write(기본), gmail은 compose·modify, drive는 file(이 앱이 만�
 				return err
 			}
 			printRT, _ := cmd.Flags().GetBool("print-refresh-token")
+			if b, _ := cmd.Flags().GetBool("builtin-client"); b {
+				cfg.Default.BuiltinClient = true
+			}
 			if err := configsrc.CheckWritable(config.ConfigDataEnv); err != nil && !printRT {
 				return cliutil.Args("%v — 로그인 결과를 파일에 저장할 수 없으니 --print-refresh-token으로 토큰을 받아 설정에 넣으세요", err)
 			}
 			cl, err := cfg.OAuthClient()
+			if errors.Is(err, config.ErrNoBuiltin) {
+				return cliutil.Args("%v", err)
+			}
 			if err != nil {
 				return err
 			}
@@ -108,7 +110,8 @@ readonly, write(기본), gmail은 compose·modify, drive는 file(이 앱이 만�
 				return &cliutil.AuthError{Err: fmt.Errorf("OAuth 클라이언트가 설정되지 않았습니다 — client_id·client_secret(또는 client_secret_file)을 먼저 넣으세요 (README의 'OAuth 클라이언트 준비')"), NoHint: true}
 			}
 			services, _ := cmd.Flags().GetString("services")
-			prof, err := cfg.ScopeProfile(cliutil.Split(services))
+			builtin := cl.Source == config.SourceBuiltin
+			prof, err := cfg.LoginProfile(cliutil.Split(services), builtin)
 			if err != nil {
 				return cliutil.Args("%v", err)
 			}
@@ -139,7 +142,7 @@ readonly, write(기본), gmail은 compose·modify, drive는 file(이 앱이 만�
 			}
 			if configsrc.Active(config.ConfigDataEnv) {
 				// 저장하지 않는다 — 아래 결과로 토큰을 내보낸다.
-			} else if err := (tokenstore.File{Path: path}).Save(tok); err != nil {
+			} else if err := (tokenstore.File{Path: path}).Save(&tokenstore.Stored{Token: *tok, BuiltinClient: builtin}); err != nil {
 				return fmt.Errorf("토큰을 저장할 수 없습니다: %w", err)
 			}
 			res, err := status(cfg)
@@ -147,6 +150,7 @@ readonly, write(기본), gmail은 compose·modify, drive는 file(이 앱이 만�
 				return err
 			}
 			res.LoggedIn = true
+			res.ClientConfigured, res.ClientSource = true, cl.Source
 			res.Scopes = scopes
 			if configsrc.Active(config.ConfigDataEnv) {
 				res.TokenSource = "none"
@@ -166,6 +170,7 @@ readonly, write(기본), gmail은 compose·modify, drive는 file(이 앱이 만�
 	cmd.Flags().Bool("no-browser", false, "브라우저를 열지 않고 동의 URL만 출력")
 	cmd.Flags().Duration("timeout", 5*time.Minute, "브라우저 응답을 기다리는 시간")
 	cmd.Flags().Bool("print-refresh-token", false, "결과에 리프레시 토큰을 싣는다 (비밀 값 — 키 저장소에 넣을 때만)")
+	cmd.Flags().Bool("builtin-client", false, "CLI에 내장된 OAuth 클라이언트로 로그인한다 (설정의 builtin_client와 같다)")
 	return cmd
 }
 
@@ -197,15 +202,57 @@ func newStatusCmd() *cobra.Command {
 	return cmd
 }
 
+// verifyToken은 동의한 범위와 무관하게 리프레시 토큰으로 액세스 토큰이 나오는지만 본다.
 func verifyToken(cmd *cobra.Command, cfg *config.Config) error {
-	ctx := cmd.Context()
-	c, err := cliutil.NewClient(ctx, cfg)
+	src, err := cliutil.TokenSource(cfg)
 	if err != nil {
 		return err
 	}
-	// 가벼운 읽기 호출 하나로 토큰 갱신까지 확인한다.
-	_, err = c.Raw(ctx, google.Drive, "GET", "about", map[string][]string{"fields": {"user"}}, nil)
-	return cliutil.WrapAPI(err)
+	ctx, cancel := context.WithTimeout(cmd.Context(), time.Duration(cfg.Default.Timeout)*time.Second)
+	defer cancel()
+	if _, err := src.Token(ctx); err != nil {
+		var te *google.TokenError
+		if errors.As(err, &te) {
+			return &cliutil.AuthError{Err: err}
+		}
+		return err
+	}
+	return nil
+}
+
+type exportResult struct {
+	RefreshToken  string `json:"refresh_token" yaml:"refresh_token"`
+	Fingerprint   string `json:"fingerprint" yaml:"fingerprint"`
+	BuiltinClient bool   `json:"builtin_client" yaml:"builtin_client"`
+}
+
+func newExportCmd() *cobra.Command {
+	return &cobra.Command{
+		Use:   "export",
+		Short: "지금 쓰는 리프레시 토큰을 내보낸다 (키 저장소에 넣을 때 — 비밀 값이 출력된다)",
+		Long: `설정의 refresh_token, 없으면 토큰 파일의 값을 낸다. builtin_client가 true이면 내장 클라이언트의
+토큰이니 옮긴 설정에도 builtin_client: true를 함께 넣는다. 출력에 비밀이 들어 있으니 로그에 남기지 않는다.`,
+		Args: cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			cfg, err := config.Load(cmd.Flags())
+			if err != nil {
+				return err
+			}
+			cred, err := cliutil.Resolve(cfg)
+			if err != nil {
+				return err
+			}
+			if cred.TokenErr != nil {
+				return cred.TokenErr
+			}
+			if cred.RefreshToken == "" {
+				return &cliutil.AuthError{Err: errors.New("내보낼 리프레시 토큰이 없습니다")}
+			}
+			res := exportResult{RefreshToken: cred.RefreshToken, Fingerprint: tokenstore.Fingerprint(cred.RefreshToken), BuiltinClient: cred.BuiltinClient}
+			return cliutil.WriteResult(cmd.OutOrStdout(), cfg, cliutil.View(res,
+				"FINGERPRINT", res.Fingerprint, "BUILTIN_CLIENT", fmt.Sprint(res.BuiltinClient), "REFRESH_TOKEN", res.RefreshToken), nil)
+		},
+	}
 }
 
 func newLogoutCmd() *cobra.Command {

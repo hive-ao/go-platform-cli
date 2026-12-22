@@ -14,7 +14,7 @@ func TestSaveLoadRemove(t *testing.T) {
 	if _, err := f.Load(); !errors.Is(err, google.ErrNoToken) {
 		t.Fatalf("없으면 ErrNoToken: %v", err)
 	}
-	if err := f.Save(&google.Token{AccessToken: "a", RefreshToken: "r"}); err != nil {
+	if err := f.Save(&Stored{Token: google.Token{AccessToken: "a", RefreshToken: "r"}, BuiltinClient: true}); err != nil {
 		t.Fatal(err)
 	}
 	info, _ := os.Stat(f.Path)
@@ -25,7 +25,7 @@ func TestSaveLoadRemove(t *testing.T) {
 		t.Fatalf("디렉터리 권한: %v", dir.Mode())
 	}
 	tok, err := f.Load()
-	if err != nil || tok.RefreshToken != "r" {
+	if err != nil || tok.RefreshToken != "r" || !tok.BuiltinClient {
 		t.Fatalf("load: %v %+v", err, tok)
 	}
 	if ok, err := f.Remove(); !ok || err != nil {

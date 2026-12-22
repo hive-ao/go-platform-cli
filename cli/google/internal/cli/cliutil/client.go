@@ -22,35 +22,90 @@ import (
 	"github.com/hive-ao/go-platform-cli/pkg/guard"
 )
 
-// NewClient는 cfg로 구글 클라이언트를 만든다. 테스트가 가짜 서버로 바꿔 끼운다.
-var NewClient = func(ctx context.Context, cfg *config.Config) (*google.Client, error) {
-	cl, err := cfg.OAuthClient()
+// Credential은 지금 쓸 리프레시 토큰과 그 클라이언트다.
+type Credential struct {
+	RefreshToken string
+	// Source는 토큰의 출처다: config | file | none.
+	Source    string
+	Client    config.Client
+	TokenPath string
+	// Expiry는 토큰 파일에 적힌 액세스 토큰 만료다.
+	Expiry time.Time
+	// BuiltinClient는 이 토큰이 내장 클라이언트의 것인지다.
+	BuiltinClient bool
+	// TokenErr는 토큰 파일을 읽지 못한 오류, ClientErr는 요구한 내장 클라이언트가 없는 오류다.
+	TokenErr, ClientErr error
+}
+
+// Resolve는 설정의 refresh_token, 없으면 토큰 파일을 고르고 그 토큰에 맞는 클라이언트를 정한다.
+func Resolve(cfg *config.Config) (Credential, error) {
+	path, err := cfg.TokenPath()
+	if err != nil {
+		return Credential{}, Args("%v", err)
+	}
+	cred := Credential{Source: "none", TokenPath: path}
+	var stored *tokenstore.Stored
+	if cfg.Default.RefreshToken != "" {
+		cred.Source, cred.RefreshToken = "config", cfg.Default.RefreshToken
+	} else {
+		tok, err := (tokenstore.File{Path: path}).Load()
+		switch {
+		case err == nil && tok.RefreshToken != "":
+			stored = tok
+			cred.Source, cred.RefreshToken, cred.Expiry = "file", tok.RefreshToken, tok.Expiry
+		case err != nil && !errors.Is(err, google.ErrNoToken):
+			cred.TokenErr = err
+		}
+	}
+	if stored != nil {
+		cred.Client, err = cfg.TokenClient(stored.BuiltinClient)
+		cred.BuiltinClient = stored.BuiltinClient
+	} else {
+		cred.Client, err = cfg.OAuthClient()
+		cred.BuiltinClient = cfg.Default.BuiltinClient || cred.Client.Source == config.SourceBuiltin
+	}
+	if errors.Is(err, config.ErrNoBuiltin) {
+		cred.ClientErr = &ArgError{Err: err}
+	} else if err != nil {
+		return Credential{}, err
+	}
+	return cred, nil
+}
+
+// TokenURL이 비지 않으면 토큰 엔드포인트를 바꾼다(테스트용).
+var TokenURL = ""
+
+// TokenSource는 이 설정으로 액세스 토큰을 받는 길이다. 클라이언트·토큰이 없으면 오류다.
+func TokenSource(cfg *config.Config) (*google.RefreshSource, error) {
+	cred, err := Resolve(cfg)
 	if err != nil {
 		return nil, err
 	}
-	if cl.Source == "" {
+	if cred.ClientErr != nil {
+		return nil, cred.ClientErr
+	}
+	if cred.Client.Source == "" {
 		return nil, &AuthError{Err: errors.New("OAuth 클라이언트가 설정되지 않았습니다 — client_id·client_secret(또는 client_secret_file)을 넣으세요"), NoHint: true}
 	}
-	rt := cfg.Default.RefreshToken
-	if rt == "" {
-		path, err := cfg.TokenPath()
-		if err != nil {
-			return nil, err
-		}
-		tok, err := (tokenstore.File{Path: path}).Load()
-		if errors.Is(err, google.ErrNoToken) {
-			profile, _ := cfg.ResolveProfile()
-			return nil, &AuthError{Err: fmt.Errorf("로그인되어 있지 않습니다 (프로필 %s)", profile)}
-		}
-		if err != nil {
-			return nil, err
-		}
-		rt = tok.RefreshToken
+	if cred.TokenErr != nil {
+		return nil, cred.TokenErr
 	}
-	src := &google.RefreshSource{
-		Config:       google.OAuthConfig{ClientID: cl.ID, ClientSecret: cl.Secret},
-		RefreshToken: rt,
+	if cred.RefreshToken == "" {
+		profile, _ := cfg.ResolveProfile()
+		return nil, &AuthError{Err: fmt.Errorf("로그인되어 있지 않습니다 (프로필 %s)", profile)}
+	}
+	return &google.RefreshSource{
+		Config:       google.OAuthConfig{ClientID: cred.Client.ID, ClientSecret: cred.Client.Secret, TokenURL: TokenURL},
+		RefreshToken: cred.RefreshToken,
 		HTTP:         &http.Client{Timeout: 30 * time.Second},
+	}, nil
+}
+
+// NewClient는 cfg로 구글 클라이언트를 만든다. 테스트가 가짜 서버로 바꿔 끼운다.
+var NewClient = func(ctx context.Context, cfg *config.Config) (*google.Client, error) {
+	src, err := TokenSource(cfg)
+	if err != nil {
+		return nil, err
 	}
 	return google.NewClient(google.Options{Tokens: src, UserAgent: "google-cli"})
 }

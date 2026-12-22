@@ -3,6 +3,8 @@
 package tokenstore
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -15,8 +17,23 @@ import (
 // File은 OAuth 토큰(리프레시 토큰 포함)을 권한 0600 JSON 파일 하나에 둔다.
 type File struct{ Path string }
 
+// Stored는 파일 내용이다: 토큰과 그것을 발급한 클라이언트의 종류.
+type Stored struct {
+	google.Token
+	BuiltinClient bool `json:"builtin_client,omitempty"`
+}
+
+// Fingerprint는 비밀 값을 보여 주지 않고 가리키는 짧은 지문이다.
+func Fingerprint(secret string) string {
+	if secret == "" {
+		return ""
+	}
+	sum := sha256.Sum256([]byte(secret))
+	return hex.EncodeToString(sum[:])[:12]
+}
+
 // Load는 저장된 토큰을 돌려준다. 파일이 없거나 토큰이 비었으면 google.ErrNoToken이다.
-func (f File) Load() (*google.Token, error) {
+func (f File) Load() (*Stored, error) {
 	data, err := os.ReadFile(f.Path)
 	if errors.Is(err, os.ErrNotExist) {
 		return nil, google.ErrNoToken
@@ -24,7 +41,7 @@ func (f File) Load() (*google.Token, error) {
 	if err != nil {
 		return nil, fmt.Errorf("토큰 파일을 읽을 수 없습니다 (%s): %w", f.Path, err)
 	}
-	var tok google.Token
+	var tok Stored
 	if err := json.Unmarshal(data, &tok); err != nil {
 		return nil, fmt.Errorf("토큰 파일 형식이 잘못됐습니다 (%s)", f.Path)
 	}
@@ -35,7 +52,7 @@ func (f File) Load() (*google.Token, error) {
 }
 
 // Save는 토큰을 임시 파일에 쓴 뒤 바꿔치기해 저장한다(권한 0600).
-func (f File) Save(tok *google.Token) error {
+func (f File) Save(tok *Stored) error {
 	data, err := json.MarshalIndent(tok, "", "  ")
 	if err != nil {
 		return fmt.Errorf("토큰을 직렬화할 수 없습니다: %w", err)
