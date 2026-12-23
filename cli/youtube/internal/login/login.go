@@ -17,6 +17,7 @@ import (
 	"golang.org/x/oauth2"
 
 	"github.com/hive-ao/go-integrations-sdk/pkg/youtube"
+	"github.com/hive-ao/go-platform-cli/pkg/oauthlogin"
 )
 
 // Store saves the token obtained by Login.
@@ -65,22 +66,10 @@ func WithConfig(ctx context.Context, client *oauth2.Config, store Store, opts Op
 	}
 
 	verifier := oauth2.GenerateVerifier()
-	url := cfg.AuthCodeURL(state, oauth2.AccessTypeOffline, oauth2.SetAuthURLParam("prompt", "consent"),
-		oauth2.S256ChallengeOption(verifier))
-	if opts.Out != nil {
-		fmt.Fprintf(opts.Out, "브라우저에서 아래 주소를 열어 동의하세요:\n%s\n", url)
-	}
-	if opts.OpenBrowser != nil {
-		if err := opts.OpenBrowser(url); err != nil && opts.Out != nil {
-			fmt.Fprintf(opts.Out, "브라우저를 자동으로 열지 못했습니다(%v) — 위 주소를 직접 여세요.\n", err)
-		}
-	}
+	opts.show(cfg.AuthCodeURL(state, oauth2.AccessTypeOffline, oauth2.SetAuthURLParam("prompt", "consent"),
+		oauth2.S256ChallengeOption(verifier)))
 
-	timeout := opts.Timeout
-	if timeout <= 0 {
-		timeout = 5 * time.Minute
-	}
-	wctx, cancel := context.WithTimeout(ctx, timeout)
+	wctx, cancel := context.WithTimeout(ctx, opts.timeout())
 	defer cancel()
 	code, err := waitForCode(wctx, ln, state)
 	if err != nil {
@@ -100,6 +89,36 @@ func WithConfig(ctx context.Context, client *oauth2.Config, store Store, opts Op
 		}
 	}
 	return tok, nil
+}
+
+func (o Options) show(url string) {
+	if o.Out != nil {
+		fmt.Fprintf(o.Out, "브라우저에서 아래 주소를 열어 동의하세요:\n%s\n", url)
+	}
+	if o.OpenBrowser != nil {
+		if err := o.OpenBrowser(url); err != nil && o.Out != nil {
+			fmt.Fprintf(o.Out, "브라우저를 자동으로 열지 못했습니다(%v) — 위 주소를 직접 여세요.\n", err)
+		}
+	}
+}
+
+func (o Options) timeout() time.Duration {
+	if o.Timeout <= 0 {
+		return 5 * time.Minute
+	}
+	return o.Timeout
+}
+
+// Cloud gets youtube:write consent through the hive cloud and returns the
+// token with the scopes actually granted. The PC holds no client id or secret.
+func Cloud(ctx context.Context, opts Options) (*oauth2.Token, []string, error) {
+	wctx, cancel := context.WithTimeout(ctx, opts.timeout())
+	defer cancel()
+	t, err := oauthlogin.Cloud{}.Login(wctx, map[string]string{"youtube": "write"}, opts.show)
+	if err != nil {
+		return nil, nil, err
+	}
+	return &oauth2.Token{AccessToken: t.AccessToken, RefreshToken: t.RefreshToken, TokenType: "Bearer", Expiry: t.ExpiresAt}, t.Scopes, nil
 }
 
 // SanitizeError replaces a token endpoint error, whose text carries the raw

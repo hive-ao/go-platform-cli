@@ -7,7 +7,9 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
+	"strconv"
 
 	"github.com/spf13/pflag"
 	"github.com/spf13/viper"
@@ -48,12 +50,22 @@ func (e *ProfileError) Error() string {
 // GA4_CLI_CREDENTIALS_FILE/GA4_CLI_PROPERTY override the selected profile's
 // values.
 func Load(flags *pflag.FlagSet) (*Config, error) {
+	return loadProfile(flags, false)
+}
+
+// LoadLogin is Load for the auth commands: a profile name that is not in the
+// config is accepted, because logging in is how a profile comes to be.
+func LoadLogin(flags *pflag.FlagSet) (*Config, error) {
+	return loadProfile(flags, true)
+}
+
+func loadProfile(flags *pflag.FlagSet, anyName bool) (*Config, error) {
 	cfg, err := readFile(flags)
 	if err != nil {
 		return nil, err
 	}
 
-	if err := selectProfile(cfg, flags); err != nil {
+	if err := selectProfile(cfg, flags, anyName); err != nil {
 		return nil, err
 	}
 
@@ -126,8 +138,9 @@ func Profiles(flags *pflag.FlagSet) (names []string, byName map[string]Profile, 
 			byName[n] = *p
 		}
 	}
-	if _, ok := byName[DefaultProfile]; !ok && (cfg.Default.CredentialsFile != "" || cfg.Default.Property != "") {
-		byName[DefaultProfile] = Profile{CredentialsFile: cfg.Default.CredentialsFile, Property: cfg.Default.Property}
+	if _, ok := byName[DefaultProfile]; !ok && (cfg.Default.CredentialsFile != "" || cfg.Default.Property != "" || cfg.Default.RefreshToken != "") {
+		byName[DefaultProfile] = Profile{CredentialsFile: cfg.Default.CredentialsFile, Property: cfg.Default.Property,
+			RefreshToken: cfg.Default.RefreshToken, BuiltinClient: cfg.Default.BuiltinClient}
 	}
 	for n := range byName {
 		names = append(names, n)
@@ -157,11 +170,20 @@ func ActiveName(cfg *Config, flags *pflag.FlagSet) string {
 // from the selected profile, then applies the env and flag overrides.
 // Without a profiles entry for "default", the default.* values are used
 // unchanged.
-func selectProfile(cfg *Config, flags *pflag.FlagSet) error {
+func selectProfile(cfg *Config, flags *pflag.FlagSet, anyName bool) error {
 	cfg.Active = ActiveName(cfg, flags)
+	if !profileName.MatchString(cfg.Active) {
+		// The name becomes a token file name.
+		return &ProfileError{Name: cfg.Active, Available: []string{DefaultProfile}}
+	}
 
 	if p := cfg.Profiles[cfg.Active]; p != nil {
 		cfg.Default.CredentialsFile, cfg.Default.Property = p.CredentialsFile, p.Property
+		cfg.Default.RefreshToken, cfg.Default.BuiltinClient = p.RefreshToken, p.BuiltinClient
+	} else if cfg.Active != DefaultProfile && (anyName || os.Getenv("GA4_CLI_REFRESH_TOKEN") != "" || hasToken(cfg.Active)) {
+		// A login without a profiles entry: nothing is inherited.
+		cfg.Default.CredentialsFile, cfg.Default.Property = "", ""
+		cfg.Default.RefreshToken, cfg.Default.BuiltinClient = "", false
 	} else if cfg.Active != DefaultProfile {
 		// "default" is always selectable: it falls back to default.*.
 		names := []string{DefaultProfile}
@@ -177,6 +199,12 @@ func selectProfile(cfg *Config, flags *pflag.FlagSet) error {
 	if c := os.Getenv("GA4_CLI_CREDENTIALS_FILE"); c != "" {
 		cfg.Default.CredentialsFile = c
 	}
+	if t := os.Getenv("GA4_CLI_REFRESH_TOKEN"); t != "" {
+		cfg.Default.RefreshToken = t
+	}
+	if b, err := strconv.ParseBool(os.Getenv("GA4_CLI_BUILTIN_CLIENT")); err == nil {
+		cfg.Default.BuiltinClient = b
+	}
 	if p := os.Getenv("GA4_CLI_PROPERTY"); p != "" {
 		cfg.Default.Property = p
 	}
@@ -189,6 +217,31 @@ func selectProfile(cfg *Config, flags *pflag.FlagSet) error {
 		}
 	}
 	return nil
+}
+
+var profileName = regexp.MustCompile(`^[A-Za-z0-9_-]{1,40}$`)
+
+// TokenPath is the login token file of a profile: token.json for "default",
+// token-<name>.json otherwise, next to the default config file.
+func TokenPath(profile string) (string, error) {
+	path, err := DefaultPath()
+	if err != nil {
+		return "", err
+	}
+	name := "token.json"
+	if profile != DefaultProfile {
+		name = "token-" + profile + ".json"
+	}
+	return filepath.Join(filepath.Dir(path), name), nil
+}
+
+func hasToken(profile string) bool {
+	path, err := TokenPath(profile)
+	if err != nil {
+		return false
+	}
+	_, err = os.Stat(path)
+	return err == nil
 }
 
 // ResolvePath returns the config file path to use: the --config flag value

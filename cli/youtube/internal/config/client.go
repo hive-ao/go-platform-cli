@@ -34,30 +34,44 @@ const (
 
 // Client is the OAuth client chosen for a command.
 type Client struct {
-	// OAuth is ready to use apart from the redirect URL.
+	// OAuth is ready to use apart from the redirect URL. It is nil for the
+	// cloud login: the client id and secret live only in the cloud.
 	OAuth  *oauth2.Config
 	Source string
 }
 
-// Builtin reports whether the client is the one the CLI ships with.
+// Builtin reports whether this is the hive cloud login.
 func (c Client) Builtin() bool { return c.Source == SourceBuiltin }
 
-var (
-	// ErrNoClient means there is neither a user client nor a built-in one.
-	ErrNoClient = errors.New("OAuth 클라이언트가 없습니다")
-	// ErrNoBuiltinClient means the built-in client was asked for but not registered.
-	ErrNoBuiltinClient = errors.New("이 빌드에는 내장 OAuth 클라이언트가 없습니다 — 내 OAuth 클라이언트를 설정하세요 (README 'OAuth 클라이언트 준비')")
-)
+// ErrNoClient means there is no user client.
+var ErrNoClient = errors.New("OAuth 클라이언트가 없습니다")
 
-// OAuthClient chooses the client: the built-in one when builtin is set,
-// otherwise client_id, then the client_secret_file JSON, then the built-in
-// one. An explicitly configured file that is missing is an error rather than a
-// reason to fall back. The returned error wraps os.ErrNotExist or ErrNoClient
-// when no client exists.
+// OAuthClient chooses how to log in: the hive cloud when builtin is set,
+// otherwise client_id, then the client_secret_file JSON, then the cloud. An
+// explicitly configured file that is missing is an error (wrapping
+// os.ErrNotExist and ErrNoClient) rather than a reason to go another way.
 func (c *Config) OAuthClient(builtin bool) (Client, error) {
 	if builtin {
-		return builtinClient()
+		return Client{Source: SourceBuiltin}, nil
 	}
+	cl, err := c.userClient()
+	if errors.Is(err, ErrNoClient) && strings.TrimSpace(c.Default.ClientSecretFile) == "" {
+		return Client{Source: SourceBuiltin}, nil
+	}
+	return cl, err
+}
+
+// TokenClient is the way a token was issued; it is refreshed only that way. A
+// token the cloud did not issue is never sent to the cloud, even with no user
+// client.
+func (c *Config) TokenClient(issuedByCloud bool) (Client, error) {
+	if issuedByCloud {
+		return Client{Source: SourceBuiltin}, nil
+	}
+	return c.userClient()
+}
+
+func (c *Config) userClient() (Client, error) {
 	if c.Default.ClientID != "" {
 		return Client{Source: SourceConfig, OAuth: &oauth2.Config{
 			ClientID:     c.Default.ClientID,
@@ -72,9 +86,6 @@ func (c *Config) OAuthClient(builtin bool) (Client, error) {
 	}
 	data, err := os.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) {
-		if strings.TrimSpace(c.Default.ClientSecretFile) == "" && BuiltinClientID != "" {
-			return builtinClient()
-		}
 		return Client{}, fmt.Errorf("%w: %w", ErrNoClient, err)
 	}
 	if err != nil {
@@ -100,17 +111,6 @@ func (e *ClientFileError) Error() string {
 
 // Unwrap returns the wrapped error.
 func (e *ClientFileError) Unwrap() error { return e.Err }
-
-func builtinClient() (Client, error) {
-	if BuiltinClientID == "" {
-		return Client{}, ErrNoBuiltinClient
-	}
-	return Client{Source: SourceBuiltin, OAuth: &oauth2.Config{
-		ClientID: BuiltinClientID,
-		Endpoint: google.Endpoint,
-		Scopes:   youtube.Scopes,
-	}}, nil
-}
 
 // applyProfile copies the selected profiles entry into Default. An entry that
 // names a client replaces the whole default client; one that does not shares

@@ -13,8 +13,11 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/hive-ao/go-platform-cli/cli/google/internal/cli/cliutil"
 	"github.com/hive-ao/go-platform-cli/cli/google/internal/login"
 	"github.com/hive-ao/go-platform-cli/pkg/google"
+	"github.com/hive-ao/go-platform-cli/pkg/oauthlogin"
+	"github.com/hive-ao/go-platform-cli/pkg/oauthlogin/cloudtest"
 )
 
 func root() *cobra.Command {
@@ -50,6 +53,11 @@ func isolate(t *testing.T) string {
 	}
 	t.Setenv("GOOGLE_CLI_CLIENT_ID", "cid")
 	t.Setenv("GOOGLE_CLI_CLIENT_SECRET", "csecret")
+	// 시험이 실제 하이브 클라우드에 닿지 않게 한다.
+	if old := oauthlogin.CloudURL; strings.HasPrefix(old, "https://") {
+		t.Cleanup(func() { oauthlogin.CloudURL = old })
+		oauthlogin.CloudURL = cloudtest.DeadURL()
+	}
 	return home
 }
 
@@ -152,12 +160,15 @@ func TestLoginWithConfigDataEnvPrintsTokenInsteadOfSaving(t *testing.T) {
 	}
 }
 
-func TestLoginWithoutClientIsAnAuthError(t *testing.T) {
+// 클라이언트가 없으면 하이브 클라우드로 간다. 아직 열리지 않은 서버면 인증 오류다.
+func TestLoginWithoutClientBeforeCloudOpensIsAnAuthError(t *testing.T) {
 	isolate(t)
 	t.Setenv("GOOGLE_CLI_CLIENT_ID", "")
 	t.Setenv("GOOGLE_CLI_CLIENT_SECRET", "")
-	if _, err := exec(t, "auth", "login"); err == nil || !strings.Contains(err.Error(), "OAuth 클라이언트") {
-		t.Fatalf("클라이언트 없음 안내: %v", err)
+	c := cloudtest.New(t)
+	oauthlogin.CloudURL = c.URL + "/missing"
+	if _, err := exec(t, "auth", "login"); err == nil || !strings.Contains(err.Error(), "아직 열리지 않았습니다") || cliutil.ExitCode(err) != 2 {
+		t.Fatalf("준비 안 됨 안내: %v", err)
 	}
 }
 

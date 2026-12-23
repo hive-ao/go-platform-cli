@@ -18,8 +18,10 @@ import (
 
 	"github.com/hive-ao/go-platform-cli/cli/google/internal/config"
 	"github.com/hive-ao/go-platform-cli/cli/google/internal/tokenstore"
+	"github.com/hive-ao/go-platform-cli/pkg/configsrc"
 	"github.com/hive-ao/go-platform-cli/pkg/google"
 	"github.com/hive-ao/go-platform-cli/pkg/guard"
+	"github.com/hive-ao/go-platform-cli/pkg/oauthlogin"
 )
 
 // Credential은 지금 쓸 리프레시 토큰과 그 클라이언트다.
@@ -31,12 +33,14 @@ type Credential struct {
 	TokenPath string
 	// Expiry는 토큰 파일에 적힌 액세스 토큰 만료다.
 	Expiry time.Time
-	// BuiltinClient는 이 토큰이 내장 클라이언트의 것인지다.
+	// Granted·Requested는 토큰 파일에 적힌 허락된 범위와 로그인 때 요청한 범위다.
+	Granted, Requested []string
+	// BuiltinClient는 이 토큰을 하이브 클라우드로 받았는지다.
 	BuiltinClient bool
 	// Rotated는 다시 로그인한 파일 토큰이 설정의 refresh_token을 대신하는지다.
 	Rotated bool
-	// TokenErr는 토큰 파일을 읽지 못한 오류, ClientErr는 요구한 내장 클라이언트가 없는 오류다.
-	TokenErr, ClientErr error
+	// TokenErr는 토큰 파일을 읽지 못한 오류다.
+	TokenErr error
 }
 
 // Resolve는 설정의 refresh_token(그 토큰 위에서 다시 로그인했으면 토큰 파일), 없으면 토큰 파일을 고르고 그 토큰에 맞는 클라이언트를 정한다.
@@ -66,26 +70,106 @@ func Resolve(cfg *config.Config) (Credential, error) {
 			cred.TokenErr = err
 		}
 	}
-	if stored != nil {
-		cred.Client, err = cfg.TokenClient(stored.BuiltinClient)
+	switch {
+	case stored != nil:
 		cred.BuiltinClient = stored.BuiltinClient
-	} else {
+		cred.Granted, cred.Requested = stored.Scopes, stored.Requested
+		cred.Client, err = cfg.TokenClient(stored.BuiltinClient)
+	case cred.Source == "config":
+		cred.BuiltinClient = cfg.Default.BuiltinClient
+		cred.Client, err = cfg.TokenClient(cfg.Default.BuiltinClient)
+	default:
 		cred.Client, err = cfg.OAuthClient()
-		cred.BuiltinClient = cfg.Default.BuiltinClient || cred.Client.Source == config.SourceBuiltin
+		cred.BuiltinClient = cred.Client.Source == config.SourceBuiltin
 	}
-	if errors.Is(err, config.ErrNoBuiltin) {
-		cred.ClientErr = &ArgError{Err: err}
-	} else if err != nil {
+	if err != nil {
 		return Credential{}, err
 	}
 	return cred, nil
+}
+
+// CloudSource는 하이브 클라우드로 받은 토큰의 TokenSource다.
+type CloudSource struct {
+	oauthlogin.Source
+	// Scopes는 마지막 갱신이 알려 준 허락된 범위다.
+	Scopes []string
+}
+
+// Token implements google.TokenSource.
+func (s *CloudSource) Token(ctx context.Context) (*google.Token, error) {
+	t, err := s.Source.Token(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &google.Token{AccessToken: t.AccessToken, RefreshToken: t.RefreshToken, Expiry: t.ExpiresAt, TokenType: "Bearer"}, nil
+}
+
+// newCloudSource는 갱신을 클라우드로만 하는 TokenSource다. 토큰 파일이 정본인 로그인은
+// 파일을 잠그고 액세스 토큰을 나눠 쓴다. 설정의 토큰은 갱신 토큰이 바뀐 때만 파일에
+// 남기고, 설정 내용 환경 변수로 돌 때는 파일을 쓰지 않는다.
+func newCloudSource(cfg *config.Config, cred Credential) *CloudSource {
+	s := &CloudSource{}
+	s.RefreshToken = cred.RefreshToken
+	cloud := oauthlogin.Cloud{}
+	s.Refresh = func(ctx context.Context, rt string) (oauthlogin.CloudToken, error) {
+		t, err := cloud.Refresh(ctx, rt)
+		if err == nil {
+			s.Scopes = t.Scopes
+		}
+		return t, err
+	}
+	if configsrc.Active(config.ConfigDataEnv) {
+		return s
+	}
+	file := tokenstore.File{Path: cred.TokenPath}
+	seed := ""
+	if cfg.Default.RefreshToken != "" {
+		seed = tokenstore.Fingerprint(cfg.Default.RefreshToken)
+	}
+	load := func() (*tokenstore.Stored, error) {
+		st, err := file.Load()
+		if err != nil {
+			return nil, err
+		}
+		if !st.BuiltinClient || (seed != "" && st.Seed != seed) {
+			return nil, google.ErrNoToken
+		}
+		return st, nil
+	}
+	s.Path = cred.TokenPath
+	s.Load = func() (oauthlogin.Token, error) {
+		st, err := load()
+		if err != nil {
+			return oauthlogin.Token{}, err
+		}
+		s.Scopes = st.Scopes
+		return oauthlogin.Token{AccessToken: st.AccessToken, RefreshToken: st.RefreshToken, ExpiresAt: st.Expiry}, nil
+	}
+	s.Save = func(t oauthlogin.CloudToken) error {
+		st, err := load()
+		if err != nil {
+			if t.RefreshToken == cred.RefreshToken {
+				return nil // 설정의 토큰 그대로다 — 새로 남길 것이 없다.
+			}
+			st = &tokenstore.Stored{BuiltinClient: true, Seed: seed}
+		}
+		st.AccessToken, st.RefreshToken, st.Expiry, st.TokenType = t.AccessToken, t.RefreshToken, t.ExpiresAt, "Bearer"
+		if len(t.Scopes) > 0 {
+			st.Scopes = t.Scopes
+		}
+		if err := file.Save(st); err != nil {
+			return fmt.Errorf("갱신한 토큰을 저장할 수 없습니다: %w", err)
+		}
+		return nil
+	}
+	return s
 }
 
 // TokenURL이 비지 않으면 토큰 엔드포인트를 바꾼다(테스트용).
 var TokenURL = ""
 
 // TokenSource는 이 설정으로 액세스 토큰을 받는 길이다. 클라이언트·토큰이 없으면 오류다.
-func TokenSource(cfg *config.Config) (*google.RefreshSource, error) {
+func TokenSource(cfg *config.Config) (google.TokenSource, error) {
 	if err := cfg.CheckProfile(); err != nil {
 		return nil, Args("%v", err)
 	}
@@ -93,11 +177,8 @@ func TokenSource(cfg *config.Config) (*google.RefreshSource, error) {
 	if err != nil {
 		return nil, err
 	}
-	if cred.ClientErr != nil {
-		return nil, cred.ClientErr
-	}
 	if cred.Client.Source == "" {
-		return nil, &AuthError{Err: errors.New("OAuth 클라이언트가 설정되지 않았습니다 — client_id·client_secret(또는 client_secret_file)을 넣으세요"), NoHint: true}
+		return nil, &AuthError{Err: errors.New("OAuth 클라이언트가 설정되지 않았습니다 — client_id·client_secret(또는 client_secret_file)을 넣으세요. 하이브 로그인으로 받은 refresh_token이면 builtin_client: true를 함께 넣습니다"), NoHint: true}
 	}
 	if cred.TokenErr != nil {
 		return nil, cred.TokenErr
@@ -105,6 +186,9 @@ func TokenSource(cfg *config.Config) (*google.RefreshSource, error) {
 	if cred.RefreshToken == "" {
 		profile, _ := cfg.ResolveProfile()
 		return nil, &AuthError{Err: fmt.Errorf("로그인되어 있지 않습니다 (프로필 %s)", profile)}
+	}
+	if cred.Client.Source == config.SourceBuiltin {
+		return newCloudSource(cfg, cred), nil
 	}
 	return &google.RefreshSource{
 		Config:       google.OAuthConfig{ClientID: cred.Client.ID, ClientSecret: cred.Client.Secret, TokenURL: TokenURL},

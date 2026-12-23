@@ -4,6 +4,8 @@
 default:
   credentials_file: ""                 # 서비스 계정 JSON 키 경로. 비우면 Application Default Credentials(GOOGLE_APPLICATION_CREDENTIALS 등)
   default_property: "123456789"        # 속성 ID("123456789" 또는 "properties/123456789"). --property로 덮어쓴다
+  refresh_token: ""                    # auth export의 값(파일 없이 쓸 때). 있으면 builtin_client: true도 함께. credentials_file이 있으면 그것이 먼저다
+  builtin_client: false                # refresh_token이 하이브 로그인(auth login)의 것이면 true
   timeout: 30                          # 요청 타임아웃(초). 모든 프로필에 공통
   # profile: work                      # 기본 프로필 이름 (--profile > GA4_CLI_PROFILE > 이 값 > "default")
 
@@ -13,6 +15,9 @@ default:
 #   work:
 #     credentials_file: ~/.ga4-cli/work-key.json
 #     default_property: "987654321"
+#   personal:                          # 구글 계정 로그인 — auth login --profile personal 로도 된다
+#     refresh_token: ""
+#     builtin_client: true
 
 # 출력 설정 (--agent 사용 시에는 이 설정과 무관하게 항상 JSON으로 고정됨)
 output:

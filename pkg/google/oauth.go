@@ -31,6 +31,8 @@ type Token struct {
 	RefreshToken string    `json:"refresh_token,omitempty"`
 	TokenType    string    `json:"token_type,omitempty"`
 	Expiry       time.Time `json:"expiry,omitempty"`
+	// Scopes는 실제로 허락된 범위다. 응답에 없으면 비어 있다.
+	Scopes []string `json:"scopes,omitempty"`
 }
 
 // Valid는 액세스 토큰이 아직 쓸 만한지(만료 1분 전까지) 알려 준다.
@@ -184,6 +186,7 @@ func (c OAuthConfig) tokenRequest(ctx context.Context, hc *http.Client, v url.Va
 		ExpiresIn    int64  `json:"expires_in"`
 		Error        string `json:"error"`
 		Description  string `json:"error_description"`
+		Scope        string `json:"scope"`
 	}
 	if jerr := json.Unmarshal(body, &r); jerr != nil && resp.StatusCode < 400 {
 		return nil, errors.New("토큰 응답을 해석할 수 없습니다")
@@ -198,7 +201,7 @@ func (c OAuthConfig) tokenRequest(ctx context.Context, hc *http.Client, v url.Va
 	if r.AccessToken == "" {
 		return nil, errors.New("토큰 응답에 access_token이 없습니다")
 	}
-	tok := &Token{AccessToken: r.AccessToken, RefreshToken: r.RefreshToken, TokenType: r.TokenType}
+	tok := &Token{AccessToken: r.AccessToken, RefreshToken: r.RefreshToken, TokenType: r.TokenType, Scopes: strings.Fields(r.Scope)}
 	if r.ExpiresIn > 0 {
 		tok.Expiry = time.Now().Add(time.Duration(r.ExpiresIn) * time.Second)
 	}
@@ -358,4 +361,49 @@ func ScopesFor(profile map[Service]Level) ([]string, error) {
 	}
 	sort.Strings(out)
 	return out, nil
+}
+
+// ProfileFromScopes는 허락된 범위가 덮는 서비스별 가장 큰 수준이다. 다시 동의를 받을 때
+// 이미 받은 권한을 요청에 더해 잃지 않게 한다.
+func ProfileFromScopes(scopes []string) map[Service]Level {
+	have := map[string]bool{}
+	for _, s := range scopes {
+		have[s] = true
+	}
+	p := map[Service]Level{}
+	for svc, levels := range scopeTable {
+	next:
+		for _, l := range []Level{LevelWrite, LevelModify, LevelCompose, LevelFile, LevelReadonly} {
+			want, ok := levels[l]
+			if !ok {
+				continue
+			}
+			for _, s := range want {
+				if !have[s] {
+					continue next
+				}
+			}
+			p[svc] = l
+			break
+		}
+	}
+	return p
+}
+
+// MissingScopes는 요청했지만 허락되지 않은 범위다. 허락된 것을 모르면(granted가 비면) 없다.
+func MissingScopes(requested, granted []string) []string {
+	if len(granted) == 0 {
+		return nil
+	}
+	have := map[string]bool{}
+	for _, s := range granted {
+		have[s] = true
+	}
+	var out []string
+	for _, s := range requested {
+		if !have[s] {
+			out = append(out, s)
+		}
+	}
+	return out
 }

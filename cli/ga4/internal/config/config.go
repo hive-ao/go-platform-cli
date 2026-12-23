@@ -30,6 +30,10 @@ const DefaultProfile = "default"
 type Profile struct {
 	CredentialsFile string `mapstructure:"credentials_file"`
 	Property        string `mapstructure:"default_property"`
+	// RefreshToken is a token of the hive cloud login (auth export) and needs
+	// BuiltinClient. It is never serialized.
+	RefreshToken  string `mapstructure:"refresh_token" json:"-" yaml:"-"`
+	BuiltinClient bool   `mapstructure:"builtin_client" json:"-" yaml:"-"`
 }
 
 // Default holds the settings shared by every command. Profile names the
@@ -43,7 +47,11 @@ type Default struct {
 	// Property is the GA4 property used when a command gets none
 	// ("123456789" or "properties/123456789").
 	Property string `mapstructure:"default_property"`
-	Timeout  int    `mapstructure:"timeout"`
+	// RefreshToken and BuiltinClient are the login token of the profile
+	// "default" (see Profile).
+	RefreshToken  string `mapstructure:"refresh_token" json:"-" yaml:"-"`
+	BuiltinClient bool   `mapstructure:"builtin_client" json:"-" yaml:"-"`
+	Timeout       int    `mapstructure:"timeout"`
 }
 
 // Output controls how command results are rendered.

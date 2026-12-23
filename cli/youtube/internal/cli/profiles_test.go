@@ -42,14 +42,20 @@ func setConfig(t *testing.T, dir, yaml string, fromEnv bool) {
 
 func TestEachProfileUsesItsOwnClientAndToken(t *testing.T) {
 	for _, fromEnv := range []bool{false, true} {
-		dir := loginEnv(t, "builtin-id")
+		dir, c := loginEnv(t)
 		g := newGoogle(t)
 		setConfig(t, dir, threeProfiles, fromEnv)
 
+		// The app profile refreshes through the cloud only.
+		if _, _, err := g.run(t, "channel", "view", "--profile", "app"); err != nil {
+			t.Fatal(err)
+		}
+		if got := c.Requests("refresh"); len(got) != 1 || got[0]["refresh_token"] != "rt-app" || len(g.token) != 0 {
+			t.Errorf("env=%t app: %v %v", fromEnv, got, g.token)
+		}
 		for profile, want := range map[string][2]string{
 			"default": {"default-id", "rt-default"},
 			"own":     {"own-id", "rt-own"},
-			"app":     {"builtin-id", "rt-app"},
 		} {
 			out, errOut, err := g.run(t, "channel", "view", "--profile", profile)
 			if err != nil {
@@ -67,7 +73,7 @@ func TestEachProfileUsesItsOwnClientAndToken(t *testing.T) {
 }
 
 func TestUnknownProfileSendsNothing(t *testing.T) {
-	dir := loginEnv(t, "builtin-id")
+	dir, _ := loginEnv(t)
 	g := newGoogle(t)
 	setConfig(t, dir, threeProfiles, false)
 
@@ -95,7 +101,7 @@ func TestUnknownProfileSendsNothing(t *testing.T) {
 }
 
 func TestLoginOfNewProfileLeavesOthersAlone(t *testing.T) {
-	dir := loginEnv(t, "builtin-id")
+	dir, _ := loginEnv(t)
 	g := newGoogle(t)
 	setConfig(t, dir, threeProfiles, false)
 	other := filepath.Join(dir, "token-own.json")
@@ -122,7 +128,7 @@ func TestLoginOfNewProfileLeavesOthersAlone(t *testing.T) {
 }
 
 func TestDefaultProfileNameKeepsDefaultToken(t *testing.T) {
-	dir := loginEnv(t, "")
+	dir, _ := loginEnv(t)
 	g := newGoogle(t)
 	const yaml = `default:
   profile: work

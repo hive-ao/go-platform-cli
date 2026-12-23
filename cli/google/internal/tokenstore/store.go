@@ -24,6 +24,8 @@ type Stored struct {
 	// Seed는 로그인할 때 설정에 있던 refresh_token의 지문이다. 설정의 토큰이 그대로면 이 파일의
 	// 새 토큰이 설정보다 먼저 쓰이고, 사람이 설정의 값을 바꾸면 다시 설정이 쓰인다.
 	Seed string `json:"seed,omitempty"`
+	// Requested는 로그인 때 요청한 범위다. Scopes(허락된 것)와 견줘 빠진 것을 답한다.
+	Requested []string `json:"requested_scopes,omitempty"`
 }
 
 // Fingerprint는 비밀 값을 보여 주지 않고 가리키는 짧은 지문이다.

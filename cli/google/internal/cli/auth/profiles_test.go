@@ -55,14 +55,21 @@ func isArg(err error) bool {
 func TestEachProfileUsesItsOwnClientAndToken(t *testing.T) {
 	for _, fromEnv := range []bool{false, true} {
 		home := noUserClient(t)
-		builtinID(t, "builtin-id")
+		c := newCloud(t)
 		f := newOAuthFake(t)
 		setConfig(t, home, threeProfiles, fromEnv)
 
+		// app 프로필은 클라우드로만 갱신한다.
+		before := f.calls
+		if _, _, err := execAll(t, "auth", "status", "--verify", "--profile", "app"); err != nil {
+			t.Fatal(err)
+		}
+		if got := c.Requests("refresh"); len(got) != 1 || got[0]["refresh_token"] != "rt-app" || f.calls != before {
+			t.Errorf("env=%t app: %v", fromEnv, got)
+		}
 		for profile, want := range map[string][2]string{
 			"default": {"default-id", "rt-default"},
 			"own":     {"own-id", "rt-own"},
-			"app":     {"builtin-id", "rt-app"},
 			"shared":  {"default-id", "rt-shared"},
 		} {
 			out, errOut, err := execAll(t, "auth", "status", "--verify", "--profile", profile)
@@ -73,9 +80,6 @@ func TestEachProfileUsesItsOwnClientAndToken(t *testing.T) {
 			if form.Get("client_id") != want[0] || form.Get("refresh_token") != want[1] {
 				t.Errorf("env=%t %s: client_id=%q refresh_token=%q", fromEnv, profile, form.Get("client_id"), form.Get("refresh_token"))
 			}
-			if profile == "app" && form.Has("client_secret") {
-				t.Error("builtin client sent a secret")
-			}
 			if strings.Contains(out+errOut, "rt-") {
 				t.Errorf("token in output: %s %s", out, errOut)
 			}
@@ -85,7 +89,6 @@ func TestEachProfileUsesItsOwnClientAndToken(t *testing.T) {
 
 func TestProfileScopes(t *testing.T) {
 	home := noUserClient(t)
-	builtinID(t, "builtin-id")
 	setConfig(t, home, threeProfiles, false)
 	for profile, want := range map[string]map[string]string{
 		"own":    nil,
@@ -106,9 +109,9 @@ func TestProfileScopes(t *testing.T) {
 				t.Errorf("%s: %v", profile, cfg.Default.Scopes)
 			}
 		}
-		// default.scopes has gmail, which the built-in client cannot consent to.
+		// default.scopes has gmail, which a cloud login must not ask for unasked.
 		if profile == "app" {
-			p, err := cfg.LoginProfile(nil, true)
+			p, err := cfg.LoginProfile(nil, true) // app has its own (empty) scopes
 			if err != nil || len(p) != 1 || p[google.SvcCalendar] == "" {
 				t.Errorf("app login profile: %v %v", p, err)
 			}
@@ -118,7 +121,6 @@ func TestProfileScopes(t *testing.T) {
 
 func TestUnknownProfileSendsNothing(t *testing.T) {
 	home := noUserClient(t)
-	builtinID(t, "builtin-id")
 	f := newOAuthFake(t)
 	setConfig(t, home, threeProfiles, false)
 
@@ -146,7 +148,6 @@ func TestUnknownProfileSendsNothing(t *testing.T) {
 
 func TestLoginOfNewProfileAndTokenFileOnly(t *testing.T) {
 	home := noUserClient(t)
-	builtinID(t, "builtin-id")
 	f := newOAuthFake(t)
 	setConfig(t, home, threeProfiles, false)
 	other := filepath.Join(home, "token-own.json")
@@ -173,7 +174,6 @@ func TestLoginOfNewProfileAndTokenFileOnly(t *testing.T) {
 
 func TestDefaultProfileNameKeepsDefaultToken(t *testing.T) {
 	home := noUserClient(t)
-	builtinID(t, "")
 	f := newOAuthFake(t)
 	const yaml = `default:
   profile: work
@@ -200,7 +200,7 @@ profiles:
 
 func TestBuiltinReadsNoConfig(t *testing.T) {
 	home := noUserClient(t)
-	builtinID(t, "builtin-id")
+	newCloud(t)
 	setConfig(t, home, "default: [broken", false)
 	out, _, err := execAll(t, "--agent", "auth", "builtin")
 	if err != nil || data(t, out)["builtinClientReady"] != true {
@@ -211,7 +211,6 @@ func TestBuiltinReadsNoConfig(t *testing.T) {
 // A new login over a config token wins until the config value changes.
 func TestReloginBeatsConfigToken(t *testing.T) {
 	home := noUserClient(t)
-	builtinID(t, "")
 	f := newOAuthFake(t)
 	setConfig(t, home, threeProfiles, false)
 

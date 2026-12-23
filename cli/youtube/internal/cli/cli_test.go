@@ -22,6 +22,8 @@ import (
 	"github.com/hive-ao/go-integrations-sdk/pkg/youtube"
 	"github.com/hive-ao/go-platform-cli/cli/youtube/internal/cli/cliutil"
 	"github.com/hive-ao/go-platform-cli/cli/youtube/internal/config"
+	"github.com/hive-ao/go-platform-cli/pkg/oauthlogin"
+	"github.com/hive-ao/go-platform-cli/pkg/oauthlogin/cloudtest"
 )
 
 // run executes the CLI in-process with an isolated state dir and returns
@@ -44,6 +46,10 @@ func isolate(t *testing.T) string {
 	for _, k := range []string{"YOUTUBE_CLI_PROFILE", "YOUTUBE_CLI_CLIENT_SECRET_FILE", "YOUTUBE_CLI_AGENT_MODE", "YOUTUBE_CLI_OUTPUT"} {
 		t.Setenv(k, "")
 	}
+	// No test may reach the real hive cloud.
+	old := oauthlogin.CloudURL
+	t.Cleanup(func() { oauthlogin.CloudURL = old })
+	oauthlogin.CloudURL = cloudtest.DeadURL()
 	return dir
 }
 
@@ -116,19 +122,30 @@ func TestCommandTreeHasEveryFeatureAndNoDelete(t *testing.T) {
 func TestAuthErrorsWithoutClientSecretOrToken(t *testing.T) {
 	dir := isolate(t)
 
+	// With no client of one's own the way in is the hive cloud: just log in.
 	_, _, err := run(t, "channel", "view")
 	var ae *cliutil.AuthError
-	if !errors.As(err, &ae) || !strings.Contains(err.Error(), "client_secret") {
-		t.Fatalf("no client secret: want AuthError naming the file, got %v", err)
-	}
-	if cliutil.ExitCode(err) != 2 {
-		t.Fatalf("exit code = %d", cliutil.ExitCode(err))
+	if !errors.As(err, &ae) || !strings.Contains(err.Error(), "로그인되어 있지 않습니다") || cliutil.ExitCode(err) != 2 {
+		t.Fatalf("no client, no token: want not-logged-in AuthError, got %v", err)
 	}
 	var env bytes.Buffer
 	cliutil.PrintAgentError(&env, err)
-	if !strings.Contains(env.String(), `"code": "auth"`) || !strings.Contains(env.String(), "config init") || strings.Contains(env.String(), "auth login") {
+	if !strings.Contains(env.String(), `"code": "auth"`) || !strings.Contains(env.String(), "auth login") {
+		t.Fatalf("agent envelope (login hint): %s", env.String())
+	}
+
+	// A token of a user client with the client file gone still names the file.
+	t.Setenv("YOUTUBE_CLI_REFRESH_TOKEN", "rt")
+	_, _, err = run(t, "channel", "view")
+	if !errors.As(err, &ae) || !strings.Contains(err.Error(), "client_secret") {
+		t.Fatalf("no client secret: want AuthError naming the file, got %v", err)
+	}
+	env.Reset()
+	cliutil.PrintAgentError(&env, err)
+	if !strings.Contains(env.String(), "config init") || strings.Contains(env.String(), "auth login") {
 		t.Fatalf("agent envelope (client file guidance, no login hint): %s", env.String())
 	}
+	t.Setenv("YOUTUBE_CLI_REFRESH_TOKEN", "")
 
 	secret := `{"installed":{"client_id":"cid","client_secret":"s","auth_uri":"https://a/auth","token_uri":"https://a/token","redirect_uris":["http://localhost"]}}`
 	if err := os.WriteFile(filepath.Join(dir, "client_secret.json"), []byte(secret), 0o600); err != nil {

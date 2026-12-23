@@ -6,10 +6,13 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/spf13/cobra"
+	"golang.org/x/oauth2"
 
 	"github.com/hive-ao/go-integrations-sdk/pkg/youtube"
 
@@ -18,6 +21,7 @@ import (
 	"github.com/hive-ao/go-platform-cli/cli/youtube/internal/login"
 	"github.com/hive-ao/go-platform-cli/cli/youtube/internal/tokenstore"
 	"github.com/hive-ao/go-platform-cli/pkg/configsrc"
+	"github.com/hive-ao/go-platform-cli/pkg/oauthlogin"
 )
 
 // NewCommand returns the `auth` command with login, status, export, builtin and logout.
@@ -45,12 +49,17 @@ type statusResult struct {
 	// AccessTokenExpiry is when the cached access token lapses; it is
 	// refreshed automatically while the refresh token is valid.
 	AccessTokenExpiry string `json:"accessTokenExpiry,omitempty"`
-	// BuiltinClientReady reports whether this build ships a client id.
+	// BuiltinClientReady reports that this build has the hive cloud login
+	// (always true); whether it is open now is what auth builtin asks.
 	BuiltinClientReady bool `json:"builtinClientReady"`
 	// ClientSource is config, file:<path>, builtin or empty.
 	ClientSource string `json:"clientSource"`
 	// TokenSource is config, file or none.
 	TokenSource string `json:"tokenSource"`
+	// GrantedScopes are the scopes a cloud login was given; MissingScopes are
+	// the ones this CLI needs that were left out.
+	GrantedScopes []string `json:"grantedScopes,omitempty"`
+	MissingScopes []string `json:"missingScopes,omitempty"`
 	// RefreshToken is filled only by login --print-refresh-token.
 	RefreshToken string `json:"refreshToken,omitempty"`
 }
@@ -79,7 +88,8 @@ func newLoginCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "login",
 		Short: "브라우저로 동의하고 리프레시 토큰을 저장한다",
-		Long: `브라우저 동의(PKCE)로 리프레시 토큰을 받아 토큰 파일에 저장한다.
+		Long: `브라우저 동의(PKCE)로 리프레시 토큰을 받아 토큰 파일에 저장한다. 내 OAuth 클라이언트가 없으면
+하이브 클라우드를 거쳐 로그인한다 — 키·클라이언트 ID가 필요 없다.
 YOUTUBE_CLI_CONFIG_DATA로 설정을 받는 중이면 파일에 저장하지 않으므로 --print-refresh-token으로
 토큰을 받아 설정에 넣는다.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -108,20 +118,37 @@ YOUTUBE_CLI_CONFIG_DATA로 설정을 받는 중이면 파일에 저장하지 않
 				opts.OpenBrowser = login.OpenBrowser
 			}
 			var store login.Store
-			if readOnly == nil {
-				store = tokenstore.File{Path: tokenPath, Builtin: client.Builtin()}
+			var tok *oauth2.Token
+			var granted []string
+			if client.Builtin() {
+				if tok, granted, err = login.Cloud(cmd.Context(), opts); err != nil {
+					return err
+				}
+				if readOnly == nil {
+					store = tokenstore.File{Path: tokenPath, Builtin: true, Granted: granted}
+					if err := store.Save(cmd.Context(), tok); err != nil {
+						return fmt.Errorf("토큰을 저장할 수 없습니다: %w", err)
+					}
+				}
+			} else {
+				if readOnly == nil {
+					store = tokenstore.File{Path: tokenPath}
+				}
+				if tok, err = login.WithConfig(cmd.Context(), client.OAuth, store, opts); err != nil {
+					return err
+				}
 			}
-			tok, err := login.WithConfig(cmd.Context(), client.OAuth, store, opts)
-			if err != nil {
-				return err
+			missing := missingScopes(granted)
+			if len(missing) > 0 {
+				fmt.Fprintf(cmd.ErrOrStderr(), "허락되지 않은 범위가 있습니다: %s\n", strings.Join(missing, " "))
 			}
 			if cfg.Default.RefreshToken != "" {
 				fmt.Fprintln(cmd.ErrOrStderr(), "설정의 refresh_token이 토큰 파일보다 먼저 쓰입니다 — 새 로그인을 쓰려면 설정 값을 바꾸세요.")
 			}
 
 			res := statusResult{Profile: profile, ClientSecretFile: secretPath, ClientSecretFound: fileExists(secretPath),
-				LoggedIn: true, AccessTokenExpiry: expiry(tok.Expiry), BuiltinClientReady: config.BuiltinClientID != "",
-				ClientSource: client.Source, TokenSource: "none"}
+				LoggedIn: true, AccessTokenExpiry: expiry(tok.Expiry), BuiltinClientReady: true,
+				ClientSource: client.Source, TokenSource: "none", GrantedScopes: granted, MissingScopes: missing}
 			if store != nil {
 				res.TokenFile, res.TokenSource = tokenPath, "file"
 			}
@@ -135,7 +162,7 @@ YOUTUBE_CLI_CONFIG_DATA로 설정을 받는 중이면 파일에 저장하지 않
 	}
 	cmd.Flags().Bool("no-browser", false, "브라우저를 열지 않고 동의 URL만 출력")
 	cmd.Flags().Duration("timeout", 5*time.Minute, "브라우저 응답을 기다리는 시간")
-	cmd.Flags().Bool("builtin-client", false, "내 OAuth 클라이언트가 있어도 내장 클라이언트로 로그인")
+	cmd.Flags().Bool("builtin-client", false, "내 OAuth 클라이언트가 있어도 하이브 클라우드로 로그인")
 	cmd.Flags().Bool("print-refresh-token", false, "결과에 리프레시 토큰을 싣는다 (비밀 값 — 키 저장소에 넣을 때만)")
 	return cmd
 }
@@ -150,7 +177,7 @@ func newStatusCmd() *cobra.Command {
 				return err
 			}
 			res := statusResult{Profile: profile, ClientSecretFile: secretPath, ClientSecretFound: fileExists(secretPath),
-				TokenFile: tokenPath, BuiltinClientReady: config.BuiltinClientID != "", TokenSource: "none"}
+				TokenFile: tokenPath, BuiltinClientReady: true, TokenSource: "none"}
 			builtin := cfg.Default.BuiltinClient
 			file := tokenstore.File{Path: tokenPath}
 			if cfg.Default.RefreshToken != "" {
@@ -159,9 +186,15 @@ func newStatusCmd() *cobra.Command {
 				res.LoggedIn, res.TokenSource = true, "file"
 				res.AccessTokenExpiry = expiry(tok.Expiry)
 				builtin = file.BuiltinClient()
+				res.GrantedScopes = file.Scopes()
+				res.MissingScopes = missingScopes(res.GrantedScopes)
 			}
 			// A missing or broken client leaves clientSource empty.
-			if client, err := cfg.OAuthClient(builtin); err == nil {
+			pick := cfg.OAuthClient
+			if res.LoggedIn {
+				pick = cfg.TokenClient
+			}
+			if client, err := pick(builtin); err == nil {
 				res.ClientSource = client.Source
 			}
 			return cliutil.WriteResult(cmd.OutOrStdout(), cfg, cliutil.View(res,
@@ -207,7 +240,7 @@ func newExportCmd() *cobra.Command {
 					return &cliutil.AuthError{Err: fmt.Errorf("내보낼 리프레시 토큰이 없습니다 (프로필 %s)", profile)}
 				}
 				res.RefreshToken, res.BuiltinClient = tok.RefreshToken, file.BuiltinClient()
-			} else if client, err := cfg.OAuthClient(res.BuiltinClient); err == nil {
+			} else if client, err := cfg.TokenClient(res.BuiltinClient); err == nil {
 				res.BuiltinClient = client.Builtin()
 			}
 			res.Fingerprint = tokenstore.Fingerprint(res.RefreshToken)
@@ -219,12 +252,12 @@ func newExportCmd() *cobra.Command {
 	}
 }
 
-// newBuiltinCmd answers whether the built-in client can be used without
+// newBuiltinCmd answers whether the hive cloud login can be used now, without
 // reading any configuration.
 func newBuiltinCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "builtin",
-		Short: "내장 OAuth 클라이언트가 준비됐는지 답한다 (네트워크·설정을 읽지 않는다)",
+		Short: "하이브 로그인을 쓸 수 있는지와 켜진 서비스를 답한다 (설정은 읽지 않는다)",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cfg := &config.Config{Output: config.Output{Format: "human"}}
@@ -239,10 +272,13 @@ func newBuiltinCmd() *cobra.Command {
 			if v, err := strconv.ParseBool(os.Getenv("YOUTUBE_CLI_AGENT_MODE")); err == nil && v {
 				cfg.Agent.Enabled = true
 			}
-			ready := config.BuiltinClientID != ""
+			st := oauthlogin.Cloud{}.Readiness(cmd.Context(), "youtube")
 			return cliutil.WriteResult(cmd.OutOrStdout(), cfg, cliutil.View(struct {
-				BuiltinClientReady bool `json:"builtinClientReady"`
-			}{ready}, "BUILTIN_CLIENT_READY", fmt.Sprint(ready)), nil)
+				BuiltinClientReady bool     `json:"builtinClientReady"`
+				ReadyServices      []string `json:"readyServices"`
+				NotReadyReason     string   `json:"notReadyReason,omitempty"`
+			}{st.Ready, st.Services, st.Reason}, "BUILTIN_CLIENT_READY", fmt.Sprint(st.Ready),
+				"READY_SERVICES", strings.Join(st.Services, " "), "NOT_READY_REASON", st.Reason), nil)
 		},
 	}
 }
@@ -281,4 +317,18 @@ func expiry(t time.Time) string {
 		return ""
 	}
 	return t.Format(time.RFC3339)
+}
+
+// missingScopes are the scopes this CLI uses that a cloud login did not get.
+func missingScopes(granted []string) []string {
+	if len(granted) == 0 {
+		return nil
+	}
+	var out []string
+	for _, want := range []string{"https://www.googleapis.com/auth/youtube.force-ssl", "https://www.googleapis.com/auth/yt-analytics.readonly"} {
+		if !slices.Contains(granted, want) {
+			out = append(out, want)
+		}
+	}
+	return out
 }

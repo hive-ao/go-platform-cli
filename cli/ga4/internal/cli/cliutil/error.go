@@ -18,6 +18,7 @@ import (
 	"github.com/hive-ao/go-platform-cli/cli/ga4/internal/config"
 
 	"github.com/hive-ao/go-platform-cli/pkg/configsrc"
+	"github.com/hive-ao/go-platform-cli/pkg/oauthlogin"
 )
 
 // Error codes reported in the agent-mode JSON error envelope.
@@ -79,8 +80,12 @@ func classify(err error) (code string, exitCode int) {
 	var tokenErr *auth.Error
 	var apiErr *ga4.APIError
 	var profileErr *config.ProfileError
+	var cloudErr *oauthlogin.CloudError
 
 	switch {
+	// Before net.Error: a token failure comes wrapped in a *url.Error.
+	case errors.As(err, &cloudErr):
+		return cloudErr.Class()
 	case errors.As(err, &authErr), errors.As(err, &retrieveErr), errors.As(err, &tokenErr):
 		return CodeAuth, 2
 	case errors.As(err, &argErr), errors.As(err, &profileErr):

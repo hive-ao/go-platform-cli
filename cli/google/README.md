@@ -12,9 +12,11 @@
 
 저장소 루트에서 `make build vet test`로 전체 검사를 한다.
 
-## OAuth 클라이언트 준비 (사람이 한 번)
+## 로그인 방식
 
-**자기 구글 클라우드 프로젝트에 OAuth 클라이언트를 만들어 쓴다.** CLI에 내장 클라이언트 자리도 있다(아래 「내장 클라이언트」).
+**키·클라이언트 ID 없이 로그인한다.** 내 OAuth 클라이언트가 설정돼 있지 않으면 `auth login`이 하이브 클라우드(`https://hive.autocastify.com`)를 거쳐 구글 동의를 받는다(아래 「하이브 로그인」). 자기 구글 클라우드 프로젝트의 클라이언트를 쓰고 싶으면(keep을 쓰거나 직접 관리할 때) 다음을 한 번 한다.
+
+## OAuth 클라이언트 준비 (선택, 사람이 한 번)
 
 1. [Google Cloud Console](https://console.cloud.google.com/)에서 프로젝트를 만들고 쓸 API(Gmail·Google Chat·Google Calendar·Google Drive·Google Keep API)를 켠다.
 2. **OAuth 동의 화면**을 구성한다. 사용자 유형이 외부이고 게시 상태가 "테스트"면 로그인할 계정을 **테스트 사용자**에 넣어야 한다(테스트 상태의 리프레시 토큰은 7일 뒤 만료된다 — 오래 쓰려면 게시하거나 워크스페이스 조직 내부용으로 만든다).
@@ -23,12 +25,13 @@
 
 `client_secret`·리프레시 토큰은 비밀 값이다. 저장소·문서·로그에 넣지 않는다. 하이브에서는 키 저장소에 등록하고 설정 화면의 「저장된 키에서」로 넣는다.
 
-### 내장 클라이언트
+### 하이브 로그인
 
-- 내장 id는 `internal/config/builtin.go`의 `BuiltinClientID`다. 비어 있으면 쓸 수 없고 `auth status`의 `builtinClientReady`가 `false`다(네트워크·설정 없이 답한다). `client_secret`은 없다(PKCE).
-- 고르는 순서: 사용자 클라이언트(`client_id` → `client_secret_file`) → 내장. 사용자 클라이언트가 있어도 내장을 쓰려면 `auth login --builtin-client` 또는 `default.builtin_client: true`.
-- 토큰은 발급한 클라이언트에 묶인다. 토큰 파일에 `builtin_client`가 남고, 설정으로 옮길 때는 `auth export`의 `builtin_client`를 함께 넣는다.
-- **내장 클라이언트는 캘린더·지메일·챗만 동의를 받는다.** 범위를 고르지 않으면 `calendar:write`이고 지메일·챗은 `--services`나 `scopes`로 고를 때만 받는다. 드라이브·킵을 고르면 입력 오류다.
+- PC에는 클라이언트 ID·비밀이 없다. 브라우저 동의 뒤 토큰을 클라우드에서 한 번 받아 PC에 두고, 갱신은 클라우드의 `refresh`로만 한다(서버는 토큰을 저장하지 않는다). 메일·파일 내용은 PC가 구글과 직접 주고받는다.
+- 고르는 순서: 사용자 클라이언트(`client_id` → `client_secret_file`) → 하이브 로그인. 사용자 클라이언트가 있어도 하이브 로그인을 쓰려면 `auth login --builtin-client` 또는 `default.builtin_client: true`.
+- 토큰은 발급한 길로만 갱신한다. 토큰 파일에 `builtin_client`(= 하이브 로그인)가 남고, 설정으로 옮길 때는 `auth export`의 `builtin_client`를 함께 넣는다. `builtin_client` 없이 준 `refresh_token`은 클라우드로 보내지 않는다.
+- **고른 서비스 권한만 받는다.** 고르지 않으면 `calendar:write`이고 `--services`나 `scopes`로 더한다. 서비스를 더해 다시 로그인해도 받은 권한은 남는다. 허락하지 않은 범위는 `auth login`·`auth status`의 `missingScopes`로 답한다. keep은 이 길에 없다(워크스페이스 관리자 전용).
+- 같은 프로필을 여러 프로세스가 동시에 불러도 토큰 파일을 잠그고 갱신은 한 번 한다. 클라우드 장애(`network`)·한도(`quota`)는 토큰을 지우지 않는다 — 나중에 다시 부른다. 취소·만료(`invalid_grant`)는 `auth`(다시 로그인)다.
 
 ## 로그인
 
@@ -38,9 +41,9 @@ google-cli auth login --no-browser                     # 동의 URL만 출력
 google-cli auth login --services gmail:readonly,drive  # 이번에 동의할 서비스·수준을 고른다
 google-cli auth status                                 # 네트워크 없이 클라이언트·토큰 유무만 본다
 google-cli auth status --verify                        # 액세스 토큰을 실제로 받아 본다 (동의한 범위와 무관)
-google-cli auth login --builtin-client                 # CLI에 내장된 클라이언트로 (기본은 캘린더)
+google-cli auth login --builtin-client                 # 내 클라이언트가 있어도 하이브 로그인으로 (기본은 캘린더)
 google-cli auth export --agent                         # 지금 쓰는 리프레시 토큰을 JSON으로 (비밀 출력)
-google-cli auth builtin --agent                        # 내장 클라이언트 준비 여부 (설정·네트워크를 읽지 않는다)
+google-cli auth builtin --agent                        # 하이브 로그인 준비 여부·켜진 서비스 (설정을 읽지 않는다)
 google-cli auth logout                                 # 이 프로필의 로컬 토큰 파일만 지운다
 ```
 
@@ -50,6 +53,7 @@ google-cli auth logout                                 # 이 프로필의 로컬
 - **설정을 `GOOGLE_CLI_CONFIG_DATA`로 받는 중이면** 토큰을 파일에 쓰지 않는다. `auth login --print-refresh-token`으로 받은 리프레시 토큰을 키 저장소에 넣고 `refresh_token`(`GOOGLE_CLI_REFRESH_TOKEN`)으로 준다.
 - `auth status`의 `tokenSource`는 `config`·`file`·`none`, `clientSource`는 `config`·`file:<경로>`·`builtin`·빈 값이다.
 - `auth export`는 `refresh_token`·`fingerprint`·`builtin_client`를 낸다(없으면 `auth` 오류).
+- `auth builtin`은 `builtinClientReady`·`readyServices`와, 준비가 안 됐으면 `notReadyReason`(`preparing` 아직 열리지 않음 · `unreachable` 클라우드에 닿지 않음)을 낸다. `auth status`의 `builtinClientReady`는 이 빌드에 하이브 로그인이 있다는 뜻이다(네트워크 없이 답하므로 항상 `true`).
 - **설정에 토큰이 있는 프로필에서 다시 로그인하면** 새 토큰(토큰 파일)이 설정 값보다 먼저 쓰인다. `auth status`의 `refreshTokenRotated`가 `true`이고 `auth export`가 새 값을 낸다. 설정의 `refresh_token`을 다른 값으로 바꾸면 다시 설정이 이긴다.
 - 토큰이 없거나 철회되면 모든 명령이 `auth` 오류(종료 코드 2)를 낸다.
 
@@ -63,7 +67,7 @@ profiles:
     client_id: "..."
     client_secret: "..."
     refresh_token: "..."
-  personal:                    # 내장 클라이언트
+  personal:                    # 하이브 로그인
     builtin_client: true
     refresh_token: "..."
 ```
@@ -73,7 +77,7 @@ profiles:
 - **토큰은 물려받지 않는다.** 예외 하나: `default.profile`에 적힌 이름은 `profiles`에 항목이 없으면 `default` 구획의 토큰을 쓴다.
 - **덮는 순서** — 플래그 > 환경 변수 > 고른 프로필 항목 > `default` 구획.
 - **없는 프로필** — `profiles` 구획이 있는데 고른 이름이 항목·`default`·`default.profile`·토큰 파일·환경 변수 토큰 어디에도 없으면 API 명령과 `auth export`가 입력 오류로 끝나고 요청을 보내지 않는다. `auth login --profile <새 이름>`은 된다. `profiles` 구획이 없는 설정은 지금처럼 「로그인되어 있지 않습니다」다.
-- 준비 여부는 `google-cli auth builtin`(설정·네트워크를 읽지 않는다), 프로필별 상태는 `auth status --profile <이름>`이 답한다.
+- 준비 여부는 `google-cli auth builtin`(설정을 읽지 않는다), 프로필별 상태는 `auth status --profile <이름>`이 답한다.
 - **범위** — 클라이언트 칸이 있는 항목은 `default.scopes`도 쓰지 않는다. 그 밖의 항목은 `default.scopes`를 쓰되 항목의 `scopes`가 이긴다.
 
 ### 개인 계정과 워크스페이스 계정

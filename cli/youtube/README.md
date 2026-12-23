@@ -30,9 +30,9 @@ replace github.com/hive-ao/go-integrations-sdk/pkg/youtube v0.1.0 => ../go-integ
 go build ./... && go vet ./... && gofmt -l . && go test ./...
 ```
 
-## OAuth 클라이언트 준비 (사람이 한 번)
+## OAuth 클라이언트 준비 (선택, 사람이 한 번)
 
-업로드·통계는 채널 소유자의 권한이 필요하고 서비스 계정은 YouTube 채널에 쓸 수 없어서, **OAuth 사용자 동의**로 인증한다.
+업로드·통계는 채널 소유자의 권한이 필요하고 서비스 계정은 YouTube 채널에 쓸 수 없어서, **OAuth 사용자 동의**로 인증한다. 아무것도 준비하지 않으면 하이브 클라우드를 거친 로그인(키·클라이언트 ID 없음, 아래 「어느 OAuth 클라이언트를 쓰나」)을 쓴다. 자기 클라이언트를 쓰려면 다음을 한다.
 
 1. [Google Cloud Console](https://console.cloud.google.com/)에서 프로젝트를 만들고 **YouTube Data API v3**와 **YouTube Analytics API**를 켠다.
 2. **OAuth 동의 화면**을 구성한다. 사용자 유형이 외부이고 게시 상태가 "테스트"면 **테스트 사용자**에 로그인할 Google 계정을 추가해야 한다(테스트 상태의 리프레시 토큰은 7일 뒤 만료된다 — 오래 쓰려면 게시한다).
@@ -46,12 +46,12 @@ youtube-cli auth login            # 브라우저가 열린다. 열리지 않으�
 youtube-cli auth login --no-browser
 youtube-cli auth status           # 네트워크 없이 클라이언트·토큰이 어디서 오는지 본다
 youtube-cli auth export           # 지금 쓰는 리프레시 토큰을 낸다(비밀 값이 출력된다)
-youtube-cli auth builtin          # 내장 클라이언트가 준비됐는지(설정을 읽지 않는다)
+youtube-cli auth builtin          # 하이브 로그인 준비 여부(설정을 읽지 않는다)
 youtube-cli auth logout           # 이 프로필의 로컬 토큰 파일만 지운다(다시 쓰려면 login)
 ```
 
 - 로그인은 `http://127.0.0.1:<임의 포트>`로 코드를 받아 리프레시 토큰을 `~/.youtube-cli/token.json`(권한 `600`)에 저장한다. 이후 명령은 액세스 토큰을 자동 갱신한다.
-- 스코프: `youtube.upload` · `youtube` · `youtube.force-ssl`(댓글·자막) · `yt-analytics.readonly`.
+- 스코프: 내 클라이언트는 `youtube.upload` · `youtube` · `youtube.force-ssl`(댓글·자막) · `yt-analytics.readonly`, 하이브 로그인은 `youtube.force-ssl` · `yt-analytics.readonly`.
 - **채널이 여럿이면** `--profile <이름>`으로 프로필을 나눈다(토큰 `token-<이름>.json`). 프로필마다 `auth login --profile <이름>`을 한 번씩 한다. 로그인할 때 브라우저에서 고른 Google 계정/브랜드 채널이 그 프로필의 채널이 된다.
 - 토큰이 없거나 동의가 철회되면 모든 명령이 `auth` 오류(종료 코드 2)를 낸다 — 터미널에서 `youtube-cli auth login`을 실행한다.
 
@@ -59,7 +59,9 @@ youtube-cli auth logout           # 이 프로필의 로컬 토큰 파일만 지
 
 ### 어느 OAuth 클라이언트를 쓰나
 
-내 클라이언트(`client_id` → `client_secret_file`) → 내장 클라이언트 순이다. 내장 클라이언트는 앱이 등록된 빌드에만 있고(`builtinClientReady`), 지금 빌드에는 없어 내 클라이언트가 필요하다. 내 클라이언트가 있는 PC에서 내장으로 로그인하려면 `auth login --builtin-client`(또는 설정 `builtin_client: true`)를 쓴다. 토큰은 발급한 클라이언트로만 갱신되므로 토큰 파일에 적힌 클라이언트를 그대로 쓴다.
+내 클라이언트(`client_id` → `client_secret_file`) → 하이브 로그인 순이다. 내 클라이언트가 있는 PC에서 하이브 로그인을 쓰려면 `auth login --builtin-client`(또는 설정 `builtin_client: true`)다. 토큰은 발급한 길로만 갱신한다. 하이브 로그인의 토큰은 클라우드의 `refresh`로만 갱신하고 PC에는 클라이언트 ID·비밀이 없다. `builtin_client` 없이 준 `refresh_token`은 클라우드로 보내지 않는다. 적어 둔 `client_secret_file`이 없으면 다른 길로 가지 않고 오류다. 클라우드 장애는 `network`, 취소·만료는 `auth`(다시 로그인)이고 어느 때도 토큰을 지우지 않는다.
+
+`auth builtin`은 `builtinClientReady`·`readyServices`와, 준비가 안 됐으면 `notReadyReason`(`preparing`·`unreachable`)을 낸다.
 
 ### 파일 없이 쓰기
 
@@ -90,7 +92,7 @@ youtube-cli auth logout           # 이 프로필의 로컬 토큰 파일만 지
 - **토큰은 물려받지 않는다.** 예외 하나: `default.profile`에 적힌 이름은 `profiles`에 항목이 없으면 `default` 구획의 토큰을 쓴다.
 - **덮는 순서** — 플래그 > 환경 변수 > 고른 프로필 항목 > `default` 구획.
 - **없는 프로필** — `profiles` 구획이 있는데 고른 이름이 항목·`default`·`default.profile`·토큰 파일·환경 변수 토큰 어디에도 없으면 API 명령과 `auth export`가 입력 오류로 끝나고 요청을 보내지 않는다. `auth login --profile <새 이름>`은 된다. `profiles` 구획이 없는 설정은 지금처럼 「로그인되어 있지 않습니다」다.
-- 준비 여부는 `youtube-cli auth builtin`(설정·네트워크를 읽지 않는다), 프로필별 상태는 `auth status --profile <이름>`이 답한다.
+- 준비 여부는 `youtube-cli auth builtin`(설정을 읽지 않는다), 프로필별 상태는 `auth status --profile <이름>`이 답한다.
 
 ```yaml
 profiles:

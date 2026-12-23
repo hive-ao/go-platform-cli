@@ -7,21 +7,33 @@ import (
 	"time"
 
 	"github.com/spf13/pflag"
+	"golang.org/x/oauth2"
 
-	"github.com/hive-ao/go-platform-cli/cli/ga4/internal/config"
 	"github.com/hive-ao/go-integrations-sdk/pkg/ga4"
+	"github.com/hive-ao/go-platform-cli/cli/ga4/internal/config"
 )
 
 // Connect loads the config from flags and builds the SDK client in one
-// step — every command in this CLI needs exactly this pair. Credential
-// failures are returned as *AuthError.
+// step — every command in this CLI needs exactly this pair. The connection is,
+// in order: a service account file, the profile's login, Application Default
+// Credentials. Credential failures are returned as *AuthError.
 func Connect(ctx context.Context, flags *pflag.FlagSet) (*config.Config, *ga4.Client, error) {
 	cfg, err := config.Load(flags)
 	if err != nil {
 		return nil, nil, err
 	}
 
-	client, err := ga4.NewClient(ctx, ga4.Options{CredentialsFile: cfg.Default.CredentialsFile})
+	opts := ga4.Options{CredentialsFile: cfg.Default.CredentialsFile}
+	if opts.CredentialsFile == "" {
+		src, _, err := LoginSource(cfg)
+		if err != nil {
+			return nil, nil, err
+		}
+		if src != nil {
+			opts.HTTPClient = oauth2.NewClient(ctx, oauthTokens{ctx, src})
+		}
+	}
+	client, err := ga4.NewClient(ctx, opts)
 	if err != nil {
 		return nil, nil, &AuthError{Err: err}
 	}

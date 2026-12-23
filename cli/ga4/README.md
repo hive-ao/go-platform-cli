@@ -30,9 +30,24 @@ use .
 replace github.com/hive-ao/go-integrations-sdk/pkg/ga4 v0.1.0 => ../go-integrations-sdk/pkg/ga4
 ```
 
+## 구글 계정 로그인 (키 없이)
+
+```bash
+ga4-cli auth login                      # 브라우저에서 동의 (조회 권한 analytics.readonly)
+ga4-cli auth login --profile work       # 프로필마다 다른 계정
+ga4-cli auth status [--verify]          # 무엇으로 연결되는지
+ga4-cli auth export --agent             # 리프레시 토큰을 JSON으로 (비밀 출력)
+ga4-cli auth builtin --agent            # 하이브 로그인 준비 여부·까닭 (설정을 읽지 않는다)
+ga4-cli auth logout                     # 이 프로필의 토큰 파일만 지운다
+```
+
+하이브 클라우드(`https://hive.autocastify.com`)를 거치므로 키·클라이언트 ID가 필요 없다. 토큰은 `~/.ga4-cli/token(-프로필).json`(권한 `600`)에 두고 갱신은 클라우드로만 한다. 연결을 고르는 순서는 `credentials_file`(`--credentials-file`·환경 변수 포함) → 프로필 `refresh_token` → 로그인 토큰 파일 → Application Default Credentials다. 설정에 없는 프로필 이름도 로그인하면 쓸 수 있다.
+
+파일 없이 쓰려면 `auth export` 값을 `refresh_token`·`builtin_client: true`(프로필 또는 `default`, 환경 변수 `GA4_CLI_REFRESH_TOKEN`·`GA4_CLI_BUILTIN_CLIENT`)로 넣는다. `GA4_CLI_CONFIG_DATA`로 돌 때는 토큰을 파일에 쓰지 않는다. `builtin_client` 없이 준 토큰은 클라우드로 보내지 않는다.
+
 ## 서비스 계정 준비
 
-CLI는 서비스 계정 키(JSON)로 인증한다. Google Cloud와 GA에서 한 번 준비한다.
+서비스 계정 키(JSON)로도 인증한다. Google Cloud와 GA에서 한 번 준비한다.
 
 1. Google Cloud 프로젝트에서 **Google Analytics Data API**와 **Google Analytics Admin API**를 켠다.
 2. 서비스 계정을 만들고 JSON 키를 내려받는다. 키는 `~/.ga4-cli/` 아래(권한 `600`)에 둔다. 저장소·문서·로그에 넣지 않는다.
@@ -56,6 +71,7 @@ ga4-cli --profile work config init --credentials-file ~/.ga4-cli/work-key.json -
 | `default.profile` | `GA4_CLI_PROFILE` | `--profile` |
 | `default.credentials_file` | `GA4_CLI_CREDENTIALS_FILE` | `--credentials-file` |
 | `default.default_property` | `GA4_CLI_PROPERTY` | `--property` |
+| `default.refresh_token` · `builtin_client` | `GA4_CLI_REFRESH_TOKEN` · `GA4_CLI_BUILTIN_CLIENT` | |
 | `output.format` | `GA4_CLI_OUTPUT` | `--json` · `--yaml` |
 | `agent.enabled` | `GA4_CLI_AGENT_MODE` | `--agent` |
 
@@ -65,7 +81,7 @@ ga4-cli --profile work config init --credentials-file ~/.ga4-cli/work-key.json -
 
 ### 연결 프로필
 
-서비스 계정·속성이 여럿이면 `profiles.<이름>.{credentials_file,default_property}`로 나누고 `--profile`로 고른다.
+서비스 계정·속성이 여럿이면 `profiles.<이름>.{credentials_file,default_property,refresh_token,builtin_client}`로 나누고 `--profile`로 고른다.
 
 - 선택 순서: `--profile` → `GA4_CLI_PROFILE` → `default.profile` → `default`.
 - `profiles`가 없는 파일은 `default.*`가 프로필 `default`다 — 기존 파일은 그대로 동작한다.
@@ -137,7 +153,7 @@ ga4-cli api /v1beta/accounts --api admin
 
 | code | 원인 | 종료 코드 |
 |---|---|---|
-| `auth` | 키 파일 없음·형식 오류·ADC 없음, 토큰 거절, HTTP 401/403 | 2 |
+| `auth` | 키 파일 없음·형식 오류·ADC 없음, 토큰 거절·다시 로그인 필요, HTTP 401/403 | 2 |
 | `invalid_argument` | 없는 프로필, 속성 미지정, 잘못된 `--filter`/`--order-by`/`--kind`, HTTP 400 | 3 |
 | `not_found` | HTTP 404 | 4 |
 | `quota` | HTTP 429 | 5 |

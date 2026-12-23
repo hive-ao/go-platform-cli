@@ -15,6 +15,7 @@ import (
 	"github.com/hive-ao/go-integrations-sdk/pkg/youtube"
 
 	"github.com/hive-ao/go-platform-cli/pkg/configsrc"
+	"github.com/hive-ao/go-platform-cli/pkg/oauthlogin"
 )
 
 // Error codes reported in the agent-mode JSON error envelope.
@@ -78,7 +79,8 @@ func HumanMessage(err error) string {
 
 func wantsHint(err error) bool {
 	var authErr *AuthError
-	return !errors.As(err, &authErr) || !authErr.NoHint
+	var cloudErr *oauthlogin.CloudError
+	return !errors.As(err, &cloudErr) && (!errors.As(err, &authErr) || !authErr.NoHint)
 }
 
 // ExitCode maps err to the process exit code: 2=auth, 3=invalid_argument,
@@ -99,8 +101,11 @@ func classify(err error) (code string, exitCode int) {
 	var authErr *AuthError
 	var argErr *ArgError
 	var retrieveErr *oauth2.RetrieveError
+	var cloudErr *oauthlogin.CloudError
 
 	switch {
+	case errors.As(err, &cloudErr):
+		return cloudErr.Class()
 	case errors.As(err, &authErr), errors.As(err, &retrieveErr):
 		return CodeAuth, 2
 	case errors.As(err, &argErr):

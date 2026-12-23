@@ -10,12 +10,14 @@ import (
 	"time"
 
 	"github.com/spf13/cobra"
+	"golang.org/x/oauth2"
 
 	"github.com/hive-ao/go-integrations-sdk/pkg/youtube"
 	"github.com/hive-ao/go-platform-cli/cli/youtube/internal/config"
 	"github.com/hive-ao/go-platform-cli/cli/youtube/internal/login"
 	"github.com/hive-ao/go-platform-cli/cli/youtube/internal/tokenstore"
 	"github.com/hive-ao/go-platform-cli/pkg/configsrc"
+	"github.com/hive-ao/go-platform-cli/pkg/oauthlogin"
 )
 
 // NewClient builds the SDK client for cfg. Tests replace it to point the
@@ -32,12 +34,13 @@ var NewClient = func(ctx context.Context, cfg *config.Config) (*youtube.Client, 
 
 	var store youtube.TokenStore
 	builtin := cfg.Default.BuiltinClient
+	stored := false
 	if rt := cfg.Default.RefreshToken; rt != "" {
 		store = tokenstore.Memory{RefreshToken: rt}
 	} else {
 		// A token file is bound to the client that issued it.
 		if _, err := file.Load(ctx); err == nil {
-			builtin = file.BuiltinClient()
+			builtin, stored = file.BuiltinClient(), true
 		}
 		file.Builtin = builtin
 		store = file
@@ -46,9 +49,23 @@ var NewClient = func(ctx context.Context, cfg *config.Config) (*youtube.Client, 
 		}
 	}
 
-	client, err := cfg.OAuthClient(builtin)
+	if builtin {
+		return newCloudClient(ctx, cfg, file)
+	}
+	// A token from the config or a file belongs to a user client; only a
+	// login that has not happened yet may fall back to the cloud.
+	var client config.Client
+	if cfg.Default.RefreshToken != "" || stored {
+		client, err = cfg.TokenClient(false)
+	} else {
+		client, err = cfg.OAuthClient(false)
+	}
 	if err != nil {
 		return nil, ClientError(cfg, err)
+	}
+	if client.Builtin() {
+		profile, _ := cfg.ResolveProfile()
+		return nil, &AuthError{Err: fmt.Errorf("로그인되어 있지 않습니다 (프로필 %s)", profile)}
 	}
 	c, err := youtube.NewClient(ctx, youtube.Options{OAuth: client.OAuth, Store: store})
 	if errors.Is(err, youtube.ErrNoToken) {
@@ -58,12 +75,68 @@ var NewClient = func(ctx context.Context, cfg *config.Config) (*youtube.Client, 
 	return c, err
 }
 
+// newCloudClient is a client whose token is refreshed only through the hive
+// cloud. A token file is locked and its access token shared between
+// processes; a config token is refreshed in memory, and with config data from
+// the environment nothing is written.
+func newCloudClient(ctx context.Context, cfg *config.Config, file tokenstore.File) (*youtube.Client, error) {
+	src := &oauthlogin.Source{RefreshToken: cfg.Default.RefreshToken, Refresh: oauthlogin.Cloud{}.Refresh}
+	if src.RefreshToken == "" {
+		tok, err := file.Load(ctx)
+		if errors.Is(err, youtube.ErrNoToken) {
+			profile, _ := cfg.ResolveProfile()
+			return nil, &AuthError{Err: fmt.Errorf("로그인되어 있지 않습니다 (프로필 %s)", profile)}
+		}
+		if err != nil {
+			return nil, err
+		}
+		src.RefreshToken = tok.RefreshToken
+		if !configsrc.Active(config.ConfigDataEnv) {
+			src.Path = file.Path
+			src.Load = func() (oauthlogin.Token, error) {
+				t, err := file.Load(ctx)
+				if err != nil {
+					return oauthlogin.Token{}, err
+				}
+				if !file.BuiltinClient() {
+					return oauthlogin.Token{}, youtube.ErrNoToken
+				}
+				return oauthlogin.Token{AccessToken: t.AccessToken, RefreshToken: t.RefreshToken, ExpiresAt: t.Expiry}, nil
+			}
+			src.Save = func(t oauthlogin.CloudToken) error {
+				out := tokenstore.File{Path: file.Path, Builtin: true, Granted: t.Scopes}
+				if len(out.Granted) == 0 {
+					out.Granted = file.Scopes()
+				}
+				if err := out.Save(ctx, &oauth2.Token{AccessToken: t.AccessToken, RefreshToken: t.RefreshToken, TokenType: "Bearer", Expiry: t.ExpiresAt}); err != nil {
+					return fmt.Errorf("갱신한 토큰을 저장할 수 없습니다: %w", err)
+				}
+				return nil
+			}
+		}
+	}
+	return youtube.NewClient(ctx, youtube.Options{HTTPClient: oauth2.NewClient(ctx, cloudTokens{ctx, src})})
+}
+
+// cloudTokens adapts a Source to oauth2.
+type cloudTokens struct {
+	ctx context.Context
+	src *oauthlogin.Source
+}
+
+// Token implements oauth2.TokenSource.
+func (c cloudTokens) Token() (*oauth2.Token, error) {
+	t, err := c.src.Token(c.ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &oauth2.Token{AccessToken: t.AccessToken, TokenType: "Bearer", Expiry: t.ExpiresAt}, nil
+}
+
 // ClientError turns a Config.OAuthClient error into the command's error.
 func ClientError(cfg *config.Config, err error) error {
 	var fileErr *config.ClientFileError
 	switch {
-	case errors.Is(err, config.ErrNoBuiltinClient):
-		return &ArgError{Err: err}
 	case errors.As(err, &fileErr):
 		return &AuthError{Err: fileErr}
 	case errors.Is(err, config.ErrNoClient):

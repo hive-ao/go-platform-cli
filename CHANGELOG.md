@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 2026-12-23
+- google-cli·youtube-cli·ga4-cli: 키·클라이언트 ID 없이 하이브 클라우드로 로그인·갱신(공용 `pkg/oauthlogin`). 내장 데스크톱 클라이언트 길은 걷어 내고 `builtin_client`는 이 로그인을 뜻한다. ga4-cli에 `auth` 명령 신설. 상세는 changelog/20261223.md
+
 ## 2026-12-22
 - google-cli: 내장 클라이언트로 지메일·챗 로그인, 설정 토큰이 있는 프로필에서 다시 로그인한 토큰이 `auth export`로 나감(`refreshTokenRotated`). 상세는 changelog/20261222.md
 - youtube-cli·google-cli·m365-cli: 설정 `profiles.<이름>`마다 클라이언트·토큰, google·m365 `auth builtin`. `profiles`가 없는 이름을 고르면 입력 오류. 상세는 changelog/20261222.md

@@ -22,8 +22,11 @@ import (
 
 	"golang.org/x/oauth2"
 
+	"github.com/hive-ao/go-platform-cli/cli/youtube/internal/cli/cliutil"
 	"github.com/hive-ao/go-platform-cli/cli/youtube/internal/config"
 	"github.com/hive-ao/go-platform-cli/cli/youtube/internal/login"
+	"github.com/hive-ao/go-platform-cli/pkg/oauthlogin"
+	"github.com/hive-ao/go-platform-cli/pkg/oauthlogin/cloudtest"
 )
 
 // google is a fake of the Google token endpoint and APIs. Requests to any
@@ -80,6 +83,15 @@ func newGoogle(t *testing.T) *google {
 			return err
 		}
 		q := u.Query()
+		if u.Path == "/consent" { // the fake hive cloud
+			go func() {
+				resp, err := http.Get(consent)
+				if err == nil {
+					resp.Body.Close()
+				}
+			}()
+			return nil
+		}
 		if q.Get("code_challenge_method") != "S256" {
 			return fmt.Errorf("no PKCE: %s", consent)
 		}
@@ -123,16 +135,37 @@ func (g *google) lastToken(t *testing.T) url.Values {
 	return g.token[len(g.token)-1]
 }
 
-func loginEnv(t *testing.T, builtinID string) string {
+// loginEnv isolates the CLI and stands up a fake hive cloud that has youtube on.
+func loginEnv(t *testing.T) (string, *cloudtest.Cloud) {
 	t.Helper()
 	dir := isolate(t)
 	for _, k := range []string{"YOUTUBE_CLI_CLIENT_ID", "YOUTUBE_CLI_CLIENT_SECRET", "YOUTUBE_CLI_REFRESH_TOKEN", "YOUTUBE_CLI_BUILTIN_CLIENT", config.ConfigDataEnv} {
 		t.Setenv(k, "")
 	}
-	orig := config.BuiltinClientID
-	t.Cleanup(func() { config.BuiltinClientID = orig })
-	config.BuiltinClientID = builtinID
-	return dir
+	c := cloudtest.New(t)
+	c.Enabled = []string{"youtube"}
+	c.Scopes = func(map[string]string) []string {
+		return []string{"https://www.googleapis.com/auth/youtube.force-ssl", "https://www.googleapis.com/auth/yt-analytics.readonly"}
+	}
+	return dir, c
+}
+
+// noCloudSecrets fails when a token or code of the cloud login is in the text,
+// or when a request carried a client secret.
+func noCloudSecrets(t *testing.T, c *cloudtest.Cloud, texts ...string) {
+	t.Helper()
+	for _, s := range texts {
+		for _, bad := range c.Secrets() {
+			if strings.Contains(s, bad) {
+				t.Errorf("output leaks %s: %s", bad, s)
+			}
+		}
+	}
+	for _, body := range c.Requests("") {
+		if _, ok := body["client_secret"]; ok {
+			t.Errorf("client_secret sent: %v", body)
+		}
+	}
 }
 
 func writeSecret(t *testing.T, dir string) {
@@ -175,45 +208,41 @@ func noSecrets(t *testing.T, texts ...string) {
 	}
 }
 
-func TestNoBuiltinClientKeepsErrors(t *testing.T) {
-	loginEnv(t, "")
+func TestCloudBeforeItOpens(t *testing.T) {
+	_, c := loginEnv(t)
+	c.Enabled = nil
 	g := newGoogle(t)
 
-	out, _, err := g.run(t, "auth", "status")
-	if err != nil {
-		t.Fatal(err)
-	}
-	st := decode(t, out)
-	if st["builtinClientReady"] != false || st["clientSource"] != "" || st["tokenSource"] != "none" {
-		t.Errorf("status = %v", st)
-	}
-	out, _, err = g.run(t, "auth", "builtin")
-	if err != nil || decode(t, out)["builtinClientReady"] != false {
+	out, _, err := g.run(t, "auth", "builtin")
+	if err != nil || decode(t, out)["builtinClientReady"] != false || decode(t, out)["notReadyReason"] != "preparing" {
 		t.Errorf("builtin = %s, %v", out, err)
 	}
-	if _, _, err = g.run(t, "auth", "login"); err == nil || !strings.Contains(err.Error(), "클라이언트 파일이 없습니다") {
-		t.Errorf("login err = %v", err)
+	oauthlogin.CloudURL = cloudtest.DeadURL()
+	out, _, err = g.run(t, "auth", "builtin")
+	if err != nil || decode(t, out)["notReadyReason"] != "unreachable" {
+		t.Errorf("builtin = %s, %v", out, err)
 	}
-	if _, _, err = g.run(t, "auth", "login", "--builtin-client"); err == nil || !strings.Contains(err.Error(), "내장 OAuth 클라이언트가 없습니다") {
-		t.Errorf("builtin login err = %v", err)
+	if _, _, err = g.run(t, "auth", "login"); err == nil || cliutil.ExitCode(err) != 6 {
+		t.Errorf("login err = %v", err)
 	}
 	if _, _, err = g.run(t, "auth", "export"); err == nil {
 		t.Error("export without a token must fail")
 	}
 }
 
-func TestClientChoiceAndPKCE(t *testing.T) {
-	dir := loginEnv(t, "builtin-id")
+func TestClientChoice(t *testing.T) {
+	dir, c := loginEnv(t)
 	g := newGoogle(t)
 
 	for _, tc := range []struct {
-		name, client, source string
-		userFile             bool
-		args                 []string
+		name, source string
+		userFile     bool
+		args         []string
+		takes        int
 	}{
-		{"builtin only", "builtin-id", "builtin", false, nil},
-		{"user wins", "user-id", "file:", true, nil},
-		{"forced builtin", "builtin-id", "builtin", true, []string{"--builtin-client"}},
+		{"no client of my own", "builtin", false, nil, 1},
+		{"user wins", "file:", true, nil, 1},
+		{"forced cloud", "builtin", true, []string{"--builtin-client"}, 2},
 	} {
 		if tc.userFile {
 			writeSecret(t, dir)
@@ -223,21 +252,24 @@ func TestClientChoiceAndPKCE(t *testing.T) {
 			t.Fatalf("%s: %v", tc.name, err)
 		}
 		noSecrets(t, out, errOut)
-		form := g.lastToken(t)
-		sum := sha256.Sum256([]byte(form.Get("code_verifier")))
-		if base64.RawURLEncoding.EncodeToString(sum[:]) != g.challenge {
-			t.Errorf("%s: verifier does not match challenge", tc.name)
+		noCloudSecrets(t, c, out, errOut)
+		if got := len(c.Requests("take")); got != tc.takes {
+			t.Errorf("%s: takes = %d", tc.name, got)
 		}
-		if got := form.Get("client_id"); got != tc.client {
-			t.Errorf("%s: client_id = %q", tc.name, got)
+		if tc.source == "builtin" && len(g.token) != 0 && !tc.userFile {
+			t.Errorf("%s: asked Google directly: %v", tc.name, g.token)
 		}
-		if tc.client == "builtin-id" && form.Has("client_secret") {
-			t.Errorf("%s: builtin client sent a secret", tc.name)
+		if tc.source == "file:" {
+			form := g.lastToken(t)
+			sum := sha256.Sum256([]byte(form.Get("code_verifier")))
+			if base64.RawURLEncoding.EncodeToString(sum[:]) != g.challenge || form.Get("client_id") != "user-id" {
+				t.Errorf("%s: exchange %v", tc.name, form)
+			}
 		}
 		if src, _ := decode(t, out)["clientSource"].(string); !strings.HasPrefix(src, tc.source) {
 			t.Errorf("%s: clientSource = %q", tc.name, src)
 		}
-		// The token stays with the client that issued it.
+		// The token stays with the way that issued it.
 		st, _, err := g.run(t, "auth", "status")
 		if err != nil {
 			t.Fatal(err)
@@ -248,53 +280,105 @@ func TestClientChoiceAndPKCE(t *testing.T) {
 	}
 }
 
-func TestExportedTokenRunsFromConfigDataWithoutFiles(t *testing.T) {
-	loginEnv(t, "builtin-id")
+func TestCloudLoginRefreshExportAndConfigData(t *testing.T) {
+	dir, c := loginEnv(t)
 	g := newGoogle(t)
 	if _, _, err := g.run(t, "auth", "login"); err != nil {
 		t.Fatal(err)
 	}
+	// Expire the access token: the next call refreshes through the cloud.
+	path := filepath.Join(dir, "token.json")
+	b, _ := os.ReadFile(path)
+	var tok map[string]any
+	if err := json.Unmarshal(b, &tok); err != nil {
+		t.Fatal(err)
+	}
+	tok["expiry"] = "2020-01-01T00:00:00Z"
+	b, _ = json.Marshal(tok)
+	if err := os.WriteFile(path, b, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		out, errOut, err := g.run(t, "channel", "view")
+		if err != nil {
+			t.Fatal(err)
+		}
+		noCloudSecrets(t, c, out, errOut)
+	}
+	if got := c.Requests("refresh"); len(got) != 1 || got[0]["refresh_token"] != "cloud-rt-1-alice" {
+		t.Fatalf("refresh = %v", got)
+	}
+	if len(g.token) != 0 {
+		t.Fatalf("asked Google directly: %v", g.token)
+	}
+
+	before, _ := os.ReadFile(path)
+	c.FailStatus, c.FailCode = 503, "google_unavailable"
+	t.Setenv("YOUTUBE_CLI_REFRESH_TOKEN", "cloud-rt-1-alice")
+	t.Setenv("YOUTUBE_CLI_BUILTIN_CLIENT", "true")
+	if _, _, err := g.run(t, "channel", "view"); err == nil || cliutil.ExitCode(err) != 6 {
+		t.Errorf("outage: %v", err)
+	}
+	c.FailStatus, c.FailCode = 400, "invalid_grant"
+	if _, _, err := g.run(t, "channel", "view"); err == nil || cliutil.ExitCode(err) != 2 || !strings.Contains(err.Error(), "다시 로그인") {
+		t.Errorf("invalid_grant: %v", err)
+	}
+	if after, _ := os.ReadFile(path); !bytes.Equal(before, after) {
+		t.Errorf("token file changed: %s", after)
+	}
+	c.FailStatus = 0
+	t.Setenv("YOUTUBE_CLI_REFRESH_TOKEN", "")
+	t.Setenv("YOUTUBE_CLI_BUILTIN_CLIENT", "")
+
 	out, _, err := g.run(t, "auth", "export")
 	if err != nil {
 		t.Fatal(err)
 	}
 	exp := decode(t, out)
-	if exp["refresh_token"] != "secret-rt" || exp["builtin_client"] != true || len(exp["fingerprint"].(string)) != 12 {
+	if exp["refresh_token"] != "cloud-rt-1-alice" || exp["builtin_client"] != true || len(exp["fingerprint"].(string)) != 12 {
 		t.Fatalf("export = %v", exp)
 	}
 
-	home := loginEnv(t, "builtin-id")
-	t.Setenv(config.ConfigDataEnv, "default:\n  refresh_token: secret-rt\n  builtin_client: true\n")
+	home := t.TempDir()
+	t.Setenv("YOUTUBE_CLI_HOME", home)
+	t.Setenv(config.ConfigDataEnv, "default:\n  refresh_token: cloud-rt-1-alice\n  builtin_client: true\n")
 	out, errOut, err := g.run(t, "channel", "view")
 	if err != nil {
 		t.Fatal(err)
 	}
-	noSecrets(t, out, errOut)
-	form := g.lastToken(t)
-	if form.Get("grant_type") != "refresh_token" || form.Get("client_id") != "builtin-id" || form.Has("client_secret") {
-		t.Errorf("refresh form = %v", form)
-	}
+	noCloudSecrets(t, c, out, errOut)
 	out, errOut, err = g.run(t, "auth", "status")
 	if err != nil || decode(t, out)["tokenSource"] != "config" {
 		t.Errorf("status = %s, %v", out, err)
 	}
-	noSecrets(t, out, errOut)
-
+	noCloudSecrets(t, c, out, errOut)
 	if _, _, err := g.run(t, "auth", "login"); err == nil || !strings.Contains(err.Error(), "--print-refresh-token") {
 		t.Errorf("read-only login err = %v", err)
 	}
-	out, errOut, err = g.run(t, "auth", "login", "--print-refresh-token")
-	if err != nil || decode(t, out)["refreshToken"] != "secret-rt" {
-		t.Errorf("print login = %s, %v", out, err)
-	}
-	noSecrets(t, errOut)
 	if got := files(t, home); len(got) != 0 {
 		t.Errorf("files written: %v", got)
 	}
 }
 
+func TestCloudProfilesUseTheirOwnAccount(t *testing.T) {
+	_, c := loginEnv(t)
+	g := newGoogle(t)
+	for _, account := range []string{"bob", "carol"} {
+		c.Account = account
+		if _, _, err := g.run(t, "auth", "login", "--profile", account); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, account := range []string{"bob", "carol"} {
+		out, _, err := g.run(t, "auth", "export", "--profile", account)
+		if err != nil || cloudtest.Account(decode(t, out)["refresh_token"].(string)) != account {
+			t.Errorf("%s: %s %v", account, out, err)
+		}
+	}
+}
+
 func TestConfigDataDoesNotRewriteTokenFile(t *testing.T) {
-	dir := loginEnv(t, "")
+	dir, _ := loginEnv(t)
 	writeSecret(t, dir)
 	g := newGoogle(t)
 	before := []byte(`{"refresh_token":"secret-rt"}`)
@@ -312,7 +396,7 @@ func TestConfigDataDoesNotRewriteTokenFile(t *testing.T) {
 }
 
 func TestProfilesSection(t *testing.T) {
-	loginEnv(t, "")
+	loginEnv(t)
 	g := newGoogle(t)
 	t.Setenv(config.ConfigDataEnv, `default:
   client_id: id-default
@@ -345,10 +429,11 @@ profiles:
 }
 
 func TestTokenEndpointErrorHidesBody(t *testing.T) {
-	loginEnv(t, "builtin-id")
+	loginEnv(t)
 	g := newGoogle(t)
 	g.fail = `{"trace":"secret-rt"}`
 	t.Setenv("YOUTUBE_CLI_REFRESH_TOKEN", "secret-rt")
+	t.Setenv("YOUTUBE_CLI_CLIENT_ID", "user-id")
 	for _, args := range [][]string{{"channel", "view"}, {"auth", "login"}} {
 		out, errOut, err := g.run(t, args...)
 		if err == nil {

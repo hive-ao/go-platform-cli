@@ -70,8 +70,8 @@ func TestProfileValidationAndTokenPath(t *testing.T) {
 func TestOAuthClientFromFileAndPrecedence(t *testing.T) {
 	dir := isolate(t)
 	cfg, _ := Load(flags())
-	if cl, err := cfg.OAuthClient(); err != nil || cl.Source != "" {
-		t.Fatalf("없으면 빈 Client(오류 아님): %v %+v", err, cl)
+	if cl, err := cfg.OAuthClient(); err != nil || cl.Source != SourceBuiltin {
+		t.Fatalf("없으면 하이브 클라우드 로그인: %v %+v", err, cl)
 	}
 	os.WriteFile(filepath.Join(dir, "client_secret.json"), []byte(`{"installed":{"client_id":"fid","client_secret":"fsec"}}`), 0o600)
 	cl, err := cfg.OAuthClient()

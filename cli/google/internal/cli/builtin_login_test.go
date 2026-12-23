@@ -4,6 +4,7 @@ package cli
 
 import (
 	"bytes"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -15,6 +16,7 @@ import (
 	"testing"
 
 	"github.com/hive-ao/go-platform-cli/cli/google/internal/config"
+	"github.com/hive-ao/go-platform-cli/pkg/oauthlogin/cloudtest"
 )
 
 type redirect struct {
@@ -33,6 +35,7 @@ func (r redirect) RoundTrip(req *http.Request) (*http.Response, error) {
 
 // browser follows the consent address printed on stderr and keeps its scope.
 type browser struct {
+	cloud string
 	mu    sync.Mutex
 	buf   bytes.Buffer
 	done  bool
@@ -46,6 +49,17 @@ func (b *browser) Write(p []byte) (int, error) {
 	defer b.mu.Unlock()
 	b.buf.Write(p)
 	raw := consentURL.FindString(b.buf.String())
+	if i := strings.Index(b.buf.String(), b.cloud+"/consent?"); i >= 0 && !b.done {
+		if line, _, ok := strings.Cut(b.buf.String()[i:], "\n"); ok {
+			b.done = true
+			go func() {
+				if resp, err := http.Get(line); err == nil {
+					resp.Body.Close()
+				}
+			}()
+		}
+		return len(p), nil
+	}
 	if raw == "" || b.done {
 		return len(p), nil
 	}
@@ -66,9 +80,9 @@ func (b *browser) Write(p []byte) (int, error) {
 }
 
 // Log in to Gmail and Chat, export, and run their commands from CONFIG_DATA in
-// an empty home — with the built-in client and with the user's own.
+// an empty home — through the hive cloud and with the user's own client.
 func TestGmailAndChatFromExportedToken(t *testing.T) {
-	for _, client := range []string{"builtin", "own"} {
+	for _, client := range []string{"cloud", "own"} {
 		t.Run(client, func(t *testing.T) {
 			t.Setenv("GOOGLE_CLI_HOME", t.TempDir())
 			for _, k := range []string{"GOOGLE_CLI_CLIENT_SECRET_FILE", "GOOGLE_CLI_AGENT_MODE", "GOOGLE_CLI_OUTPUT", "GOOGLE_CLI_TIMEOUT"} {
@@ -96,21 +110,21 @@ func TestGmailAndChatFromExportedToken(t *testing.T) {
 			t.Cleanup(func() { http.DefaultTransport = origT })
 			http.DefaultTransport = redirect{to, origT}
 
-			origID := config.BuiltinClientID
-			t.Cleanup(func() { config.BuiltinClientID = origID })
-			config.BuiltinClientID = "builtin-id"
+			c := cloudtest.New(t)
+			c.Enabled = []string{"gmail", "chat"}
+			c.Scopes = func(map[string]string) []string { return nil }
 			for _, k := range []string{"GOOGLE_CLI_CLIENT_ID", "GOOGLE_CLI_CLIENT_SECRET", "GOOGLE_CLI_REFRESH_TOKEN", "GOOGLE_CLI_PROFILE", "GOOGLE_CLI_BUILTIN_CLIENT", config.ConfigDataEnv} {
 				t.Setenv(k, "")
 			}
 			section := "    builtin_client: true\n"
-			wantID := "builtin-id"
+			wantID := ""
 			if client == "own" {
 				section = "    client_id: own-id\n    client_secret: own-secret\n"
 				wantID = "own-id"
 			}
 			t.Setenv(config.ConfigDataEnv, "profiles:\n  me:\n"+section)
 
-			b := &browser{}
+			b := &browser{cloud: c.URL}
 			var out bytes.Buffer
 			cmd := NewRootCmd()
 			cmd.SetOut(&out)
@@ -119,8 +133,12 @@ func TestGmailAndChatFromExportedToken(t *testing.T) {
 			if err := cmd.Execute(); err != nil {
 				t.Fatal(err)
 			}
-			if !strings.Contains(b.scope, "gmail.modify") || !strings.Contains(b.scope, "chat.messages") || strings.Contains(b.scope, "calendar") {
-				t.Errorf("scope = %q", b.scope)
+			if client == "own" {
+				if !strings.Contains(b.scope, "gmail.modify") || !strings.Contains(b.scope, "chat.messages") || strings.Contains(b.scope, "calendar") {
+					t.Errorf("scope = %q", b.scope)
+				}
+			} else if got := fmt.Sprint(c.Requests("start")[0]["services"]); got != "map[chat:write gmail:write]" {
+				t.Errorf("services = %s", got)
 			}
 			token, _ := data(t, out.String())["refreshToken"].(string)
 
@@ -131,7 +149,12 @@ func TestGmailAndChatFromExportedToken(t *testing.T) {
 				if _, err := run(t, append(args, "--profile", "me")...); err != nil {
 					t.Fatalf("%v: %v", args, err)
 				}
-				if form := forms[len(forms)-1]; form.Get("client_id") != wantID || form.Get("refresh_token") != "REFRESH" {
+				if client == "cloud" {
+					got := c.Requests("refresh")
+					if len(forms) != 0 || len(got) == 0 || got[len(got)-1]["refresh_token"] != token {
+						t.Errorf("%v: %v %v", args, forms, got)
+					}
+				} else if form := forms[len(forms)-1]; form.Get("client_id") != wantID || form.Get("refresh_token") != "REFRESH" {
 					t.Errorf("%v: %v", args, form)
 				}
 			}

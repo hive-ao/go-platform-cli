@@ -24,12 +24,15 @@ type File struct {
 	// Builtin is written with the token: a refresh token only works with the
 	// client that issued it.
 	Builtin bool
+	// Granted is written with a cloud login's token.
+	Granted []string
 }
 
 // stored is the file's content.
 type stored struct {
 	oauth2.Token
-	BuiltinClient bool `json:"builtin_client,omitempty"`
+	BuiltinClient bool     `json:"builtin_client,omitempty"`
+	Scopes        []string `json:"scopes,omitempty"`
 }
 
 // BuiltinClient reports whether the stored token was issued to the built-in
@@ -41,6 +44,17 @@ func (f File) BuiltinClient() bool {
 	}
 	var s stored
 	return json.Unmarshal(data, &s) == nil && s.BuiltinClient
+}
+
+// Scopes are the granted scopes written by a cloud login.
+func (f File) Scopes() []string {
+	data, err := os.ReadFile(f.Path)
+	if err != nil {
+		return nil
+	}
+	var s stored
+	_ = json.Unmarshal(data, &s)
+	return s.Scopes
 }
 
 // Load returns the stored token, or youtube.ErrNoToken when the file is
@@ -65,7 +79,7 @@ func (f File) Load(context.Context) (*oauth2.Token, error) {
 
 // Save writes the token atomically (temp file + rename) with permission 0600.
 func (f File) Save(_ context.Context, tok *oauth2.Token) error {
-	data, err := json.MarshalIndent(stored{Token: *tok, BuiltinClient: f.Builtin}, "", "  ")
+	data, err := json.MarshalIndent(stored{Token: *tok, BuiltinClient: f.Builtin, Scopes: f.Granted}, "", "  ")
 	if err != nil {
 		return fmt.Errorf("토큰을 직렬화할 수 없습니다: %w", err)
 	}

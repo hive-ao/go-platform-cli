@@ -62,7 +62,8 @@ type Default struct {
 	ClientSecret string `yaml:"client_secret"`
 	// ClientSecretFile은 콘솔에서 받은 클라이언트 JSON 경로다. client_id가 없을 때만 읽는다.
 	ClientSecretFile string `yaml:"client_secret_file"`
-	// BuiltinClient가 켜지면 사용자 클라이언트가 있어도 내장 클라이언트를 쓴다.
+	// BuiltinClient가 켜지면 사용자 클라이언트가 있어도 하이브 클라우드 로그인을 쓴다.
+	// 설정의 refresh_token을 그 길로 받았다면 함께 켠다.
 	BuiltinClient bool `yaml:"builtin_client"`
 	// RefreshToken은 로그인으로 받은 리프레시 토큰이다. 있으면 토큰 파일보다 먼저 쓴다.
 	RefreshToken string `yaml:"refresh_token"`
@@ -315,38 +316,31 @@ type Client struct {
 	Source string
 }
 
-// SourceBuiltin은 내장 클라이언트의 Client.Source다.
+// SourceBuiltin은 하이브 클라우드 로그인의 Client.Source다. 클라이언트 id와 비밀은
+// 클라우드에만 있어 ID·Secret은 비어 있다.
 const SourceBuiltin = "builtin"
 
-// ErrNoBuiltin은 내장 클라이언트를 요구했는데 아직 내장 id가 없을 때의 입력 오류다.
-var ErrNoBuiltin = errors.New("내장 OAuth 클라이언트가 아직 준비되지 않았습니다 — client_id·client_secret(또는 client_secret_file)으로 로그인하세요")
-
-// OAuthClient는 설정이 고르는 클라이언트다 — builtin_client면 내장, 아니면 사용자 클라이언트,
-// 그것도 없으면 내장. 아무것도 없으면 Source가 빈 Client다(오류 아님).
+// OAuthClient는 로그인할 때 고르는 길이다 — builtin_client면 클라우드, 아니면 사용자
+// 클라이언트, 그것도 없으면 클라우드다. 적어 둔 client_secret_file이 없으면 Source가 빈
+// Client다(오류 아님) — 조용히 다른 길로 가지 않는다.
 func (c *Config) OAuthClient() (Client, error) {
 	if c.Default.BuiltinClient {
-		return builtinOAuthClient()
+		return Client{Source: SourceBuiltin}, nil
 	}
 	cl, err := c.userClient()
-	if err != nil || cl.Source != "" || BuiltinClientID == "" {
+	if err != nil || cl.Source != "" || strings.TrimSpace(c.Default.ClientSecretFile) != "" {
 		return cl, err
 	}
-	return builtinOAuthClient()
+	return Client{Source: SourceBuiltin}, nil
 }
 
-// TokenClient는 토큰을 발급한 종류의 클라이언트다. 토큰은 발급한 클라이언트에 묶인다.
-func (c *Config) TokenClient(issuedByBuiltin bool) (Client, error) {
-	if issuedByBuiltin {
-		return builtinOAuthClient()
+// TokenClient는 토큰을 발급한 길이다. 갱신은 그 길로만 한다 — 클라우드로 받지 않은
+// 토큰은 사용자 클라이언트가 없어도 클라우드로 보내지 않는다.
+func (c *Config) TokenClient(issuedByCloud bool) (Client, error) {
+	if issuedByCloud {
+		return Client{Source: SourceBuiltin}, nil
 	}
 	return c.userClient()
-}
-
-func builtinOAuthClient() (Client, error) {
-	if BuiltinClientID == "" {
-		return Client{}, ErrNoBuiltin
-	}
-	return Client{ID: BuiltinClientID, Source: SourceBuiltin}, nil
 }
 
 // userClient는 사용자 클라이언트다 — client_id가 있으면 그 값, 없으면 client_secret_file
@@ -419,11 +413,10 @@ func (c *Config) ScopeProfile(only []string) (map[google.Service]google.Level, e
 	return p, nil
 }
 
-// LoginProfile은 ScopeProfile에 내장 클라이언트의 제한을 더한 것이다. 내장 클라이언트는
-// BuiltinServices만 동의를 받고, 아무것도 고르지 않았으면 calendar:write가 기본이다 — 지메일·챗은
-// --services나 scopes로 고를 때만 동의를 받는다.
-func (c *Config) LoginProfile(only []string, builtin bool) (map[google.Service]google.Level, error) {
-	if !builtin {
+// LoginProfile은 로그인에서 동의를 받을 서비스다. 하이브 클라우드로 로그인할 때(cloud)
+// 아무것도 고르지 않았으면 calendar:write만 받고, keep은 클라우드에 없어 입력 오류다.
+func (c *Config) LoginProfile(only []string, cloud bool) (map[google.Service]google.Level, error) {
+	if !cloud {
 		return c.ScopeProfile(only)
 	}
 	if len(only) == 0 && len(c.Default.Scopes) == 0 {
@@ -433,10 +426,8 @@ func (c *Config) LoginProfile(only []string, builtin bool) (map[google.Service]g
 	if err != nil {
 		return nil, err
 	}
-	for svc := range p {
-		if !slices.Contains(BuiltinServices, svc) {
-			return nil, fmt.Errorf("내장 클라이언트로는 %s에 동의할 수 없습니다(%v만) — 내 OAuth 클라이언트(client_id·client_secret)로 로그인하세요", svc, BuiltinServices)
-		}
+	if _, ok := p[google.SvcKeep]; ok {
+		return nil, errors.New("keep은 하이브 로그인으로 받을 수 없습니다(워크스페이스 관리자 전용) — 내 OAuth 클라이언트(client_id·client_secret)로 로그인하세요")
 	}
 	return p, nil
 }

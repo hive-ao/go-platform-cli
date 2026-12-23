@@ -10,6 +10,7 @@ import (
 
 	"github.com/hive-ao/go-platform-cli/cli/ga4/internal/cli/account"
 	"github.com/hive-ao/go-platform-cli/cli/ga4/internal/cli/apicmd"
+	"github.com/hive-ao/go-platform-cli/cli/ga4/internal/cli/auth"
 	"github.com/hive-ao/go-platform-cli/cli/ga4/internal/cli/cliutil"
 	configcmd "github.com/hive-ao/go-platform-cli/cli/ga4/internal/cli/config"
 	"github.com/hive-ao/go-platform-cli/cli/ga4/internal/cli/metadata"
@@ -50,8 +51,8 @@ GA4 계정·속성·차원/측정항목 메타데이터·보고서·실시간 �
 속성·전환 이벤트 생성/삭제 같은 쓰기 기능은 제공하지 않는다 — 내부적으로 쓰는 SDK가
 조회 전용(analytics.readonly 스코프)이기 때문이다.
 
-인증은 서비스 계정 키 파일(default.credentials_file)이며, 비워 두면 Application Default
-Credentials(GOOGLE_APPLICATION_CREDENTIALS 등)를 쓴다. 키 내용은 설정·로그에 남기지 않는다.
+인증은 서비스 계정 키 파일(default.credentials_file), 구글 계정 로그인(auth login — 키가 필요 없다),
+Application Default Credentials(GOOGLE_APPLICATION_CREDENTIALS 등) 순서로 고른다. 키·토큰은 로그에 남기지 않는다.
 
 설정은 --config 플래그로 지정하거나 기본값 ~/.ga4-cli/config.yaml을 사용하며,
 CLI 플래그 > 환경변수(GA4_CLI_*) > config.yaml 순으로 병합된다.
@@ -75,6 +76,7 @@ n8n, Claude Code 같은 자동화 도구에서 호출하기 적합하다.`,
 	cmd.PersistentFlags().Bool("agent", false, "AI 에이전트 모드 (항상 JSON 출력)")
 
 	cmd.AddCommand(apicmd.NewCommand())
+	cmd.AddCommand(auth.NewCommand())
 	cmd.AddCommand(configcmd.NewCommand())
 	cmd.AddCommand(account.NewCommand())
 	cmd.AddCommand(property.NewCommand())

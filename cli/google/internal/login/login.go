@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/hive-ao/go-platform-cli/pkg/google"
+	"github.com/hive-ao/go-platform-cli/pkg/oauthlogin"
 )
 
 // Options는 Login의 설정이다.
@@ -50,21 +51,8 @@ func Login(ctx context.Context, cfg google.OAuthConfig, opts Options) (*google.T
 	if err != nil {
 		return nil, err
 	}
-	url := cfg.AuthCodeURL(redirect, state, challenge)
-	if opts.Out != nil {
-		fmt.Fprintf(opts.Out, "브라우저에서 아래 주소를 열어 동의하세요:\n%s\n", url)
-	}
-	if opts.OpenBrowser != nil {
-		if err := opts.OpenBrowser(url); err != nil && opts.Out != nil {
-			fmt.Fprintf(opts.Out, "브라우저를 자동으로 열지 못했습니다(%v) — 위 주소를 직접 여세요.\n", err)
-		}
-	}
-
-	timeout := opts.Timeout
-	if timeout <= 0 {
-		timeout = 5 * time.Minute
-	}
-	wctx, cancel := context.WithTimeout(ctx, timeout)
+	opts.show(cfg.AuthCodeURL(redirect, state, challenge))
+	wctx, cancel := context.WithTimeout(ctx, opts.timeout())
 	defer cancel()
 	code, err := waitForCode(wctx, ln, state)
 	if err != nil {
@@ -78,6 +66,40 @@ func Login(ctx context.Context, cfg google.OAuthConfig, opts Options) (*google.T
 		return nil, errors.New("구글이 리프레시 토큰을 주지 않았습니다 — https://myaccount.google.com/permissions 에서 이 앱의 접근을 제거한 뒤 다시 로그인하세요")
 	}
 	return tok, nil
+}
+
+func (o Options) show(url string) {
+	if o.Out != nil {
+		fmt.Fprintf(o.Out, "브라우저에서 아래 주소를 열어 동의하세요:\n%s\n", url)
+	}
+	if o.OpenBrowser != nil {
+		if err := o.OpenBrowser(url); err != nil && o.Out != nil {
+			fmt.Fprintf(o.Out, "브라우저를 자동으로 열지 못했습니다(%v) — 위 주소를 직접 여세요.\n", err)
+		}
+	}
+}
+
+func (o Options) timeout() time.Duration {
+	if o.Timeout <= 0 {
+		return 5 * time.Minute
+	}
+	return o.Timeout
+}
+
+// Cloud는 하이브 클라우드를 거쳐 고른 서비스의 동의를 받는다. PC에는 클라이언트 id도
+// 비밀도 없고 구글의 토큰 주소를 직접 부르지 않는다.
+func Cloud(ctx context.Context, services map[google.Service]google.Level, opts Options) (*google.Token, error) {
+	req := map[string]string{}
+	for s, l := range services {
+		req[string(s)] = string(l)
+	}
+	wctx, cancel := context.WithTimeout(ctx, opts.timeout())
+	defer cancel()
+	t, err := oauthlogin.Cloud{}.Login(wctx, req, opts.show)
+	if err != nil {
+		return nil, err
+	}
+	return &google.Token{AccessToken: t.AccessToken, RefreshToken: t.RefreshToken, TokenType: "Bearer", Expiry: t.ExpiresAt, Scopes: t.Scopes}, nil
 }
 
 type callbackResult struct {

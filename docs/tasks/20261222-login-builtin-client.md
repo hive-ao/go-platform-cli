@@ -1,5 +1,7 @@
 # CLI 로그인 — 내장 OAuth 클라이언트 자리·PKCE·토큰 내보내기, GitHub·GitLab 로그인
 
+> 2026-12-23: **구글(google·youtube·ga4)의 내장 데스크톱 클라이언트 길은 하이브 클라우드 로그인이 대신한다**(#f300f3d1, 시작 프로젝트 `hive`의 `docs/tasks/20261223-google-cloud-login.md`). 아래 A·B·E의 「내장 id」 규칙과 G(나)는 더는 하지 않는다.
+
 원문 할일 #a2286936(하이브 #029a3172의 조각 E). 시작 프로젝트의 계획: `/Volumes/Develop/workspace/devtools/hive/docs/tasks/20261222-mcp-login-connections.md` 「설계 2 · 설계 3」.
 
 요구(사람 2026-12-22, 그대로): 「하이브에서 만든 mcp 들은 둘다 되도록 해야겟네 로그인이나 액세스키 사용」 · 「자동화 앱에서 비서 앱에서 하이브 세션에서 같은 것을 사용한다고 그렇게 개발해야한다」

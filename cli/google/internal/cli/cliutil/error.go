@@ -12,6 +12,7 @@ import (
 	"github.com/hive-ao/go-platform-cli/pkg/agent"
 	"github.com/hive-ao/go-platform-cli/pkg/google"
 	"github.com/hive-ao/go-platform-cli/pkg/guard"
+	"github.com/hive-ao/go-platform-cli/pkg/oauthlogin"
 	"github.com/hive-ao/go-platform-cli/pkg/rawapi"
 )
 
@@ -85,7 +86,8 @@ func HumanMessage(err error) string {
 
 func wantsHint(err error) bool {
 	var a *AuthError
-	return !errors.As(err, &a) || !a.NoHint
+	var c *oauthlogin.CloudError
+	return !errors.As(err, &c) && (!errors.As(err, &a) || !a.NoHint)
 }
 
 // ExitCode는 종료 코드다: 2 auth, 3 invalid_argument, 4 not_found, 5 quota, 6 network·timeout,
@@ -97,12 +99,15 @@ func ExitCode(err error) int {
 
 func classify(err error) (string, int) {
 	var (
-		authErr *AuthError
-		argErr  *ArgError
-		acctErr *AccountError
-		naErr   *NotAllowedError
+		authErr  *AuthError
+		argErr   *ArgError
+		acctErr  *AccountError
+		naErr    *NotAllowedError
+		cloudErr *oauthlogin.CloudError
 	)
 	switch {
+	case errors.As(err, &cloudErr):
+		return cloudErr.Class()
 	case errors.As(err, &naErr), guard.IsNotAllowed(err), rawapi.IsBlocked(err):
 		return CodeNotAllowed, 8
 	case errors.As(err, &authErr):
