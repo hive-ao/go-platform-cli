@@ -265,10 +265,32 @@ const (
 	SvcCalendar Service = "calendar"
 	SvcDrive    Service = "drive"
 	SvcKeep     Service = "keep"
+
+	SvcDocs          Service = "docs"
+	SvcSheets        Service = "sheets"
+	SvcSlides        Service = "slides"
+	SvcTasks         Service = "tasks"
+	SvcContacts      Service = "contacts"
+	SvcForms         Service = "forms"
+	SvcMeet          Service = "meet"
+	SvcSearchConsole Service = "searchconsole"
 )
 
 // Services는 지원하는 서비스 전부다.
-var Services = []Service{SvcGmail, SvcChat, SvcCalendar, SvcDrive, SvcKeep}
+var Services = []Service{SvcGmail, SvcChat, SvcCalendar, SvcDrive, SvcKeep,
+	SvcDocs, SvcSheets, SvcSlides, SvcTasks, SvcContacts, SvcForms, SvcMeet, SvcSearchConsole}
+
+// defaultServices는 서비스를 고르지 않고 내 클라이언트로 로그인할 때의 서비스다. 나머지는 골라야 받는다.
+var defaultServices = []Service{SvcGmail, SvcChat, SvcCalendar, SvcDrive, SvcKeep}
+
+// ServiceNames는 서비스 이름을 쉼표로 이은 것이다(오류·도움말).
+func ServiceNames() string {
+	names := make([]string, len(Services))
+	for i, s := range Services {
+		names[i] = string(s)
+	}
+	return strings.Join(names, ", ")
+}
 
 // Level은 서비스에서 달라는 권한의 크기다. readonly·write는 모든 서비스에 있고,
 // gmail은 compose(초안·보내기만)·modify(=write), drive는 file(이 앱이 만든 파일만)이 더 있다.
@@ -309,6 +331,25 @@ var scopeTable = map[Service]map[Level][]string{
 		LevelReadonly: {gs + "keep.readonly"},
 		LevelWrite:    {gs + "keep"},
 	},
+	SvcDocs:     readWrite("documents"),
+	SvcSheets:   readWrite("spreadsheets"),
+	SvcSlides:   readWrite("presentations"),
+	SvcTasks:    readWrite("tasks"),
+	SvcContacts: readWrite("contacts"),
+	SvcForms: {
+		LevelReadonly: {gs + "forms.body.readonly", gs + "forms.responses.readonly"},
+		LevelWrite:    {gs + "forms.body", gs + "forms.responses.readonly"},
+	},
+	SvcMeet: {
+		LevelReadonly: {gs + "meetings.space.readonly"},
+		LevelWrite:    {gs + "meetings.space.readonly", gs + "meetings.space.created"},
+	},
+	SvcSearchConsole: readWrite("webmasters"),
+}
+
+// readWrite는 "<name>.readonly"와 "<name>" 두 범위를 가진 서비스의 표다.
+func readWrite(name string) map[Level][]string {
+	return map[Level][]string{LevelReadonly: {gs + name + ".readonly"}, LevelWrite: {gs + name}}
 }
 
 // ParseService는 이름을 Service로 바꾼다.
@@ -318,13 +359,13 @@ func ParseService(s string) (Service, error) {
 			return v, nil
 		}
 	}
-	return "", fmt.Errorf("알 수 없는 서비스 %q (gmail, chat, calendar, drive, keep 중 하나)", s)
+	return "", fmt.Errorf("알 수 없는 서비스 %q (%s 중 하나)", s, ServiceNames())
 }
 
-// DefaultProfile은 서비스마다 write 수준을 담은 프로필이다.
+// DefaultProfile은 지메일·챗·캘린더·드라이브·킵을 write 수준으로 담은 프로필이다.
 func DefaultProfile() map[Service]Level {
 	p := map[Service]Level{}
-	for _, s := range Services {
+	for _, s := range defaultServices {
 		p[s] = LevelWrite
 	}
 	return p

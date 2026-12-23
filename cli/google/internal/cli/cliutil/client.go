@@ -246,7 +246,11 @@ func run(cmd *cobra.Command, bounded bool, fn func(ctx context.Context, c *googl
 
 // WrapAPI는 챗·킵의 계정 종류 거절 가능성이 있는 오류에 AccountError를 씌운다.
 func WrapAPI(err error) error {
-	if google.WorkspaceOnly(err) {
+	workspace := google.WorkspaceOnly(err)
+	if svc, ok := google.MissingService(err); ok {
+		err = &ScopeError{Service: svc, Err: err}
+	}
+	if workspace {
 		return &AccountError{Err: err}
 	}
 	return err

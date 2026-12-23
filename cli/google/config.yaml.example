@@ -10,7 +10,7 @@ default:
   refresh_token: ""                    # 로그인(auth login --print-refresh-token)으로 받은 리프레시 토큰. 비밀 값. 있으면 토큰 파일보다 먼저 쓴다
   profile: ""                          # 계정 이름. 비우면 default(토큰 ~/.google-cli/token.json), 그 외는 token-<이름>.json
   timeout: 30                          # 요청 타임아웃(초). 업로드·내려받기에는 적용하지 않는다
-  # 로그인에서 동의받을 서비스별 수준. 비우면 모든 서비스 write.
+  # 로그인에서 동의받을 서비스별 수준. 비우면 gmail·chat·calendar·drive·keep의 write.
   # readonly | write — gmail은 compose(초안·보내기만)·modify, drive는 file(이 앱이 만든 파일만)도 된다.
   scopes: {}
   #  gmail: modify
@@ -18,6 +18,7 @@ default:
   #  drive: file
   #  chat: readonly
   #  keep: readonly
+  #  docs: write          # docs sheets slides tasks contacts forms meet searchconsole도 readonly | write
 
 # 프로필별 클라이언트·토큰 (선택). 칸: client_id, client_secret, client_secret_file, refresh_token, builtin_client, scopes
 # 클라이언트 칸이 있는 항목은 default의 클라이언트·scopes를 쓰지 않는다. refresh_token은 물려받지 않는다.

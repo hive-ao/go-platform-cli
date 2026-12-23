@@ -23,12 +23,20 @@ func NewCommand() *cobra.Command {
 		Use:   "api <경로>",
 		Short: "구글 REST API를 직접 부른다 (GET·HEAD 그대로, POST·PUT·PATCH는 허용 목록, DELETE 불가)",
 		Long: `API 경로를 부르고 응답을 그대로 돌려준다(JSON이면 JSON, --agent면 data에).
---api로 대상을 고른다: gmail · chat · calendar · drive · keep (기본 gmail). 경로는 그 API의 기준 주소 뒤 부분이다
+--api로 대상을 고른다 (기본 gmail). 경로는 그 API의 기준 주소 뒤 부분이다
   gmail     https://gmail.googleapis.com/gmail/v1/         예: users/me/labels
   chat      https://chat.googleapis.com/v1/                예: spaces
   calendar  https://www.googleapis.com/calendar/v3/        예: users/me/calendarList
   drive     https://www.googleapis.com/drive/v3/           예: files -f pageSize=5
   keep      https://keep.googleapis.com/v1/                예: notes
+  docs      https://docs.googleapis.com/v1/                예: documents/<ID>
+  sheets    https://sheets.googleapis.com/v4/              예: spreadsheets/<ID>
+  slides    https://slides.googleapis.com/v1/              예: presentations/<ID>
+  tasks     https://tasks.googleapis.com/tasks/v1/         예: users/@me/lists
+  contacts  https://people.googleapis.com/v1/              예: contactGroups
+  forms     https://forms.googleapis.com/v1/               예: forms/<ID>
+  meet      https://meet.googleapis.com/v2/                예: conferenceRecords
+  searchconsole  https://www.googleapis.com/webmasters/v3/  예: sites
 -f key=value는 쿼리 문자열, -X로 메서드를 고른다(기본 GET).
 POST·PUT·PATCH는 allow.yaml의 google-cli에 "api POST"처럼 사람이 적어 둔 메서드만 보내고 본문은 --input <파일|->로 준다.
 DELETE는 allow.yaml로도 열리지 않는다.`,
@@ -55,6 +63,6 @@ DELETE는 allow.yaml로도 열리지 않는다.`,
 		},
 	}
 	f = rawapi.Bind(cmd.Flags())
-	cmd.Flags().StringVar(&which, "api", "gmail", "대상 API: gmail | chat | calendar | drive | keep")
+	cmd.Flags().StringVar(&which, "api", "gmail", "대상 API: gmail | chat | calendar | drive | keep | docs | sheets | slides | tasks | contacts | forms | meet | searchconsole")
 	return cmd
 }

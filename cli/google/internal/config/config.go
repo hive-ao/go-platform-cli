@@ -69,7 +69,7 @@ type Default struct {
 	RefreshToken string `yaml:"refresh_token"`
 	// Profile은 계정 하나를 가리키는 이름(토큰 파일 이름)이다. 비면 default.
 	Profile string `yaml:"profile"`
-	// Scopes는 서비스별 동의 수준이다(예: gmail: readonly, drive: file). 비면 전부 write.
+	// Scopes는 서비스별 동의 수준이다(예: gmail: readonly, drive: file). 비면 gmail·chat·calendar·drive·keep의 write.
 	Scopes  map[string]string `yaml:"scopes"`
 	Timeout int               `yaml:"timeout"`
 }
@@ -379,7 +379,7 @@ func (c *Config) userClient() (Client, error) {
 }
 
 // ScopeProfile은 로그인에서 동의를 받을 서비스별 수준이다. only가 있으면 "gmail:readonly,drive"
-// 같은 "서비스[:수준]" 목록이 설정을 덮고, 없으면 설정의 scopes, 그것도 없으면 전부 write다.
+// 같은 "서비스[:수준]" 목록이 설정을 덮고, 없으면 설정의 scopes, 그것도 없으면 gmail·chat·calendar·drive·keep의 write다.
 func (c *Config) ScopeProfile(only []string) (map[google.Service]google.Level, error) {
 	p := map[google.Service]google.Level{}
 	switch {

@@ -95,6 +95,8 @@ func newLoginCmd() *cobra.Command {
 		Long: `루프백 리디렉트 + PKCE로 동의를 받고 리프레시 토큰을 ~/.google-cli/token(-프로필).json에 저장한다.
 --services로 이번에 동의할 서비스·수준을 고른다("gmail:readonly,drive,calendar:write"). 수준은
 readonly, write(기본), gmail은 compose·modify, drive는 file(이 앱이 만든 파일만)도 된다.
+서비스: gmail, chat, calendar, drive, keep, docs, sheets, slides, tasks, contacts, forms, meet, searchconsole.
+아무것도 고르지 않으면 내 클라이언트는 gmail·chat·calendar·drive·keep을 받는다.
 내 OAuth 클라이언트가 없으면 하이브 클라우드를 거쳐 로그인한다 — 키·클라이언트 ID가 필요 없다.
 --builtin-client는 내 클라이언트가 있어도 그 길로 로그인한다. 그 길은 keep을 받지 않고, 범위를
 고르지 않으면 calendar:write만 받는다. 허락되지 않은 범위는 missingScopes로 답한다.
@@ -200,7 +202,7 @@ readonly, write(기본), gmail은 compose·modify, drive는 file(이 앱이 만�
 			return cliutil.WriteResult(cmd.OutOrStdout(), cfg, view(res), nil)
 		},
 	}
-	cmd.Flags().String("services", "", `동의할 서비스[:수준] 목록 (예: "gmail:readonly,drive"). 비우면 설정의 scopes, 그것도 없으면 전부 write`)
+	cmd.Flags().String("services", "", `동의할 서비스[:수준] 목록 (예: "gmail:readonly,drive"). 비우면 설정의 scopes, 그것도 없으면 gmail·chat·calendar·drive·keep의 write`)
 	cmd.Flags().Bool("no-browser", false, "브라우저를 열지 않고 동의 URL만 출력")
 	cmd.Flags().Duration("timeout", 5*time.Minute, "브라우저 응답을 기다리는 시간")
 	cmd.Flags().Bool("print-refresh-token", false, "결과에 리프레시 토큰을 싣는다 (비밀 값 — 키 저장소에 넣을 때만)")

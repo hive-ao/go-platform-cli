@@ -37,7 +37,7 @@ go-platform-cli/
 │   ├── guard/                 되돌릴 수 없는 명령의 허용 목록(~/.config/hive-cli/allow.yaml)
 │   ├── rawapi/                범용 호출 `api` 명령 공용 — 메서드 게이트·값 노출 경로·경로 검사
 │   ├── output/                표·JSON·YAML 출력
-│   ├── google/                구글 워크스페이스 API 클라이언트(OAuth·지메일·챗·캘린더·드라이브·킵)
+│   ├── google/                구글 API 클라이언트(OAuth·지메일·챗·캘린더·드라이브·킵·문서·시트·슬라이드·할일·연락처·설문지·미트·서치콘솔)
 │   ├── openmeteo/             Open-Meteo 날씨 API 클라이언트(예보·지오코딩·대기질·아카이브, 키 없음)
 │   └── <이름>/                 새 CLI가 쓰는 API 클라이언트
 ├── .github/workflows/         ci.yml(수동 실행 — 모듈 순회 build·vet·test) · release.yml(잡 하나, 바뀐 CLI만 태그·Release)

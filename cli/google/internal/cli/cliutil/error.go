@@ -55,6 +55,17 @@ type ArgError struct{ Err error }
 func (e *ArgError) Error() string { return e.Err.Error() }
 func (e *ArgError) Unwrap() error { return e.Err }
 
+// ScopeError는 그 서비스에 동의하지 않은 토큰으로 부른 오류다. 갈래는 원 오류(forbidden)를 따른다.
+type ScopeError struct {
+	Service google.Service
+	Err     error
+}
+
+func (e *ScopeError) Error() string {
+	return fmt.Sprintf("%v — %s 서비스에 동의하지 않았습니다. `google-cli auth login --services %s`로 다시 로그인하세요 (읽기만이면 %s:readonly)", e.Err, e.Service, e.Service, e.Service)
+}
+func (e *ScopeError) Unwrap() error { return e.Err }
+
 // AccountError는 챗·킵이 계정 종류 때문에 거절됐을 가능성이 있는 오류다. 원 오류는 Unwrap으로 남는다.
 type AccountError struct{ Err error }
 

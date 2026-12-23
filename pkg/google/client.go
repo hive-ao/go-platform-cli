@@ -1,11 +1,12 @@
 // @author Seok Kyun. Choi.
 // @since 2026-12-10
 
-// Package google은 구글 워크스페이스 REST API(지메일·챗·캘린더·드라이브·킵)의 얇은 클라이언트다.
+// Package google은 구글 REST API(지메일·챗·캘린더·드라이브·킵·문서·스프레드시트·프레젠테이션·
+// 할일·연락처·설문지·미트·서치콘솔)의 얇은 클라이언트다.
 //
 // 표준 라이브러리만 쓴다. 인증은 OAuth 2.0 리프레시 토큰으로 액세스 토큰을 받아 Bearer로 붙인다
-// (oauth.go). 서비스마다 파일 하나(gmail.go·calendar.go·drive.go·chat.go·keep.go)이고, 모두
-// Client.Raw 위에 있다.
+// (oauth.go). 서비스마다 파일 하나(gmail.go·calendar.go·docs.go …)이고, 모두 같은 요청 경로를
+// 쓴다.
 //
 // Delete* 메서드는 두지 않는다 — 이 저장소의 규칙이다. 삭제가 필요한 CLI 명령은 사람이
 // 허용 목록(pkg/guard)으로 연 뒤에 Raw로 DELETE를 보낸다.
@@ -34,10 +35,19 @@ const (
 	Drive       API = "drive"
 	DriveUpload API = "drive-upload" // 드라이브의 업로드 호스트(/upload/drive/v3)
 	Keep        API = "keep"
+
+	Docs          API = "docs"
+	Sheets        API = "sheets"
+	Slides        API = "slides"
+	Tasks         API = "tasks"
+	Contacts      API = "contacts" // People API
+	Forms         API = "forms"
+	Meet          API = "meet"
+	SearchConsole API = "searchconsole"
 )
 
 // APIs는 `api` 명령이 고를 수 있는 API 이름이다(업로드 호스트는 내부용).
-var APIs = []API{Gmail, Chat, Calendar, Drive, Keep}
+var APIs = []API{Gmail, Chat, Calendar, Drive, Keep, Docs, Sheets, Slides, Tasks, Contacts, Forms, Meet, SearchConsole}
 
 var defaultBase = map[API]string{
 	Gmail:       "https://gmail.googleapis.com/gmail/v1",
@@ -46,6 +56,15 @@ var defaultBase = map[API]string{
 	Drive:       "https://www.googleapis.com/drive/v3",
 	DriveUpload: "https://www.googleapis.com/upload/drive/v3",
 	Keep:        "https://keep.googleapis.com/v1",
+
+	Docs:          "https://docs.googleapis.com/v1",
+	Sheets:        "https://sheets.googleapis.com/v4",
+	Slides:        "https://slides.googleapis.com/v1",
+	Tasks:         "https://tasks.googleapis.com/tasks/v1",
+	Contacts:      "https://people.googleapis.com/v1",
+	Forms:         "https://forms.googleapis.com/v1",
+	Meet:          "https://meet.googleapis.com/v2",
+	SearchConsole: "https://www.googleapis.com/webmasters/v3",
 }
 
 // ParseAPI는 이름을 API로 바꾼다.
@@ -55,7 +74,11 @@ func ParseAPI(s string) (API, error) {
 			return a, nil
 		}
 	}
-	return "", fmt.Errorf("알 수 없는 API %q (gmail, chat, calendar, drive, keep 중 하나)", s)
+	names := make([]string, len(APIs))
+	for i, a := range APIs {
+		names[i] = string(a)
+	}
+	return "", fmt.Errorf("알 수 없는 API %q (%s 중 하나)", s, strings.Join(names, ", "))
 }
 
 // TokenSource는 요청마다 쓸 액세스 토큰을 준다.
@@ -234,6 +257,8 @@ type APIError struct {
 	Status  string
 	Reason  string
 	Message string
+	// ScopeInsufficient는 토큰에 이 호출의 동의 범위가 없다는 거절이다.
+	ScopeInsufficient bool
 }
 
 // Error implements error.
@@ -258,6 +283,9 @@ func parseAPIError(api API, status int, body []byte) *APIError {
 			Errors  []struct {
 				Reason string `json:"reason"`
 			} `json:"errors"`
+			Details []struct {
+				Reason string `json:"reason"`
+			} `json:"details"`
 		} `json:"error"`
 	}
 	if json.Unmarshal(body, &env) == nil && env.Error.Message != "" {
@@ -265,6 +293,14 @@ func parseAPIError(api API, status int, body []byte) *APIError {
 		e.Status = env.Error.Status
 		if len(env.Error.Errors) > 0 {
 			e.Reason = env.Error.Errors[0].Reason
+		}
+		if status == http.StatusForbidden {
+			e.ScopeInsufficient = strings.Contains(strings.ToLower(e.Message), "insufficient authentication scopes")
+			for _, d := range env.Error.Details {
+				if d.Reason == "ACCESS_TOKEN_SCOPE_INSUFFICIENT" {
+					e.ScopeInsufficient = true
+				}
+			}
 		}
 	} else if t := strings.TrimSpace(string(body)); t != "" {
 		if len(t) > 300 {
@@ -316,6 +352,18 @@ func KindOf(err error) Kind {
 		return KindConflict
 	}
 	return KindOther
+}
+
+// MissingService는 err가 동의 범위 부족이면 다시 로그인할 서비스를 돌려준다.
+func MissingService(err error) (Service, bool) {
+	var e *APIError
+	if !errors.As(err, &e) || !e.ScopeInsufficient {
+		return "", false
+	}
+	if e.API == DriveUpload {
+		return SvcDrive, true
+	}
+	return Service(e.API), true
 }
 
 // WorkspaceOnly는 err가 "이 계정 종류에서는 이 API를 못 쓴다"일 가능성이 있는 오류인지 알려 준다.

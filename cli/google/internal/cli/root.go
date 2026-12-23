@@ -14,9 +14,17 @@ import (
 	"github.com/hive-ao/go-platform-cli/cli/google/internal/cli/chat"
 	"github.com/hive-ao/go-platform-cli/cli/google/internal/cli/cliutil"
 	"github.com/hive-ao/go-platform-cli/cli/google/internal/cli/configcmd"
+	"github.com/hive-ao/go-platform-cli/cli/google/internal/cli/contacts"
+	"github.com/hive-ao/go-platform-cli/cli/google/internal/cli/docs"
 	"github.com/hive-ao/go-platform-cli/cli/google/internal/cli/drive"
+	"github.com/hive-ao/go-platform-cli/cli/google/internal/cli/forms"
 	"github.com/hive-ao/go-platform-cli/cli/google/internal/cli/gmail"
 	"github.com/hive-ao/go-platform-cli/cli/google/internal/cli/keep"
+	"github.com/hive-ao/go-platform-cli/cli/google/internal/cli/meet"
+	"github.com/hive-ao/go-platform-cli/cli/google/internal/cli/searchconsole"
+	"github.com/hive-ao/go-platform-cli/cli/google/internal/cli/sheets"
+	"github.com/hive-ao/go-platform-cli/cli/google/internal/cli/slides"
+	"github.com/hive-ao/go-platform-cli/cli/google/internal/cli/tasks"
 )
 
 // Execute는 루트 명령을 실행하고 종료 코드를 돌려준다. 오류는 에이전트 모드면 JSON 봉투로,
@@ -41,12 +49,13 @@ func NewRootCmd() *cobra.Command {
 		Use:           "google-cli",
 		SilenceUsage:  true,
 		SilenceErrors: true,
-		Short:         "구글 워크스페이스(지메일·챗·캘린더·드라이브·킵)를 다루는 CLI",
-		Long: `google-cli는 구글 REST API(Gmail·Chat·Calendar·Drive·Keep)를 터미널에서 다룬다.
+		Short:         "구글 서비스(지메일·챗·캘린더·드라이브·문서·스프레드시트 등)를 다루는 CLI",
+		Long: `google-cli는 구글 REST API(Gmail·Chat·Calendar·Drive·Keep·Docs·Sheets·Slides·Tasks·People·Forms·Meet·
+Search Console)를 터미널에서 다룬다.
 
 인증은 OAuth 2.0 사용자 동의다(설치형 앱, 루프백 리디렉트 + PKCE). 구글 클라우드에 자기 프로젝트를 만들고
 "OAuth 클라이언트 ID(데스크톱 앱)"를 만들어 client_id·client_secret을 설정에 넣은 뒤
-'google-cli auth login'으로 한 번 로그인한다. 리프레시 토큰은 ~/.google-cli/token.json(권한 600)에
+'google-cli auth login'으로 한 번 로그인한다. 문서·할일 같은 서비스는 --services로 골라 동의받는다. 리프레시 토큰은 ~/.google-cli/token.json(권한 600)에
 저장되거나, 설정의 refresh_token(GOOGLE_CLI_REFRESH_TOKEN)으로 직접 줄 수 있다. 프로필(--profile)로 계정을 여럿 둔다.
 
 챗·킵 API는 워크스페이스(회사) 계정에서만 되는 것으로 알려져 있다 — 개인 계정에서는 그 명령이
@@ -79,5 +88,13 @@ GOOGLE_CLI_CONFIG_DATA에 같은 YAML을 담으면 설정 파일 대신 그 값�
 	cmd.AddCommand(calendar.NewCommand())
 	cmd.AddCommand(drive.NewCommand())
 	cmd.AddCommand(keep.NewCommand())
+	cmd.AddCommand(docs.NewCommand())
+	cmd.AddCommand(sheets.NewCommand())
+	cmd.AddCommand(slides.NewCommand())
+	cmd.AddCommand(tasks.NewCommand())
+	cmd.AddCommand(contacts.NewCommand())
+	cmd.AddCommand(forms.NewCommand())
+	cmd.AddCommand(meet.NewCommand())
+	cmd.AddCommand(searchconsole.NewCommand())
 	return cmd
 }
