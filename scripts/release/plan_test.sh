@@ -23,7 +23,12 @@ check() { # <이름> <jq 식> <기대값> [plan 인자]
 tags() { jq -c '[.targets[] | select(.cli == "github" or .cli == "git") | .tag]'; }
 
 check "태그 없으면 clis.tsv first" '[.targets[] | select(.cli=="github") | .tag]' '["cli/github/v0.5.2"]'
-check "빌드 매트릭스 = 대상 × 4" '(.builds|length) == (.targets|length)*4' 'true'
+# 태그가 없어 모든 CLI가 대상이다. 기대값은 lib.sh를 거치지 않고 clis.tsv에서 직접 만든다(targets 열이 비면 4개).
+matrix="$(awk -F'\t' '!/^#/ && NF {
+  col = $5 == "" ? "darwin/arm64,darwin/amd64,linux/arm64,linux/amd64" : $5
+  n = split(col, a, ","); for (i = 1; i <= n; i++) print $1 " " a[i] }' scripts/release/clis.tsv |
+  LC_ALL=C sort | jq -Rsc 'split("\n") | map(select(length > 0))')"
+check "빌드 매트릭스 = CLI마다 clis.tsv targets 대상" '[.builds[] | "\(.cli) \(.os)/\(.arch)"] | sort' "$matrix"
 
 awk -F'\t' '!/^#/ && NF {print $1}' scripts/release/clis.tsv | while read -r n; do git tag "cli/$n/v0.9.0"; done
 check "HEAD에 태그 있으면 건너뜀" '.targets|length' '0'
