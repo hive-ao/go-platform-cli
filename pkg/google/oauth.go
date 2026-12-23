@@ -274,11 +274,12 @@ const (
 	SvcForms         Service = "forms"
 	SvcMeet          Service = "meet"
 	SvcSearchConsole Service = "searchconsole"
+	SvcAds           Service = "ads" // 구글 광고 — 수준은 readonly 하나
 )
 
 // Services는 지원하는 서비스 전부다.
 var Services = []Service{SvcGmail, SvcChat, SvcCalendar, SvcDrive, SvcKeep,
-	SvcDocs, SvcSheets, SvcSlides, SvcTasks, SvcContacts, SvcForms, SvcMeet, SvcSearchConsole}
+	SvcDocs, SvcSheets, SvcSlides, SvcTasks, SvcContacts, SvcForms, SvcMeet, SvcSearchConsole, SvcAds}
 
 // defaultServices는 서비스를 고르지 않고 내 클라이언트로 로그인할 때의 서비스다. 나머지는 골라야 받는다.
 var defaultServices = []Service{SvcGmail, SvcChat, SvcCalendar, SvcDrive, SvcKeep}
@@ -292,7 +293,7 @@ func ServiceNames() string {
 	return strings.Join(names, ", ")
 }
 
-// Level은 서비스에서 달라는 권한의 크기다. readonly·write는 모든 서비스에 있고,
+// Level은 서비스에서 달라는 권한의 크기다. readonly·write는 ads(readonly만) 밖의 모든 서비스에 있고,
 // gmail은 compose(초안·보내기만)·modify(=write), drive는 file(이 앱이 만든 파일만)이 더 있다.
 type Level string
 
@@ -345,6 +346,8 @@ var scopeTable = map[Service]map[Level][]string{
 		LevelWrite:    {gs + "meetings.space.readonly", gs + "meetings.space.created"},
 	},
 	SvcSearchConsole: readWrite("webmasters"),
+	// 구글 범위 adwords는 읽기·쓰기를 가르지 않는다. readonly는 "조회만 한다"는 뜻이다(ads.go).
+	SvcAds: {LevelReadonly: {gs + "adwords"}},
 }
 
 // readWrite는 "<name>.readonly"와 "<name>" 두 범위를 가진 서비스의 표다.

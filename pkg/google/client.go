@@ -2,7 +2,7 @@
 // @since 2026-12-10
 
 // Package google은 구글 REST API(지메일·챗·캘린더·드라이브·킵·문서·스프레드시트·프레젠테이션·
-// 할일·연락처·설문지·미트·서치콘솔)의 얇은 클라이언트다.
+// 할일·연락처·설문지·미트·서치콘솔·광고)의 얇은 클라이언트다. 광고는 조회만 한다(ads.go).
 //
 // 표준 라이브러리만 쓴다. 인증은 OAuth 2.0 리프레시 토큰으로 액세스 토큰을 받아 Bearer로 붙인다
 // (oauth.go). 서비스마다 파일 하나(gmail.go·calendar.go·docs.go …)이고, 모두 같은 요청 경로를
@@ -44,10 +44,11 @@ const (
 	Forms         API = "forms"
 	Meet          API = "meet"
 	SearchConsole API = "searchconsole"
+	Ads           API = "ads" // Google Ads API (조회만)
 )
 
 // APIs는 `api` 명령이 고를 수 있는 API 이름이다(업로드 호스트는 내부용).
-var APIs = []API{Gmail, Chat, Calendar, Drive, Keep, Docs, Sheets, Slides, Tasks, Contacts, Forms, Meet, SearchConsole}
+var APIs = []API{Gmail, Chat, Calendar, Drive, Keep, Docs, Sheets, Slides, Tasks, Contacts, Forms, Meet, SearchConsole, Ads}
 
 var defaultBase = map[API]string{
 	Gmail:       "https://gmail.googleapis.com/gmail/v1",
@@ -65,6 +66,7 @@ var defaultBase = map[API]string{
 	Forms:         "https://forms.googleapis.com/v1",
 	Meet:          "https://meet.googleapis.com/v2",
 	SearchConsole: "https://www.googleapis.com/webmasters/v3",
+	Ads:           "https://googleads.googleapis.com/v26",
 }
 
 // ParseAPI는 이름을 API로 바꾼다.
@@ -144,12 +146,19 @@ type request struct {
 	query       url.Values
 	contentType string
 	body        []byte
+	// loginCustomerID는 광고의 관리자 계정 헤더다(없으면 보내지 않는다).
+	loginCustomerID string
 }
 
 func (c *Client) newHTTPRequest(ctx context.Context, r request) (*http.Request, error) {
 	base, ok := c.base[r.api]
 	if !ok {
 		return nil, fmt.Errorf("알 수 없는 API: %q", r.api)
+	}
+	if r.api == Ads {
+		if err := checkAdsReadOnly(r.method, r.path, r.query); err != nil {
+			return nil, err
+		}
 	}
 	u := base + "/" + strings.TrimLeft(r.path, "/")
 	if len(r.query) > 0 {
@@ -170,6 +179,9 @@ func (c *Client) newHTTPRequest(ctx context.Context, r request) (*http.Request, 
 	req.Header.Set("Authorization", "Bearer "+tok.AccessToken)
 	req.Header.Set("User-Agent", c.ua)
 	req.Header.Set("Accept", "application/json")
+	if r.loginCustomerID != "" {
+		req.Header.Set("login-customer-id", r.loginCustomerID)
+	}
 	if r.body != nil {
 		ct := r.contentType
 		if ct == "" {
@@ -259,6 +271,8 @@ type APIError struct {
 	Message string
 	// ScopeInsufficient는 토큰에 이 호출의 동의 범위가 없다는 거절이다.
 	ScopeInsufficient bool
+	// Codes는 광고 API의 errorCode 값이다(USER_PERMISSION_DENIED 등).
+	Codes []string
 }
 
 // Error implements error.
@@ -285,6 +299,11 @@ func parseAPIError(api API, status int, body []byte) *APIError {
 			} `json:"errors"`
 			Details []struct {
 				Reason string `json:"reason"`
+				// 광고 API의 GoogleAdsFailure.
+				Errors []struct {
+					ErrorCode map[string]any `json:"errorCode"`
+					Message   string         `json:"message"`
+				} `json:"errors"`
 			} `json:"details"`
 		} `json:"error"`
 	}
@@ -293,6 +312,19 @@ func parseAPIError(api API, status int, body []byte) *APIError {
 		e.Status = env.Error.Status
 		if len(env.Error.Errors) > 0 {
 			e.Reason = env.Error.Errors[0].Reason
+		}
+		for _, d := range env.Error.Details {
+			for i, f := range d.Errors {
+				for _, v := range f.ErrorCode {
+					if code, ok := v.(string); ok {
+						e.Codes = append(e.Codes, code)
+					}
+				}
+				// 광고의 최상위 메시지는 일반적이라 첫 상세 메시지를 붙인다.
+				if i == 0 && f.Message != "" && f.Message != env.Error.Message {
+					e.Message += " — " + f.Message
+				}
+			}
 		}
 		if status == http.StatusForbidden {
 			e.ScopeInsufficient = strings.Contains(strings.ToLower(e.Message), "insufficient authentication scopes")
@@ -336,6 +368,8 @@ func KindOf(err error) Kind {
 		return KindOther
 	}
 	switch {
+	case AdsHasCode(e, "RESOURCE_EXHAUSTED"), AdsHasCode(e, "RESOURCE_TEMPORARILY_EXHAUSTED"):
+		return KindQuota
 	case e.StatusCode == 401:
 		return KindAuth
 	case e.StatusCode == 429, e.Status == "RESOURCE_EXHAUSTED":

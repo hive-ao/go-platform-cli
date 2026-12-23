@@ -249,6 +249,8 @@ func WrapAPI(err error) error {
 	workspace := google.WorkspaceOnly(err)
 	if svc, ok := google.MissingService(err); ok {
 		err = &ScopeError{Service: svc, Err: err}
+	} else {
+		err = wrapAds(err)
 	}
 	if workspace {
 		return &AccountError{Err: err}

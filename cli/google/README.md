@@ -1,6 +1,6 @@
 # google-cli
 
-구글 REST API — **지메일·챗·캘린더·드라이브·킵·문서·스프레드시트·프레젠테이션·할일·연락처·설문지·미트·서치콘솔** — 를 터미널에서 다루는 CLI(`google-cli`)다. API 클라이언트는 이 저장소의 `pkg/google`(표준 라이브러리만 쓰는 독립 모듈)이고 CLI가 그 위에 얹혀 있다. 사람이 쓰는 모드와, n8n·Claude Code·MCP 서버가 호출하는 AI 에이전트 모드(`--agent`: 항상 JSON 봉투, 프롬프트 없음)를 함께 지원한다.
+구글 REST API — **지메일·챗·캘린더·드라이브·킵·문서·스프레드시트·프레젠테이션·할일·연락처·설문지·미트·서치콘솔·광고(조회만)** — 를 터미널에서 다루는 CLI(`google-cli`)다. API 클라이언트는 이 저장소의 `pkg/google`(표준 라이브러리만 쓰는 독립 모듈)이고 CLI가 그 위에 얹혀 있다. 사람이 쓰는 모드와, n8n·Claude Code·MCP 서버가 호출하는 AI 에이전트 모드(`--agent`: 항상 JSON 봉투, 프롬프트 없음)를 함께 지원한다.
 
 **되돌릴 수 없는 명령은 기본으로 막혀 있다** — 메일·챗 보내기, 삭제, 휴지통 비우기, 링크·도메인 공유, 참석자 알림이 나가는 일정 변경. [허용 목록](#되돌릴-수-없는-명령)에 사람이 적어야 열린다.
 
@@ -49,7 +49,7 @@ google-cli auth logout                                 # 이 프로필의 로컬
 
 - 로그인은 `http://127.0.0.1:<임의 포트>`로 코드를 받아 **리프레시 토큰**을 `~/.google-cli/token.json`(권한 `600`)에 저장한다. 이후 명령은 액세스 토큰을 자동 갱신한다.
 - **동의 범위는 서비스별로 고른다.** `--services 서비스[:수준]`(쉼표) 또는 설정의 `default.scopes`. 수준은 `readonly`·`write`(기본)이고, gmail은 `compose`(초안·보내기만)·`modify`, drive는 `file`(이 앱이 만든 파일만)이 더 있다. 범위를 바꾸려면 다시 로그인한다.
-- **서비스 이름** — `gmail` `chat` `calendar` `drive` `keep` `docs` `sheets` `slides` `tasks` `contacts` `forms` `meet` `searchconsole`(하이브 클라우드의 범위 표와 같다). 아무것도 고르지 않으면 내 클라이언트는 `gmail`·`chat`·`calendar`·`drive`·`keep`을, 하이브 로그인은 `calendar`를 받는다. 나머지는 `--services`로 고른다.
+- **서비스 이름** — `gmail` `chat` `calendar` `drive` `keep` `docs` `sheets` `slides` `tasks` `contacts` `forms` `meet` `searchconsole` `ads`(하이브 클라우드의 범위 표와 같다. `ads`는 수준이 `readonly` 하나라 적지 않아도 `readonly`다). 아무것도 고르지 않으면 내 클라이언트는 `gmail`·`chat`·`calendar`·`drive`·`keep`을, 하이브 로그인은 `calendar`를 받는다. 나머지는 `--services`로 고른다.
 - **동의하지 않은 서비스를 부르면** `forbidden`(종료 코드 7) 오류에 `auth login --services <서비스>` 안내가 붙는다.
 - **계정이 여럿이면** `--profile <이름>`(`GOOGLE_CLI_PROFILE`)으로 나눈다(토큰 `token-<이름>.json`).
 - **설정을 `GOOGLE_CLI_CONFIG_DATA`로 받는 중이면** 토큰을 파일에 쓰지 않는다. `auth login --print-refresh-token`으로 받은 리프레시 토큰을 키 저장소에 넣고 `refresh_token`(`GOOGLE_CLI_REFRESH_TOKEN`)으로 준다.
@@ -124,6 +124,7 @@ profiles:
 | `forms` | `view` · `responses` · `create` |
 | `meet` | `create`(`--access open`*) · `view` · `record list\|view\|participants` |
 | `searchconsole` | `sites` · `query` (조회만) |
+| `ads` | `accounts` · `campaigns` · `report` · `query` (조회만, 아래 「광고」) |
 | `api` | 범용 REST 호출(아래) |
 | `auth` · `config` | `login\|status\|export\|logout` · `show` |
 
@@ -159,11 +160,30 @@ google-cli searchconsole query sc-domain:example.com --from 2026-12-01 --to 2026
 
 초안을 만들어 확인한 뒤 `draft send`로 보내는 길과, `send`로 바로 보내는 길이 있다. 둘 다 허용 목록이 필요하다. 일정의 참석자 알림은 기본이 꺼져 있다(`--notify none`).
 
+### 광고 (`ads`) — 조회만
+
+```bash
+google-cli auth login --services ads                     # 기본 로그인에는 들어 있지 않다
+google-cli ads accounts                                  # 바로 볼 수 있는 계정 ID
+google-cli ads accounts --under 111-222-3333             # 관리자 계정과 그 아래 전부 (이름·통화)
+google-cli ads campaigns 123-456-7890
+google-cli ads report 123-456-7890 --from 2026-12-01 --to 2026-12-20 --by campaign   # campaign | date | account
+google-cli ads query 123-456-7890 "SELECT campaign.name, metrics.clicks FROM campaign WHERE segments.date DURING LAST_7_DAYS"
+```
+
+- **고치는 명령은 없다.** 돈이 나가고, 구글 권한(`adwords`)은 읽기·쓰기를 가르지 않는다. 클라이언트가 GET·HEAD와 `googleAds:search` 밖의 광고 요청을 보내지 않으며, `api --api ads`도 GET·HEAD만 된다. 허용 목록으로도 열리지 않는다.
+- 관리자 계정 아래의 계정을 볼 때는 `--login-customer-id <관리자 계정 ID>`를 준다.
+- 비용·예산은 구글의 백만분의 일 값(`costMicros`)과 계정 통화 금액(`cost`)을 함께 준다. `query`도 `…Micros` 칸마다 금액 칸을 더한다(통화는 조회문에 `customer.currency_code`를 넣는다). 평균 클릭 비용처럼 이름이 `Micros`로 끝나지 않는 금액 칸은 바꾸지 않는다.
+- 쪽 크기는 구글이 10,000줄로 고정해 `--max`가 없다. 다음 쪽은 `--page-token`, 줄 수를 줄이려면 `query`에 `LIMIT`을 쓴다.
+- 개발자 토큰은 필요 없다(2026-09-09부터). 대신 **로그인한 클라이언트의 구글 클라우드 프로젝트**(하이브 로그인이면 하이브의 프로젝트)가 운영 계정용 [접근 등급](https://developers.google.com/google-ads/api/docs/api-policy/access-levels)(Explorer 이상)을 받아야 한다. 모자라면 `project_not_approved`(종료 코드 7), 하루 한도·요청 속도 초과는 `quota`(5)이고, 둘 다 로그인 문제가 아니다.
+- 하이브 로그인으로 쓰려면 하이브 클라우드가 `ads`를 켜야 한다(`auth builtin`의 `readyServices`).
+- 검증은 가짜 광고 API까지다. 실제 광고 계정으로는 확인하지 않았다.
+
 ### `api` — 범용 호출
 
-`google-cli api <경로> [--api <서비스 이름, 기본 gmail>] [-X METHOD] [-f key=value] [--input 파일|-]`. 경로는 그 API 기준 주소(`https://gmail.googleapis.com/gmail/v1/` · `https://chat.googleapis.com/v1/` · `https://www.googleapis.com/calendar/v3/` · `https://www.googleapis.com/drive/v3/` · `https://keep.googleapis.com/v1/` · `https://docs.googleapis.com/v1/` · `https://sheets.googleapis.com/v4/` · `https://slides.googleapis.com/v1/` · `https://tasks.googleapis.com/tasks/v1/` · `https://people.googleapis.com/v1/`(`contacts`) · `https://forms.googleapis.com/v1/` · `https://meet.googleapis.com/v2/` · `https://www.googleapis.com/webmasters/v3/`(`searchconsole`)) 뒤 부분이다.
+`google-cli api <경로> [--api <서비스 이름, 기본 gmail>] [-X METHOD] [-f key=value] [--input 파일|-]`. 경로는 그 API 기준 주소(`https://gmail.googleapis.com/gmail/v1/` · `https://chat.googleapis.com/v1/` · `https://www.googleapis.com/calendar/v3/` · `https://www.googleapis.com/drive/v3/` · `https://keep.googleapis.com/v1/` · `https://docs.googleapis.com/v1/` · `https://sheets.googleapis.com/v4/` · `https://slides.googleapis.com/v1/` · `https://tasks.googleapis.com/tasks/v1/` · `https://people.googleapis.com/v1/`(`contacts`) · `https://forms.googleapis.com/v1/` · `https://meet.googleapis.com/v2/` · `https://www.googleapis.com/webmasters/v3/`(`searchconsole`) · `https://googleads.googleapis.com/v26/`(`ads`)) 뒤 부분이다.
 
-GET·HEAD는 그대로 나가고, POST·PUT·PATCH는 허용 목록의 `api <METHOD>`가 있을 때만, **DELETE는 허용 목록으로도 열리지 않는다**(`pkg/rawapi`).
+GET·HEAD는 그대로 나가고, POST·PUT·PATCH는 허용 목록의 `api <METHOD>`가 있을 때만, **DELETE는 허용 목록으로도 열리지 않는다**(`pkg/rawapi`). `--api ads`는 GET·HEAD만 된다.
 
 ## 되돌릴 수 없는 명령
 
@@ -205,7 +225,6 @@ google-cli:
 |---|---|---|
 | 킵 | 구글이 기업 관리자용 API로 소개한다. 하이브 로그인 범위에 없고 `keep` 명령은 내 OAuth 클라이언트로만 쓴다 | [Keep API](https://developers.google.com/workspace/keep/api/guides) |
 | 포토 | 2025-03-31부터 앱이 만든 사진·앨범만 읽는다. 내 사진 전체를 다룰 수 없다 | [Photos API 변경](https://developers.google.com/photos/support/updates) |
-| 광고 | 로그인하는 앱의 구글 클라우드 프로젝트가 접근 등급을 받아야 운영 계정을 부를 수 있다(새 프로젝트는 시험 계정만). 개발자 토큰은 이제 필요 없다 | [접근 등급](https://developers.google.com/google-ads/api/docs/api-policy/developer-token) |
 | 비즈니스 프로필 | 프로젝트마다 사용 신청·승인이 있어야 한다(승인 전 한도 0) | [사전 준비](https://developers.google.com/my-business/content/prereqs) |
 | 지도 | 내 데이터가 아니라 결제 프로젝트에 매이는 API다. 기본은 API 키이고, OAuth는 클라우드 전체 범위(`cloud-platform`)를 요구한다 | [인증](https://developers.google.com/maps/documentation/places/web-service/oauth-token) |
 
@@ -220,7 +239,7 @@ google-cli:
 | 4 | `not_found` | 404 |
 | 5 | `quota` | 429·사용량 한도 |
 | 6 | `network` · `timeout` | 네트워크 |
-| 7 | `forbidden` · `account_type` | 403 · 챗·킵의 계정 종류 가능성 |
+| 7 | `forbidden` · `account_type` · `project_not_approved` | 403 · 챗·킵의 계정 종류 가능성 · 광고 API 접근 등급 모자람 |
 | 8 | `not_allowed` | 허용 목록이 닫은 명령 |
 
 `--agent` 오류는 `{"status":"error","error":{"code":…,"message":…}}`로 stderr에 나간다.

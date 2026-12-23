@@ -8,6 +8,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/hive-ao/go-platform-cli/cli/google/internal/cli/ads"
 	"github.com/hive-ao/go-platform-cli/cli/google/internal/cli/apicmd"
 	"github.com/hive-ao/go-platform-cli/cli/google/internal/cli/auth"
 	"github.com/hive-ao/go-platform-cli/cli/google/internal/cli/calendar"
@@ -49,9 +50,9 @@ func NewRootCmd() *cobra.Command {
 		Use:           "google-cli",
 		SilenceUsage:  true,
 		SilenceErrors: true,
-		Short:         "구글 서비스(지메일·챗·캘린더·드라이브·문서·스프레드시트 등)를 다루는 CLI",
+		Short:         "구글 서비스(지메일·챗·캘린더·드라이브·문서·스프레드시트·광고 조회 등)를 다루는 CLI",
 		Long: `google-cli는 구글 REST API(Gmail·Chat·Calendar·Drive·Keep·Docs·Sheets·Slides·Tasks·People·Forms·Meet·
-Search Console)를 터미널에서 다룬다.
+Search Console·Google Ads)를 터미널에서 다룬다. 광고는 조회만 한다.
 
 인증은 OAuth 2.0 사용자 동의다(설치형 앱, 루프백 리디렉트 + PKCE). 구글 클라우드에 자기 프로젝트를 만들고
 "OAuth 클라이언트 ID(데스크톱 앱)"를 만들어 client_id·client_secret을 설정에 넣은 뒤
@@ -96,5 +97,6 @@ GOOGLE_CLI_CONFIG_DATA에 같은 YAML을 담으면 설정 파일 대신 그 값�
 	cmd.AddCommand(forms.NewCommand())
 	cmd.AddCommand(meet.NewCommand())
 	cmd.AddCommand(searchconsole.NewCommand())
+	cmd.AddCommand(ads.NewCommand())
 	return cmd
 }

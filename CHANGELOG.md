@@ -1,6 +1,7 @@
 # CHANGELOG
 
 ## 2026-12-23
+- google-cli: 구글 광고 조회(`ads accounts·campaigns·report·query`) 추가 — 고치기 호출은 허용 목록으로도 나가지 않는다. 로그인은 `--services ads`. 상세는 changelog/20261223.md
 - google-cli: 문서·스프레드시트·프레젠테이션·할일·연락처·설문지·미트·서치콘솔(조회) 명령과 `api --api` 대상 추가, 동의하지 않은 서비스는 다시 로그인 안내. `tasks delete`·`meet create --access open`은 허용 목록. 상세는 changelog/20261223.md
 - google-cli·youtube-cli·ga4-cli: 키·클라이언트 ID 없이 하이브 클라우드로 로그인·갱신(공용 `pkg/oauthlogin`). 내장 데스크톱 클라이언트 길은 걷어 내고 `builtin_client`는 이 로그인을 뜻한다. ga4-cli에 `auth` 명령 신설. 상세는 changelog/20261223.md
 

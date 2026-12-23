@@ -436,5 +436,8 @@ func (c *Config) configuredLevel(svc google.Service) google.Level {
 	if l, ok := c.Default.Scopes[string(svc)]; ok && l != "" {
 		return google.Level(l)
 	}
+	if svc == google.SvcAds {
+		return google.LevelReadonly
+	}
 	return google.LevelWrite
 }

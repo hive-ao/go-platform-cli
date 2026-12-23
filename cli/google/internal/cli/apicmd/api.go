@@ -37,9 +37,10 @@ func NewCommand() *cobra.Command {
   forms     https://forms.googleapis.com/v1/               예: forms/<ID>
   meet      https://meet.googleapis.com/v2/                예: conferenceRecords
   searchconsole  https://www.googleapis.com/webmasters/v3/  예: sites
+  ads       https://googleads.googleapis.com/v26/     예: customers:listAccessibleCustomers (GET·HEAD만)
 -f key=value는 쿼리 문자열, -X로 메서드를 고른다(기본 GET).
 POST·PUT·PATCH는 allow.yaml의 google-cli에 "api POST"처럼 사람이 적어 둔 메서드만 보내고 본문은 --input <파일|->로 준다.
-DELETE는 allow.yaml로도 열리지 않는다.`,
+DELETE는 allow.yaml로도 열리지 않는다. ads는 GET·HEAD 밖의 어떤 메서드도 열리지 않는다.`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			api, err := google.ParseAPI(which)
@@ -49,6 +50,10 @@ DELETE는 allow.yaml로도 열리지 않는다.`,
 			req, err := f.Parse(args[0], cmd.InOrStdin())
 			if err != nil {
 				return &cliutil.ArgError{Err: err}
+			}
+			// 광고는 허용 목록이 열려 있어도 쓰기 메서드를 보내지 않는다.
+			if api == google.Ads && !rawapi.IsRead(req.Method) {
+				return &rawapi.BlockedError{Msg: cliutil.BinName + " api --api ads는 GET·HEAD만 됩니다 — 광고는 조회만 합니다(조회문은 `ads query`)"}
 			}
 			if err := policy.Check(req); err != nil {
 				return err
@@ -63,6 +68,6 @@ DELETE는 allow.yaml로도 열리지 않는다.`,
 		},
 	}
 	f = rawapi.Bind(cmd.Flags())
-	cmd.Flags().StringVar(&which, "api", "gmail", "대상 API: gmail | chat | calendar | drive | keep | docs | sheets | slides | tasks | contacts | forms | meet | searchconsole")
+	cmd.Flags().StringVar(&which, "api", "gmail", "대상 API: gmail | chat | calendar | drive | keep | docs | sheets | slides | tasks | contacts | forms | meet | searchconsole | ads")
 	return cmd
 }

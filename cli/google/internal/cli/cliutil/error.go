@@ -29,6 +29,7 @@ const (
 	CodeTimeout         = "timeout"
 	CodeNetwork         = "network"
 	CodeAccount         = "account_type"
+	CodeProject         = "project_not_approved"
 	CodeNotAllowed      = guard.Code
 	CodeError           = "error"
 )
@@ -72,6 +73,41 @@ type AccountError struct{ Err error }
 func (e *AccountError) Error() string { return e.Err.Error() + " — " + AccountHint }
 func (e *AccountError) Unwrap() error { return e.Err }
 
+// AdsError는 광고 API 오류에 할 일을 덧붙인다. 갈래는 원 오류를 따른다.
+type AdsError struct {
+	Hint string
+	Err  error
+}
+
+func (e *AdsError) Error() string { return e.Err.Error() + " — " + e.Hint }
+func (e *AdsError) Unwrap() error { return e.Err }
+
+// 광고 API 오류의 안내.
+const (
+	adsProjectHint    = "로그인에 쓴 OAuth 클라이언트의 구글 클라우드 프로젝트(하이브 로그인이면 하이브의 프로젝트)가 운영 계정을 부를 접근 등급(Explorer 이상)을 받지 못했습니다. 로그인 문제가 아니며 다시 로그인해도 풀리지 않습니다"
+	adsQuotaHint      = "광고 API 하루 한도(프로젝트 전체가 나눠 씁니다)나 요청 속도를 넘었습니다. 로그인 문제가 아닙니다 — 시간을 두고 다시 하세요"
+	adsPermissionHint = "이 구글 계정은 그 광고 계정을 볼 수 없습니다. 관리자 계정 아래의 계정이면 --login-customer-id <관리자 계정 ID>를 주세요"
+)
+
+// adsProjectCode는 프로젝트 접근 등급이 모자랄 때의 errorCode다.
+const adsProjectCode = "CLOUD_PROJECT_NOT_APPROVED_FOR_PRODUCTION"
+
+func wrapAds(err error) error {
+	var e *google.APIError
+	if !errors.As(err, &e) || e.API != google.Ads {
+		return err
+	}
+	switch {
+	case google.AdsHasCode(err, adsProjectCode):
+		return &AdsError{Hint: adsProjectHint, Err: err}
+	case google.KindOf(err) == google.KindQuota:
+		return &AdsError{Hint: adsQuotaHint, Err: err}
+	case google.AdsHasCode(err, "USER_PERMISSION_DENIED"):
+		return &AdsError{Hint: adsPermissionHint, Err: err}
+	}
+	return err
+}
+
 // NotAllowedError는 허용 목록이 닫은 명령이다(허용 파일을 못 읽은 경우 포함 — 그때도 아무것도 열리지 않는다).
 type NotAllowedError struct{ Err error }
 
@@ -102,7 +138,7 @@ func wantsHint(err error) bool {
 }
 
 // ExitCode는 종료 코드다: 2 auth, 3 invalid_argument, 4 not_found, 5 quota, 6 network·timeout,
-// 7 forbidden·account_type, 8 not_allowed, 1 그 밖.
+// 7 forbidden·account_type·project_not_approved, 8 not_allowed, 1 그 밖.
 func ExitCode(err error) int {
 	_, exit := classify(err)
 	return exit
@@ -119,7 +155,7 @@ func classify(err error) (string, int) {
 	switch {
 	case errors.As(err, &cloudErr):
 		return cloudErr.Class()
-	case errors.As(err, &naErr), guard.IsNotAllowed(err), rawapi.IsBlocked(err):
+	case errors.As(err, &naErr), guard.IsNotAllowed(err), rawapi.IsBlocked(err), errors.Is(err, google.ErrAdsReadOnly):
 		return CodeNotAllowed, 8
 	case errors.As(err, &authErr):
 		return CodeAuth, 2
@@ -127,6 +163,8 @@ func classify(err error) (string, int) {
 		return CodeInvalidArgument, 3
 	case errors.As(err, &acctErr):
 		return CodeAccount, 7
+	case google.AdsHasCode(err, adsProjectCode):
+		return CodeProject, 7
 	}
 	switch google.KindOf(err) {
 	case google.KindAuth:

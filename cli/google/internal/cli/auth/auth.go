@@ -95,7 +95,7 @@ func newLoginCmd() *cobra.Command {
 		Long: `루프백 리디렉트 + PKCE로 동의를 받고 리프레시 토큰을 ~/.google-cli/token(-프로필).json에 저장한다.
 --services로 이번에 동의할 서비스·수준을 고른다("gmail:readonly,drive,calendar:write"). 수준은
 readonly, write(기본), gmail은 compose·modify, drive는 file(이 앱이 만든 파일만)도 된다.
-서비스: gmail, chat, calendar, drive, keep, docs, sheets, slides, tasks, contacts, forms, meet, searchconsole.
+서비스: gmail, chat, calendar, drive, keep, docs, sheets, slides, tasks, contacts, forms, meet, searchconsole, ads(수준은 readonly 하나 — 적지 않아도 readonly).
 아무것도 고르지 않으면 내 클라이언트는 gmail·chat·calendar·drive·keep을 받는다.
 내 OAuth 클라이언트가 없으면 하이브 클라우드를 거쳐 로그인한다 — 키·클라이언트 ID가 필요 없다.
 --builtin-client는 내 클라이언트가 있어도 그 길로 로그인한다. 그 길은 keep을 받지 않고, 범위를
