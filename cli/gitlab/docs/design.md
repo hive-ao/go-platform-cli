@@ -75,7 +75,10 @@ go-gitlab-cli/
 │   │   │   ├── delete.go     project delete (항상 거부)
 │   │   │   ├── ci.go         project ci view/update — CI/CD 설정(ci_pipeline_variables_minimum_override_role 등), 자체 구조체로 projects/:id 호출
 │   │   │   ├── trigger.go    project trigger list/create — 토큰 마스킹, --out 0600 파일
-│   │   │   └── variable.go   project variable list/set — go-gitlab ProjectVariables 직접 호출, 값 비출력
+│   │   │   └── variable.go   project variable list/set/protect — 값 비출력
+│   │   │   │   └── protected_tag.go  project protected-tag list/add
+│   │   ├── civar/            project/group/instance 변수 공통: 값 없는 결과, 전체 페이지 조회, Protected 바꾸기
+│   │   ├── instance/         instance variable list/protect
 │   │   ├── group/
 │   │   │   ├── group.go      group 서브커맨드 진입점
 │   │   │   ├── list.go       group list
@@ -321,7 +324,7 @@ agent:
 --debug                HTTP 요청/응답 디버그 출력
 ```
 
-`--debug`는 루트 `PersistentPreRunE`에서 `http.DefaultTransport`를 감싸(`cliutil.EnableHTTPDebug`) 모든 GitLab 요청의 메서드·URL·상태 코드와 응답 본문을 stderr에 `[debug]` 줄로 찍는다. SDK `api.NewClient`가 기본 트랜스포트를 쓰므로 커맨드별 호출부는 바꾸지 않는다. 헤더는 찍지 않고, `private_token`·`job_token`·`access_token` 쿼리와 요청에 실린 토큰 값은 URL·본문 어디에 나와도 `[REDACTED]`로 가린다. stdout(결과·`--agent` 봉투)에는 섞이지 않는다.
+`--debug`는 루트 `PersistentPreRunE`에서 `http.DefaultTransport`를 감싸(`cliutil.EnableHTTPDebug`) 모든 GitLab 요청의 메서드·URL·상태 코드와 응답 본문을 stderr에 `[debug]` 줄로 찍는다. SDK `api.NewClient`가 기본 트랜스포트를 쓰므로 커맨드별 호출부는 바꾸지 않는다. 헤더는 찍지 않고, `private_token`·`job_token`·`access_token` 쿼리와 요청에 실린 토큰 값은 URL·본문 어디에 나와도 `[REDACTED]`로 가린다. JSON 응답은 `token`·`*_token` 문자열 칸과, `/variables` 경로의 `value` 및 `key`·`variable_type`을 함께 가진 객체의 `value`도 가린다. `/variables`·`/triggers`·`/pipeline_schedules` 응답을 JSON으로 풀지 못하면 본문 대신 바이트 수만 찍는다. 찍는 글만 바뀌고 명령이 받는 본문은 그대로다. stdout(결과·`--agent` 봉투)에는 섞이지 않는다.
 
 설정 파일 탐색 순서: `--config` 플래그 → 기본값 `~/.gitlab-cli/config.yaml`. (`go-gitlab-clone`도 서브커맨드마다 `--config=<path>` 플래그로 경로를 오버라이드할 수 있다 — 동일 패턴을 따른다.)
 
@@ -336,6 +339,8 @@ agent:
 - `project ci view|update <group/project>` — CI/CD 설정 조회·수정. `ci_pipeline_variables_minimum_override_role`(`no_one_allowed|developer|maintainer|owner`, 값 검증)·`restrict_user_defined_variables`·`ci_config_path`·`build_timeout`·`ci_default_git_depth`를 다루며 준 플래그만 보낸다. `project update`의 `--apply-config`가 섞이지 않게 분리했고, go-gitlab v0.108.0에 override role 필드가 없어 `projects/:id`를 자체 구조체로 읽고 쓴다.
 - `project trigger list|create <group/project>` — 트리거 토큰 조회·생성. 출력의 토큰은 뒤 4자리만 보인다. `create --out <파일>`은 토큰을 0600으로 쓰고(기존 파일은 API 호출 전에 거부) 출력에서 뺀다. 에이전트 모드에서 `--out`이 없으면 호출 전에 오류 — 토큰이 AI 대화에 남지 않게 한다. 수정·삭제는 없다.
 - `project variable list|set <group/project>` — CI 변수 조회·등록. `set`은 같은 KEY·`environment_scope`를 Get해 있으면 Update·없으면(404) Create한다(SDK `ApplyVariables`가 scope·raw를 받지 않아 go-gitlab을 직접 호출). `--value`·`--value-file`(`-`=stdin, 끝 개행 하나 제거) 중 정확히 하나. 출력·`list`에 값을 싣지 않는다. `delete`는 마스킹 값을 되살릴 근거가 없어 만들지 않았다.
+- `project|group variable list|protect`, `instance variable list|protect` — 목록은 끝 페이지까지 읽고 값을 싣지 않는다. `protect`는 목록에서 KEY를 찾아 `protected`만 보낸다(`--off`면 false). 같은 KEY가 여러 scope에 있으면 `--environment-scope` 없이는 바꾸지 않는다. 그룹 수정은 `filter[environment_scope]` 쿼리를 붙인다(go-gitlab 그룹 옵션에 Filter가 없고, 없으면 GitLab이 아무 것이나 고친다). 응답의 scope·종류·Masked·Raw·값이 앞과 다르면 칸 이름만 알리고 오류로 끝낸다. 되돌릴 수 있어 guard·확인 프롬프트가 없다.
+- `project protected-tag list|add` — `add`는 `--create-level`(no_one|developer|maintainer)이 필수다. 같은 이름·같은 권한이면 요청 없이 그대로, 다르거나 사용자·그룹 지정이 섞여 있으면 오류. 해제 명령은 만들지 않는다.
 - `pipeline schedule list|view|create|update|run` — `--project`로 대상 지정. `--input KEY=VALUE`는 스케줄 inputs(`[{name,value}]`), `--var`는 스케줄 변수(create는 스케줄 생성 뒤 변수를 추가, update는 있으면 수정·없으면 생성). inputs가 go-gitlab에 없어 자체 구조체로 호출한다. `run`은 확인 프롬프트(`--yes`·`--agent`로 skip). `update --unset-var KEY`(여러 번)는 스케줄 변수를 떼는 `DELETE …/variables/:key` — 리소스가 아니라 설정 한 항목이라 삭제 정책의 예외이며 `--var`로 다시 붙일 수 있다(없는 키·`--var`와 겹친 키는 호출 전 오류). 스케줄·input 삭제와 소유권 가져오기는 제공하지 않는다.
 - `project delete <group/project>` — **항상 거부한다.** `--help`에는 나오지만 `RunE`가 GitLab API를 호출하지 않고 바로 에러를 반환한다. 저장소·이슈·위키·CI 설정이 통째로 사라지는 되돌릴 수 없는 작업이라, `mr`/`comment`의 삭제(확인 프롬프트로 완화 가능한 수준)와 달리 이 CLI에서는 지원하지 않기로 결정했다. 프로젝트 삭제는 GitLab 웹 UI(Settings > General > Advanced)에서 직접 하도록 안내한다.
 

@@ -14,94 +14,22 @@ import (
 	"github.com/xanzy/go-gitlab"
 
 	api "github.com/hive-ao/go-integrations-sdk/pkg/gitlab"
+	"github.com/hive-ao/go-platform-cli/cli/gitlab/internal/cli/civar"
 	"github.com/hive-ao/go-platform-cli/cli/gitlab/internal/cli/cliutil"
 	"github.com/hive-ao/go-platform-cli/cli/gitlab/internal/config"
 )
 
-// newVariableCmd returns the `variable` command with its list/set
+// newVariableCmd returns the `variable` command with its list/set/protect
 // subcommands. Values are never printed and delete is intentionally absent.
 func newVariableCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "variable",
-		Short: "프로젝트 CI/CD 변수를 조회·등록한다 (값은 출력하지 않는다)",
+		Short: "프로젝트 CI/CD 변수를 조회·등록하고 Protected를 바꾼다 (값은 출력하지 않는다)",
 	}
 
-	cmd.AddCommand(newVariableListCmd(), newVariableSetCmd())
+	cmd.AddCommand(civar.NewListCommand(civar.Project), newVariableSetCmd(), civar.NewProtectCommand(civar.Project))
 
 	return cmd
-}
-
-// variableResult is the human/JSON/YAML view of a CI variable — no value.
-type variableResult struct {
-	Key              string `json:"key" yaml:"key"`
-	Type             string `json:"type" yaml:"type"`
-	Protected        bool   `json:"protected" yaml:"protected"`
-	Masked           bool   `json:"masked" yaml:"masked"`
-	Raw              bool   `json:"raw" yaml:"raw"`
-	EnvironmentScope string `json:"environment_scope" yaml:"environment_scope"`
-}
-
-// String renders variableResult for human-mode output (used via fmt's %v).
-func (r variableResult) String() string {
-	return fmt.Sprintf(
-		"Key:   %s\nType:  %s\nProtected: %t\nMasked:    %t\nRaw:       %t\nScope: %s",
-		r.Key, r.Type, r.Protected, r.Masked, r.Raw, r.EnvironmentScope,
-	)
-}
-
-func newVariableResult(v *gitlab.ProjectVariable) variableResult {
-	return variableResult{
-		Key:              v.Key,
-		Type:             string(v.VariableType),
-		Protected:        v.Protected,
-		Masked:           v.Masked,
-		Raw:              v.Raw,
-		EnvironmentScope: v.EnvironmentScope,
-	}
-}
-
-// variableListResult implements output.Tabler for human-mode rendering.
-type variableListResult []variableResult
-
-// Header implements output.Tabler.
-func (l variableListResult) Header() []string {
-	return []string{"KEY", "TYPE", "PROTECTED", "MASKED", "RAW", "SCOPE"}
-}
-
-// Rows implements output.Tabler.
-func (l variableListResult) Rows() [][]string {
-	rows := make([][]string, len(l))
-	for i, r := range l {
-		rows[i] = []string{r.Key, r.Type, fmt.Sprint(r.Protected), fmt.Sprint(r.Masked), fmt.Sprint(r.Raw), r.EnvironmentScope}
-	}
-	return rows
-}
-
-func newVariableListCmd() *cobra.Command {
-	return &cobra.Command{
-		Use:   "list <group/project>",
-		Short: "프로젝트의 CI/CD 변수 목록을 조회한다 (값 제외)",
-		Args:  cobra.ExactArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
-			cfg, err := config.Load(cmd.Flags())
-			if err != nil {
-				return err
-			}
-			client, err := api.NewClient(cfg.Default.Host, cfg.Default.Token, cfg.Default.Timeout)
-			if err != nil {
-				return err
-			}
-			vars, _, err := client.ProjectVariables.ListVariables(args[0], &gitlab.ListProjectVariablesOptions{PerPage: 100})
-			if err != nil {
-				return err
-			}
-			out := make(variableListResult, len(vars))
-			for i, v := range vars {
-				out[i] = newVariableResult(v)
-			}
-			return cliutil.WriteResult(cmd.OutOrStdout(), cfg, out, nil)
-		},
-	}
 }
 
 func newVariableSetCmd() *cobra.Command {
@@ -157,7 +85,10 @@ func newVariableSetCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			return cliutil.WriteResult(cmd.OutOrStdout(), cfg, newVariableResult(v), nil)
+			return cliutil.WriteResult(cmd.OutOrStdout(), cfg, civar.NewResult(civar.Variable{
+				Key: v.Key, Type: string(v.VariableType), Protected: v.Protected, Masked: v.Masked, Raw: v.Raw,
+				EnvironmentScope: v.EnvironmentScope,
+			}), nil)
 		},
 	}
 

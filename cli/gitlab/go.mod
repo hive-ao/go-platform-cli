@@ -17,7 +17,6 @@ require (
 	github.com/google/go-cmp v0.7.0 // indirect
 	github.com/google/go-querystring v1.1.0 // indirect
 	github.com/hashicorp/go-cleanhttp v0.5.2 // indirect
-	github.com/hashicorp/go-retryablehttp v0.7.7 // indirect
 	github.com/inconshreveable/mousetrap v1.1.0 // indirect
 	github.com/pelletier/go-toml/v2 v2.2.4 // indirect
 	github.com/sagikazarmark/locafero v0.11.0 // indirect
@@ -33,6 +32,7 @@ require (
 )
 
 require (
+	github.com/hashicorp/go-retryablehttp v0.7.7
 	github.com/hive-ao/go-platform-cli/pkg/agent v0.0.0
 	github.com/hive-ao/go-platform-cli/pkg/configsrc v0.0.0
 	github.com/hive-ao/go-platform-cli/pkg/guard v0.0.0

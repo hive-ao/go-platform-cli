@@ -31,6 +31,8 @@ which gitlab-cli
 | `project ci view <group/project>` / `project ci update <group/project> [--pipeline-variables-minimum-override-role no_one_allowed\|developer\|maintainer\|owner] [--ci-config-path] [--build-timeout] [--default-git-depth]` | CI/CD 설정 조회/수정 — 준 플래그만 바뀐다. 잘못된 role은 API 호출 전에 오류 |
 | `project trigger list <group/project>` / `project trigger create <group/project> --description <d> --out <파일>` | 트리거 토큰 조회(뒤 4자리만)/생성. 토큰은 `--out` 파일(0600, 기존 파일 거부)로만 받는다 — `--agent`에서 `--out` 없으면 호출 전 오류. 수정·삭제 없음 |
 | `project variable list <group/project>` / `project variable set <group/project> <KEY> (--value <v>\|--value-file <파일\|->) [--masked] [--protected] [--raw] [--type env_var\|file] [--environment-scope *]` | CI 변수 조회/등록(있으면 수정). 값은 출력에 나오지 않는다. 비밀 값은 `--value-file -`(stdin)로 넘긴다. 삭제 없음 |
+| `project variable protect <group/project> <KEY>` / `group variable list <group>` / `group variable protect <group> <KEY>` / `instance variable list` / `instance variable protect <KEY>` | 그룹·인스턴스 변수 조회(값 제외)와 Protected 바꾸기. `protect`는 `protected`만 보낸다(`--off`로 끈다). 같은 KEY가 여러 scope면 `--environment-scope`(project·group). 인스턴스는 관리자 토큰. 설정 변경이므로 사용자가 요청할 때만 |
+| `project protected-tag list <group/project>` / `project protected-tag add <group/project> <패턴> --create-level no_one\|developer\|maintainer` | 보호 태그 조회/추가. 있는 규칙은 바꾸지 않는다. 해제 없음 |
 | `group list [--search]` / `group create <name> [--parent]` / `group update <group>` | 그룹 조회/생성/수정 |
 | `mr list [--project\|--group]` / `mr view <iid>` | MR 조회 |
 | `mr diff <iid>` | MR 변경 코드(diff) — **AI 코드리뷰용** |

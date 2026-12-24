@@ -10,14 +10,14 @@ import (
 )
 
 // NewCommand returns the `group` command with its list/create/update/
-// delete subcommands.
+// delete/variable subcommands.
 func NewCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "group",
 		Short: "GitLab 그룹을 조회·생성·수정한다",
 	}
 
-	cmd.AddCommand(newListCmd(), newCreateCmd(), newUpdateCmd(), newDeleteCmd())
+	cmd.AddCommand(newListCmd(), newCreateCmd(), newUpdateCmd(), newDeleteCmd(), newVariableCmd())
 
 	return cmd
 }
