@@ -157,7 +157,7 @@ id가 든 판을 내면 누구나 그 앱으로 로그인할 수 있다. 공용 
 - [x] B google · msgraph — #e2003685 `d1ab7b0`
 - [x] C pkg/oauthlogin · github — #330d3c7d `fd5928e`·`a51e4b5`
 - [ ] D gitlab — 미룸(#5fe55b3c)
-- [ ] E ga4 — 미룸(#606ca322)
+- [x] E ga4 — #606ca322 대신 #f300f3d1 `9c38811`(하이브 클라우드 로그인, `cli/ga4/v0.5.0`). 자기 OAuth 클라이언트 로그인은 만들지 않았다
 - [x] F google 프로필 · 내장 지메일·챗 — #46ddd244 (「없는 프로필」 입력 오류는 설정에 `profiles` 구획이 있을 때만 — 구획이 없으면 지금의 인증 오류)
 - [x] F youtube · msgraph 프로필 — 범위를 좁히기 전에 #46ddd244의 프로필 커밋으로 끝냄
 - [x] G(가) id가 빈 google 판 릴리스 — #5c32f91a `cli/google/v0.2.0`(github 0.12.0 · msgraph 0.2.0 · youtube 0.4.0과 함께)
