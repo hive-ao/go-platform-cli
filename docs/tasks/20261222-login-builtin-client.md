@@ -89,6 +89,14 @@
 - 명령: `auth login`(`--builtin-client`·`--no-browser`·`--timeout`·`--print-refresh-token`) · `status` · `export` · `logout`. `status`에는 공통 칸에 더해 `authMethod`(`service_account`·`login`·`adc`)를 둔다. 구글 갱신 토큰은 갱신해도 남으므로 `auth refresh`는 없다.
 - 설정에 없는 프로필이라도 로그인 토큰 파일이 있으면 프로필로 친다.
 
+#### E 남은 것 — 시험 보강 (#606ca322)
+
+로그인 코드는 #f300f3d1 `9c38811`이 넣었다. 그 결정으로 위 규칙 가운데 `client_id`·`client_secret` 칸, 자기 OAuth 클라이언트 로그인, 내장 id(`builtin.go`)는 하지 않는다. 로그인이 거치는 서비스 이름이 하이브 클라우드이므로, 구글 로그인을 설명하는 도움말·오류 글에는 그 이름을 쓴다(공통 계약 7의 예외). 남은 것은 가짜 서버 시험이다.
+
+- 한 설정에 서비스 계정 파일 프로필·로그인 프로필이 있고 ADC도 잡혀 있을 때, 프로필마다 자기 자격으로 API를 부른다. 자격이 바뀌면 시험이 실패해야 한다.
+- 로그인·로그아웃 앞뒤로 설정 파일과 다른 프로필의 토큰 파일 내용이 그대로다.
+- 로그인 토큰으로 Data API(보고서)·Admin API(계정 요약)·`api` 명령이 모두 그 계정의 토큰을 보낸다.
+
 ### F. youtube · google · msgraph 프로필 (A·B 뒤) — #46ddd244
 
 요구(사람 2026-12-22, 그대로): 「같은 계정은 아니야 앱마다 다를수있어 그레서 프로필이 있는거잖나 mcp 설정에 있어 이해하냐?」
@@ -157,7 +165,7 @@ id가 든 판을 내면 누구나 그 앱으로 로그인할 수 있다. 공용 
 - [x] B google · msgraph — #e2003685 `d1ab7b0`
 - [x] C pkg/oauthlogin · github — #330d3c7d `fd5928e`·`a51e4b5`
 - [ ] D gitlab — 미룸(#5fe55b3c)
-- [x] E ga4 — #606ca322 대신 #f300f3d1 `9c38811`(하이브 클라우드 로그인, `cli/ga4/v0.5.0`). 자기 OAuth 클라이언트 로그인은 만들지 않았다
+- [x] E ga4 — #606ca322 대신 #f300f3d1 `9c38811`(하이브 클라우드 로그인, `cli/ga4/v0.5.0`). 자기 OAuth 클라이언트 로그인은 만들지 않았다. 시험 보강은 「E 남은 것」(#606ca322)
 - [x] F google 프로필 · 내장 지메일·챗 — #46ddd244 (「없는 프로필」 입력 오류는 설정에 `profiles` 구획이 있을 때만 — 구획이 없으면 지금의 인증 오류)
 - [x] F youtube · msgraph 프로필 — 범위를 좁히기 전에 #46ddd244의 프로필 커밋으로 끝냄
 - [x] G(가) id가 빈 google 판 릴리스 — #5c32f91a `cli/google/v0.2.0`(github 0.12.0 · msgraph 0.2.0 · youtube 0.4.0과 함께)
