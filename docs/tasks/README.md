@@ -1,5 +1,6 @@
 # 작업 계획
 
+- [ ] [20261224-gitlab-protected-variables](20261224-gitlab-protected-variables.md) — gitlab-cli: 그룹·인스턴스 CI 변수 목록, Protected만 바꾸기, 보호 태그, `--debug` 비밀 가리기 #0f31acc6
 - [ ] [20261222-login-builtin-client](20261222-login-builtin-client.md) — CLI 로그인: 내장 OAuth 클라이언트 자리·PKCE·`auth export`(youtube·google·msgraph), GitHub 기기 코드·GitLab PKCE 로그인 #a2286936
 - [ ] [20261022-monorepo-init](20261022-monorepo-init.md) — 모노레포 뼈대 + mariadb-cli·pkg/mariadb 옮기기 #92687deb
 - [ ] [20261022-mariadb-guard-allowlist](20261022-mariadb-guard-allowlist.md) — mariadb 가드를 선두 키워드 허용 목록으로 #8d0c0870
