@@ -40,13 +40,14 @@ type env struct {
 	cloud   *cloudtest.Cloud
 	api     *url.URL
 	bearers []string
+	paths   []string
 }
 
 func newEnv(t *testing.T) *env {
 	t.Helper()
 	e := &env{t: t, home: t.TempDir()}
 	t.Setenv("HOME", e.home)
-	for _, k := range []string{"GA4_CLI_PROFILE", "GA4_CLI_CREDENTIALS_FILE", "GA4_CLI_PROPERTY", "GA4_CLI_REFRESH_TOKEN", "GA4_CLI_BUILTIN_CLIENT", "GA4_CLI_OUTPUT", "GA4_CLI_AGENT_MODE", config.ConfigDataEnv} {
+	for _, k := range []string{"GA4_CLI_PROFILE", "GA4_CLI_CREDENTIALS_FILE", "GA4_CLI_PROPERTY", "GA4_CLI_REFRESH_TOKEN", "GA4_CLI_BUILTIN_CLIENT", "GA4_CLI_OUTPUT", "GA4_CLI_AGENT_MODE", config.ConfigDataEnv, "GOOGLE_APPLICATION_CREDENTIALS"} {
 		t.Setenv(k, "")
 	}
 	e.cloud = cloudtest.New(t)
@@ -59,6 +60,7 @@ func newEnv(t *testing.T) *env {
 			t.Error("asked Google for a token directly")
 		}
 		e.bearers = append(e.bearers, strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "))
+		e.paths = append(e.paths, r.URL.Path)
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = io.WriteString(w, `{}`)
 	}))

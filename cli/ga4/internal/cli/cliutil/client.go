@@ -13,6 +13,10 @@ import (
 	"github.com/hive-ao/go-platform-cli/cli/ga4/internal/config"
 )
 
+// Endpoint replaces the API base URL, keeping the credential Connect picked.
+// Tests set it to a fake API; it is empty otherwise.
+var Endpoint string
+
 // Connect loads the config from flags and builds the SDK client in one
 // step — every command in this CLI needs exactly this pair. The connection is,
 // in order: a service account file, the profile's login, Application Default
@@ -23,7 +27,7 @@ func Connect(ctx context.Context, flags *pflag.FlagSet) (*config.Config, *ga4.Cl
 		return nil, nil, err
 	}
 
-	opts := ga4.Options{CredentialsFile: cfg.Default.CredentialsFile}
+	opts := ga4.Options{CredentialsFile: cfg.Default.CredentialsFile, Endpoint: Endpoint}
 	if opts.CredentialsFile == "" {
 		src, _, err := LoginSource(cfg)
 		if err != nil {
