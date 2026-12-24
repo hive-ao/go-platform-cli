@@ -14,8 +14,6 @@ import (
 	"github.com/spf13/cobra"
 	"golang.org/x/oauth2"
 
-	"github.com/hive-ao/go-integrations-sdk/pkg/youtube"
-
 	"github.com/hive-ao/go-platform-cli/cli/youtube/internal/cli/cliutil"
 	"github.com/hive-ao/go-platform-cli/cli/youtube/internal/config"
 	"github.com/hive-ao/go-platform-cli/cli/youtube/internal/login"
@@ -56,6 +54,9 @@ type statusResult struct {
 	ClientSource string `json:"clientSource"`
 	// TokenSource is config, file or none.
 	TokenSource string `json:"tokenSource"`
+	// RefreshTokenRotated means the config's refresh_token is out of date and
+	// auth export gives the new value.
+	RefreshTokenRotated bool `json:"refreshTokenRotated"`
 	// GrantedScopes are the scopes a cloud login was given; MissingScopes are
 	// the ones this CLI needs that were left out.
 	GrantedScopes []string `json:"grantedScopes,omitempty"`
@@ -117,6 +118,8 @@ YOUTUBE_CLI_CONFIG_DATA로 설정을 받는 중이면 파일에 저장하지 않
 			if !noBrowser {
 				opts.OpenBrowser = login.OpenBrowser
 			}
+			// The new token beats the config's refresh_token until that value changes.
+			seed := tokenstore.Fingerprint(cfg.Default.RefreshToken)
 			var store login.Store
 			var tok *oauth2.Token
 			var granted []string
@@ -125,14 +128,14 @@ YOUTUBE_CLI_CONFIG_DATA로 설정을 받는 중이면 파일에 저장하지 않
 					return err
 				}
 				if readOnly == nil {
-					store = tokenstore.File{Path: tokenPath, Builtin: true, Granted: granted}
+					store = tokenstore.File{Path: tokenPath, Builtin: true, Granted: granted, Seed: seed}
 					if err := store.Save(cmd.Context(), tok); err != nil {
 						return fmt.Errorf("토큰을 저장할 수 없습니다: %w", err)
 					}
 				}
 			} else {
 				if readOnly == nil {
-					store = tokenstore.File{Path: tokenPath}
+					store = tokenstore.File{Path: tokenPath, Seed: seed}
 				}
 				if tok, err = login.WithConfig(cmd.Context(), client.OAuth, store, opts); err != nil {
 					return err
@@ -143,7 +146,11 @@ YOUTUBE_CLI_CONFIG_DATA로 설정을 받는 중이면 파일에 저장하지 않
 				fmt.Fprintf(cmd.ErrOrStderr(), "허락되지 않은 범위가 있습니다: %s\n", strings.Join(missing, " "))
 			}
 			if cfg.Default.RefreshToken != "" {
-				fmt.Fprintln(cmd.ErrOrStderr(), "설정의 refresh_token이 토큰 파일보다 먼저 쓰입니다 — 새 로그인을 쓰려면 설정 값을 바꾸세요.")
+				msg := "설정의 refresh_token 대신 새 로그인을 씁니다(설정 값을 바꾸면 다시 설정이 쓰입니다) — 설정에 넣을 값은 auth export입니다."
+				if store == nil {
+					msg = "새 로그인은 파일에 저장하지 않았습니다 — 설정의 refresh_token을 바꾸세요."
+				}
+				fmt.Fprintln(cmd.ErrOrStderr(), msg)
 			}
 
 			res := statusResult{Profile: profile, ClientSecretFile: secretPath, ClientSecretFound: fileExists(secretPath),
@@ -178,15 +185,15 @@ func newStatusCmd() *cobra.Command {
 			}
 			res := statusResult{Profile: profile, ClientSecretFile: secretPath, ClientSecretFound: fileExists(secretPath),
 				TokenFile: tokenPath, BuiltinClientReady: true, TokenSource: "none"}
-			builtin := cfg.Default.BuiltinClient
-			file := tokenstore.File{Path: tokenPath}
-			if cfg.Default.RefreshToken != "" {
-				res.LoggedIn, res.TokenSource = true, "config"
-			} else if tok, err := file.Load(cmd.Context()); err == nil {
-				res.LoggedIn, res.TokenSource = true, "file"
-				res.AccessTokenExpiry = expiry(tok.Expiry)
-				builtin = file.BuiltinClient()
-				res.GrantedScopes = file.Scopes()
+			cred, err := cliutil.Resolve(cmd.Context(), cfg)
+			if err != nil {
+				return err
+			}
+			builtin := cred.Builtin
+			res.LoggedIn, res.TokenSource, res.RefreshTokenRotated = cred.Source != "none", cred.Source, cred.Rotated
+			if cred.Source == "file" {
+				res.AccessTokenExpiry = expiry(cred.Expiry)
+				res.GrantedScopes = cred.File.Granted
 				res.MissingScopes = missingScopes(res.GrantedScopes)
 			}
 			// A missing or broken client leaves clientSource empty.
@@ -204,6 +211,7 @@ func newStatusCmd() *cobra.Command {
 				"BUILTIN_CLIENT_READY", fmt.Sprint(res.BuiltinClientReady),
 				"TOKEN_FILE", res.TokenFile,
 				"TOKEN_SOURCE", res.TokenSource,
+				"ROTATED", fmt.Sprint(res.RefreshTokenRotated),
 				"LOGGED_IN", fmt.Sprint(res.LoggedIn),
 				"ACCESS_TOKEN_EXPIRY", res.AccessTokenExpiry), nil)
 		},
@@ -222,26 +230,28 @@ func newExportCmd() *cobra.Command {
 		Short: "지금 쓰는 리프레시 토큰을 내보낸다 (비밀 값이 출력된다)",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			cfg, profile, _, tokenPath, err := resolve(cmd)
+			cfg, profile, _, _, err := resolve(cmd)
 			if err != nil {
 				return err
 			}
 			if err := cfg.CheckProfile(); err != nil {
 				return &cliutil.ArgError{Err: err}
 			}
-			res := exportResult{RefreshToken: cfg.Default.RefreshToken, BuiltinClient: cfg.Default.BuiltinClient}
-			if res.RefreshToken == "" {
-				file := tokenstore.File{Path: tokenPath}
-				tok, err := file.Load(cmd.Context())
-				if err != nil && !errors.Is(err, youtube.ErrNoToken) {
-					return err
+			cred, err := cliutil.Resolve(cmd.Context(), cfg)
+			if err != nil {
+				return err
+			}
+			if cred.Err != nil {
+				return cred.Err
+			}
+			if cred.RefreshToken == "" {
+				return &cliutil.AuthError{Err: fmt.Errorf("내보낼 리프레시 토큰이 없습니다 (프로필 %s)", profile)}
+			}
+			res := exportResult{RefreshToken: cred.RefreshToken, BuiltinClient: cred.Builtin}
+			if cred.Source == "config" {
+				if client, err := cfg.TokenClient(cred.Builtin); err == nil {
+					res.BuiltinClient = client.Builtin()
 				}
-				if tok == nil || tok.RefreshToken == "" {
-					return &cliutil.AuthError{Err: fmt.Errorf("내보낼 리프레시 토큰이 없습니다 (프로필 %s)", profile)}
-				}
-				res.RefreshToken, res.BuiltinClient = tok.RefreshToken, file.BuiltinClient()
-			} else if client, err := cfg.TokenClient(res.BuiltinClient); err == nil {
-				res.BuiltinClient = client.Builtin()
 			}
 			res.Fingerprint = tokenstore.Fingerprint(res.RefreshToken)
 			return cliutil.WriteResult(cmd.OutOrStdout(), cfg, cliutil.View(res,

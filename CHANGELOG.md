@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 2026-12-25
+- youtube-cli: 설정 토큰이 있는 프로필에서 다시 로그인하면 새 토큰을 씀(`auth status`의 `refreshTokenRotated`, `auth export`가 새 값). 상세는 changelog/20261225.md
+
 ## 2026-12-24
 - gitlab-cli: `group|instance variable list`, `project|group|instance variable protect`, `project protected-tag list|add` 추가, `--debug`가 CI 변수 값·토큰을 가림. 상세는 changelog/20261224.md
 

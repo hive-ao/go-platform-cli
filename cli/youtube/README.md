@@ -65,7 +65,7 @@ youtube-cli auth logout           # 이 프로필의 로컬 토큰 파일만 지
 
 ### 파일 없이 쓰기
 
-`default.refresh_token`(환경변수 `YOUTUBE_CLI_REFRESH_TOKEN`)이 있으면 토큰 파일을 읽지도 쓰지도 않는다. 값은 `auth export`(`refresh_token`·`fingerprint`·`builtin_client`)로 얻고, `builtin_client`가 true면 설정에도 `builtin_client: true`를 함께 넣는다. `YOUTUBE_CLI_CONFIG_DATA`로 돌 때는 토큰을 파일에 쓰지 않으므로 로그인은 `auth login --print-refresh-token`(결과의 `refreshToken`)으로 한다.
+`default.refresh_token`(환경변수 `YOUTUBE_CLI_REFRESH_TOKEN`)이 있으면 토큰 파일보다 먼저 쓰고 파일에는 쓰지 않는다. 예외 하나: 그 값이 있는 상태에서 `auth login`으로 다시 로그인하면 토큰 파일이 이긴다(프로필마다 따로, 자기 클라이언트·하이브 로그인 모두). 설정 값이 그대로인 동안 `auth status`가 `refreshTokenRotated: true`이고 `auth export`가 새 토큰을 낸다. 설정의 토큰을 새 값으로 바꾸면 다시 설정이 이긴다. 이 규칙이 생기기 전에 만든 토큰 파일은 설정에 진다 — 한 번 다시 로그인한다. 값은 `auth export`(`refresh_token`·`fingerprint`·`builtin_client`)로 얻고, `builtin_client`가 true면 설정에도 `builtin_client: true`를 함께 넣는다. `YOUTUBE_CLI_CONFIG_DATA`로 돌 때는 토큰을 파일에 쓰지 않으므로 로그인은 `auth login --print-refresh-token`(결과의 `refreshToken`)으로 한다.
 
 ## 설정
 
