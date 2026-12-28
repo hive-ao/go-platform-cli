@@ -7,11 +7,11 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/hive-ao/go-integrations-sdk/pkg/dooray"
 	"github.com/hive-ao/go-platform-cli/cli/dooray/internal/cli/cliutil"
 	"github.com/hive-ao/go-platform-cli/cli/dooray/internal/config"
 	"github.com/hive-ao/go-platform-cli/cli/dooray/internal/mdparse"
 	"github.com/hive-ao/go-platform-cli/cli/dooray/internal/registry"
-	"github.com/hive-ao/go-integrations-sdk/pkg/dooray"
 )
 
 // updateResult is the human/JSON/YAML view of an updated post.
@@ -109,10 +109,7 @@ func newUpdateCmd() *cobra.Command {
 				return err
 			}
 
-			result := updateResult{TaskNumber: taskNumber}
-			if cfg.Dooray.Web != "" {
-				result.URL = cfg.Dooray.Web + "/task/" + postID
-			}
+			result := updateResult{TaskNumber: taskNumber, URL: cliutil.TaskURL(cliutil.WebBase(cmd.Flags(), cfg, client), postID)}
 
 			return cliutil.WriteResult(cmd.OutOrStdout(), cfg, result, nil)
 		},

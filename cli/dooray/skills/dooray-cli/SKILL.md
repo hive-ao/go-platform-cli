@@ -96,6 +96,10 @@ Admin API 전용 커맨드(`member list`/`member get`/`organization list`)는 `d
 { "status": "error", "error": { "code": 404, "message": "project \"DEV2\" not found" } }
 ```
 
+## 웹 링크
+
+`post list`·`post get`·`post create`·`post update`·`wiki create`·`wiki update` 답의 `url`이 웹 주소다(업무는 `postId`도 온다). 주소를 직접 만들지 말고 `url`을 그대로 쓴다. `url`이 없으면 회사 웹 주소를 못 찾은 것이니 링크 없이 답한다(설정의 `web`을 적으면 나온다).
+
 ## 대표 워크플로우 — 스펙 문서로 업무 등록 후 상태 관리
 
 ```bash

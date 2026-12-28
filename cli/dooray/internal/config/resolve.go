@@ -170,6 +170,35 @@ func legacyProfile(cfg *Config) Profile {
 	return Profile{Host: d.Host, Token: d.Token, Web: d.Web, AdminHost: d.AdminHost, AdminToken: d.AdminToken, FileHost: d.FileHost}
 }
 
+// SameTenantWeb returns the web address another profile of the given tenant
+// has in the config file (profiles in name order, then dooray.* when the
+// file has no "default" profile), or "" when there is none.
+func (c *Config) SameTenantWeb(tenant string) string {
+	if tenant == "" {
+		return ""
+	}
+	names := make([]string, 0, len(c.Profiles))
+	for n := range c.Profiles {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	var candidates []Profile
+	for _, n := range names {
+		if p := c.Profiles[n]; p != nil {
+			candidates = append(candidates, *p)
+		}
+	}
+	if c.Profiles[DefaultProfile] == nil {
+		candidates = append(candidates, c.fileDefault)
+	}
+	for _, p := range candidates {
+		if p.Web != "" && strings.EqualFold(TenantOf(p.Token), tenant) {
+			return p.Web
+		}
+	}
+	return ""
+}
+
 func activeName(cfg *Config, flags *pflag.FlagSet) string {
 	if flags != nil {
 		if p, _ := flags.GetString("profile"); p != "" {
@@ -194,6 +223,7 @@ func activeName(cfg *Config, flags *pflag.FlagSet) string {
 // the dooray.* values are used unchanged.
 func selectProfile(cfg *Config, flags *pflag.FlagSet) error {
 	cfg.Active = activeName(cfg, flags)
+	cfg.fileDefault = legacyProfile(cfg)
 
 	if p := cfg.Profiles[cfg.Active]; p != nil {
 		d := &cfg.Dooray

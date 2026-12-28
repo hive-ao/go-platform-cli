@@ -38,7 +38,7 @@ DOORAY_CLI_INIT_TOKEN='tenantA:apiToken' DOORAY_CLI_INIT_ADMIN_TOKEN='…' \
 |---|---|---|
 | `dooray.host` | Dooray API 베이스 URL (예: `https://api.dooray.com`) | ✓ |
 | `dooray.token` | API 토큰 (`tenantId:apiToken` 형식) | ✓ |
-| `dooray.web` | 웹 UI 베이스 URL — 설정 시 등록·수정 후 링크 출력 | |
+| `dooray.web` | 웹 UI 베이스 URL — 답의 업무·위키 링크(`url`)에 쓴다. 비우면 찾아서 쓴다(아래 「웹 링크」) | |
 | `dooray.registry` | 레지스트리 파일 경로 — 기본값: `~/.config/dooray-cli/registry.json` | |
 | `dooray.adminHost` · `dooray.adminToken` | 옛 단일 파일의 Admin — 지금은 `admins.<테넌트>`에 둔다(아래 「Admin API」) | |
 | `dooray.fileHost` | 드라이브 파일 업로드/다운로드/버전갱신 전용 호스트 — 생략 시 SDK가 `dooray.host`에서 자동 유도(`https://api.` → `https://file-api.`). 사내 프록시 등 다른 규칙의 배포에서만 지정 | |
@@ -50,6 +50,17 @@ DOORAY_CLI_INIT_TOKEN='tenantA:apiToken' DOORAY_CLI_INIT_ADMIN_TOKEN='…' \
 우선순위: `CLI 플래그 > DOORAY_CLI_* 환경변수 > config.yaml`
 
 `DOORAY_CLI_CONFIG_DATA` 환경변수에 설정 파일과 같은 YAML 내용을 넣으면 설정 파일(`--config` 포함)을 읽지 않고 그 값으로 동작한다 — 디스크에 설정을 남기지 않고 쓸 때 쓴다. 개별 환경변수·플래그가 그 위에 덮고, 빈 값은 없는 것으로 본다. 이 값이 있으면 설정을 파일에 저장하는 명령은 종료 코드 2로 거절한다.
+
+### 웹 링크
+
+`post list`·`post get`·`post create`·`post update`·`wiki create`·`wiki update`의 답에는 웹 주소 `url`이 있다(업무는 `<웹 주소>/task/<postId>`, 위키는 `<웹 주소>/wiki/<wikiId>/<pageId>`). `post list`·`post get`은 `postId`도 낸다. 웹 주소는 아래 차례로 얻고, 모두 실패하면 `url` 칸만 빠진다.
+
+1. 이 프로필의 `web`
+2. 같은 테넌트인 다른 프로필의 `web`
+3. 캐시에 적어 둔 값(`cache.ttl_minutes` 동안, `--refresh`로 다시 얻는다)
+4. 추정 — 계정 메일 도메인의 첫 마디로 `https://<첫 마디>.<두레이 도메인>`을 만들고, 그 로그인 화면이 열릴 때만(토큰 없이 확인, 3초) 쓴다. API 호스트가 `api.<도메인>` 꼴이 아니거나 gmail.com 같은 공용 메일이면 추정하지 않는다.
+
+추정한 값은 설정 파일에 쓰지 않는다. 메일 도메인과 회사 주소 이름이 다른 회사라면 틀린 주소가 나올 수 있으니 `web`을 적는다.
 
 ### 연결 프로필 (사용자·호스트 여럿)
 

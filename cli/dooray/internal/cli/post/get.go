@@ -8,13 +8,15 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/hive-ao/go-integrations-sdk/pkg/dooray"
 	"github.com/hive-ao/go-platform-cli/cli/dooray/internal/cli/cliutil"
 	"github.com/hive-ao/go-platform-cli/cli/dooray/internal/config"
-	"github.com/hive-ao/go-integrations-sdk/pkg/dooray"
 )
 
 // getResult is the human/JSON/YAML view of a single post's detail.
 type getResult struct {
+	PostID           string            `json:"postId" yaml:"postId"`
+	URL              string            `json:"url,omitempty" yaml:"url,omitempty"`
 	TaskNumber       string            `json:"taskNumber" yaml:"taskNumber"`
 	Subject          string            `json:"subject" yaml:"subject"`
 	Workflow         string            `json:"workflow,omitempty" yaml:"workflow,omitempty"`
@@ -80,6 +82,8 @@ func newGetCmd() *cobra.Command {
 			}
 
 			result := getResult{
+				PostID:     postID,
+				URL:        cliutil.TaskURL(cliutil.WebBase(cmd.Flags(), cfg, client), postID),
 				TaskNumber: detail.TaskNumber,
 				Subject:    detail.Subject,
 				Workflow:   detail.WorkflowName,

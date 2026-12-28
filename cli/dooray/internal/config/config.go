@@ -17,10 +17,13 @@ type Config struct {
 	// Active is the connection profile selected for this run. After Load,
 	// Dooray.Host/Token/Web/AdminHost/AdminToken/FileHost hold that
 	// profile's values (after --host/--token and env overrides).
-	Active string       `mapstructure:"-"`
-	Output OutputConfig `mapstructure:"output"`
-	Agent  AgentConfig  `mapstructure:"agent"`
-	Cache  CacheConfig  `mapstructure:"cache"`
+	Active string `mapstructure:"-"`
+	// fileDefault is the profile "default" as written under dooray.*, kept
+	// before the selected profile overwrites Dooray.
+	fileDefault Profile
+	Output      OutputConfig `mapstructure:"output"`
+	Agent       AgentConfig  `mapstructure:"agent"`
+	Cache       CacheConfig  `mapstructure:"cache"`
 }
 
 // DefaultProfile is the profile used when none is selected, and the name

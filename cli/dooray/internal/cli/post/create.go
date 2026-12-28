@@ -5,11 +5,11 @@ package post
 import (
 	"github.com/spf13/cobra"
 
+	"github.com/hive-ao/go-integrations-sdk/pkg/dooray"
 	"github.com/hive-ao/go-platform-cli/cli/dooray/internal/cli/cliutil"
 	"github.com/hive-ao/go-platform-cli/cli/dooray/internal/config"
 	"github.com/hive-ao/go-platform-cli/cli/dooray/internal/mdparse"
 	"github.com/hive-ao/go-platform-cli/cli/dooray/internal/registry"
-	"github.com/hive-ao/go-integrations-sdk/pkg/dooray"
 )
 
 // createResult is the human/JSON/YAML view of a created post.
@@ -86,10 +86,7 @@ func newCreateCmd() *cobra.Command {
 				return err
 			}
 
-			result := createResult{PostID: postID}
-			if cfg.Dooray.Web != "" {
-				result.URL = cfg.Dooray.Web + "/task/" + postID
-			}
+			result := createResult{PostID: postID, URL: cliutil.TaskURL(cliutil.WebBase(cmd.Flags(), cfg, client), postID)}
 
 			return cliutil.WriteResult(cmd.OutOrStdout(), cfg, result, nil)
 		},

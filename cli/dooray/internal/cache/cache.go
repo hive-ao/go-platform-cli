@@ -19,6 +19,14 @@ type ProjectEntry struct {
 	CachedAt       string `json:"cachedAt"`
 }
 
+// WebEntry holds the company web address found for one tenant. An empty URL
+// records that none could be found, so it is not looked up again until the
+// entry expires.
+type WebEntry struct {
+	URL      string `json:"url"`
+	CachedAt string `json:"cachedAt"`
+}
+
 // Cache is an ephemeral, TTL-bound store of Dooray API lookups, distinct
 // from internal/registry (a permanent, user-created ledger of what was
 // registered). Cache entries expire and are safe to delete or overwrite at
@@ -27,6 +35,7 @@ type ProjectEntry struct {
 type Cache struct {
 	Version  int                      `json:"version"`
 	Projects map[string]*ProjectEntry `json:"projects"`
+	Webs     map[string]*WebEntry     `json:"webs,omitempty"`
 }
 
 // DefaultPath returns the default cache file path (~/.config/dooray-cli/cache.json).
@@ -129,7 +138,30 @@ func (c *Cache) SetProject(code, id, wikiID, driveID, wikiHomePageID string) {
 	entry.CachedAt = time.Now().Format(time.RFC3339)
 }
 
+// Web returns the cached web address entry for tenant if present and not
+// older than ttl, or nil otherwise.
+func (c *Cache) Web(tenant string, ttl time.Duration) *WebEntry {
+	entry, ok := c.Webs[tenant]
+	if !ok || entry == nil {
+		return nil
+	}
+	cachedAt, err := time.Parse(time.RFC3339, entry.CachedAt)
+	if err != nil || time.Since(cachedAt) > ttl {
+		return nil
+	}
+	return entry
+}
+
+// SetWeb records the web address of tenant; url "" records "not found".
+func (c *Cache) SetWeb(tenant, url string) {
+	if c.Webs == nil {
+		c.Webs = make(map[string]*WebEntry)
+	}
+	c.Webs[tenant] = &WebEntry{URL: url, CachedAt: time.Now().Format(time.RFC3339)}
+}
+
 // Clear removes all cached entries.
 func (c *Cache) Clear() {
 	c.Projects = make(map[string]*ProjectEntry)
+	c.Webs = nil
 }

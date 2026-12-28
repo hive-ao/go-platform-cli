@@ -7,9 +7,9 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/hive-ao/go-integrations-sdk/pkg/dooray"
 	"github.com/hive-ao/go-platform-cli/cli/dooray/internal/cli/cliutil"
 	"github.com/hive-ao/go-platform-cli/cli/dooray/internal/config"
-	"github.com/hive-ao/go-integrations-sdk/pkg/dooray"
 	"github.com/hive-ao/go-platform-cli/cli/dooray/internal/mdparse"
 	"github.com/hive-ao/go-platform-cli/cli/dooray/internal/registry"
 )
@@ -78,10 +78,7 @@ func newCreateCmd() *cobra.Command {
 				return err
 			}
 
-			result := pageResult{PageID: pageID, Referrers: referrers}
-			if cfg.Dooray.Web != "" {
-				result.URL = cfg.Dooray.Web + "/wiki/" + wikiID + "/" + pageID
-			}
+			result := pageResult{PageID: pageID, Referrers: referrers, URL: cliutil.WikiURL(cliutil.WebBase(cmd.Flags(), cfg, client), wikiID, pageID)}
 
 			return cliutil.WriteResult(cmd.OutOrStdout(), cfg, result, nil)
 		},

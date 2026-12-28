@@ -5,13 +5,15 @@ package post
 import (
 	"github.com/spf13/cobra"
 
+	"github.com/hive-ao/go-integrations-sdk/pkg/dooray"
 	"github.com/hive-ao/go-platform-cli/cli/dooray/internal/cli/cliutil"
 	"github.com/hive-ao/go-platform-cli/cli/dooray/internal/config"
-	"github.com/hive-ao/go-integrations-sdk/pkg/dooray"
 )
 
 // listItem is the human/JSON/YAML view of one post in `post list`.
 type listItem struct {
+	PostID     string `json:"postId" yaml:"postId"`
+	URL        string `json:"url,omitempty" yaml:"url,omitempty"`
 	Number     int    `json:"number" yaml:"number"`
 	TaskNumber string `json:"taskNumber" yaml:"taskNumber"`
 	Subject    string `json:"subject" yaml:"subject"`
@@ -108,9 +110,13 @@ func newListCmd() *cobra.Command {
 				return err
 			}
 
+			web := ""
+			if len(posts) > 0 {
+				web = cliutil.WebBase(cmd.Flags(), cfg, client)
+			}
 			result := make(listResult, len(posts))
 			for i, p := range posts {
-				result[i] = listItem{Number: p.Number, TaskNumber: p.TaskNumber, Subject: p.Subject, Workflow: p.WorkflowName, Closed: p.Closed}
+				result[i] = listItem{PostID: p.ID, URL: cliutil.TaskURL(web, p.ID), Number: p.Number, TaskNumber: p.TaskNumber, Subject: p.Subject, Workflow: p.WorkflowName, Closed: p.Closed}
 			}
 
 			meta := &cliutil.Meta{Total: total, Page: page, PerPage: size}
