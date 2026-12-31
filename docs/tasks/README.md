@@ -1,5 +1,6 @@
 # 작업 계획
 
+- [ ] [20261231-login-return-to](20261231-login-return-to.md) — google·youtube·ga4: `auth login --return-to`로 구글 로그인을 다른 기기 브라우저에서 끝내기(정본은 하이브 저장소) #f48f842d
 - [ ] [20261228-dooray-post-url](20261228-dooray-post-url.md) — dooray-cli: `post list`·`post get` 답에 업무 id와 웹 주소, 회사 주소를 묻지 않고 얻기 #95ee3aa1
 - [ ] [20261224-gitlab-protected-variables](20261224-gitlab-protected-variables.md) — gitlab-cli: 그룹·인스턴스 CI 변수 목록, Protected만 바꾸기, 보호 태그, `--debug` 비밀 가리기 #0f31acc6
 - [ ] [20261222-login-builtin-client](20261222-login-builtin-client.md) — CLI 로그인: 내장 OAuth 클라이언트 자리·PKCE·`auth export`(youtube·google·msgraph), GitHub 기기 코드·GitLab PKCE 로그인 #a2286936
