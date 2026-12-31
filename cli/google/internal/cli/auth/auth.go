@@ -109,6 +109,12 @@ readonly, write(기본), gmail은 compose·modify, drive는 file(이 앱이 만�
 			if err != nil {
 				return err
 			}
+			returnTo, _ := cmd.Flags().GetString("return-to")
+			if cmd.Flags().Changed("return-to") {
+				if err := oauthlogin.CheckReturnTo(returnTo); err != nil {
+					return cliutil.Args("%v", err)
+				}
+			}
 			printRT, _ := cmd.Flags().GetBool("print-refresh-token")
 			if b, _ := cmd.Flags().GetBool("builtin-client"); b {
 				cfg.Default.BuiltinClient = true
@@ -125,6 +131,9 @@ readonly, write(기본), gmail은 compose·modify, drive는 file(이 앱이 만�
 			}
 			services, _ := cmd.Flags().GetString("services")
 			cloud := cl.Source == config.SourceBuiltin
+			if returnTo != "" && !cloud {
+				return cliutil.Args("--return-to는 하이브 로그인에서만 씁니다 — 내 OAuth 클라이언트가 있으면 --builtin-client를 함께 주세요")
+			}
 			prof, err := cfg.LoginProfile(cliutil.Split(services), cloud)
 			if err != nil {
 				return cliutil.Args("%v", err)
@@ -153,6 +162,7 @@ readonly, write(기본), gmail은 compose·modify, drive는 file(이 앱이 만�
 			opts := loginHook(&oc)
 			opts.Out = cmd.ErrOrStderr()
 			opts.Timeout = timeout
+			opts.ReturnTo = returnTo
 			if !noBrowser && opts.OpenBrowser == nil {
 				opts.OpenBrowser = login.OpenBrowser
 			}
@@ -207,6 +217,7 @@ readonly, write(기본), gmail은 compose·modify, drive는 file(이 앱이 만�
 	cmd.Flags().Duration("timeout", 5*time.Minute, "브라우저 응답을 기다리는 시간")
 	cmd.Flags().Bool("print-refresh-token", false, "결과에 리프레시 토큰을 싣는다 (비밀 값 — 키 저장소에 넣을 때만)")
 	cmd.Flags().Bool("builtin-client", false, "내 OAuth 클라이언트가 있어도 하이브 클라우드로 로그인한다 (설정의 builtin_client와 같다)")
+	cmd.Flags().String("return-to", "", "다른 기기의 브라우저에서 동의를 끝낼 때 돌아올 https 주소 (하이브 로그인만. 브라우저를 열지 않고 stderr에 web_login JSON 한 줄을 쓴다)")
 	return cmd
 }
 
@@ -339,8 +350,9 @@ func newBuiltinCmd() *cobra.Command {
 				BuiltinClientReady bool     `json:"builtinClientReady" yaml:"builtinClientReady"`
 				ReadyServices      []string `json:"readyServices" yaml:"readyServices"`
 				NotReadyReason     string   `json:"notReadyReason,omitempty" yaml:"notReadyReason,omitempty"`
-			}{st.Ready, st.Services, st.Reason}, "BUILTIN_CLIENT_READY", fmt.Sprint(st.Ready),
-				"READY_SERVICES", strings.Join(st.Services, " "), "NOT_READY_REASON", st.Reason), nil)
+				WebReturn          bool     `json:"webReturn" yaml:"webReturn"`
+			}{st.Ready, st.Services, st.Reason, true}, "BUILTIN_CLIENT_READY", fmt.Sprint(st.Ready),
+				"READY_SERVICES", strings.Join(st.Services, " "), "NOT_READY_REASON", st.Reason, "WEB_RETURN", "true"), nil)
 		},
 	}
 }

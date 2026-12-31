@@ -63,6 +63,19 @@ youtube-cli auth logout           # 이 프로필의 로컬 토큰 파일만 지
 
 `auth builtin`은 `builtinClientReady`·`readyServices`와, 준비가 안 됐으면 `notReadyReason`(`preparing`·`unreachable`)을 낸다.
 
+### 다른 기기의 브라우저에서 로그인 (`--return-to`)
+
+`auth login`을 실행한 PC가 아닌 곳(폰 등)에서 동의를 끝낼 때 부른 프로그램이 쓴다.
+
+```bash
+youtube-cli auth login --return-to https://example.com/oauth/return --timeout 10m
+```
+
+- 하이브 로그인에서만 된다 — 내 OAuth 클라이언트가 설정돼 있으면 `--builtin-client`를 함께 준다(아니면 입력 오류). 주소는 계정 정보와 조각(`#`)이 없는 `https`여야 한다. 쿼리는 그대로 보낸다.
+- 브라우저를 열지 않고 stderr에 JSON 한 줄을 쓴다: `{"web_login":{"login_id":"…","login_url":"https://…","callback":"http://127.0.0.1:<포트>/callback"}}`. 부른 프로그램은 `login_url`을 사용자의 브라우저에서 열고, 동의 뒤 돌아올 주소가 받은 `login_id`·`ticket`(거부면 `error`)을 `callback`의 쿼리로 넘긴다.
+- 클라우드가 이 길을 받지 않으면 `{"web_login":{"error":"unsupported"}}` 한 줄을 쓰고 종료 코드 3으로 끝난다.
+- `auth builtin`의 `webReturn: true`는 이 실행 파일이 `--return-to`를 안다는 뜻이다(클라우드 상태가 아니다).
+
 ### 파일 없이 쓰기
 
 `default.refresh_token`(환경변수 `YOUTUBE_CLI_REFRESH_TOKEN`)이 있으면 토큰 파일보다 먼저 쓰고 파일에는 쓰지 않는다. 예외 하나: 그 값이 있는 상태에서 `auth login`으로 다시 로그인하면 토큰 파일이 이긴다(프로필마다 따로, 자기 클라이언트·하이브 로그인 모두). 설정 값이 그대로인 동안 `auth status`가 `refreshTokenRotated: true`이고 `auth export`가 새 토큰을 낸다. 설정의 토큰을 새 값으로 바꾸면 다시 설정이 이긴다. 이 규칙이 생기기 전에 만든 토큰 파일은 설정에 진다 — 한 번 다시 로그인한다. 값은 `auth export`(`refresh_token`·`fingerprint`·`builtin_client`)로 얻고, `builtin_client`가 true면 설정에도 `builtin_client: true`를 함께 넣는다. `YOUTUBE_CLI_CONFIG_DATA`로 돌 때는 토큰을 파일에 쓰지 않으므로 로그인은 `auth login --print-refresh-token`(결과의 `refreshToken`)으로 한다.

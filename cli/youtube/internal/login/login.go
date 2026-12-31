@@ -34,6 +34,10 @@ type Options struct {
 	OpenBrowser func(url string) error
 	// Timeout bounds the wait for the browser redirect; zero means 5 minutes.
 	Timeout time.Duration
+	// ReturnTo, when set, makes Cloud finish the login in a browser on another
+	// device (oauthlogin.Cloud.WebLogin): Out gets only the web_login line and
+	// no browser is opened.
+	ReturnTo string
 }
 
 // Login runs the OAuth loopback flow for a desktop-app client: it listens on
@@ -114,7 +118,14 @@ func (o Options) timeout() time.Duration {
 func Cloud(ctx context.Context, opts Options) (*oauth2.Token, []string, error) {
 	wctx, cancel := context.WithTimeout(ctx, opts.timeout())
 	defer cancel()
-	t, err := oauthlogin.Cloud{}.Login(wctx, map[string]string{"youtube": "write"}, opts.show)
+	services := map[string]string{"youtube": "write"}
+	var t oauthlogin.CloudToken
+	var err error
+	if opts.ReturnTo != "" {
+		t, err = oauthlogin.Cloud{}.WebLogin(wctx, services, opts.ReturnTo, opts.Out)
+	} else {
+		t, err = oauthlogin.Cloud{}.Login(wctx, services, opts.show)
+	}
 	if err != nil {
 		return nil, nil, err
 	}

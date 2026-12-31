@@ -98,6 +98,12 @@ YOUTUBE_CLI_CONFIG_DATA로 설정을 받는 중이면 파일에 저장하지 않
 			if err != nil {
 				return err
 			}
+			returnTo, _ := cmd.Flags().GetString("return-to")
+			if cmd.Flags().Changed("return-to") {
+				if err := oauthlogin.CheckReturnTo(returnTo); err != nil {
+					return cliutil.Args("%v", err)
+				}
+			}
 			printRT, _ := cmd.Flags().GetBool("print-refresh-token")
 			readOnly := configsrc.CheckWritable(config.ConfigDataEnv)
 			if readOnly != nil && !printRT {
@@ -112,9 +118,13 @@ YOUTUBE_CLI_CONFIG_DATA로 설정을 받는 중이면 파일에 저장하지 않
 				return cliutil.ClientError(cfg, err)
 			}
 
+			if returnTo != "" && !client.Builtin() {
+				return cliutil.Args("--return-to는 하이브 로그인에서만 씁니다 — 내 OAuth 클라이언트가 있으면 --builtin-client를 함께 주세요")
+			}
+
 			noBrowser, _ := cmd.Flags().GetBool("no-browser")
 			timeout, _ := cmd.Flags().GetDuration("timeout")
-			opts := login.Options{Out: cmd.ErrOrStderr(), Timeout: timeout}
+			opts := login.Options{Out: cmd.ErrOrStderr(), Timeout: timeout, ReturnTo: returnTo}
 			if !noBrowser {
 				opts.OpenBrowser = login.OpenBrowser
 			}
@@ -171,6 +181,7 @@ YOUTUBE_CLI_CONFIG_DATA로 설정을 받는 중이면 파일에 저장하지 않
 	cmd.Flags().Duration("timeout", 5*time.Minute, "브라우저 응답을 기다리는 시간")
 	cmd.Flags().Bool("builtin-client", false, "내 OAuth 클라이언트가 있어도 하이브 클라우드로 로그인")
 	cmd.Flags().Bool("print-refresh-token", false, "결과에 리프레시 토큰을 싣는다 (비밀 값 — 키 저장소에 넣을 때만)")
+	cmd.Flags().String("return-to", "", "다른 기기의 브라우저에서 동의를 끝낼 때 돌아올 https 주소 (하이브 로그인만. 브라우저를 열지 않고 stderr에 web_login JSON 한 줄을 쓴다)")
 	return cmd
 }
 
@@ -287,8 +298,9 @@ func newBuiltinCmd() *cobra.Command {
 				BuiltinClientReady bool     `json:"builtinClientReady"`
 				ReadyServices      []string `json:"readyServices"`
 				NotReadyReason     string   `json:"notReadyReason,omitempty"`
-			}{st.Ready, st.Services, st.Reason}, "BUILTIN_CLIENT_READY", fmt.Sprint(st.Ready),
-				"READY_SERVICES", strings.Join(st.Services, " "), "NOT_READY_REASON", st.Reason), nil)
+				WebReturn          bool     `json:"webReturn"`
+			}{st.Ready, st.Services, st.Reason, true}, "BUILTIN_CLIENT_READY", fmt.Sprint(st.Ready),
+				"READY_SERVICES", strings.Join(st.Services, " "), "NOT_READY_REASON", st.Reason, "WEB_RETURN", "true"), nil)
 		},
 	}
 }

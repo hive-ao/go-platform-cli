@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 2026-12-31
+- google-cli·youtube-cli·ga4-cli: `auth login --return-to` — 구글 로그인을 다른 기기의 브라우저에서 끝냄, `auth builtin`에 `webReturn`, ga4-cli가 윈도우에서 브라우저를 엶. 상세는 changelog/20261231.md
+
 ## 2026-12-25
 - youtube-cli: 설정 토큰이 있는 프로필에서 다시 로그인하면 새 토큰을 씀(`auth status`의 `refreshTokenRotated`, `auth export`가 새 값). 상세는 changelog/20261225.md
 

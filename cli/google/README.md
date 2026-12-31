@@ -59,6 +59,19 @@ google-cli auth logout                                 # 이 프로필의 로컬
 - **설정에 토큰이 있는 프로필에서 다시 로그인하면** 새 토큰(토큰 파일)이 설정 값보다 먼저 쓰인다. `auth status`의 `refreshTokenRotated`가 `true`이고 `auth export`가 새 값을 낸다. 설정의 `refresh_token`을 다른 값으로 바꾸면 다시 설정이 이긴다.
 - 토큰이 없거나 철회되면 모든 명령이 `auth` 오류(종료 코드 2)를 낸다.
 
+### 다른 기기의 브라우저에서 로그인 (`--return-to`)
+
+`auth login`을 실행한 PC가 아닌 곳(폰 등)에서 동의를 끝낼 때 부른 프로그램이 쓴다.
+
+```bash
+google-cli auth login --return-to https://example.com/oauth/return --timeout 10m
+```
+
+- 하이브 로그인에서만 된다 — 내 OAuth 클라이언트가 설정돼 있으면 `--builtin-client`를 함께 준다(아니면 입력 오류). 주소는 계정 정보와 조각(`#`)이 없는 `https`여야 한다. 쿼리는 그대로 보낸다.
+- 브라우저를 열지 않고 stderr에 JSON 한 줄을 쓴다: `{"web_login":{"login_id":"…","login_url":"https://…","callback":"http://127.0.0.1:<포트>/callback"}}`. 부른 프로그램은 `login_url`을 사용자의 브라우저에서 열고, 동의 뒤 돌아올 주소가 받은 `login_id`·`ticket`(거부면 `error`)을 `callback`의 쿼리로 넘긴다.
+- 클라우드가 이 길을 받지 않으면 `{"web_login":{"error":"unsupported"}}` 한 줄을 쓰고 종료 코드 3으로 끝난다.
+- `auth builtin`의 `webReturn: true`는 이 실행 파일이 `--return-to`를 안다는 뜻이다(클라우드 상태가 아니다).
+
 ### 프로필마다 클라이언트·토큰
 
 `profiles.<이름>`에 `client_id`·`client_secret`·`client_secret_file`·`refresh_token`·`builtin_client`·`scopes`를 둔다. 파일 설정과 `GOOGLE_CLI_CONFIG_DATA`에서 같고, 이름은 적힌 그대로 비교한다. `timeout`·`output`·`agent`는 프로필에 두지 않는다. `config show --profile <이름>`은 합쳐진 값을 보여 준다.

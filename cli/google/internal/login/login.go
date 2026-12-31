@@ -30,6 +30,9 @@ type Options struct {
 	Timeout time.Duration
 	// HTTP는 토큰 교환에 쓰는 클라이언트다(테스트용). nil이면 기본.
 	HTTP *http.Client
+	// ReturnTo가 있으면 Cloud는 다른 기기의 브라우저에서 끝내는 로그인을 하고
+	// (oauthlogin.Cloud.WebLogin) Out에 알리는 줄만 쓴다. 브라우저는 열지 않는다.
+	ReturnTo string
 }
 
 // Login은 설치형 앱의 루프백 + PKCE 흐름을 돌린다: 127.0.0.1의 임의 포트를 열고,
@@ -95,7 +98,13 @@ func Cloud(ctx context.Context, services map[google.Service]google.Level, opts O
 	}
 	wctx, cancel := context.WithTimeout(ctx, opts.timeout())
 	defer cancel()
-	t, err := oauthlogin.Cloud{}.Login(wctx, req, opts.show)
+	var t oauthlogin.CloudToken
+	var err error
+	if opts.ReturnTo != "" {
+		t, err = oauthlogin.Cloud{}.WebLogin(wctx, req, opts.ReturnTo, opts.Out)
+	} else {
+		t, err = oauthlogin.Cloud{}.Login(wctx, req, opts.show)
+	}
 	if err != nil {
 		return nil, err
 	}

@@ -47,6 +47,8 @@ type Cloud struct {
 	FailCode   string
 	// Rotate면 refresh가 새 갱신 토큰을 준다.
 	Rotate bool
+	// RejectWebReturn이면 https return_to를 400 bad_return_to로 거절한다(옛 클라우드).
+	RejectWebReturn bool
 
 	mu       sync.Mutex
 	requests []Request
@@ -135,10 +137,19 @@ func (c *Cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		}
+		web := strings.HasPrefix(str("return_to"), "https://")
+		if web && c.RejectWebReturn {
+			reply(w, 400, map[string]any{"error": "bad_return_to"})
+			return
+		}
 		scopes := c.scopes(services)
 		id := fmt.Sprintf("login-%d", len(c.logins)+1)
 		c.logins[id] = &login{returnTo: str("return_to"), challenge: str("code_challenge"), secret: "secret-" + id, account: c.Account, scopes: scopes}
-		reply(w, 200, map[string]any{"login_id": id, "secret": "secret-" + id, "google_url": c.URL + "/consent?login_id=" + id, "scopes": scopes})
+		consent := "google_url"
+		if web {
+			consent = "login_url"
+		}
+		reply(w, 200, map[string]any{"login_id": id, "secret": "secret-" + id, consent: c.URL + "/consent?login_id=" + id, "scopes": scopes})
 	case "/consent":
 		l := c.logins[r.URL.Query().Get("login_id")]
 		q := url.Values{"login_id": {r.URL.Query().Get("login_id")}}
@@ -148,7 +159,16 @@ func (c *Cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			l.ticket = "ticket-" + q.Get("login_id")
 			q.Set("ticket", l.ticket)
 		}
-		http.Redirect(w, r, l.returnTo+"?"+q.Encode(), http.StatusFound)
+		to, err := url.Parse(l.returnTo)
+		if err != nil {
+			reply(w, 400, map[string]any{"error": "bad_return_to"})
+			return
+		}
+		if to.RawQuery != "" {
+			to.RawQuery += "&"
+		}
+		to.RawQuery += q.Encode()
+		http.Redirect(w, r, to.String(), http.StatusFound)
 	case "/auth/google/take":
 		l := c.logins[str("login_id")]
 		sum := sha256.Sum256([]byte(str("code_verifier")))

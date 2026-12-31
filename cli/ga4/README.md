@@ -45,6 +45,19 @@ ga4-cli auth logout                     # 이 프로필의 토큰 파일만 지�
 
 파일 없이 쓰려면 `auth export` 값을 `refresh_token`·`builtin_client: true`(프로필 또는 `default`, 환경 변수 `GA4_CLI_REFRESH_TOKEN`·`GA4_CLI_BUILTIN_CLIENT`)로 넣는다. `GA4_CLI_CONFIG_DATA`로 돌 때는 토큰을 파일에 쓰지 않는다. `builtin_client` 없이 준 토큰은 클라우드로 보내지 않는다.
 
+### 다른 기기의 브라우저에서 로그인 (`--return-to`)
+
+`auth login`을 실행한 PC가 아닌 곳(폰 등)에서 동의를 끝낼 때 부른 프로그램이 쓴다.
+
+```bash
+ga4-cli auth login --return-to https://example.com/oauth/return --timeout 10m
+```
+
+- 주소는 계정 정보와 조각(`#`)이 없는 `https`여야 한다. 쿼리는 그대로 보낸다.
+- 브라우저를 열지 않고 stderr에 JSON 한 줄을 쓴다: `{"web_login":{"login_id":"…","login_url":"https://…","callback":"http://127.0.0.1:<포트>/callback"}}`. 부른 프로그램은 `login_url`을 사용자의 브라우저에서 열고, 동의 뒤 돌아올 주소가 받은 `login_id`·`ticket`(거부면 `error`)을 `callback`의 쿼리로 넘긴다.
+- 클라우드가 이 길을 받지 않으면 `{"web_login":{"error":"unsupported"}}` 한 줄을 쓰고 종료 코드 3으로 끝난다.
+- `auth builtin`의 `webReturn: true`는 이 실행 파일이 `--return-to`를 안다는 뜻이다(클라우드 상태가 아니다).
+
 ## 서비스 계정 준비
 
 서비스 계정 키(JSON)로도 인증한다. Google Cloud와 GA에서 한 번 준비한다.

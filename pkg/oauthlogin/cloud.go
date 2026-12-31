@@ -112,6 +112,7 @@ type cloudResponse struct {
 	LoginID      string      `json:"login_id"`
 	Secret       string      `json:"secret"`
 	GoogleURL    string      `json:"google_url"`
+	LoginURL     string      `json:"login_url"`
 	AccessToken  string      `json:"access_token"`
 	RefreshToken string      `json:"refresh_token"`
 	ExpiresIn    json.Number `json:"expires_in"`
@@ -178,13 +179,20 @@ func errorCode(s string) string {
 	return s
 }
 
-// OpenBrowser는 기본 브라우저로 url을 연다(macOS open, Linux xdg-open).
+// OpenBrowser는 기본 브라우저로 url을 연다(macOS open, Linux xdg-open, Windows rundll32).
 func OpenBrowser(url string) error {
-	name := "xdg-open"
-	if runtime.GOOS == "darwin" {
-		name = "open"
+	name, args := browserCommand(runtime.GOOS, url)
+	return exec.Command(name, args...).Start()
+}
+
+func browserCommand(goos, url string) (string, []string) {
+	switch goos {
+	case "darwin":
+		return "open", []string{url}
+	case "windows":
+		return "rundll32", []string{"url.dll,FileProtocolHandler", url}
 	}
-	return exec.Command(name, url).Start()
+	return "xdg-open", []string{url}
 }
 
 // Status는 로그인할 수 있는지 묻는다. 끝점이 아직 없는 서버(404)는 준비 안 됨이고,
@@ -231,6 +239,53 @@ func (r *cloudResponse) token() (CloudToken, error) {
 // ticket을 받아 take로 토큰을 한 번 가져온다. show는 동의 주소를 받는다.
 // ctx가 끝나면 그만둔다.
 func (c Cloud) Login(ctx context.Context, services map[string]string, show func(authURL string)) (CloudToken, error) {
+	return c.login(ctx, services, "", func(start *cloudResponse, _ string) { show(start.GoogleURL) })
+}
+
+// CheckReturnTo는 WebLogin에 줄 돌아올 주소를 검사한다: https이고 호스트가 있으며
+// 계정 정보와 조각이 없어야 한다.
+func CheckReturnTo(returnTo string) error {
+	u, err := url.Parse(returnTo)
+	if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil || strings.Contains(returnTo, "#") {
+		return errors.New("--return-to는 계정 정보와 조각(#)이 없는 https 주소여야 합니다")
+	}
+	return nil
+}
+
+// WebLogin은 다른 기기의 브라우저에서 끝내는 Login이다. 클라우드는 동의 뒤 브라우저를
+// returnTo로 보내고, 그 주소를 받은 쪽이 login_id와 ticket을 이 루프백에 넘긴다.
+// out에는 여는 주소와 루프백을 JSON 한 줄로 알린다(부른 프로그램이 읽는다). 브라우저는
+// 열지 않는다. 클라우드가 returnTo를 받지 않으면 error가 unsupported인 줄을 쓴다.
+func (c Cloud) WebLogin(ctx context.Context, services map[string]string, returnTo string, out io.Writer) (CloudToken, error) {
+	if err := CheckReturnTo(returnTo); err != nil {
+		return CloudToken{}, err
+	}
+	t, err := c.login(ctx, services, returnTo, func(start *cloudResponse, callback string) {
+		writeWebLogin(out, webLogin{LoginID: start.LoginID, LoginURL: start.LoginURL, Callback: callback})
+	})
+	var ce *CloudError
+	if errors.As(err, &ce) && ce.Status == http.StatusBadRequest && ce.Code == "bad_return_to" {
+		writeWebLogin(out, webLogin{Error: "unsupported"})
+	}
+	return t, err
+}
+
+type webLogin struct {
+	LoginID  string `json:"login_id,omitempty"`
+	LoginURL string `json:"login_url,omitempty"`
+	Callback string `json:"callback,omitempty"`
+	Error    string `json:"error,omitempty"`
+}
+
+func writeWebLogin(out io.Writer, w webLogin) {
+	enc := json.NewEncoder(out)
+	enc.SetEscapeHTML(false)
+	_ = enc.Encode(map[string]webLogin{"web_login": w})
+}
+
+// login은 Login과 WebLogin의 공통 흐름이다. returnTo가 비면 루프백이 돌아올 주소다.
+// started는 루프백이 콜백을 받을 수 있게 된 뒤에 한 번 불린다.
+func (c Cloud) login(ctx context.Context, services map[string]string, returnTo string, started func(start *cloudResponse, callback string)) (CloudToken, error) {
 	verifier := randomString()
 	sum := sha256.Sum256([]byte(verifier))
 
@@ -240,8 +295,13 @@ func (c Cloud) Login(ctx context.Context, services map[string]string, show func(
 	}
 	defer ln.Close()
 
+	callback := "http://" + ln.Addr().String() + "/callback"
+	web := returnTo != ""
+	if !web {
+		returnTo = callback
+	}
 	start, err := c.call(ctx, http.MethodPost, "start", map[string]any{
-		"return_to":      "http://" + ln.Addr().String() + "/callback",
+		"return_to":      returnTo,
 		"code_challenge": base64.RawURLEncoding.EncodeToString(sum[:]),
 		"services":       services,
 	})
@@ -252,7 +312,11 @@ func (c Cloud) Login(ctx context.Context, services map[string]string, show func(
 	if err != nil {
 		return CloudToken{}, err
 	}
-	if start.LoginID == "" || start.Secret == "" || !webURL(start.GoogleURL) {
+	open := start.GoogleURL
+	if web {
+		open = start.LoginURL
+	}
+	if start.LoginID == "" || start.Secret == "" || !webURL(open) {
 		return CloudToken{}, &CloudError{Status: http.StatusBadGateway, Code: "bad_response"}
 	}
 
@@ -285,7 +349,7 @@ func (c Cloud) Login(ctx context.Context, services map[string]string, show func(
 		_ = srv.Shutdown(sctx)
 	}()
 
-	show(start.GoogleURL)
+	started(start, callback)
 
 	var q url.Values
 	select {
