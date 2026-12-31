@@ -10,7 +10,7 @@
 
 ## 범위 (2026-12-22에 좁힘)
 
-사람 지시(그대로, #029a3172 스레드 19777): 「우선 비서앱에 필요한 mcp 만 대상으로 해」. 이 저장소에서는 **google(지메일·구글 챗)만** 한다. gitlab(D)·ga4(E)는 미룬다. github(C)와 F의 youtube·msgraph 몫은 지시 전에 코드가 끝나 그대로 둔다. 아래 절은 다시 할 때 쓰도록 남긴다. 끝난 커밋은 되돌리지 않는다.
+사람 지시(그대로, #029a3172 스레드 19777): 「우선 비서앱에 필요한 mcp 만 대상으로 해」. 이 저장소에서는 **google(지메일·구글 챗)만** 한다. gitlab(D)·ga4(E)는 미룬다(D는 2026-12-28에 사람이 승인해 다시 연다 — #5fe55b3c). github(C)와 F의 youtube·msgraph 몫은 지시 전에 코드가 끝나 그대로 둔다. 아래 절은 다시 할 때 쓰도록 남긴다. 끝난 커밋은 되돌리지 않는다.
 
 ## 지금 (코드 확인 2026-12-22)
 
@@ -76,7 +76,17 @@
 - 명령은 github과 같고 로그인만 PKCE + 루프백이다. `client_id`가 없으면 내장, 내장은 `https://gitlab.com`에만 쓴다. 자체 설치 GitLab은 그 서버에 등록한 `client_id`가 있어야 한다. 범위 기본은 `api write_repository`.
 - 되돌아올 주소는 **`http://127.0.0.1:17171/callback`으로 고정**한다. 임의 포트가 되는지 문서에 없어 앱 등록 값과 글자까지 같게 둔다. 포트가 쓰이고 있으면 그렇게 적은 오류로 끝낸다.
 - OAuth 토큰은 `Authorization: Bearer`로 보내야 한다. SDK `NewClient`는 `PRIVATE-TOKEN`만 쓰므로, `cliutil.NewClient(cfg)`가 OAuth 토큰일 때 go-gitlab `NewOAuthClient`를 SDK와 같은 옵션(호스트·시간 상한·재시도 2)으로 직접 만든다. SDK 변경은 없다. 명령 파일들의 `api.NewClient(cfg.Default.Host, …)`는 스크립트로 바꾼다.
-- `scripts/release/clis.tsv`의 gitlab 빌드 경로에 `pkg/oauthlogin`을 더한다.
+- `scripts/release/clis.tsv`의 gitlab 빌드 경로에 `pkg/oauthlogin`을 더한다. `pkg/configsrc`도 빠져 있어(코드는 이미 쓴다) 함께 더한다.
+
+#### D 보강 (2026-12-31, github 조각이 끝난 뒤의 코드로 다시 확인)
+
+- **본보기는 `cli/github`이다**: `internal/config/oauth.go`(클라이언트·토큰 고르기, 토큰 파일)·`resolve.go`(`LoadProfile`·`TokenSource`), `internal/cli/auth/auth.go`, `cliutil/client.go`·`error.go`(종료 코드), `credential`, `internal/cli/auth_test.go`. 다른 CLI의 `internal/`은 import하지 못하므로 gitlab 안에 같은 모양으로 쓴다. 환경 변수는 `GITLAB_CLI_CLIENT_ID`, 토큰 파일은 `~/.gitlab-cli/tokens/<프로필>.json`이다.
+- **로그인은 `pkg/oauthlogin` `Client.PKCE`를 그대로 쓴다** — `ListenAddr: 127.0.0.1:17171`, `Path: /callback`. 엔드포인트는 프로필 host의 `/oauth/authorize`·`/oauth/token`.
+- **빈 host**: 로그인할 때 프로필에 host가 없으면 `https://gitlab.com`으로 본다. 그렇게 만든 로그인 프로필은 설정에 항목이 없어도 API 명령과 `credential`에서 gitlab.com으로 돈다. host도 로그인도 없는 프로필의 지금 동작은 바꾸지 않는다.
+- **토큰은 발급한 서버로만 보낸다** — 토큰 파일의 host가 프로필 host(`--host`·환경 변수로 덮은 값 포함)와 다르면 그 토큰을 쓰지 않는다.
+- **OAuth API 클라이언트도 `--debug`에 찍혀야 한다** — `--debug`는 `http.DefaultTransport`를 바꾸므로 API 호출은 그 전송을 타고, 토큰 교환·갱신은 `pkg/oauthlogin`의 자기 전송을 타서 찍히지 않는다.
+- 치환 대상은 `api.NewClient(cfg.Default.Host, cfg.Default.Token, cfg.Default.Timeout)`을 부르는 명령 파일 전부다. `cliutil/debug_test.go`의 호출은 시험이라 그대로 둔다.
+- 내장 id는 비운 채 끝낸다. 그동안은 자기 GitLab 앱의 `client_id`로만 로그인된다.
 
 ### E. ga4 (C 뒤) — #606ca322
 
@@ -165,7 +175,7 @@ id가 든 판을 내면 누구나 그 앱으로 로그인할 수 있다. 공용 
 - [x] A youtube — #d097d199 `6fafef9`
 - [x] B google · msgraph — #e2003685 `d1ab7b0`
 - [x] C pkg/oauthlogin · github — #330d3c7d `fd5928e`·`a51e4b5`
-- [ ] D gitlab — 미룸(#5fe55b3c)
+- [ ] D gitlab — #5fe55b3c, 2026-12-28 사람 승인으로 다시 연다
 - [x] E ga4 — #606ca322 대신 #f300f3d1 `9c38811`(하이브 클라우드 로그인, `cli/ga4/v0.5.0`). 자기 OAuth 클라이언트 로그인은 만들지 않았다. 시험 보강은 「E 남은 것」(#606ca322)
 - [x] F google 프로필 · 내장 지메일·챗 — #46ddd244 (「없는 프로필」 입력 오류는 설정에 `profiles` 구획이 있을 때만 — 구획이 없으면 지금의 인증 오류)
 - [x] F youtube · msgraph 프로필 — 범위를 좁히기 전에 #46ddd244의 프로필 커밋으로 끝냄
